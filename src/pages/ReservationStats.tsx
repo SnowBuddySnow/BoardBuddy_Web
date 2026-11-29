@@ -37,7 +37,8 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
     const [draft] = useState(() => {
         if (readOnly) return null;
         const saved = readBookingDraft();
-        if (!saved) return null;
+        // Only an actual pick (a selected day) is an in-progress booking; just browsing a month is not.
+        if (!saved || saved.day <= 0) return null;
         const [y, m] = saved.month.split('-').map(Number);
         const { start, end } = getReservationSeason();
         const month = new Date(y, m - 1, 1);
