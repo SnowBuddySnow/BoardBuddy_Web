@@ -17,6 +17,7 @@ import { Calendar } from '../components/Calendar';
 import { getCrewInfo, getReservationDetail, getCrewCalendar, createReservation, cancelReservation, deleteReservation, applyForTeaching, withdrawFromTeaching, updateReservationManagement } from '../services/crew';
 import { reservationState } from '../lib/personalCalendar';
 import { getUserInfo } from '../services/user';
+import { readBookingDraft, saveBookingDraft } from '../lib/bookingDraft';
 import { ReservationDayResponse, CrewCalendarResponse, PaymentStatus, ReservationBookingResponse } from '../types/api';
 
 
@@ -32,8 +33,17 @@ interface ReservationStatsProps {
 export default function ReservationStats({ onBack, onMyCalendarClick, onReservationClick, readOnly = false, title }: ReservationStatsProps) {
     const todayDate = new Date();
 
-    // Default to current date
-    const [viewDate, setViewDate] = useState(() => getReservationSeason().initialDate);
+    // Resume an in-progress booking if this screen was remounted mid-way (Web #73); otherwise start at today.
+    const [draft] = useState(() => {
+        if (readOnly) return null;
+        const saved = readBookingDraft();
+        if (!saved) return null;
+        const [y, m] = saved.month.split('-').map(Number);
+        const { start, end } = getReservationSeason();
+        const month = new Date(y, m - 1, 1);
+        return month >= new Date(start.getFullYear(), start.getMonth(), 1) && month <= end ? { ...saved, monthDate: month } : null;
+    });
+    const [viewDate, setViewDate] = useState(() => draft?.monthDate ?? getReservationSeason().initialDate);
     const currentYear = viewDate.getFullYear();
     const currentMonthIndex = viewDate.getMonth(); // 0-11
 
@@ -49,8 +59,8 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
     // Calculate start day of week (0=Sun, 1=Mon, etc.)
     const firstDayOfMonth = new Date(currentYear, currentMonthIndex, 1).getDay();
 
-    const [selectedDay, setSelectedDay] = useState<number>(readOnly ? 0 : isCurrentMonthView ? todayDay : 0);
-    const [isExpanded, setIsExpanded] = useState(!readOnly && isCurrentMonthView);
+    const [selectedDay, setSelectedDay] = useState<number>(readOnly ? 0 : draft ? draft.day : isCurrentMonthView ? todayDay : 0);
+    const [isExpanded, setIsExpanded] = useState(!readOnly && (draft ? draft.day > 0 : isCurrentMonthView));
     const [crewOpen, setCrewOpen] = useState(false);
     const [confirmCancel, setConfirmCancel] = useState(false);
     const { showResult, toast } = useFeedback();
@@ -61,7 +71,11 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
         const timer = window.setTimeout(() => setShowProcessing(true), 700);
         return () => window.clearTimeout(timer);
     }, [submitting]);
-    const [policyDate, setPolicyDate] = useState('');
+    const [policyDate, setPolicyDate] = useState(() => draft?.day && draft.policyDate === `${draft.month.slice(0, 8)}${String(draft.day).padStart(2, '0')}` ? draft.policyDate : '');
+    useEffect(() => {
+        if (readOnly) return;
+        saveBookingDraft({ month: `${currentYear}-${String(currentMonthIndex + 1).padStart(2, '0')}-01`, day: selectedDay, policyDate });
+    }, [readOnly, currentYear, currentMonthIndex, selectedDay, policyDate]);
     const [completingId, setCompletingId] = useState<number>();
     const mutationBusy = useRef(false);
     const detailRequests = useRef(new Map<string, Promise<void>>());

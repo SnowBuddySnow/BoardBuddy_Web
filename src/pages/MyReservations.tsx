@@ -72,7 +72,7 @@ export default function MyReservations({ onBack, onCrewClick }: { onBack: () => 
             } else if (reservation && action === 'cancel') {
                 const result = await cancelReservation(crewId, reservation.reservation_id);
                 if (!result.success) throw Error(result.message || '취소하지 못했습니다.');
-                toast({ message: `${selected.slice(5).replace('-', '/')} ${state === 'waiting' ? '예약 대기' : '예약'}를 취소했어요.` });
+                toast({ message: `${selected.slice(5).replace('-', '/')} ${state === 'waiting' ? '예약 대기를' : '예약을'} 취소했어요.` });
             } else if (reservation && (reservation.teaching || (teachingEnabled && state === 'confirmed'))) {
                 await (reservation.teaching ? withdrawFromTeaching : applyForTeaching)(crewId, reservation.reservation_id);
             }

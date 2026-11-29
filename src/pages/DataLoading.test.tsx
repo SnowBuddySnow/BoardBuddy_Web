@@ -23,7 +23,7 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
     beforeEach(() => {
         vi.resetAllMocks(); vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); vi.stubGlobal('alert', vi.fn());
         vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-02-19T09:00:00Z'));
-        localStorage.clear();
+        localStorage.clear(); sessionStorage.clear();
         dayData = { bookable: true, date: '2026-02-19', confirmedCount: 0, reservations: [] };
         http.get.mockImplementation(async (path: string) => {
             if (path.endsWith('/season-stays/pass')) return result({ registered: false });

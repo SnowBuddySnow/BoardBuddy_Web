@@ -15,10 +15,17 @@ import { CountUpNumber } from "../KpiStat";
 const dateLabel = (value: string) => value.slice(0, 10).replace(/-/g, ".");
 
 /** The member's own stay history (the API allows reading your own record); loaded on first open. */
-function PassHistory({ crewId }: { crewId: number }) {
+function PassHistory({ crewId, refreshKey }: { crewId: number; refreshKey: number }) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<StayHistoryItem[]>();
   const [failed, setFailed] = useState(false);
+  // A booking change elsewhere (cancel, reserve) bumps refreshKey: drop the cached list so it reloads.
+  const [loadedKey, setLoadedKey] = useState(refreshKey);
+  if (loadedKey !== refreshKey) {
+    setLoadedKey(refreshKey);
+    setItems(undefined);
+    setFailed(false);
+  }
   useEffect(() => {
     if (!open || items) return;
     const accountId = Number(getAccountId());
@@ -155,7 +162,7 @@ export default function SeasonPassCard({
             <p className="mt-2.5 text-[11px] leading-5 text-slate-500">
               {pass.endsOn ? `${dateLabel(pass.endsOn)}까지 사용할 수 있어요. ` : ""}대기는 차감하지 않으며, 잔여 박수가 없으면 승격이 보류돼요.
             </p>
-            <PassHistory crewId={crewId} />
+            <PassHistory crewId={crewId} refreshKey={refreshKey} />
           </>
         )
       ) : (

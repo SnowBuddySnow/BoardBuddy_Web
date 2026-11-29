@@ -36,6 +36,19 @@ describe('member and president onboarding', () => {
         await click('승인 상태 새로고침'); expect(container.textContent).toContain('이제 함께할 수 있어요');
         await click('크루로 계속하기'); expect(crew).toHaveBeenCalledWith(7);
     });
+    it('tells an existing member they already joined instead of offering a new application (Web #74)', async () => {
+        mocks.user.mockResolvedValue({ userId: 99101, role: 'CREW_MEMBER', crew: { crewId: 17, crewName: '가상 크루' } });
+        await render(true);
+        expect(container.textContent).toContain('이미 가입한 크루예요.');
+        expect(Array.from(container.querySelectorAll('button')).some(el => el.textContent === '이 크루에 가입 신청')).toBe(false);
+        expect(mocks.accept).not.toHaveBeenCalled();
+        await click('크루로 계속하기'); expect(crew).toHaveBeenCalledWith(7);
+    });
+    it('keeps the application button for a member of a different crew', async () => {
+        mocks.user.mockResolvedValue({ userId: 99101, role: 'CREW_MEMBER', crew: { crewId: 3, crewName: '다른 크루' } });
+        await render(true);
+        expect(Array.from(container.querySelectorAll('button')).some(el => el.textContent === '이 크루에 가입 신청')).toBe(true);
+    });
     it('offers instant joining when the invite preview says approval is optional', async () => {
         mocks.preview.mockResolvedValue({ crewName: '가상 크루', approvalRequired: false });
         mocks.accept.mockResolvedValue({ crewId: 17, status: 'JOINED' });
