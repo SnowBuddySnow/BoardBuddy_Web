@@ -124,7 +124,7 @@ describe('ManagerFeatureOnboarding & CrewDetail entry button', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('shows the demo trigger button on CrewDetail for managers and opens the onboarding dialog', async () => {
+  it('offers one operations handoff on My Crew instead of another manager guide menu', async () => {
     vi.mocked(getUserInfo).mockResolvedValue({
       id: 1,
       name: '운영진',
@@ -150,7 +150,7 @@ describe('ManagerFeatureOnboarding & CrewDetail entry button', () => {
           onBack={vi.fn()}
           onCalendarClick={vi.fn()}
           onMemberClick={vi.fn()}
-          onSettingsClick={vi.fn()}
+          onOpenOperations={vi.fn()}
           onPassesClick={vi.fn()}
           onSeasonMatrixClick={vi.fn()}
           seasonAvailable={true}
@@ -159,18 +159,10 @@ describe('ManagerFeatureOnboarding & CrewDetail entry button', () => {
     });
     await flush();
 
-    const triggerBtn = Array.from(container.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('운영진 기능 온보딩 체험하기'),
-    );
+    const triggerBtn = Array.from(container.querySelectorAll('button')).find(b => b.textContent?.includes('운영 센터로 이동'));
     expect(triggerBtn).toBeDefined();
-
-    await act(async () => {
-      triggerBtn!.click();
-    });
-
-    const dialog = container.querySelector('dialog');
-    expect(dialog?.hasAttribute('open')).toBe(true);
-    expect(container.textContent).toContain('시즌방 매니저 기능 온보딩');
+    expect(container.textContent).not.toContain('운영진 기능 온보딩 체험하기');
+    expect(container.querySelector('dialog')).toBeNull();
   });
 
   it('does not show the manager onboarding demo button to regular crew members', async () => {
@@ -199,7 +191,7 @@ describe('ManagerFeatureOnboarding & CrewDetail entry button', () => {
           onBack={vi.fn()}
           onCalendarClick={vi.fn()}
           onMemberClick={vi.fn()}
-          onSettingsClick={vi.fn()}
+          onOpenOperations={vi.fn()}
           seasonAvailable={true}
         />,
       );

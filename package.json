@@ -19,7 +19,8 @@
     "test:management": "node scripts/test/run-mobile-management.mjs",
     "test:onboarding": "node scripts/test/run-onboarding-browser.mjs",
     "test:season-stays": "node scripts/test/run-season-stays.mjs",
-    "test:notifications-groups": "node scripts/test/run-notifications-and-groups.mjs"
+    "test:notifications-groups": "node scripts/test/run-notifications-and-groups.mjs",
+    "test:approved-operations": "node scripts/test/run-approved-operations.mjs"
   },
   "dependencies": {
     "@number-flow/react": "^0.6.2",

@@ -63,62 +63,18 @@ describe('CrewSettings season house guest toggle', () => {
         expect(api.updateCrew).toHaveBeenCalledWith(11, expect.objectContaining({ inviteLinkAutoJoinEnabled: nextValue }));
     });
 
-    it('defaults seasonHouseGuestEnabled to checked when omitted and saves false when toggled off', async () => {
-        api.getCrewInfo.mockResolvedValue({
-            name: 'Snow Crew',
-            dailyCapacity: 10,
-            isCapacityLimited: true,
-            schoolVerificationRequired: false,
-            schoolVerificationEnforcementEnabled: false,
-        });
+    it.each(['CREW_CAPTAIN', 'CREW_MANAGER'])('does not edit or overwrite house policies from crew settings for %s', async role => {
+        api.getUserInfo.mockResolvedValue({ userId: 2, role, crew: { crewId: 11 } });
+        api.getCrewInfo.mockResolvedValue({ name: 'Snow Crew', dailyCapacity: 10, isCapacityLimited: true, seasonHouseGuestEnabled: false, schoolVerificationRequired: false });
         const onSaved = vi.fn();
-
         await act(async () => root.render(<CrewSettings onBack={vi.fn()} onSaved={onSaved} />));
-
-        const label = Array.from(container.querySelectorAll('label')).find(node =>
-            node.textContent?.includes('시즌방 게스트 예약 사용')
-        )!;
-        const checkbox = label.querySelector('input')!;
-        expect(checkbox.checked).toBe(true);
-
-        await act(async () => checkbox.click());
-        expect(checkbox.checked).toBe(false);
-
+        expect(container.textContent).not.toContain('시즌방 게스트 예약 사용');
+        expect(container.textContent).not.toContain('예약 오픈 설정');
+        expect(container.textContent).not.toContain('운영진 관리');
         const save = Array.from(container.querySelectorAll('button')).find(node => node.textContent?.trim() === '저장하기')!;
         await act(async () => save.click());
-
         expect(api.updateCrew).toHaveBeenCalledOnce();
-        expect(api.updateCrew.mock.calls[0][1].seasonHouseGuestEnabled).toBe(false);
-        expect(api.updateCrew.mock.calls[0][1]).not.toHaveProperty('inviteLinkAutoJoinEnabled');
+        for (const key of ['seasonHouseGuestEnabled', 'dailyCapacity', 'reservationWindowDays', 'reservationOpenDay', 'teachingEnabled']) expect(api.updateCrew.mock.calls[0][1]).not.toHaveProperty(key);
         expect(onSaved).toHaveBeenCalledOnce();
-    });
-
-    it('loads false from server and lets a crew manager re-enable seasonHouseGuestEnabled', async () => {
-        api.getUserInfo.mockResolvedValue({ userId: 2, role: 'CREW_MANAGER', crew: { crewId: 11 } });
-        api.getCrewInfo.mockResolvedValue({
-            name: 'Snow Crew',
-            dailyCapacity: 10,
-            isCapacityLimited: true,
-            seasonHouseGuestEnabled: false,
-            schoolVerificationRequired: false,
-            schoolVerificationEnforcementEnabled: false,
-        });
-
-        await act(async () => root.render(<CrewSettings onBack={vi.fn()} />));
-
-        const label = Array.from(container.querySelectorAll('label')).find(node =>
-            node.textContent?.includes('시즌방 게스트 예약 사용')
-        )!;
-        const checkbox = label.querySelector('input')!;
-        expect(checkbox.checked).toBe(false);
-
-        await act(async () => checkbox.click());
-        expect(checkbox.checked).toBe(true);
-
-        const save = Array.from(container.querySelectorAll('button')).find(node => node.textContent?.trim() === '저장하기')!;
-        await act(async () => save.click());
-
-        expect(api.updateCrew).toHaveBeenCalledOnce();
-        expect(api.updateCrew.mock.calls[0][1].seasonHouseGuestEnabled).toBe(true);
     });
 });

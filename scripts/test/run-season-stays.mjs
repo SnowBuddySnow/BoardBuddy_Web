@@ -191,9 +191,9 @@ try {
           "Announcement double sent",
         );
         assert(await page.getByText('부원 이용권 관리',{exact:true}).count()===0,'Booking calendar contains pass administration');
-        await page.goto(`${origin}/?view=crew_detail`);
+        await page.goto(`${origin}/?view=operations_center`);
         await page.getByRole('button',{name:'이용권 관리',exact:true}).click();
-        await page.getByRole('heading',{name:'크루 관리',exact:true}).waitFor();
+        await page.getByRole('heading',{name:'이용권 관리',exact:true}).waitFor();
         try { await page.getByRole('list',{name:'부원 이용권 목록',exact:true}).getByText('가상 회원',{exact:true}).waitFor(); }
         catch (error) {
           await page.screenshot({path:`${root}/output/playwright/pass-list-failure-${name}-${width}.png`});
@@ -235,7 +235,7 @@ try {
         const memberSearchBox = await memberSearch.boundingBox();
         const memberSearchIcon = await page.locator('label').filter({has:memberSearch}).locator('svg').boundingBox();
         assert(memberSearchBox && memberSearchIcon && memberSearchBox.x >= memberSearchIcon.x + memberSearchIcon.width + 8, 'Pass search icon overlaps placeholder or typed text');
-        await memberSearch.fill('20260002');
+        await Promise.all([page.waitForResponse(response=>response.url().includes('/season-stays/passes?') && response.url().includes('20260002')),memberSearch.fill('20260002')]);
         await page.getByRole('list',{name:'부원 이용권 목록',exact:true}).getByText('가상 부원',{exact:true}).waitFor();
         assert(await page.getByRole('list',{name:'부원 이용권 목록',exact:true}).getByText('가상 회원',{exact:true}).count()===0,'Member search did not filter');
         await page.getByRole('textbox',{name:'부원 검색',exact:true}).fill('');
@@ -260,7 +260,7 @@ try {
           .filter({ hasText: "입실 후 청소 분담을 확인해 주세요." })
           .click();
         await page
-          .getByRole("heading", { name: "나의 달력", exact: true })
+          .getByRole("heading", { name: "내 예약", exact: true })
           .waitFor();
         assert(state.notifications[0].read, "Notification was not marked read");
         assert(

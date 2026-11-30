@@ -150,7 +150,7 @@ describe('guest-code entry with crew season availability disabled', () => {
         expect(window.location.search).toBe('?view=guest_access');
     });
 
-    it('auto-opens an event guest invitation link and shows single-use season guest share card for active crew members', async () => {
+    it('auto-opens an event guest invitation without mixing outgoing invitations into the recipient screen', async () => {
         const consumed = vi.fn();
         await act(async () => root.render(
             <GuestAccess
@@ -167,8 +167,8 @@ describe('guest-code entry with crew season availability disabled', () => {
         ));
         expect(event).toHaveBeenCalledExactlyOnceWith(34);
         expect(consumed).toHaveBeenCalledOnce();
-        expect(container.textContent).toContain('내 크루 시즌방 게스트 초대 보내기');
-        expect(container.textContent).toContain('1회용 초대 링크 만들기');
+        expect(container.textContent).not.toContain('내 크루 시즌방 게스트 초대 보내기');
+        expect(container.textContent).not.toContain('1회용 초대 링크 만들기');
     });
 
     it('redeems a single-use guest invitation token link and shows an error if already used', async () => {

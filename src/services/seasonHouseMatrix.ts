@@ -44,6 +44,7 @@ export interface StayChargeView {
   amountKrw: number;
   paymentStatus: StayChargeStatus;
   depositorName: string | null;
+  updatedAt?: string | null;
   paidAt: string | null;
   note: string | null;
 }
@@ -140,6 +141,7 @@ export interface ManagerNoteView {
 }
 
 export interface UpdatePolicyPayload {
+  windowCountVersion?: number;
   active?: boolean;
   dailyCapacity?: number;
   capacityLimited?: boolean;
@@ -159,6 +161,10 @@ export interface UpdatePolicyPayload {
 }
 
 export interface UpsertChargePayload {
+  checkExpectedPaymentStatus?: boolean;
+  expectedPaymentStatus?: StayChargeStatus | null;
+  expectedUpdatedAt?: string | null;
+  preserveDetails?: boolean;
   chargeKind: StayChargeKind;
   memberSeasonPassId?: number | null;
   reservationId?: number | null;
@@ -248,4 +254,18 @@ export async function managerCancelOverride(
   await apiClient.delete(`/crews/${crewId}/season-house/reservations/${reservationId}/override`, {
     params: reason ? { reason } : undefined,
   });
+}
+
+export interface PolicyWindow { opensAt: string | null; startsOn: string; endsOn: string | null }
+export interface PolicyPreview { serverNowKst: string; active: boolean; current: PolicyWindow; next: PolicyWindow | null; exampleCancelCutoffAt: string }
+export async function getSeasonHousePolicy(crewId: number): Promise<SeasonHousePolicyView> {
+  return (await apiClient.get<ApiResponse<SeasonHousePolicyView>>(`/crews/${crewId}/season-house/policy`)).data.data;
+}
+export async function previewSeasonHousePolicy(crewId: number, payload: UpdatePolicyPayload): Promise<PolicyPreview> {
+  return (await apiClient.post<ApiResponse<PolicyPreview>>(`/crews/${crewId}/season-house/policy/preview`, payload)).data.data;
+}
+export interface UsageSummaryRow { kind: 'MEMBER' | 'GUEST'; id: number; name: string; completedNights: number; upcomingNights: number; uncompletedPastNights: number; waitingNights: number; pendingNights: number }
+export interface UsageSummary { from: string; to: string; members: UsageSummaryRow[]; guests: UsageSummaryRow[] }
+export async function getSeasonUsageSummary(crewId: number, from: string, to: string, sort: 'name' | 'completed'): Promise<UsageSummary> {
+  return (await apiClient.get<ApiResponse<UsageSummary>>(`/crews/${crewId}/season-house/usage-summary`, { params: { from, to, sort } })).data.data;
 }
