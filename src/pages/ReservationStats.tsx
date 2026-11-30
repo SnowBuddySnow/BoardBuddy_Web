@@ -2,6 +2,8 @@ import StayPolicyConsent from '../components/reservation/StayPolicyConsent';
 import StayAnnouncementPanel from '../components/reservation/StayAnnouncementPanel';
 import ReservationMemberDetail from '../components/reservation/ReservationMemberDetail';
 import { completeStay } from '../services/seasonStays';
+import { approveWaitlistByCrew, getBadgeColorStyle } from '../services/seasonHouse';
+import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
 import ReservationWindowNotice from '../components/ReservationWindowNotice';
 import BuddyNote from '../components/BuddyNote';
 import '../components/reservation/crew-calendar.css';
@@ -78,6 +80,8 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
         saveBookingDraft({ month: `${currentYear}-${String(currentMonthIndex + 1).padStart(2, '0')}-01`, day: selectedDay, policyDate });
     }, [readOnly, currentYear, currentMonthIndex, selectedDay, policyDate]);
     const [completingId, setCompletingId] = useState<number>();
+    const [approvingWaitlistId, setApprovingWaitlistId] = useState<number | null>(null);
+    const [crewFilter, setCrewFilter] = useState<'ALL' | number>('ALL');
     const mutationBusy = useRef(false);
     const detailRequests = useRef(new Map<string, Promise<void>>());
     const detailFetchedAt = useRef(new Map<string, number>());
@@ -389,8 +393,53 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
     const shownDetail = currentDetail ?? lastDetail;
     const detailPending = !currentDetail && Boolean(lastDetail) && !loadError;
     const currentMemberCount = shownDetail?.confirmedCount ?? 0;
+
+    const handleApproveWaitlist = async (member: ReservationBookingResponse, participantName: string) => {
+        if (!crewId || approvingWaitlistId != null) return;
+        if (
+            shownDetail?.shared &&
+            member.waitlistReason === 'CREW_QUOTA_FULL' &&
+            !window.confirm(
+                `${participantName}님의 크루 보장석 초과 대기를 직접 승인할까요?\n승인 시 상대 크루의 미사용 보장석이 1자리 줄어들며, 상대 크루 운영진에게 알림이 전송됩니다.`
+            )
+        ) {
+            return;
+        }
+        setApprovingWaitlistId(member.reservationId);
+        try {
+            const res = await approveWaitlistByCrew(crewId, member.reservationId, false);
+            const note = res.encroachedOtherCrewQuota ? ' (상대 크루 미사용 보장석 활용)' : '';
+            toast({ message: `${participantName}님의 대기 예약을 직접 승인했어요.${note}` });
+            const data = await getCrewCalendar(crewId, `${currentYear}-${String(currentMonthIndex + 1).padStart(2, '0')}-15`, includeMine);
+            setCalendarData(data);
+            await fetchDetailForDay(selectedDay, true);
+        } catch (err) {
+            if (getApiErrorStatus(err) === 409) {
+                const msg = getApiErrorMessage(err) || '방 총 정원이 가득 차 있습니다. 정원 초과로 승인할까요?';
+                if (window.confirm(`${msg}\n\n방 총 정원을 초과하여 확정할까요?`)) {
+                    try {
+                        await approveWaitlistByCrew(crewId, member.reservationId, true);
+                        toast({ message: `${participantName}님의 대기 예약을 정원 초과로 승인했어요.` });
+                        const data = await getCrewCalendar(crewId, `${currentYear}-${String(currentMonthIndex + 1).padStart(2, '0')}-15`, includeMine);
+                        setCalendarData(data);
+                        await fetchDetailForDay(selectedDay, true);
+                    } catch (retryErr) {
+                        toast({ message: getApiErrorMessage(retryErr) || '대기자 승인에 실패했어요.', tone: 'error' });
+                    }
+                }
+            } else {
+                toast({ message: getApiErrorMessage(err) || '대기자 승인에 실패했어요.', tone: 'error' });
+            }
+        } finally {
+            setApprovingWaitlistId(null);
+        }
+    };
+
     // Fix: Ensure we fallback to empty array if reservations is undefined
-    const currentMemberList = [...(shownDetail?.reservations || [])].filter(member => member.status !== 'CANCELED').sort((a, b) => {
+    const currentMemberList = [...(shownDetail?.reservations || [])]
+        .filter(member => member.status !== 'CANCELED' && member.status !== 'REJECTED')
+        .filter(member => crewFilter === 'ALL' || member.crewId === crewFilter)
+        .sort((a, b) => {
         if (sortOrder === 'earliest') {
             return a.reservationId - b.reservationId; // Ascending Order of ID
         }
@@ -484,10 +533,21 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                 );
                             }
 
+                            const dayCalData = calendarData?.calendar?.find(item => item.date === formatDate(day));
+                            const crewCounts = dayCalData?.crew_counts ?? [];
+
                             return (
                                 <div className={containerClasses}>
                                     {numberElement}
-                                    {getOccupancyStatus(day) && <span aria-hidden="true" className={`crew-occupancy-dot ${colorClass}`} />}
+                                    {calendarData?.shared && crewCounts.length > 0 ? (
+                                        <span aria-hidden="true" className="mt-0.5 flex items-center justify-center gap-0.5">
+                                            {crewCounts.slice(0, 3).map(cc => (
+                                                <i key={cc.crew_id} className={`h-1.5 w-1.5 rounded-full ${getBadgeColorStyle(cc.color).dot}`} />
+                                            ))}
+                                        </span>
+                                    ) : (
+                                        getOccupancyStatus(day) && <span aria-hidden="true" className={`crew-occupancy-dot ${colorClass}`} />
+                                    )}
                                 </div>
                             );
                         }}
@@ -523,6 +583,36 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                         </div>
                                     </div>
 
+                                    {shownDetail?.shared && (shownDetail.crewSummaries?.length ?? 0) > 1 && (
+                                        <div role="group" aria-label="공동 시즌방 크루 필터" className="mb-3 flex flex-wrap items-center gap-1.5">
+                                            <button
+                                                type="button"
+                                                aria-pressed={crewFilter === 'ALL'}
+                                                onClick={() => setCrewFilter('ALL')}
+                                                className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${crewFilter === 'ALL' ? 'border-[#162660] bg-[#162660] text-white' : 'border-zinc-200 bg-white text-zinc-600'}`}
+                                            >
+                                                전체 {shownDetail.confirmedCount}
+                                            </button>
+                                            {shownDetail.crewSummaries!.map(summary => {
+                                                const style = getBadgeColorStyle(summary.badgeColor);
+                                                const selected = crewFilter === summary.crewId;
+                                                return (
+                                                    <button
+                                                        key={summary.crewId}
+                                                        type="button"
+                                                        aria-pressed={selected}
+                                                        title={summary.crewName}
+                                                        onClick={() => setCrewFilter(selected ? 'ALL' : summary.crewId)}
+                                                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${selected ? 'border-[#162660] bg-[#162660] text-white' : style.pill}`}
+                                                    >
+                                                        <span className={`h-1.5 w-1.5 rounded-full ${selected ? 'bg-white' : style.dot}`} />
+                                                        {summary.shortName} {summary.confirmedCount}/{summary.guaranteedCapacity > 0 ? `보장 ${summary.guaranteedCapacity}` : '공용'}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+
                                     {!readOnly && shownDetail?.canManageReservations && <p className="mb-3 text-xs text-slate-500">이름을 누르면 상세 정보를 관리할 수 있어요.</p>}
                                     {!readOnly && shownDetail?.canManageReservations && currentMemberList.length > 0 && (
                                         <div role="group" aria-label="명단 필터" className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
@@ -537,10 +627,14 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                     {/* Users Grid */}
                                     <div className={`grid gap-y-3 gap-x-4 ${shownDetail?.canManageReservations ? 'grid-cols-1' : 'grid-cols-2'}`}>
                                         {currentMemberList.length > 0 ? (
-                                            currentMemberList.filter(member => readOnly || !shownDetail?.canManageReservations || memberMatches(member, memberFilter)).map((member) => (
+                                            currentMemberList.filter(member => readOnly || !shownDetail?.canManageReservations || memberMatches(member, memberFilter)).map((member) => {
+                                                const displayName = member.participantName || (member.guestId ? `게스트 #${member.guestId}` : `회원 #${member.participantAccountId}`);
+                                                const isPartnerCrew = Boolean(shownDetail?.shared && member.crewId != null && crewId != null && member.crewId !== crewId);
+                                                const crewStyle = getBadgeColorStyle(member.crewColor);
+                                                return (
                                                 <div key={member.reservationId} className="reservation-member-row">
-                                                    {!readOnly && shownDetail?.canManageReservations && (
-                                                        <input type="checkbox" aria-label={`${member.participantName || '예약자'} 선택`} className="h-4 w-4 shrink-0 accent-[#28384e]"
+                                                    {!readOnly && shownDetail?.canManageReservations && !isPartnerCrew && (
+                                                        <input type="checkbox" aria-label={`${displayName} 선택`} className="h-4 w-4 shrink-0 accent-[#28384e]"
                                                             checked={checkedIds.includes(member.reservationId)}
                                                             onChange={event => setCheckedIds(ids => event.target.checked ? [...ids, member.reservationId] : ids.filter(id => id !== member.reservationId))} />
                                                     )}
@@ -548,16 +642,45 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                                     <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-navy/10 text-xs font-black text-brand-navy">
                                                         {(member.participantName || (member.guestId ? '게' : '회')).trim().charAt(0)}
                                                     </span>
-                                                    <div className="flex min-w-0 items-center gap-1.5">
+                                                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+                                                        {shownDetail?.shared && member.crewShortName && (
+                                                            <span
+                                                                title={member.crewName ?? member.crewShortName}
+                                                                className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${crewStyle.pill}`}
+                                                            >
+                                                                <span className={`h-1.5 w-1.5 rounded-full ${crewStyle.dot}`} />
+                                                                {member.crewShortName}
+                                                            </span>
+                                                        )}
                                                         <button type="button" onClick={() => setSelectedMember(member)} className="min-h-10 min-w-0 truncate text-left text-sm font-bold text-zinc-800 dark:text-zinc-300">
-                                                            {member.participantName || (member.guestId ? `게스트 #${member.guestId}` : `회원 #${member.participantAccountId}`)}
+                                                            {displayName}
                                                         </button>
                                                         {member.status === 'WAITING' && <span className="shrink-0 text-xs text-zinc-500">대기 {member.waitlistPosition ?? '-'}번</span>}
+                                                        {member.status === 'WAITING' && member.waitlistReason === 'CREW_QUOTA_FULL' && (
+                                                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">보장석 초과</span>
+                                                        )}
+                                                        {member.status === 'WAITING' && member.waitlistReason === 'HOUSE_FULL' && (
+                                                            <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">만석 대기</span>
+                                                        )}
+                                                        {member.quotaOverridden && (
+                                                            <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold text-indigo-800">직접 승인</span>
+                                                        )}
                                                     </div>
-                                                    {!readOnly && shownDetail?.canManageReservations && member.status === 'CONFIRMED' && formatDate(selectedDay) < `${todayDate.getFullYear()}-${String(todayDate.getMonth()+1).padStart(2,'0')}-${String(todayDate.getDate()).padStart(2,'0')}` && <button className="min-h-10 rounded-lg border border-slate-200 px-2 text-xs text-blue-700" disabled={completingId != null} onClick={async () => { if (!crewId || completingId != null) return; setCompletingId(member.reservationId); try { await completeStay(crewId, member.reservationId, !member.stayCompleted); await fetchDetailForDay(selectedDay, true); } catch { toast({ message: '이용 완료 상태를 저장하지 못했어요.', tone: 'error' }); } finally { setCompletingId(undefined); } }}>{completingId === member.reservationId ? '저장 중…' : member.stayCompleted ? '이용 완료 취소' : '이용 완료 확인'}</button>}
+                                                    {!readOnly && shownDetail?.canManageReservations && member.status === 'WAITING' && (
+                                                        <button
+                                                            type="button"
+                                                            disabled={approvingWaitlistId != null}
+                                                            onClick={() => void handleApproveWaitlist(member, displayName)}
+                                                            className="min-h-9 shrink-0 rounded-lg bg-[#162660] px-2.5 text-xs font-bold text-white hover:bg-[#243878] disabled:opacity-50"
+                                                        >
+                                                            {approvingWaitlistId === member.reservationId ? '승인 중…' : '직접 승인'}
+                                                        </button>
+                                                    )}
+                                                    {!readOnly && shownDetail?.canManageReservations && !isPartnerCrew && member.status === 'CONFIRMED' && formatDate(selectedDay) < `${todayDate.getFullYear()}-${String(todayDate.getMonth()+1).padStart(2,'0')}-${String(todayDate.getDate()).padStart(2,'0')}` && <button className="min-h-10 rounded-lg border border-slate-200 px-2 text-xs text-blue-700" disabled={completingId != null} onClick={async () => { if (!crewId || completingId != null) return; setCompletingId(member.reservationId); try { await completeStay(crewId, member.reservationId, !member.stayCompleted); await fetchDetailForDay(selectedDay, true); } catch { toast({ message: '이용 완료 상태를 저장하지 못했어요.', tone: 'error' }); } finally { setCompletingId(undefined); } }}>{completingId === member.reservationId ? '저장 중…' : member.stayCompleted ? '이용 완료 취소' : '이용 완료 확인'}</button>}
 
                                                 </div>
-                                            ))
+                                                );
+                                            })
                                         ) : (
                                             <div className="col-span-2 text-center text-zinc-400 dark:text-zinc-500 text-sm py-4">
                                                 예약자가 없습니다.
@@ -650,11 +773,11 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                         )}
                     </aside>
                 </div>
-            {!readOnly && crewId && selectedDay > 0 && currentDetail?.canManageReservations && <StayAnnouncementPanel key={`${crewId}-${formatDate(selectedDay)}`} crewId={crewId} date={formatDate(selectedDay)} confirmedCount={Number(currentDetail.confirmedCount)} />}
+            {!readOnly && crewId && selectedDay > 0 && currentDetail?.canManageReservations && <StayAnnouncementPanel key={`${crewId}-${formatDate(selectedDay)}`} crewId={crewId} date={formatDate(selectedDay)} confirmedCount={Number(currentDetail.confirmedCount)} shared={currentDetail.shared} />}
             </main>
 
             {selectedMember && crewId && <ReservationMemberDetail key={selectedMember.reservationId} crewId={crewId} date={formatDate(selectedDay)} member={selectedMember}
-                canManage={!readOnly && currentDetail?.canManageReservations === true}
+                canManage={!readOnly && currentDetail?.canManageReservations === true && !(currentDetail?.shared && selectedMember.crewId != null && selectedMember.crewId !== crewId)}
                 onSaved={updated => updateReservationDraft(selectedMember.reservationId, updated)} onClose={() => setSelectedMember(null)}
                 onDelete={async () => {
                     await deleteReservation(crewId, selectedMember.reservationId);

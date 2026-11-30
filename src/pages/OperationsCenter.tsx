@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays, Sparkles, ShieldCheck, UsersRound, Settings, TableProperties } from 'lucide-react';
+import { ArrowRight, CalendarDays, Home, Sparkles, ShieldCheck, UsersRound, Settings, TableProperties } from 'lucide-react';
 import { m } from 'motion/react';
 import { hoverLift, listContainerVariants, listItemVariants, springSnappy, tapPress } from '../lib/motion';
 import type { OperationPermission } from '../services/operations';
@@ -11,6 +11,7 @@ interface OperationsCenterProps {
   seasonAvailable: boolean;
   onReservationsClick: () => void;
   onSeasonMatrixClick?: () => void;
+  onSeasonHouseSettingsClick?: () => void;
   onPartiesClick: () => void;
   onGroupsClick: () => void;
   onCrewClick: () => void;
@@ -27,6 +28,7 @@ export default function OperationsCenter({
   seasonAvailable,
   onReservationsClick,
   onSeasonMatrixClick,
+  onSeasonHouseSettingsClick,
   onPartiesClick,
   onGroupsClick,
   onCrewClick,
@@ -80,10 +82,18 @@ export default function OperationsCenter({
       onClick: onCrewClick,
       priority: false,
     },
+    features.season && seasonAvailable && canManageReservations && onSeasonHouseSettingsClick && {
+      id: 'season-house-settings',
+      title: '시즌방 설정',
+      description: '공통 정원·오픈 시간·크루별 보장석·공동 사용 초대를 관리합니다.',
+      icon: Home,
+      onClick: onSeasonHouseSettingsClick,
+      priority: false,
+    },
     canManageCrew && onCrewSettingsClick && {
       id: 'crew-settings',
       title: '크루 설정',
-      description: '예약 오픈 시간·정원·가입 설정을 관리합니다.',
+      description: '크루명·가입 PIN·학교 인증·가입 정책을 관리합니다.',
       icon: Settings,
       onClick: onCrewSettingsClick,
       priority: false,
