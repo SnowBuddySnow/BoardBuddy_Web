@@ -9,8 +9,7 @@ import { getUserInfo } from '../services/user';
 import { getMyApplications, withdrawCrewApplication } from '../services/crew';
 import { listParties } from '../services/event';
 import { UserDetail, CrewDetail, MyApplication, Event } from '../types/api';
-import { UserPlus, Sparkles, Users, Calendar as CalendarIcon, ChevronRight, Clock3, ShieldCheck, X, TentTree, CalendarHeart, CloudSun, LockKeyhole, Settings } from 'lucide-react';
-import { isCrewManagerRole } from '../constants/crewRole';
+import { UserPlus, Sparkles, Users, Calendar as CalendarIcon, ChevronRight, Clock3, ShieldCheck, X, TentTree, CalendarHeart, CloudSun, LockKeyhole } from 'lucide-react';
 import { getWeather, WeatherData } from '../services/weather';
 import { getEventActivityLabel } from '../constants/eventActivity';
 import { getOperatingFeatures, OperatingMode } from '../constants/operatingSeason';
@@ -42,7 +41,6 @@ export default function Home({
     onGuestReservationClick,
     onCalendarClick,
     onTeamClick,
-    onCrewSettingsClick,
     onSearchClick,
     onCreateCrewClick,
     onOnboardingClick,
@@ -419,7 +417,7 @@ export default function Home({
                                 {seasonHouseGuestAvailable && (
                                     <button type="button" onClick={onGuestReservationClick} className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border border-zinc-200 bg-white px-2 py-3 text-xs font-black text-zinc-700 transition-colors hover:bg-zinc-50">
                                         <UserPlus className="h-5 w-5 text-[#162660]" />
-                                        <span>게스트 예약</span>
+                                        <span>게스트 초대 보내기</span>
                                     </button>
                                 )}
                                 <button type="button" onClick={onTeamClick} className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border border-zinc-200 bg-white px-2 py-3 text-xs font-black text-zinc-700 transition-colors hover:bg-zinc-50">
@@ -434,7 +432,6 @@ export default function Home({
                             <div className="rounded-3xl bg-brand-navy p-5 text-white sm:p-6">
                                 <div className="flex items-center justify-between gap-3">
                                     <p className="text-xs font-bold text-blue-200">MY CREW</p>
-                                    {userInfo?.crew && isCrewManagerRole(userInfo.role) && onCrewSettingsClick && <button type="button" onClick={onCrewSettingsClick} className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-white/10 px-3 text-xs font-semibold text-white hover:bg-white/20"><Settings className="h-4 w-4" />크루 설정</button>}
                                 </div>
                                 <h2 className="mt-1.5 text-xl font-black leading-snug sm:text-2xl">{userInfo?.crew?.crewName || crewDetail?.crewName || '내 크루'}와 함께하는 오늘</h2>
                                 <div className="mt-4 grid grid-cols-2 gap-3">

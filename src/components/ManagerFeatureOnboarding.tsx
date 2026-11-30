@@ -56,7 +56,7 @@ const STEPS: DemoStepMeta[] = [
     icon: TableProperties,
     highlights: [
       '행(가나다순 크루원·게스트)과 열(주차·일자 헤더)이 스크롤 시에도 고정됩니다.',
-      '월–일 / 일–토 주간 기준을 전환하고, 현재 표를 엑셀 파일로 바로 내보낼 수 있습니다.',
+      '월–일 / 일–토 주간 기준을 전환하고, 현재 표를 CSV 파일로 바로 내보낼 수 있습니다.',
     ],
   },
   {
@@ -65,11 +65,11 @@ const STEPS: DemoStepMeta[] = [
     navLabel: '주간 자동 오픈',
     title: '매주 정해진 요일·시각에 예약을 자동으로 오픈해요',
     description:
-      '단일 반복 규칙(오픈 요일 · 오픈 시각 · 사전 오픈 일수 · 예약 가능 기간)만 설정하면 매주 운영진이 수동으로 열지 않아도 예약 창이 열립니다.',
+      '단일 반복 규칙(오픈 요일 · 오픈 시각 · 첫 숙박일까지의 일수 · 신청 대상 숙박일 수)만 설정하면 매주 운영진이 수동으로 열지 않아도 예약 창이 열립니다.',
     icon: CalendarClock,
     highlights: [
       '예외표 없이 깔끔한 주간 반복 규칙 하나로 크루 정책을 관리합니다.',
-      '매트릭스 상단과 크루 설정에서 다음 자동 오픈 시각을 바로 확인할 수 있습니다.',
+      '운영 센터 → 시즌방 설정에서 서버가 계산한 실제 오픈일·첫 숙박일·마지막 숙박일을 확인합니다.',
     ],
   },
   {
@@ -348,6 +348,7 @@ function AutoOpenDemo() {
   const [openDay, setOpenDay] = useState<string>('WEDNESDAY');
   const [openTime, setOpenTime] = useState('20:00');
   const [windowDays, setWindowDays] = useState(7);
+  const [leadDays, setLeadDays] = useState(7);
 
   const dayLabel = DAY_OPTIONS.find((d) => d.key === openDay)?.label ?? '수요일';
 
@@ -378,7 +379,7 @@ function AutoOpenDemo() {
           />
         </label>
         <label className="block text-xs font-bold text-zinc-600">
-          예약 가능 기간 (일)
+          신청 대상 숙박일 수 (첫날 포함)
           <input
             type="number"
             min={1}
@@ -388,15 +389,16 @@ function AutoOpenDemo() {
             className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm font-bold text-zinc-900"
           />
         </label>
+        <label className="block text-xs font-bold text-zinc-600">첫 숙박일까지의 일수<input aria-label="가상 첫 숙박일까지의 일수" type="number" min={0} value={leadDays} onChange={e => setLeadDays(Math.max(0, Number(e.target.value) || 0))} className="mt-1.5 w-full rounded-xl border px-3 py-2" /></label>
       </div>
 
       <div className="rounded-xl border border-[#162660]/20 bg-[#162660]/5 p-3.5">
-        <p className="text-[11px] font-black tracking-wide text-[#162660]">실시간 적용 미리보기</p>
+        <p className="text-[11px] font-black tracking-wide text-[#162660]">가상 규칙 체험 · 실제 예약에는 반영되지 않음</p>
         <p className="mt-1 text-sm font-black text-zinc-900">
-          매주 {dayLabel} {openTime} 자동 오픈 → 오픈 시점부터 {windowDays}일 치 예약 개방
+          매주 {dayLabel} {openTime} 오픈 → 오픈일에서 {leadDays}일 뒤 첫 숙박부터 {windowDays}개의 숙박 날짜
         </p>
         <p className="mt-1 text-xs text-zinc-600">
-          복잡한 주차별 예외표 없이 단일 반복 정책으로 운영진의 반복 수작업을 제거합니다.
+          A는 오픈일, B는 첫 숙박일, C는 마지막 숙박일입니다. 실제 날짜와 취소 마감은 시즌방 설정의 서버 미리보기에서 확인하세요.
         </p>
       </div>
     </div>

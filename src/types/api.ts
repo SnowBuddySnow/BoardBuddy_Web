@@ -115,6 +115,8 @@ export interface ReservationCreateResponse {
 }
 
 export interface ReservationBookingResponse {
+    settlementStatus?: 'UNPAID' | 'PAID' | 'WAIVED' | 'REFUNDED' | null;
+    settlementUpdatedAt?: string | null;
     memberRole?: string | null;
     teachingRequested?: boolean;
     participantName?: string | null;

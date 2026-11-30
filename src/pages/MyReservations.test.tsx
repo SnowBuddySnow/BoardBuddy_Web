@@ -49,3 +49,18 @@ it('does not present a failed account/calendar load as an empty reservation',asy
  expect(container.textContent).toContain('예약 현황을 확인할 수 없습니다.');
  expect(container.textContent).not.toContain('예약 내역이 없습니다.');
 });
+
+it('keeps history visible while the crew has stopped taking new bookings',async()=>{
+ await act(async()=>root.render(<MyReservations onBack={vi.fn()} canBook={false} initialDate="2026-11-17" />));
+ expect(container.querySelector('[aria-label="2026년 11월 15일"] .reservation-confirmed')).toBeTruthy();
+ expect(container.textContent).toContain('현재 신규 예약을 받지 않습니다.');
+ expect([...container.querySelectorAll('button')].find(b=>b.textContent==='예약하기')!.disabled).toBe(true);
+ expect(http.post).not.toHaveBeenCalled();
+});
+it('does not let an off-season date link enable a new booking',async()=>{
+ await act(async()=>root.render(<MyReservations onBack={vi.fn()} initialDate="2027-07-12" />));
+ expect(container.textContent).toContain('2027.07.12');
+ expect([...container.querySelectorAll('button')].find(b=>b.textContent==='예약하기')!.disabled).toBe(true);
+ expect(container.querySelector('[aria-label="숙박일 기준을 확인하고 동의합니다. *"]')).toBeNull();
+ expect(http.post).not.toHaveBeenCalled();
+});

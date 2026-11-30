@@ -193,8 +193,8 @@ describe('SeasonHouseMatrix', () => {
     expect(hanIdx).toBeGreaterThan(gangIdx);
 
     const text = container.textContent || '';
-    expect(text).toContain('1주차');
-    expect(text).toContain('2주차');
+    expect(text).toContain('11-30 ~ 12-06');
+    expect(text).toContain('12-07 ~ 12-13');
     expect(text).toContain('대청소');
     expect(text).toContain('서게스트');
     expect(text).toContain('초대: 강민준');

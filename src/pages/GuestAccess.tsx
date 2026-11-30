@@ -13,7 +13,6 @@ import {
 } from '../lib/guestInvitation';
 import { redeemGuestInvitation } from '../services/guestInvitation';
 import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
-import { GuestInviteShareCard } from '../components/guest/GuestInviteShareCard';
 
 interface GuestAccessProps {
     onBack: () => void;
@@ -260,7 +259,7 @@ export default function GuestAccess({
     };
 
     return (
-        <ReservationLayout title="게스트 이용" onBack={onBack}>
+        <ReservationLayout title="초대 확인" onBack={onBack}>
 
             <main className="reservation-content reservation-guest-content">
                 <ReservationSummary title="게스트 초대 확인" description="게스트 전용 코드·링크로 신청할 곳을 확인하세요." />
@@ -292,15 +291,7 @@ export default function GuestAccess({
                     <p className="mt-3 text-xs leading-5 text-zinc-500">확인 후 신청 화면으로 이동해요.<br />예약·참여는 신청을 마쳐야 접수돼요.</p>
                     {seasonAvailable && <p className="mt-2 text-xs leading-5 text-zinc-500">시즌방 게스트 예약은 해당 크루의 부원이<br />로그인한 뒤 대신 접수해요.</p>}
                     <p className="mt-2 text-xs leading-5 text-zinc-500">크루 가입 초대 링크는 이곳에 입력하지 않고,<br />전달받은 링크를 직접 열어 주세요.</p>
-                    {seasonAvailable && seasonBookingCrewId != null && seasonGuestEnabled && (
-                        <GuestInviteShareCard
-                            compact
-                            className="mt-5"
-                            destination={{ type: 'SEASON', id: seasonBookingCrewId }}
-                            title="내 크루 시즌방 게스트 초대 보내기"
-                            description="링크를 열면 QR 코드를 스캔한 것과 동일하게 연결돼요."
-                        />
-                    )}
+
                 </div>
             </main>
         </ReservationLayout>

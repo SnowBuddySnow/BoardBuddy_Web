@@ -1,16 +1,17 @@
+import { validStayKey } from '../lib/stayDate';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ChevronRight } from 'lucide-react';
 import { getNotifications, markNotificationRead, type NotificationFeed, type NotificationItem } from '../services/notifications';
 import BuddyMascot from '../components/BuddyMascot';
 import { SkeletonCard } from '../components/Skeleton';
 
-interface Props { onBack: () => void; onChanged: () => void; onOnboarding?: () => void; onMyReservations?: () => void; }
+interface Props { onBack: () => void; onChanged: () => void; onOnboarding?: () => void; onMyReservations?: (date?: string) => void; }
 
 const senderLabel = (item: NotificationItem) => item.senderType === 'MANAGER' ? '크루 매니저' : item.senderType === 'DEVELOPER' ? 'BoardBuddy' : '시스템';
 
 /** The one thing a notification asks the member to do next, if it links somewhere. */
 const actionLabel = (item: NotificationItem) =>
-    item.actionUrl === '?view=my_reservations' ? '나의 달력 보기'
+    item.actionUrl?.startsWith('?view=my_reservations') ? '내 예약 보기'
     : item.actionUrl === '?view=onboarding' ? '이어서 진행'
     : item.actionUrl?.startsWith('http') ? '열기'
     : null;
@@ -42,7 +43,7 @@ export default function Notifications({ onBack, onChanged, onOnboarding, onMyRes
                 onChanged();
             }
         } catch { setError('읽음 상태를 저장하지 못했습니다. 다시 시도해 주세요.'); return; }
-        if (item.actionUrl === '?view=my_reservations') onMyReservations?.();
+        if (item.actionUrl?.startsWith('?view=my_reservations')) { const date = new URLSearchParams(item.actionUrl.slice(1)).get('date') ?? item.contextDate; onMyReservations?.(validStayKey(date) ? date : undefined); }
         else if (item.actionUrl === '?view=onboarding') onOnboarding?.();
         else if (item.actionUrl?.startsWith('http')) window.location.assign(item.actionUrl);
     };

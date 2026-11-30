@@ -4,6 +4,7 @@ import { hasDevOverride } from '../lib/session';
 import type { CrewRole } from '../constants/crewRole';
 
 export interface CrewMemberAccess {
+  membershipId?: number;
   accountId: number;
   displayName: string | null;
   crewRole: CrewRole;
@@ -67,3 +68,11 @@ export const revokeCrewManager = async (crewId: number, accountId: number): Prom
   }
   await apiClient.delete<ApiResponse<void>>(`/crews/${crewId}/managers/${accountId}`);
 };
+
+export interface MemberRemovalImpact { membershipId: number; accountId: number; alreadyRemoved: boolean; futureReservationCount: number; futureReservationDates: string[]; retainedPassCount: number; unpaidChargeCount: number }
+export async function getMemberRemovalImpact(crewId: number, membershipId: number): Promise<MemberRemovalImpact> {
+  return (await apiClient.get<ApiResponse<MemberRemovalImpact>>(`/crews/${crewId}/memberships/${membershipId}/removal-impact`)).data.data;
+}
+export async function removeCrewMember(crewId: number, membershipId: number, reason: string): Promise<MemberRemovalImpact> {
+  return (await apiClient.post<ApiResponse<MemberRemovalImpact>>(`/crews/${crewId}/memberships/${membershipId}/removal`, { reason })).data.data;
+}

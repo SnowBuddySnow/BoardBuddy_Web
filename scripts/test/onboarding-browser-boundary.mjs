@@ -6,10 +6,13 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
     state.participants = [{ id: 71, userId: 99102, userName: '가상 부원', status: 'PENDING', createdAt: '2026-11-13T00:00:00', paymentStatus: null, managerMemo: '' }];
     state.writes = [];
     state.crewOverrides = {};
-    state.seedReservation = { participantName: '가상 부원', reservationId: 77, participantAccountId: 99102, status: 'CONFIRMED', paymentStatus: 'UNPAID', managerMemo: null };
+    state.seedReservation = { participantName: '가상 부원', reservationId: 77, participantAccountId: 99102, status: 'CONFIRMED', paymentStatus: 'UNPAID', settlementStatus:'UNPAID',settlementUpdatedAt:'2026-11-13T00:00:00', managerMemo: null };
     state.signupEmailProofs = {};
     state.seasonPasses = {}; state.stayAnnouncements = []; state.notifications = [];
     state.delayBookingMs = 0;
+    state.policy = {active:true, dailyCapacity:20, capacityLimited:true, teachingEnabled:true, openDayOfWeek:'WEDNESDAY',openTimeKst:'20:00:00',openOffsetDays:7,bookingWindowDays:7,windowCountVersion:2,cancelCutoffDayOffset:0,cancelCutoffTimeKst:'04:00:00',guestEnabled:true,guestApprovalMode:'INVITE_REQUIRED',guestDailyCapacity:3,guestPerNightFeeKrw:25000};
+    state.removedMemberships = [];
+    state.removalFutureCount = 0;
     state.seasonOpen = false; state.bookings = []; state.nextBookingId = 80;
     const passView = id => {
         const pass=state.seasonPasses[id];if(!pass)return {registered:false,name:null,startsOn:null,endsOn:null,totalNights:null,usedNights:0,reservedNights:0,remainingNights:null};
@@ -56,8 +59,32 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
         if (path === '/crews/17') return respond({ crewId: 17, crew_id: 17, crewName: '가상 크루', name: '가상 크루', univ: '한국대학교', status: 'ACTIVE', role: state.role, member_count: 2, seasonHouseActive: state.seasonOpen, dailyCapacity: 20, teachingEnabled: true, ...state.crewOverrides });
         if (path === '/crews/17/members') return respond([{user_id:99101,name:'가상 회원',role:state.role},{user_id:99102,name:'가상 부원',role:'CREW_MEMBER'}]);
         if (path === '/crews/17/managers') return respond([]);
-        if (path === '/operations/crews/17/members') return respond([{accountId:99101,displayName:'가상 회원',crewRole:state.role},{accountId:99102,displayName:'가상 부원',crewRole:'CREW_MEMBER'}]);
-        if (path === '/operations/context') return respond({ permissions: state.role === 'CREW_CAPTAIN' ? ['CREW_MEMBERS_MANAGE', 'CREW_MANAGERS_ASSIGN', 'PARTIES_CREATE', 'PARTIES_MANAGE', 'EVENT_GROUPS_CREATE', 'EVENT_GROUPS_VIEW', 'EVENT_GROUPS_MANAGE'] : state.role === 'CREW_MANAGER' ? ['CREW_MEMBERS_MANAGE'] : [] });
+        if (path === '/operations/crews/17/members') return respond([{membershipId:101,accountId:99101,displayName:'가상 회원',crewRole:state.role},...(!state.removedMemberships.includes(102)?[{membershipId:102,accountId:99102,displayName:'가상 부원',crewRole:'CREW_MEMBER'}]:[])]);
+        if (path === '/operations/context') return respond({ permissions: state.role === 'CREW_CAPTAIN' ? ['RESERVATIONS_MANAGE', 'CREW_MEMBERS_MANAGE', 'CREW_MANAGERS_ASSIGN', 'PARTIES_CREATE', 'PARTIES_MANAGE', 'EVENT_GROUPS_CREATE', 'EVENT_GROUPS_VIEW', 'EVENT_GROUPS_MANAGE'] : state.role === 'CREW_MANAGER' ? ['RESERVATIONS_MANAGE', 'CREW_MEMBERS_MANAGE'] : [] });
+        if (path === '/crews/17/season-house/policy') {
+            if(method==='PUT'){Object.assign(state.policy,request.postDataJSON());state.writes.push({path,body:request.postDataJSON()});}
+            return respond({...state.policy,active:state.seasonOpen});
+        }
+        if (path === '/crews/17/season-house/policy/preview') {
+            if(state.previewError)return respond(null,503);
+            const p={...state.policy,...request.postDataJSON()};
+            const window=day=>{const start=new Date(`2026-11-${day}T12:00:00Z`);start.setUTCDate(start.getUTCDate()+p.openOffsetDays);const end=new Date(start);end.setUTCDate(end.getUTCDate()+Math.max(0,p.bookingWindowDays-1));return {opensAt:`2026-11-${day}T${p.openTimeKst}`,startsOn:start.toISOString().slice(0,10),endsOn:p.bookingWindowDays?end.toISOString().slice(0,10):null};};
+            const current=window('11'),next=window('18');const cutoff=new Date(`${next.startsOn}T12:00:00Z`);cutoff.setUTCDate(cutoff.getUTCDate()+p.cancelCutoffDayOffset);
+            return respond({serverNowKst:'2026-11-13T09:00:00',active:p.active,current,next,exampleCancelCutoffAt:`${cutoff.toISOString().slice(0,10)}T${p.cancelCutoffTimeKst}`});
+        }
+        if (path === '/crews/17/season-house/charges' && method === 'PUT') {
+            const body=request.postDataJSON();const item=state.bookings.find(item=>item.reservationId===body.reservationId)??state.seedReservation;
+            if(body.checkExpectedPaymentStatus && body.expectedPaymentStatus!==item.settlementStatus)return respond(null,409);
+            item.settlementStatus=body.paymentStatus;item.paymentStatus=['PAID','UNPAID'].includes(body.paymentStatus)?body.paymentStatus:null;item.settlementUpdatedAt=`2026-11-13T00:00:${String(state.writes.length+1).padStart(2,'0')}`;
+            state.writes.push({path,body});return respond({id:1,chargeKind:'STAY_USAGE_FEE',reservationId:item.reservationId,amountKrw:25000,paymentStatus:item.settlementStatus,updatedAt:item.settlementUpdatedAt});
+        }
+        if (path === '/crews/17/applications' && method === 'GET') return respond([]);
+        if (path === '/crews/17/season-house/usage-summary') return respond({from:url.searchParams.get('from'),to:url.searchParams.get('to'),members:[],guests:[]});
+        if (path.startsWith('/crews/17/memberships/102/removal')) {
+            const impact={membershipId:102,accountId:99102,alreadyRemoved:state.removedMemberships.includes(102),futureReservationCount:state.removalFutureCount,futureReservationDates:state.removalFutureCount?['2026-12-01']:[],retainedPassCount:1,unpaidChargeCount:1};
+            if(method==='POST'){if(state.removalFutureCount)return respond(null,400,'미래 숙박 예약·대기를 먼저 정리해 주세요.');state.removedMemberships.push(102);state.writes.push({path,body:request.postDataJSON()});impact.alreadyRemoved=true;}
+            return respond(impact);
+        }
         if (path === '/admin/crews' && method === 'POST') { const item = { id: 17, name: request.postDataJSON().name, approvalStatus: 'PENDING', status: 'INACTIVE', createdAt: '2026-11-13T00:00:00' }; state.requests.push(item); return respond(item, 201); }
         if (path === '/admin/crews') return respond({ crews: state.requests, schools: [], developerAccess: false });
         if (path === '/notifications/unread-count') return respond({ count: 0 });
@@ -100,7 +127,7 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
                 const ids=[...new Set(confirmed.map(item=>item.participantAccountId??item.requestedByAccountId))];
                 const item={...body,id:state.stayAnnouncements.length+1,stayDate:body.date,sentAt:'2026-11-15T12:00:00',recipients:ids.map(accountId=>({accountId,name:accountId===99101?'가상 회원':'가상 부원',read:false}))};
                 state.stayAnnouncements.unshift(item); state.writes.push({path,body});
-                if(ids.includes(99101))state.notifications.unshift({id:item.id,type:'STAY_ANNOUNCEMENT',audienceType:'ACCOUNT',senderType:'MANAGER',title:item.title,body:item.body,actionUrl:'?view=my_reservations',channels:['IN_APP'],publishedAt:item.sentAt,read:false});
+                if(ids.includes(99101))state.notifications.unshift({id:item.id,type:'STAY_ANNOUNCEMENT',audienceType:'ACCOUNT',senderType:'MANAGER',title:item.title,body:item.body,contextDate:body.date,actionUrl:`?view=my_reservations&date=${body.date}`,channels:['IN_APP'],publishedAt:item.sentAt,read:false});
                 return respond(item);
             }
             return respond(state.stayAnnouncements.filter(item=>item.stayDate===url.searchParams.get('date')));
@@ -166,7 +193,7 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
             return respond({ success: true, status: 'CANCELED', attempts: 1 });
         }
         if (path === '/crews/17/reservations/77/management' && method === 'PATCH') {
-            const body = request.postDataJSON(); state.writes.push({ path, body }); Object.assign(state.seedReservation, body); return respond(state.seedReservation);
+            const body = request.postDataJSON(); state.writes.push({ path, body }); if(body.paymentStatus!=null)state.seedReservation.paymentStatus=body.paymentStatus;state.seedReservation.managerMemo=body.managerMemo??null; return respond(state.seedReservation);
         }
         if (path === '/crews/17/calendar/my') return respond({ usage_count: state.bookings.filter(item => item.status === 'CONFIRMED').length, my_reservations: state.bookings.filter(item => item.participantAccountId === 99101).map(item => ({ date: item.date, status: item.status.toLowerCase(), reservation_id: item.reservationId, waiting_order: item.waitlistPosition, teaching: item.teaching === true })) });
         if (/^\/crews\/17\/reservations\/\d+\/teaching$/.test(path)) {

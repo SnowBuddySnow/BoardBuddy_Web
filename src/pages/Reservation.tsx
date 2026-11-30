@@ -1,3 +1,4 @@
+import { parseStayDate, validStayKey, stayKey } from '../lib/stayDate';
 import '../components/reservation/crew-calendar.css';
 import { overlayMotion, dialogMotion } from '../lib/motion';
 import { m, AnimatePresence } from 'motion/react';
@@ -20,6 +21,8 @@ import { CrewDetail, MyReservation } from '../types/api';
 
 interface ReservationProps {
     onBack: () => void;
+    initialDate?: string | null;
+    onDateChange?: (date: string) => void;
     isGuest?: boolean;
     guestCrewId?: number;
 }
@@ -30,11 +33,11 @@ const CheckIcon = ({ className }: { className?: string }) => (
     </svg>
 );
 
-export default function Reservation({ onBack, isGuest = false, guestCrewId }: ReservationProps) {
+export default function Reservation({ onBack, isGuest = false, guestCrewId, initialDate, onDateChange }: ReservationProps) {
     const todayDate = new Date();
 
     // Dynamic View Date State
-    const [viewDate, setViewDate] = useState(() => getReservationSeason().initialDate);
+    const [viewDate, setViewDate] = useState(() => validStayKey(initialDate) ? parseStayDate(initialDate) : getReservationSeason().initialDate);
     const currentYear = viewDate.getFullYear();
     const currentMonthIndex = viewDate.getMonth(); // 0-11
 
@@ -42,6 +45,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId }: Re
     const isCurrentMonthView = todayDate.getFullYear() === currentYear && todayDate.getMonth() === currentMonthIndex;
     const todayDay = todayDate.getDate();
 
+    const outsideSeason = currentMonthIndex >= 3 && currentMonthIndex <= 8;
     const currentMonthName = `${currentMonthIndex + 1}월`;
 
     // Calculate days in current month
@@ -51,7 +55,9 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId }: Re
     const firstDayOfMonth = new Date(currentYear, currentMonthIndex, 1).getDay();
 
     // Selected days for NEW reservation
-    const [selectedDays, setSelectedDays] = useState<number[]>([]);
+    const [selectedDays, setSelectedDays] = useState<number[]>(() => validStayKey(initialDate) ? [parseStayDate(initialDate).getDate()] : []);
+    const externalDate = useRef(initialDate);
+    useEffect(() => { if (initialDate === externalDate.current) return; externalDate.current = initialDate; if (validStayKey(initialDate)) { const date = parseStayDate(initialDate); if (date.getFullYear() !== currentYear || date.getMonth() !== currentMonthIndex || !selectedDays.includes(date.getDate())) { setViewDate(date); setSelectedDays([date.getDate()]); } } }, [initialDate, currentYear, currentMonthIndex, selectedDays]);
     const [policyDates, setPolicyDates] = useState('');
     const selectionKey = `${currentYear}-${currentMonthIndex}-${[...selectedDays].sort((a,b)=>a-b).join(',')}`;
     const [submittingStay, setSubmittingStay] = useState(false);
@@ -227,6 +233,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId }: Re
         // Selection logic for NEW reservation
         if (!isDayAvailable(day)) return;
 
+        onDateChange?.(stayKey(new Date(currentYear, currentMonthIndex, day)));
         setSelectedDays(prev =>
             prev.includes(day)
                 ? prev.filter(d => d !== day)
@@ -284,7 +291,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId }: Re
 
     // Submit Reservation
     const handleSubmit = async () => {
-        if (selectedDays.length === 0 || policyDates !== selectionKey || stayLock.current) return;
+        if (outsideSeason || selectedDays.length === 0 || policyDates !== selectionKey || stayLock.current) return;
 
         if (!crewId) {
             alert("크루 정보를 불러오는 중입니다. 잠시 후 다시 시도해주세요.");
@@ -447,10 +454,11 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId }: Re
                             ) : <p className="mt-1.5 text-xs text-slate-500">달력에서 예약할 날짜를 골라 주세요.</p>}
                         </section>
                         <div className="hidden lg:block">
+                        {outsideSeason && <p role="alert" className="text-sm text-amber-800">시즌방 신규 예약은 10월부터 3월까지 가능합니다.</p>}
                         <StayPolicyConsent dates={selectedDays.map(day => `${currentYear}-${String(currentMonthIndex+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`)} checked={policyDates === selectionKey} onChange={checked => setPolicyDates(checked ? selectionKey : '')} disabled={submittingStay} />
                         <div className="w-full flex justify-center">
                             <Button
-                                disabled={submittingStay || policyDates !== selectionKey || selectedDays.length === 0 || (isGuest && (!guestName || !guestPhone))}
+                                disabled={outsideSeason || submittingStay || policyDates !== selectionKey || selectedDays.length === 0 || (isGuest && (!guestName || !guestPhone))}
                                 onClick={handleSubmit}
                                 className="reservation-primary w-full h-14 text-base"
                             >
@@ -470,7 +478,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId }: Re
                             <p className="truncate text-xs text-zinc-500">{selectedDays.length ? [...selectedDays].sort((a, b) => a - b).map(day => `${currentMonthIndex + 1}/${day}`).join(', ') : '예약 가능한 날짜를 눌러 고를 수 있어요'}</p>
                         </div>
                         <Button
-                            disabled={submittingStay || selectedDays.length === 0 || (isGuest && (!guestName || !guestPhone))}
+                            disabled={outsideSeason || submittingStay || selectedDays.length === 0 || (isGuest && (!guestName || !guestPhone))}
                             onClick={() => { if (policyDates === selectionKey) void handleSubmit(); else setConsentSheetOpen(true); }}
                             className="reservation-primary h-12 shrink-0 px-5 text-sm"
                         >
@@ -488,7 +496,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId }: Re
                         <StayPolicyConsent dates={selectedDays.map(day => `${monthKey}-${String(day).padStart(2,'0')}`)} checked={policyDates === selectionKey} onChange={checked => setPolicyDates(checked ? selectionKey : '')} disabled={submittingStay} />
                         <div className="mt-3 flex gap-2">
                             <button type="button" onClick={() => setConsentSheetOpen(false)} className="min-h-12 flex-1 rounded-xl border border-zinc-200 text-sm font-bold text-zinc-700">닫기</button>
-                            <button type="button" disabled={submittingStay || policyDates !== selectionKey} onClick={() => { setConsentSheetOpen(false); void handleSubmit(); }}
+                            <button type="button" disabled={outsideSeason || submittingStay || policyDates !== selectionKey} onClick={() => { setConsentSheetOpen(false); void handleSubmit(); }}
                                 className="min-h-12 flex-[2] rounded-xl bg-brand-navy text-sm font-bold text-white disabled:opacity-50">동의하고 {selectedDays.length}일 예약 신청</button>
                         </div>
                     </m.div>
