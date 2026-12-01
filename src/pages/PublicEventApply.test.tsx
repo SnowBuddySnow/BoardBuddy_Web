@@ -137,7 +137,7 @@ function setInputValue(input: HTMLInputElement, value: string) {
     input.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-it('completes non-member SMS OTP application and triggers Student Account conversion', async () => {
+it.each(['010', '070'])('completes %s non-member SMS OTP application and triggers Student Account conversion', async (prefix) => {
     api.previewPublicEvent.mockResolvedValue(samplePreview);
     api.startNonMemberApplyPhone.mockResolvedValue({
         challengeId: 'ch-1',
@@ -171,10 +171,10 @@ it('completes non-member SMS OTP application and triggers Student Account conver
 
     // Step 1: Enter phone and request OTP
     const phoneInput = container.querySelector<HTMLInputElement>('input[type="tel"]')!;
-    await act(async () => setInputValue(phoneInput, '01012345678'));
+    await act(async () => setInputValue(phoneInput, `${prefix}12345678`));
     const sendBtn = Array.from(container.querySelectorAll('button')).find(b => b.textContent?.includes('인증번호'))!;
     await act(async () => sendBtn.click());
-    expect(api.startNonMemberApplyPhone).toHaveBeenCalledWith('EV-20270001', '010-1234-5678');
+    expect(api.startNonMemberApplyPhone).toHaveBeenCalledWith('EV-20270001', `${prefix}-1234-5678`);
 
     // Confirm OTP
     const otpInput = container.querySelector<HTMLInputElement>('input[inputmode="numeric"]')!;
@@ -205,7 +205,7 @@ it('completes non-member SMS OTP application and triggers Student Account conver
 
     expect(api.submitNonMemberApplication).toHaveBeenCalledWith('EV-20270001', expect.objectContaining({
         proofToken: 'proof-1',
-        phoneNumber: '010-1234-5678',
+        phoneNumber: `${prefix}-1234-5678`,
         name: '김외부',
         schoolName: '고려대학교',
         crewName: '고려대 스노우폭스',

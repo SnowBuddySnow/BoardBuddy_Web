@@ -58,13 +58,13 @@ function setInputValue(input: HTMLInputElement, value: string) {
     input.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-it('prefills verified phone & school from non-member conversion and forces SMS re-verification if phone changes', async () => {
+it.each(['010', '070'])('prefills verified %s phone from non-member conversion and requires re-verification on edits', async (prefix) => {
     saveNonMemberConversionIntent('nmconv-xyz', '고려대 스노우폭스');
     mocks.prefillNonMemberConversion.mockResolvedValue({
         valid: true,
         name: '김외부',
-        phoneNumber: '010-1234-5678',
-        maskedPhone: '010-****-5678',
+        phoneNumber: `${prefix}-1234-5678`,
+        maskedPhone: '***-****-5678',
         schoolId: 10,
         schoolName: '고려대학교',
         crewName: '고려대 스노우폭스',
@@ -79,7 +79,7 @@ it('prefills verified phone & school from non-member conversion and forces SMS r
     expect(container.textContent).toContain('비회원 신청 SMS 인증 연동됨');
 
     const phoneInput = container.querySelector<HTMLInputElement>('#signup-phone')!;
-    expect(phoneInput.value).toBe('010-1234-5678');
+    expect(phoneInput.value).toBe(`${prefix}-1234-5678`);
 
     // Changing the phone number invalidates carried-over SMS verification
     await act(async () => setInputValue(phoneInput, '01099998888'));
@@ -88,6 +88,6 @@ it('prefills verified phone & school from non-member conversion and forces SMS r
     expect(container.textContent).not.toContain('비회원 신청 SMS 인증 연동됨');
 
     // Reverting to the verified phone restores verification cleanly
-    await act(async () => setInputValue(phoneInput, '01012345678'));
+    await act(async () => setInputValue(phoneInput, `${prefix}12345678`));
     expect(container.textContent).toContain('비회원 신청 SMS 인증 연동됨');
 });
