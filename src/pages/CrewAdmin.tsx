@@ -29,7 +29,7 @@ interface CrewAdminProps {
     onBack: () => void;
     mode?: 'create' | 'review';
     onSearch?: () => void;
-    onRequested?: () => void;
+    onCreated?: () => void;
 }
 
 type ReviewFilter = 'PENDING' | 'APPROVED' | 'REJECTED' | 'ALL';
@@ -73,7 +73,7 @@ const schoolsForCrew = (schools: AdminSchool[], crew: AdminCrew) => {
     });
 };
 
-export default function CrewAdmin({ onBack, mode = 'create', onSearch, onRequested }: CrewAdminProps) {
+export default function CrewAdmin({ onBack, mode = 'create', onSearch, onCreated }: CrewAdminProps) {
     const [data, setData] = useState<AdminCrewData | null>(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -149,7 +149,7 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onRequest
                 crews: [...current.crews, crew].sort((left, right) => left.name.localeCompare(right.name)),
             } : current);
             setName('');
-            onRequested?.();
+            onCreated?.();
         } catch (saveError) {
             setError(getErrorMessage(saveError));
         } finally {
@@ -473,7 +473,7 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onRequest
                 <div className="mx-auto w-full max-w-5xl space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
                     <section className="rounded-2xl bg-[#FAF8F3] p-5 text-sm leading-7 text-[#162660]">
                         <h2 className="font-black">이미 등록된 크루가 있나요?</h2>
-                        <p className="mt-2 text-zinc-600">같은 크루를 다시 만들지 않고 기존 크루에 가입할 수 있어요. 새 요청은 관리자 승인 후 회장 계정에 자동으로 연결됩니다.</p>
+                        <p className="mt-2 text-zinc-600">같은 크루를 다시 만들지 않고 기존 크루에 가입할 수 있어요. 새 크루를 만들면 바로 회장으로 연결되어 운영을 시작할 수 있어요.</p>
                         {onSearch && <button type="button" onClick={onSearch} className="mt-2 min-h-11 font-bold underline">기존 크루 먼저 찾기</button>}
                     </section>
                     {error && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 lg:col-span-2">{error}</div>}
@@ -482,8 +482,8 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onRequest
                         <div className="flex items-center gap-2">
                             <PlusIcon className="h-4 w-4" />
                             <div>
-                                <h2 className="font-black">새 크루 생성 요청</h2>
-                                <p className="mt-0.5 text-xs text-zinc-500">가입 PIN은 자동 생성되며 승인 후 크루 설정에서 확인할 수 있습니다.</p>
+                                <h2 className="font-black">새 크루 만들기</h2>
+                                <p className="mt-0.5 text-xs text-zinc-500">가입 PIN은 자동 생성되며 생성 후 크루 설정에서 확인할 수 있습니다.</p>
                             </div>
                         </div>
 
@@ -493,17 +493,17 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onRequest
                         </label>
 
                         <div className="rounded-xl bg-blue-50 px-4 py-3 text-xs font-semibold leading-5 text-blue-800">
-                            예약 오픈일과 정원은 크루 승인 후 크루 설정에서 관리합니다.
+                            생성 즉시 부원을 초대할 수 있어요. 예약 오픈일과 정원은 크루 설정에서 관리합니다.
                         </div>
 
                         <button disabled={saving || loading || data?.crews.some(crew => crew.approvalStatus === 'PENDING')} className="w-full rounded-xl bg-zinc-900 py-3 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-50">
-                            {saving ? '요청 중...' : data?.crews.some(crew => crew.approvalStatus === 'PENDING') ? '기존 요청을 검토 중입니다' : '생성 요청 보내기'}
+                            {saving ? '만드는 중...' : data?.crews.some(crew => crew.approvalStatus === 'PENDING') ? '기존 요청을 검토 중입니다' : '크루 만들기'}
                         </button>
                     </form>
 
                     {(data?.crews.length || 0) > 0 && (
                         <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm lg:col-span-2">
-                            <h2 className="mb-3 font-black">내 생성 요청</h2>
+                            <h2 className="mb-3 font-black">내가 만든 크루</h2>
                             <div className="divide-y divide-zinc-100">
                                 {data?.crews.map(crew => (
                                     <div key={crew.id} className="flex items-center justify-between gap-3 py-3">
