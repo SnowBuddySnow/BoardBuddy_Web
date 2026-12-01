@@ -340,9 +340,9 @@ export function GuestInviteShareCard({
                 </button>
                 {historyOpen && (
                     loadingHistory && invitations.length === 0 ? (
-                        <p role="status" className="mt-2 text-xs text-zinc-400">초대 링크 목록을 불러오는 중...</p>
+                        <p role="status" className="mt-2 text-xs text-zinc-500">초대 링크 목록을 불러오는 중...</p>
                     ) : invitations.length === 0 ? (
-                        <p className="mt-2 text-xs text-zinc-400">아직 만든 초대 링크가 없습니다.</p>
+                        <p className="mt-2 text-xs text-zinc-500">아직 만든 초대 링크가 없습니다.</p>
                     ) : (
                         <ul className="mt-2 space-y-1.5">
                             {invitations.slice(0, 5).map(item => (
@@ -351,10 +351,10 @@ export function GuestInviteShareCard({
                                     className="flex items-center justify-between gap-2 rounded-xl border border-zinc-100 px-3 py-2 text-xs dark:border-zinc-800"
                                 >
                                     <span className="min-w-0 truncate text-zinc-600 dark:text-zinc-300">
-                                        <strong className={item.status === 'AVAILABLE' ? 'text-[#162660] dark:text-blue-200' : 'text-zinc-400'}>
+                                        <strong className={item.status === 'AVAILABLE' ? 'text-[#162660] dark:text-blue-200' : 'text-zinc-500'}>
                                             {statusLabel[item.status]}
                                         </strong>
-                                        <span className="ml-2 text-[11px] text-zinc-400">
+                                        <span className="ml-2 text-[11px] text-zinc-500">
                                             만료 {formatKoreanDateTime(item.expiresAt)}
                                         </span>
                                     </span>

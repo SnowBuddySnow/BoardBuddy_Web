@@ -27,7 +27,7 @@ export default function AdminCrewApplications({ user, busy, onApprove }: {
     return (
         <div className="mb-3 space-y-2 text-xs">
             <p className="font-black text-zinc-500">크루 가입 상태</p>
-            {pending.length === 0 && <p className="text-zinc-400">승인 대기 신청 없음</p>}
+            {pending.length === 0 && <p className="text-zinc-500">승인 대기 신청 없음</p>}
             {pending.map(application => {
                 const reason = blockedReason || (!application.crewJoinable ? '운영 중인 승인된 크루만 가입할 수 있습니다.' : '');
                 return (

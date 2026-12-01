@@ -308,7 +308,7 @@ export default function PublicEventApply({
                         <div className="min-w-0 flex-1 text-xs">
                             <p className="font-bold text-zinc-900">
                                 {item.title}{' '}
-                                <span className={item.required ? 'text-rose-600' : 'text-zinc-400'}>
+                                <span className={item.required ? 'text-rose-600' : 'text-zinc-500'}>
                                     ({item.required ? '필수' : '선택'})
                                 </span>
                             </p>
@@ -322,7 +322,7 @@ export default function PublicEventApply({
             <label key={item.id} className="block space-y-1.5 text-sm font-bold text-zinc-800">
                 <span>
                     {item.title}{' '}
-                    <span className={`text-xs font-semibold ${item.required ? 'text-rose-600' : 'text-zinc-400'}`}>
+                    <span className={`text-xs font-semibold ${item.required ? 'text-rose-600' : 'text-zinc-500'}`}>
                         ({item.required ? '필수' : '선택'})
                     </span>
                 </span>
@@ -415,7 +415,7 @@ export default function PublicEventApply({
                         <div className="flex flex-1 flex-col gap-4 p-5">
                             {preview.description && (
                                 <section className="rounded-3xl border border-zinc-100 bg-white p-4 shadow-sm">
-                                    <h2 className="text-xs font-bold text-zinc-400">상세 설명</h2>
+                                    <h2 className="text-xs font-bold text-zinc-500">상세 설명</h2>
                                     <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-zinc-700">{preview.description}</p>
                                 </section>
                             )}
@@ -424,7 +424,7 @@ export default function PublicEventApply({
                                 <div className="flex items-start gap-3">
                                     <Calendar className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#162660]" />
                                     <div>
-                                        <p className="text-[11px] font-bold text-zinc-400">언제 하나요</p>
+                                        <p className="text-[11px] font-bold text-zinc-500">언제 하나요</p>
                                         <p className="text-sm font-bold text-zinc-900">{formatEventDateTime(preview.startsAt)}</p>
                                         {preview.endsAt && <p className="text-xs text-zinc-500">~ {formatEventDateTime(preview.endsAt)}</p>}
                                     </div>
@@ -432,7 +432,7 @@ export default function PublicEventApply({
                                 <div className="flex items-start gap-3 border-t border-zinc-100 pt-3.5">
                                     <MapPin className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#162660]" />
                                     <div>
-                                        <p className="text-[11px] font-bold text-zinc-400">어디서 만나나요</p>
+                                        <p className="text-[11px] font-bold text-zinc-500">어디서 만나나요</p>
                                         <p className="text-sm font-bold text-zinc-900">{preview.locationName || '추후 안내'}</p>
                                         {preview.locationAddress && <p className="text-xs text-zinc-500">{preview.locationAddress}</p>}
                                     </div>
@@ -440,7 +440,7 @@ export default function PublicEventApply({
                                 <div className="flex items-start gap-3 border-t border-zinc-100 pt-3.5">
                                     <Users className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#162660]" />
                                     <div className="min-w-0 flex-1">
-                                        <p className="text-[11px] font-bold text-zinc-400">주최 · 공동 운영 / 정원</p>
+                                        <p className="text-[11px] font-bold text-zinc-500">주최 · 공동 운영 / 정원</p>
                                         <p className="text-sm font-bold text-zinc-900">
                                             {preview.hostCrewName || 'BoardBuddy'}
                                             {preview.coHostCrewName && <span className="text-blue-600"> × {preview.coHostCrewName}</span>}
@@ -533,11 +533,11 @@ export default function PublicEventApply({
                                     <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-black ${
                                         stepIndex > s.idx ? 'bg-emerald-500 text-white'
                                             : stepIndex === s.idx ? 'bg-[#162660] text-white'
-                                                : 'bg-zinc-100 text-zinc-400'
+                                                : 'bg-zinc-100 text-zinc-500'
                                     }`}>
                                         {stepIndex > s.idx ? '✓' : s.idx}
                                     </span>
-                                    <span className={stepIndex === s.idx ? 'text-[#162660]' : stepIndex > s.idx ? 'text-emerald-700' : 'text-zinc-400'}>
+                                    <span className={stepIndex === s.idx ? 'text-[#162660]' : stepIndex > s.idx ? 'text-emerald-700' : 'text-zinc-500'}>
                                         {s.label}
                                     </span>
                                 </li>

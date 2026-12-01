@@ -304,7 +304,7 @@ export function EventConsentEditor({ value, onChange }: EventConsentEditorProps)
             <div>
                 <div className="mb-2 flex items-center justify-between gap-3">
                     <p className="text-xs font-black text-zinc-700">빠른 템플릿</p>
-                    <p className="text-[11px] text-zinc-400">여러 개 선택 가능</p>
+                    <p className="text-[11px] text-zinc-500">여러 개 선택 가능</p>
                 </div>
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                     {templateGroups.map(group => {
@@ -317,7 +317,7 @@ export function EventConsentEditor({ value, onChange }: EventConsentEditorProps)
                                     </span>
                                     <div>
                                         <p className="text-[11px] font-black text-zinc-700">{group.label}</p>
-                                        <p className="text-[10px] text-zinc-400">{group.description}</p>
+                                        <p className="text-[10px] text-zinc-500">{group.description}</p>
                                     </div>
                                 </div>
                                 <div className="space-y-1.5">
@@ -339,7 +339,7 @@ export function EventConsentEditor({ value, onChange }: EventConsentEditorProps)
                                                 <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-blue-200' : 'text-[#162660]'}`} />
                                                 <span className="min-w-0 pr-4">
                                                     <span className="block text-xs font-black">{template.label}</span>
-                                                    <span className={`mt-0.5 block text-[10px] leading-snug ${active ? 'text-blue-100' : 'text-zinc-400'}`}>
+                                                    <span className={`mt-0.5 block text-[10px] leading-snug ${active ? 'text-blue-100' : 'text-zinc-500'}`}>
                                                         {template.description}
                                                     </span>
                                                 </span>
@@ -373,7 +373,7 @@ export function EventConsentEditor({ value, onChange }: EventConsentEditorProps)
                             </span>
                             <span className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-2">
                                 <span className="block text-xs font-black">{template.label}</span>
-                                <span className={`block text-[10px] sm:before:mr-2 sm:before:content-['·'] ${active ? 'text-blue-100' : 'text-zinc-400'}`}>
+                                <span className={`block text-[10px] sm:before:mr-2 sm:before:content-['·'] ${active ? 'text-blue-100' : 'text-zinc-500'}`}>
                                     {template.description}
                                 </span>
                             </span>
@@ -402,7 +402,7 @@ export function EventConsentEditor({ value, onChange }: EventConsentEditorProps)
                             <span className="text-xs text-zinc-500">분</span>
                         </div>
                     </label>
-                    <p className="pb-2 text-[11px] text-zinc-400">신청 후 이 시간 안에 필수 항목을 완료해야 합니다.</p>
+                    <p className="pb-2 text-[11px] text-zinc-500">신청 후 이 시간 안에 필수 항목을 완료해야 합니다.</p>
                 </div>
             )}
 

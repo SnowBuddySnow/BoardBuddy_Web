@@ -7,6 +7,7 @@ import { OrganizerGroup, OrganizerGroupInvitation } from '../types/api';
 import { Users, ArrowRight, ShieldAlert, Award, Check, Mail, Plus, X } from 'lucide-react';
 import boardBuddyLogo from '../assets/boardbuddy-logo.png';
 import { eventGroupRoleLabel } from '../constants/displayLabels';
+import { ErrorState } from '../components/LoadState';
 
 interface DashboardGroupsProps {
     canCreate: boolean;
@@ -24,6 +25,7 @@ export default function DashboardGroups({
     const [groups, setGroups] = useState<OrganizerGroup[]>([]);
     const [invitations, setInvitations] = useState<OrganizerGroupInvitation[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
     const [isCreateOpen, setIsCreateOpen] = useState(false);
     const [newGroupName, setNewGroupName] = useState('');
     const [actionLoading, setActionLoading] = useState(false);
@@ -31,6 +33,7 @@ export default function DashboardGroups({
     const fetchGroups = async () => {
         try {
             setLoading(true);
+            setLoadError(false);
             const [data, pendingInvitations] = await Promise.all([
                 listOrganizerGroups(),
                 listMyOrganizerGroupInvitations(),
@@ -39,6 +42,7 @@ export default function DashboardGroups({
             setInvitations(pendingInvitations);
         } catch (error) {
             console.error('Failed to fetch organizer groups:', error);
+            setLoadError(true);
         } finally {
             setLoading(false);
         }
@@ -166,12 +170,14 @@ export default function DashboardGroups({
                     </div>
 
                     {loading ? (
-                        <div className="flex flex-col items-center justify-center py-40 text-zinc-500">
-                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#162660] mb-3"></div>
+                        <div role="status" className="flex flex-col items-center justify-center py-40 text-zinc-600">
+                            <div aria-hidden="true" className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#162660] mb-3"></div>
                             <p className="text-sm">그룹 정보를 가져오는 중...</p>
                         </div>
+                    ) : loadError ? (
+                        <ErrorState message="호스트 그룹을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요." onRetry={() => void fetchGroups()} className="mx-auto mt-12 max-w-2xl" />
                     ) : groups.length === 0 ? (
-                        <div className="bg-white border border-zinc-100 rounded-3xl p-6 sm:p-16 text-center text-zinc-400 shadow-sm flex flex-col items-center justify-center max-w-2xl mx-auto mt-12">
+                        <div className="bg-white border border-zinc-100 rounded-3xl p-6 sm:p-16 text-center text-zinc-600 shadow-sm flex flex-col items-center justify-center max-w-2xl mx-auto mt-12">
                             <ShieldAlert className="w-16 h-16 stroke-[1.2] mb-3 text-zinc-300" />
                             <h2 className="text-xl font-bold text-zinc-900 mb-1">가입된 그룹이 없습니다</h2>
                             <p className="text-sm max-w-md mt-1 mb-6">
@@ -197,12 +203,12 @@ export default function DashboardGroups({
                                             </div>
                                             <div>
                                                 <h3 className="text-base font-bold text-zinc-900 leading-snug">{group.name}</h3>
-                                                <p className="text-xs text-zinc-400 mt-1">그룹 ID: #{group.id}</p>
+                                                <p className="text-xs text-zinc-500 mt-1">그룹 ID: #{group.id}</p>
                                             </div>
                                         </div>
                                         
                                         <div className="border-t border-zinc-50 pt-4 flex items-center justify-between">
-                                            <div className="flex items-center gap-1 text-[11px] font-bold text-zinc-400">
+                                            <div className="flex items-center gap-1 text-[11px] font-bold text-zinc-500">
                                                 <Award className="w-3.5 h-3.5 text-zinc-400" />
                                                 <span>멤버별 권한 확인</span>
                                             </div>
@@ -228,7 +234,7 @@ export default function DashboardGroups({
                     <m.form {...dialogMotion} onSubmit={handleCreateGroup} className="bg-white border border-zinc-200 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-5">
                         <div className="flex items-center justify-between">
                             <h2 className="text-base font-bold text-zinc-900">호스트 그룹 만들기</h2>
-                            <button type="button" onClick={() => setIsCreateOpen(false)} className="p-1 text-zinc-400 hover:text-zinc-700" title="닫기">
+                            <button type="button" onClick={() => setIsCreateOpen(false)} className="p-1 text-zinc-500 hover:text-zinc-700" title="닫기">
                                 <X className="w-5 h-5" />
                             </button>
                         </div>

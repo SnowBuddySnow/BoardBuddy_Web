@@ -15,7 +15,7 @@ export default function WaitlistProgress({ position, compact = false }: { positi
                 {['신청', known ? `대기 ${position}번` : '대기', '확정'].map((label, index) => (
                     <li key={label} className="min-w-0">
                         <span aria-hidden="true" className={`block h-1.5 rounded-full ${index < 2 ? 'bg-amber-500' : 'bg-zinc-200'}`} />
-                        <span className={`mt-1 block truncate text-[10px] font-bold ${index < 2 ? 'text-amber-700' : 'text-zinc-400'}`}>{label}</span>
+                        <span className={`mt-1 block truncate text-[10px] font-bold ${index < 2 ? 'text-amber-700' : 'text-zinc-500'}`}>{label}</span>
                     </li>
                 ))}
             </ol>

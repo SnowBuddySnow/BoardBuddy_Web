@@ -138,7 +138,7 @@ export default function SearchCrew({ onBack, onJoined, onApplied, onSkip }: Sear
                             <p className="text-sm font-bold text-zinc-700">
                                 {query.trim() ? '검색 결과가 없습니다.' : '가입 가능한 크루가 없습니다.'}
                             </p>
-                            <p className="mt-1 text-xs text-zinc-400">승인되어 활성화된 크루만 표시됩니다.</p>
+                            <p className="mt-1 text-xs text-zinc-500">승인되어 활성화된 크루만 표시됩니다.</p>
                             <div className="mt-4 flex flex-wrap justify-center gap-2">
                                 {query.trim() && (
                                     <Button type="button" variant="outline" size="small" onClick={() => setQuery('')}>
@@ -164,7 +164,7 @@ export default function SearchCrew({ onBack, onJoined, onApplied, onSkip }: Sear
                                     <div className="min-w-0 flex-1">
                                         <h2 className="truncate text-base font-black text-zinc-900">{crew.crewName}</h2>
                                         <p className="mt-1 truncate text-xs text-zinc-500">{crew.schoolName || '학교 미지정'}</p>
-                                        <p className="mt-1 text-xs font-semibold text-zinc-400">{crew.crewCode} · 멤버 {crew.memberCount}명</p>
+                                        <p className="mt-1 text-xs font-semibold text-zinc-500">{crew.crewCode} · 멤버 {crew.memberCount}명</p>
                                         {crew.verifiedSchoolAutoJoinEnabled ? (
                                             <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-800">
                                                 <BadgeCheck className="h-3 w-3" /> 소속 학교 인증 시 바로 가입
@@ -198,7 +198,7 @@ export default function SearchCrew({ onBack, onJoined, onApplied, onSkip }: Sear
                     >
                         <div className="flex items-start justify-between gap-4">
                             <div>
-                                <p className="text-xs font-bold text-zinc-400">크루 연결 · 2 / 3</p>
+                                <p className="text-xs font-bold text-zinc-500">크루 연결 · 2 / 3</p>
                                 <h2 className="mt-1 text-xl font-black text-zinc-900">{selectedCrew.crewName}</h2>
                             </div>
                             <button

@@ -305,7 +305,7 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
                                     {requestCopied ? <CheckCircle2Icon className="h-4 w-4 text-emerald-600" /> : <CopyIcon className="h-4 w-4" />}
                                     {requestCopied ? '요청 문구가 복사되었습니다' : '승인 요청 문구 복사'}
                                 </button>
-                                <p className="text-[11px] leading-4 text-zinc-400">복사한 요청 내용을 개발자 또는 서비스 관리자에게 전달해 주세요.</p>
+                                <p className="text-[11px] leading-4 text-zinc-500">복사한 요청 내용을 개발자 또는 서비스 관리자에게 전달해 주세요.</p>
                             </div>
                         ) : (
                             <p className="rounded-lg bg-zinc-50 px-3 py-3 text-xs leading-5 text-zinc-500">

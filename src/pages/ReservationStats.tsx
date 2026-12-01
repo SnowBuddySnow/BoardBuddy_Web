@@ -573,7 +573,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                             <Smile className="w-4 h-4 text-white" strokeWidth={2.5} />
                                         </div>
                                         <span className="font-bold text-zinc-900 dark:text-zinc-100 text-sm">{currentMonthIndex + 1}월 {selectedDay}일</span>
-                                        <span className="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">확정 {currentMemberCount}{shownDetail?.capacityLimited === false ? ' · 정원 제한 없음' : `/${shownDetail?.capacity ?? crewCapacity ?? '—'}`} · 대기 {shownDetail?.waitingCount ?? 0}</span>
+                                        <span className="text-xs text-zinc-500 dark:text-zinc-500 mt-0.5">확정 {currentMemberCount}{shownDetail?.capacityLimited === false ? ' · 정원 제한 없음' : `/${shownDetail?.capacity ?? crewCapacity ?? '—'}`} · 대기 {shownDetail?.waitingCount ?? 0}</span>
 
                                         <div className="flex-1" /> {/* Spacer */}
 
@@ -690,7 +690,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                                 );
                                             })
                                         ) : (
-                                            <div className="col-span-2 text-center text-zinc-400 dark:text-zinc-500 text-sm py-4">
+                                            <div className="col-span-2 text-center text-zinc-500 dark:text-zinc-500 text-sm py-4">
                                                 예약자가 없습니다.
                                             </div>
                                         )}

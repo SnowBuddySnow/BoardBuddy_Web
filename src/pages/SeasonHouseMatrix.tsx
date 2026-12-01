@@ -760,7 +760,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
             onChange={(e) => setSearch(e.target.value)}
             placeholder="이름 / 학번 / 초대자 검색"
             aria-label="크루원 또는 게스트 검색"
-            className="w-48 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs text-zinc-900 placeholder:text-zinc-400"
+            className="w-48 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs text-zinc-900 placeholder:text-zinc-500"
           />
         </section>
 
@@ -1303,7 +1303,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
                 {notesLoading ? (
                   <p className="text-zinc-500">메모를 불러오는 중...</p>
                 ) : memberNotes.length === 0 ? (
-                  <p className="text-zinc-400">기록된 비공개 메모가 없습니다.</p>
+                  <p className="text-zinc-500">기록된 비공개 메모가 없습니다.</p>
                 ) : (
                   memberNotes.map((note) => (
                     <div key={note.id} className="flex items-start justify-between gap-2 rounded-lg border border-zinc-200 bg-white p-2">
@@ -1322,11 +1322,11 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
                               {note.penaltyDelta > 0 ? `+${note.penaltyDelta}` : note.penaltyDelta}점
                             </span>
                           )}
-                          <span className="text-zinc-400">{note.authorName}</span>
+                          <span className="text-zinc-500">{note.authorName}</span>
                         </div>
                         <p className="mt-1 text-zinc-800">{note.content}</p>
                       </div>
-                      <button type="button" onClick={() => void handleDeletePrivateNote(note.id)} className="shrink-0 text-zinc-400 hover:text-rose-600 cursor-pointer" aria-label="메모 삭제">
+                      <button type="button" onClick={() => void handleDeletePrivateNote(note.id)} className="shrink-0 text-zinc-500 hover:text-rose-600 cursor-pointer" aria-label="메모 삭제">
                         삭제
                       </button>
                     </div>

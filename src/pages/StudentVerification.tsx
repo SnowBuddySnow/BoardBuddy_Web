@@ -266,7 +266,7 @@ export default function StudentVerification({ onDone }: StudentVerificationProps
                 {token && error && <Button fullWidth onClick={onDone} className="mt-4">서비스로 돌아가기</Button>}
 
                 {!token && (
-                    <button type="button" onClick={onDone} className="mt-1 w-full border-0 bg-transparent py-2 text-xs text-zinc-400">
+                    <button type="button" onClick={onDone} className="mt-1 w-full border-0 bg-transparent py-2 text-xs text-zinc-500">
                         나중에 인증하기
                     </button>
                 )}

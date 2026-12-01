@@ -22,7 +22,7 @@ export default function NotificationBell({ onClick, refreshKey = 0, variant = 's
 
     if (variant === 'icon') return <button type="button" onClick={onClick} aria-label={`알림${count ? `, 읽지 않음 ${count}개` : ''}`} className="relative flex h-10 w-10 items-center justify-center rounded-full text-[#162660] hover:bg-blue-50">
         <Bell className="h-5 w-5" />
-        {count > 0 && <span className="absolute right-0 top-0 min-w-4 rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white">{count > 99 ? '99+' : count}</span>}
+        {count > 0 && <span className="absolute right-0 top-0 min-w-4 rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white">{count > 99 ? '99+' : count}</span>}
     </button>;
 
     if (variant === 'bottom-navigation') {
@@ -31,12 +31,12 @@ export default function NotificationBell({ onClick, refreshKey = 0, variant = 's
                 type="button"
                 onClick={onClick}
                 aria-label={`알림${count ? `, 읽지 않음 ${count}개` : ''}`}
-                className="relative flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl border-0 px-1 py-1 text-[10px] font-bold text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-500 dark:hover:bg-zinc-800"
+                className="relative flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl border-0 px-1 py-1 text-[10px] font-bold text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-500 dark:hover:bg-zinc-800"
             >
                 <span className="relative flex h-6 w-6 items-center justify-center">
                     <Bell className="h-5 w-5" />
                     {count > 0 && (
-                        <span className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-black leading-none text-white ring-2 ring-white">
+                        <span className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-black leading-none text-white ring-2 ring-white">
                             {count > 99 ? '99+' : count}
                         </span>
                     )}
@@ -55,11 +55,11 @@ export default function NotificationBell({ onClick, refreshKey = 0, variant = 's
         >
             <span className="relative">
                 <Bell className="h-4.5 w-4.5" />
-                {count > 0 && <span className="absolute -right-2 -top-2 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white" />}
+                {count > 0 && <span className="absolute -right-2 -top-2 h-2.5 w-2.5 rounded-full bg-rose-600 ring-2 ring-white" />}
             </span>
             <span className="min-w-0 flex-1">알림</span>
             {count > 0 && (
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-black text-white">
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 text-[10px] font-black text-white">
                     {count > 99 ? '99+' : count}
                 </span>
             )}

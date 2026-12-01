@@ -7,6 +7,7 @@ import { CrewApplicant } from '../types/api';
 import { type CrewRole, normalizeCrewRole, isCrewManagerRole } from '../constants/crewRole';
 import { getApiErrorMessage } from '../lib/apiError';
 import { isCrewSchoolVerificationRequired } from '../lib/crewSchoolVerification';
+import { ErrorState, EmptyState } from '../components/LoadState';
 import type { UniversityVerificationStatus } from '../types/api';
 
 interface CrewMemberProps {
@@ -42,12 +43,16 @@ export default function CrewMember({ onBack, management = false, embedded = fals
     const [members, setMembers] = useState<Member[]>([]);
     const [applicants, setApplicants] = useState<Applicant[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
+    const [applicantsError, setApplicantsError] = useState(false);
     useEffect(() => { if (management && !loading) onPendingCountChange?.(applicants.length); }, [applicants.length, management, onPendingCountChange, loading]);
     const [crewId, setCrewId] = useState<number | null>(null);
     const [schoolVerificationRequired, setSchoolVerificationRequired] = useState(false);
 
     const refreshData = useCallback(async () => {
         setLoading(true);
+        setLoadError(false);
+        setApplicantsError(false);
         try {
             const userData = await getUserInfo();
 
@@ -74,7 +79,8 @@ export default function CrewMember({ onBack, management = false, embedded = fals
                         apiApplicants = await getApplicants(cId);
                     } catch (err) {
                         console.error("Failed to fetch applicants", err);
-                        // Don't crash overall if just applicants fail
+                        // Keep the member list, but don't let a failed applicant load read as "no applicants".
+                        setApplicantsError(true);
                     }
                 }
 
@@ -158,6 +164,7 @@ export default function CrewMember({ onBack, management = false, embedded = fals
             }
         } catch (err) {
             console.error("Failed to fetch crew data", err);
+            setLoadError(true);
         } finally {
             setLoading(false);
         }
@@ -214,7 +221,7 @@ export default function CrewMember({ onBack, management = false, embedded = fals
     };
 
     if (loading) {
-        return <div className="flex-1 flex items-center justify-center bg-white dark:bg-zinc-950">Loading...</div>;
+        return <div role="status" className="flex-1 flex items-center justify-center bg-white text-sm text-zinc-600">크루 멤버를 불러오는 중이에요</div>;
     }
 
     return (
@@ -241,7 +248,7 @@ export default function CrewMember({ onBack, management = false, embedded = fals
                     <div className="px-6 flex gap-4 border-b border-zinc-100">
                         <button
                             onClick={() => setActiveTab('members')}
-                            className={`pb-3 text-sm font-bold transition-colors relative ${activeTab === 'members' ? 'text-zinc-900' : 'text-zinc-900/40'
+                            className={`pb-3 text-sm font-bold transition-colors relative ${activeTab === 'members' ? 'text-zinc-900' : 'text-zinc-500'
                                 }`}
                         >
                             전체 부원
@@ -251,12 +258,12 @@ export default function CrewMember({ onBack, management = false, embedded = fals
                         </button>
                         <button
                             onClick={() => setActiveTab('applicants')}
-                            className={`pb-3 text-sm font-bold transition-colors relative ${activeTab === 'applicants' ? 'text-zinc-900' : 'text-zinc-900/40'
+                            className={`pb-3 text-sm font-bold transition-colors relative ${activeTab === 'applicants' ? 'text-zinc-900' : 'text-zinc-500'
                                 }`}
                         >
                             승인 대기
                             {applicants.length > 0 && (
-                                <span className="ml-1.5 px-1.5 py-0.5 bg-red-500 text-white text-[10px] rounded-full">
+                                <span className="ml-1.5 px-1.5 py-0.5 bg-red-600 text-white text-[10px] rounded-full">
                                     {applicants.length}
                                 </span>
                             )}
@@ -269,13 +276,14 @@ export default function CrewMember({ onBack, management = false, embedded = fals
             }
 
             <main className="flex-1 overflow-y-auto px-6 py-6 pb-28">
+                {loadError && <ErrorState message="크루 멤버를 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요." onRetry={() => void refreshData()} className="mb-6" />}
 
                 {/* MEMBER LIST VIEW */}
-                {(currentUserRole === 'CREW_MEMBER' || activeTab === 'members') && (
+                {!loadError && (currentUserRole === 'CREW_MEMBER' || activeTab === 'members') && (
                     <div className="space-y-6">
                         {/* CAPTAIN badge section */}
                         <section>
-                            <h3 className="text-sm font-bold text-zinc-400 mb-3">크루장</h3>
+                            <h3 className="text-sm font-bold text-zinc-500 mb-3">크루장</h3>
                             <div className="space-y-3">
                                 {members.filter(m => m.role === 'CREW_CAPTAIN').map(member => (
                                     <div key={member.id} className="flex items-center justify-between">
@@ -300,7 +308,7 @@ export default function CrewMember({ onBack, management = false, embedded = fals
 
                         {/* Admin (Staff) Section */}
                         <section>
-                            <h3 className="text-sm font-bold text-zinc-400 mb-3">운영진</h3>
+                            <h3 className="text-sm font-bold text-zinc-500 mb-3">운영진</h3>
                             <div className="space-y-3">
                                 {members.filter(m => m.role === 'CREW_MANAGER').map(member => (
                                     <div key={member.id} className="flex items-center justify-between">
@@ -325,7 +333,7 @@ export default function CrewMember({ onBack, management = false, embedded = fals
 
                         {/* General Member Section */}
                         <section>
-                            <h3 className="text-sm font-bold text-zinc-400 mb-3">부원 ({members.filter(m => m.role === 'CREW_MEMBER').length})</h3>
+                            <h3 className="text-sm font-bold text-zinc-500 mb-3">부원 ({members.filter(m => m.role === 'CREW_MEMBER').length})</h3>
                             <div className="space-y-3">
                                 {members.filter(m => m.role === 'CREW_MEMBER').map(member => (
                                     <div key={member.id} className="flex items-center justify-between">
@@ -348,7 +356,7 @@ export default function CrewMember({ onBack, management = false, embedded = fals
                 )}
 
                 {/* APPLICANT LIST VIEW (Admin Only) */}
-                {currentUserRole === 'CREW_MANAGER' && activeTab === 'applicants' && (
+                {!loadError && currentUserRole === 'CREW_MANAGER' && activeTab === 'applicants' && (
                     <div className="space-y-6">
                         {applicants.length > 0 ? (
                             <>
@@ -360,7 +368,7 @@ export default function CrewMember({ onBack, management = false, embedded = fals
                                 )}
                                 <div className="flex items-center justify-between mb-2">
                                     <span className="text-sm text-zinc-500">총 {applicants.length}명의 신청이 있습니다.</span>
-                                    <span className="text-xs font-semibold text-zinc-400">명단 대조 후 개별 승인</span>
+                                    <span className="text-xs font-semibold text-zinc-500">명단 대조 후 개별 승인</span>
                                 </div>
                                 <div className="space-y-3">
                                     {applicants.map(applicant => (
@@ -397,7 +405,7 @@ export default function CrewMember({ onBack, management = false, embedded = fals
                                                         )}
                                                     </div>
                                                 </div>
-                                                <span className="text-[10px] text-zinc-400">{applicant.requestDate}</span>
+                                                <span className="text-[10px] text-zinc-500">{applicant.requestDate}</span>
                                             </div>
                                             <div className="flex gap-2">
                                                 <button
@@ -422,9 +430,9 @@ export default function CrewMember({ onBack, management = false, embedded = fals
                                 </div>
                             </>
                         ) : (
-                            <div className="flex flex-col items-center justify-center py-20 text-zinc-400">
-                                <p>대기 중인 신청이 없습니다.</p>
-                            </div>
+                            applicantsError
+                                ? <ErrorState message="가입 신청 목록을 불러오지 못했어요." onRetry={() => void refreshData()} className="my-10" />
+                                : <EmptyState title="대기 중인 신청이 없습니다." description="새 가입 신청이 들어오면 여기에 표시돼요." className="py-20" />
                         )}
                     </div>
                 )}

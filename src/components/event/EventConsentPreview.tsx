@@ -76,13 +76,13 @@ export function EventConsentPreview({ items, consentWindowMinutes, open, onClose
                         </span>
                         <div>
                             <h2 id="event-consent-preview-title" className="text-sm font-black text-zinc-900">참가자 화면 미리보기</h2>
-                            <p className="text-[10px] font-semibold text-zinc-400">입력 내용은 저장되지 않습니다</p>
+                            <p className="text-[10px] font-semibold text-zinc-500">입력 내용은 저장되지 않습니다</p>
                         </div>
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
-                        className="min-h-11 min-w-11 rounded-full p-2 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+                        className="min-h-11 min-w-11 rounded-full p-2 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700"
                         aria-label="미리보기 닫기"
                     >
                         <X className="h-5 w-5" />
@@ -120,7 +120,7 @@ export function EventConsentPreview({ items, consentWindowMinutes, open, onClose
                             <div className="p-10 text-center">
                                 <Info className="mx-auto h-8 w-8 text-zinc-300" />
                                 <p className="mt-3 text-sm font-bold text-zinc-500">아직 응답 항목이 없습니다</p>
-                                <p className="mt-1 text-xs text-zinc-400">미리보기를 닫고 템플릿이나 맞춤 항목을 추가해 주세요.</p>
+                                <p className="mt-1 text-xs text-zinc-500">미리보기를 닫고 템플릿이나 맞춤 항목을 추가해 주세요.</p>
                             </div>
                         ) : (
                             <div className="space-y-3 p-4 sm:p-5">

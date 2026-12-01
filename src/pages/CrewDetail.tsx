@@ -5,6 +5,7 @@ import { getCrewInfo } from '../services/crew';
 import { getUserInfo } from '../services/user';
 import { CrewDetail as CrewDetailType } from '../types/api';
 import { isCrewManagerRole } from '../constants/crewRole';
+import { ErrorState } from '../components/LoadState';
 
 
 interface CrewDetailProps {
@@ -22,9 +23,13 @@ export default function CrewDetail({ onBack, onCalendarClick, onMemberClick, onO
     const [crewInfo, setCrewInfo] = useState<CrewDetailType | null>(null);
     const [loading, setLoading] = useState(true);
     const [isManager, setIsManager] = useState(false);
+    const [loadError, setLoadError] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0);
 
     useEffect(() => {
         const fetchData = async () => {
+            setLoading(true);
+            setLoadError(false);
             try {
                 // 1. Get User Info
                 const userData = await getUserInfo();
@@ -41,23 +46,33 @@ export default function CrewDetail({ onBack, onCalendarClick, onMemberClick, onO
                 }
             } catch (err: unknown) {
                 console.error('Failed to fetch data:', err);
+                setLoadError(true);
             } finally {
                 setLoading(false);
             }
         };
 
         fetchData();
-    }, []);
+    }, [reloadKey]);
 
     if (loading) {
-        return <div className="flex-1 flex items-center justify-center h-full bg-[#FAF8F3] text-sm text-zinc-500 dark:bg-zinc-950">크루 정보를 불러오는 중...</div>;
+        return <div role="status" className="flex-1 flex items-center justify-center h-full bg-[#FAF8F3] text-sm text-zinc-600">크루 정보를 불러오는 중...</div>;
+    }
+
+    if (loadError) {
+        return (
+            <div className="flex-1 flex flex-col items-center justify-center gap-4 h-full bg-[#FAF8F3] px-6">
+                <ErrorState message="크루 정보를 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요." onRetry={() => setReloadKey(key => key + 1)} className="w-full max-w-sm" />
+                <Button variant="ghost" onClick={onBack}>돌아가기</Button>
+            </div>
+        );
     }
 
     if (!crewInfo) {
         // Fallback if no crew info found (e.g. user not in crew)
         return (
             <div className="flex-1 flex flex-col items-center justify-center h-full bg-white dark:bg-zinc-950">
-                <p className="text-zinc-500">크루 정보를 찾을 수 없습니다.</p>
+                <p className="text-zinc-600">크루 정보를 찾을 수 없습니다.</p>
                 <Button variant="ghost" onClick={onBack} className="mt-4">
                     돌아가기
                 </Button>

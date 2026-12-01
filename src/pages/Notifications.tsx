@@ -90,7 +90,7 @@ export default function Notifications({ onBack, onChanged, onOnboarding, onMyRes
                                                 <div className="mb-1 flex items-center gap-2">
                                                     {!item.read && <span aria-label="읽지 않음" className="h-2 w-2 shrink-0 rounded-full bg-brand-navy" />}
                                                     <span className="text-xs font-bold text-brand-navy">{senderLabel(item)}</span>
-                                                    <time className="ml-auto text-[11px] text-zinc-400">{timeLabel(item.publishedAt)}</time>
+                                                    <time className="ml-auto text-[11px] text-zinc-500">{timeLabel(item.publishedAt)}</time>
                                                 </div>
                                                 <h3 className={`font-bold ${item.read ? 'text-zinc-700' : 'text-zinc-900'} dark:text-white`}>{item.title}</h3>
                                                 <p className="mt-1 whitespace-pre-wrap text-sm text-zinc-600 dark:text-zinc-300">{item.body}</p>

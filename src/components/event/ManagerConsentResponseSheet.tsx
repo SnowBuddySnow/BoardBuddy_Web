@@ -252,7 +252,7 @@ export function ManagerConsentResponseSheet({ eventId }: ManagerConsentResponseS
                         <select
                             value={filter}
                             onChange={event => setFilter(event.target.value as ResponseFilter)}
-                            className="h-10 rounded-xl border border-zinc-200 bg-white pl-9 pr-8 text-xs font-bold text-zinc-700 outline-none"
+                            className="h-10 rounded-xl border border-zinc-200 bg-white pl-9 pr-8 text-xs font-bold text-zinc-700 outline-none focus-visible:border-brand-navy focus-visible:ring-2 focus-visible:ring-brand-navy/30"
                         >
                             <option value="ALL">전체 참가자</option>
                             <option value="COMPLETED">제출 완료</option>
@@ -263,7 +263,7 @@ export function ManagerConsentResponseSheet({ eventId }: ManagerConsentResponseS
             </div>
 
             {responseItems.length === 0 ? (
-                <div className="p-10 text-center text-sm font-bold text-zinc-400">응답을 받는 항목이 없습니다.</div>
+                <div className="p-10 text-center text-sm font-bold text-zinc-500">응답을 받는 항목이 없습니다.</div>
             ) : (
                 <div className="max-h-[520px] overflow-auto">
                     <table className="min-w-full border-separate border-spacing-0 text-left text-xs">
@@ -297,7 +297,7 @@ export function ManagerConsentResponseSheet({ eventId }: ManagerConsentResponseS
                                             className="text-left"
                                         >
                                             <span className="block font-black text-zinc-900 hover:text-[#162660]">{participant.displayName}</span>
-                                            <span className="mt-0.5 block text-[10px] font-bold text-zinc-400">
+                                            <span className="mt-0.5 block text-[10px] font-bold text-zinc-500">
                                                 {participantStatusLabel[participant.status] || '상태 확인 필요'}
                                             </span>
                                         </button>
@@ -310,7 +310,7 @@ export function ManagerConsentResponseSheet({ eventId }: ManagerConsentResponseS
                                         ) : (
                                             <span className="whitespace-nowrap font-bold text-amber-700">미제출</span>
                                         )}
-                                        <span className="mt-1 block whitespace-nowrap text-[10px] text-zinc-400">
+                                        <span className="mt-1 block whitespace-nowrap text-[10px] text-zinc-500">
                                             {formatDateTime(participant.consentCompletedAt)}
                                         </span>
                                     </td>
@@ -333,7 +333,7 @@ export function ManagerConsentResponseSheet({ eventId }: ManagerConsentResponseS
                         </tbody>
                     </table>
                     {filteredParticipants.length === 0 && (
-                        <div className="p-10 text-center text-sm font-bold text-zinc-400">조건에 맞는 참가자가 없습니다.</div>
+                        <div className="p-10 text-center text-sm font-bold text-zinc-500">조건에 맞는 참가자가 없습니다.</div>
                     )}
                 </div>
             )}
@@ -348,7 +348,7 @@ export function ManagerConsentResponseSheet({ eventId }: ManagerConsentResponseS
                                 <h3 id="participant-response-title" className="font-black text-zinc-900">{selectedParticipant.displayName}</h3>
                                 <p className="mt-1 text-xs text-zinc-500">제출 {formatDateTime(selectedParticipant.consentCompletedAt)}</p>
                             </div>
-                            <button type="button" onClick={() => setSelectedParticipant(null)} className="rounded-full p-2 text-zinc-400 hover:bg-zinc-100" aria-label="응답 상세 닫기">
+                            <button type="button" onClick={() => setSelectedParticipant(null)} className="rounded-full p-2 text-zinc-500 hover:bg-zinc-100" aria-label="응답 상세 닫기">
                                 <X className="h-5 w-5" />
                             </button>
                         </header>
@@ -393,7 +393,7 @@ export function ManagerConsentResponseSheet({ eventId }: ManagerConsentResponseS
                                     </p>
                                 </div>
                             </div>
-                            <button type="button" onClick={() => setPrivacyAction(null)} disabled={actionBusy} className="rounded-full p-2 text-zinc-400 hover:bg-zinc-100" aria-label="개인정보 작업 닫기"><X className="h-5 w-5" /></button>
+                            <button type="button" onClick={() => setPrivacyAction(null)} disabled={actionBusy} className="rounded-full p-2 text-zinc-500 hover:bg-zinc-100" aria-label="개인정보 작업 닫기"><X className="h-5 w-5" /></button>
                         </div>
 
                         <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-900">
@@ -420,7 +420,7 @@ export function ManagerConsentResponseSheet({ eventId }: ManagerConsentResponseS
                             <div className="mt-5 space-y-3">
                                 <div className="flex items-center justify-between">
                                     <span className="text-xs font-black text-zinc-700">내보낼 응답 항목</span>
-                                    <span className="text-[10px] font-bold text-zinc-400">{selectedItemIds.length}개 선택</span>
+                                    <span className="text-[10px] font-bold text-zinc-500">{selectedItemIds.length}개 선택</span>
                                 </div>
                                 <div className="max-h-48 space-y-2 overflow-y-auto rounded-2xl border border-zinc-200 p-3">
                                     {responseItems.map(item => {
@@ -481,7 +481,7 @@ export function ManagerConsentResponseSheet({ eventId }: ManagerConsentResponseS
                                 placeholder="예: 행사 당일 안전 담당자에게 긴급 연락 및 건강 유의사항 전달"
                                 className="mt-2 w-full resize-none rounded-2xl border border-zinc-200 px-3.5 py-3 text-sm outline-none focus:border-[#162660] focus:ring-2 focus:ring-blue-100"
                             />
-                            <span className="mt-1 block text-right text-[10px] text-zinc-400">{reason.trim().length}/300 · 최소 5자</span>
+                            <span className="mt-1 block text-right text-[10px] text-zinc-500">{reason.trim().length}/300 · 최소 5자</span>
                         </label>
 
                         {actionError && <p className="mt-3 rounded-xl bg-red-50 p-3 text-xs font-bold text-red-600">{actionError}</p>}

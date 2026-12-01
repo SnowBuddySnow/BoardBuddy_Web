@@ -165,7 +165,7 @@ export default function DashboardParties({
                         <p className="text-sm">이벤트 관리 데이터를 가져오는 중...</p>
                     </div>
                 ) : parties.length === 0 ? (
-                    <div className="bg-white border border-zinc-100 rounded-3xl p-6 sm:p-16 text-center text-zinc-400 shadow-sm flex flex-col items-center justify-center max-w-2xl mx-auto mt-12">
+                    <div className="bg-white border border-zinc-100 rounded-3xl p-6 sm:p-16 text-center text-zinc-500 shadow-sm flex flex-col items-center justify-center max-w-2xl mx-auto mt-12">
                         <ShieldAlert className="w-16 h-16 stroke-[1.2] mb-3 text-zinc-300" />
                         <h2 className="text-xl font-bold text-zinc-900 mb-1">관리 중인 이벤트가 없습니다</h2>
                         <p className="text-sm max-w-md mt-1 mb-6">
@@ -186,7 +186,7 @@ export default function DashboardParties({
                         <div className="overflow-x-auto">
                             <table className="participant-table w-full text-left border-collapse">
                                 <thead>
-                                    <tr className="bg-zinc-50 border-b border-zinc-100 text-xs text-zinc-400 font-bold uppercase tracking-wider">
+                                    <tr className="bg-zinc-50 border-b border-zinc-100 text-xs text-zinc-500 font-bold uppercase tracking-wider">
                                         <th className="px-6 py-4">이벤트 / 주최</th>
                                         <th className="px-6 py-4">상태</th>
                                         <th className="px-6 py-4">시작 일시</th>
@@ -237,7 +237,7 @@ export default function DashboardParties({
                                                 </td>
                                                 <td data-label="공개 / 신청" className="px-6 py-4.5">
                                                     <div className="font-semibold text-zinc-800">{visibilityTypeLabel[event.visibilityType]}</div>
-                                                    <div className="text-xs text-zinc-400 font-medium mt-0.5">{joinPolicyLabel[event.joinPolicy]}</div>
+                                                    <div className="text-xs text-zinc-500 font-medium mt-0.5">{joinPolicyLabel[event.joinPolicy]}</div>
                                                 </td>
                                                 <td data-label="참가 인원" className="px-6 py-4.5">
                                                     <div className="flex items-center gap-2 font-bold text-zinc-800">

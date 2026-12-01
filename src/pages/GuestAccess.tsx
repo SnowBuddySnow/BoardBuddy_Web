@@ -276,14 +276,14 @@ export default function GuestAccess({
                 </section>
 
                 <div className="lg:col-start-2">
-                    <div className="my-5 flex items-center gap-3 text-xs font-bold text-zinc-400"><span className="h-px flex-1 bg-zinc-200" />또는 코드 입력<span className="h-px flex-1 bg-zinc-200" /></div>
+                    <div className="my-5 flex items-center gap-3 text-xs font-bold text-zinc-500"><span className="h-px flex-1 bg-zinc-200" />또는 코드 입력<span className="h-px flex-1 bg-zinc-200" /></div>
                     <label htmlFor="guest-invite-code" className="block text-sm font-black text-zinc-800">초대 코드</label>
                     <div className="mt-2 flex gap-2">
                         <div className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl border border-zinc-200 bg-white px-3 focus-within:border-[#162660]"><Keyboard aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" /><input id="guest-invite-code" value={code} onChange={event => setCode(event.target.value)} onKeyDown={event => event.key === 'Enter' && void openDestination(code)} placeholder={seasonAvailable ? 'BB:SEASON:12' : 'BB:EVENT:34'} className="min-w-0 flex-1 py-3 text-sm font-semibold outline-none" /></div>
                         <button type="button" disabled={redeeming} onClick={() => void openDestination(code)} className="reservation-primary px-4 text-sm disabled:opacity-60">{redeeming ? '확인 중' : '확인'}</button>
                     </div>
                     {error && <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-bold leading-5 text-red-600">{error}</p>}
-                    <p className="mt-3 text-xs leading-5 text-zinc-400">
+                    <p className="mt-3 text-xs leading-5 text-zinc-500">
                         {seasonAvailable && <span>시즌방: <strong>BB:SEASON:크루번호</strong></span>}
                         {seasonAvailable && offSeasonAvailable && <span> · </span>}
                         {offSeasonAvailable && <span>이벤트: <strong>BB:EVENT:이벤트번호</strong></span>}

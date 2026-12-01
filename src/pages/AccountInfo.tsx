@@ -230,7 +230,7 @@ export default function AccountInfo({ onBack, onStudentVerificationClick }: Acco
                     <button type="button" onClick={() => void handleDownload()} disabled={actionBusy !== null} className="flex w-full items-center gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-left text-sm font-bold text-zinc-700 disabled:opacity-40 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
                         <Download className="h-4 w-4" />
                         <span className="min-w-0 flex-1">내 개인정보 JSON으로 받기</span>
-                        <span className="text-xs font-medium text-zinc-400">{actionBusy === 'download' ? '준비 중' : '다운로드'}</span>
+                        <span className="text-xs font-medium text-zinc-500">{actionBusy === 'download' ? '준비 중' : '다운로드'}</span>
                     </button>
 
                     {userInfo.crew && (
@@ -277,7 +277,7 @@ export default function AccountInfo({ onBack, onStudentVerificationClick }: Acco
                         <Trash2 className="h-4 w-4" />
                         <span>
                             <span className="block">회원 탈퇴</span>
-                            <span className="mt-0.5 block text-[10px] font-medium text-zinc-400">프로필과 로그인 정보 삭제 · 재가입 가능</span>
+                            <span className="mt-0.5 block text-[10px] font-medium text-zinc-500">프로필과 로그인 정보 삭제 · 재가입 가능</span>
                         </span>
                     </button>
 
@@ -286,8 +286,8 @@ export default function AccountInfo({ onBack, onStudentVerificationClick }: Acco
 
                 {/* Version Info */}
                 <div className="pb-4 text-center">
-                    <p className="text-[10px] text-zinc-400 dark:text-zinc-600">{APP_VERSION}</p>
-                    <p className="text-[10px] text-zinc-400 dark:text-zinc-600 mt-0.5">{COPYRIGHT_TEXT}</p>
+                    <p className="text-[10px] text-zinc-500 dark:text-zinc-600">{APP_VERSION}</p>
+                    <p className="text-[10px] text-zinc-500 dark:text-zinc-600 mt-0.5">{COPYRIGHT_TEXT}</p>
                 </div>
             </main>
         </ReservationLayout>
