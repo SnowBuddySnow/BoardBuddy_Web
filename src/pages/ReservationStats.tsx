@@ -421,7 +421,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
             </div>}
             <main className="reservation-content" aria-busy={submitting}>
 
-                {readOnly && <p className="mb-4 text-xs leading-6 text-zinc-500"><span className="block">현재는 이용 현황만 조회할 수 있어요.</span></p>}
+                {readOnly && <p className="mb-4 text-xs leading-6 text-zinc-600"><span className="block">현재는 이용 현황만 조회할 수 있어요.</span></p>}
                 {loadError && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{loadError}</p>}
                 <div className="reservation-workspace">
                     <Calendar
@@ -448,10 +448,10 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                         headerRight={
                             <div className="flex items-center gap-2">
                                 <button type="button" onClick={() => void handleRefresh()} disabled={refreshing} aria-label="새로고침" title="새로고침"
-                                    className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-white hover:text-zinc-800 disabled:opacity-60">
+                                    className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-white hover:text-zinc-800 disabled:opacity-60">
                                     <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
                                 </button>
-                                <span className="text-xs font-bold text-zinc-500 dark:text-zinc-400">내 일정</span>
+                                <span className="text-xs font-bold text-zinc-600 dark:text-zinc-400">내 일정</span>
                                 <div
                                     onClick={() => setShowMySchedule(current => !current)}
                                     role="switch" aria-checked={showMySchedule} aria-label="내 일정 표시" tabIndex={0}
@@ -478,7 +478,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                             } else if (isToday) {
                                 containerClasses += " is-today";
                             } else {
-                                containerClasses += " text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100/50 dark:hover:bg-zinc-800/50";
+                                containerClasses += " text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100/50 dark:hover:bg-zinc-800/50";
                             }
 
                             // Number Element (Circle if reserved)
@@ -503,7 +503,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
 
                     <aside className="reservation-detail-column">
                         {/* Bottom Section: Legend or Expanded View */}
-                        {isExpanded && !shownDetail ? (loadError ? <p role="status" className="p-4 text-sm text-zinc-500">이용 현황을 확인할 수 없습니다.</p> : <SkeletonCard label="날짜별 현황을 확인하는 중" lines={3} className="mb-3" />) : isExpanded ? (
+                        {isExpanded && !shownDetail ? (loadError ? <p role="status" className="p-4 text-sm text-zinc-600">이용 현황을 확인할 수 없습니다.</p> : <SkeletonCard label="날짜별 현황을 확인하는 중" lines={3} className="mb-3" />) : isExpanded ? (
                             <div aria-busy={detailPending} className={`w-full transition-opacity duration-200 ${detailPending ? 'pointer-events-none opacity-60' : ''}`}>
                                 {/* Expanded User List Card */}
                                 <div className="reservation-panel w-full mb-3">
@@ -513,7 +513,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                             <Smile className="w-4 h-4 text-white" strokeWidth={2.5} />
                                         </div>
                                         <span className="font-bold text-zinc-900 dark:text-zinc-100 text-sm">{currentMonthIndex + 1}월 {selectedDay}일</span>
-                                        <span className="text-xs text-zinc-500 dark:text-zinc-500 mt-0.5">확정 {currentMemberCount}{shownDetail?.capacityLimited === false ? ' · 정원 제한 없음' : `/${shownDetail?.capacity ?? crewCapacity ?? '—'}`} · 대기 {shownDetail?.waitingCount ?? 0}</span>
+                                        <span className="text-xs text-zinc-600 dark:text-zinc-500 mt-0.5">확정 {currentMemberCount}{shownDetail?.capacityLimited === false ? ' · 정원 제한 없음' : `/${shownDetail?.capacity ?? crewCapacity ?? '—'}`} · 대기 {shownDetail?.waitingCount ?? 0}</span>
 
                                         <div className="flex-1" /> {/* Spacer */}
 
@@ -527,7 +527,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                                 <option value="default">기본</option>
                                                 <option value="earliest">예약순</option>
                                             </select>
-                                            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-zinc-500 w-4 h-4" />
+                                            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-zinc-600 w-4 h-4" />
                                         </div>
                                     </div>
 
@@ -560,14 +560,14 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                                         <button type="button" onClick={() => setSelectedMember(member)} className="min-h-10 min-w-0 truncate text-left text-sm font-bold text-zinc-800 dark:text-zinc-300">
                                                             {member.participantName || (member.guestId ? `게스트 #${member.guestId}` : `회원 #${member.participantAccountId}`)}
                                                         </button>
-                                                        {member.status === 'WAITING' && <span className="shrink-0 text-xs text-zinc-500">대기 {member.waitlistPosition ?? '-'}번</span>}
+                                                        {member.status === 'WAITING' && <span className="shrink-0 text-xs text-zinc-600">대기 {member.waitlistPosition ?? '-'}번</span>}
                                                     </div>
                                                     {!readOnly && shownDetail?.canManageReservations && member.status === 'CONFIRMED' && formatDate(selectedDay) < `${todayDate.getFullYear()}-${String(todayDate.getMonth()+1).padStart(2,'0')}-${String(todayDate.getDate()).padStart(2,'0')}` && <button className="min-h-10 rounded-lg border border-slate-200 px-2 text-xs text-blue-700" disabled={completingId != null} onClick={async () => { if (!crewId || completingId != null) return; setCompletingId(member.reservationId); try { await completeStay(crewId, member.reservationId, !member.stayCompleted); await fetchDetailForDay(selectedDay, true); } catch { toast({ message: '이용 완료 상태를 저장하지 못했어요.', tone: 'error' }); } finally { setCompletingId(undefined); } }}>{completingId === member.reservationId ? '저장 중…' : member.stayCompleted ? '이용 완료 취소' : '이용 완료 확인'}</button>}
 
                                                 </div>
                                             ))
                                         ) : (
-                                            <div className="col-span-2 text-center text-zinc-500 dark:text-zinc-500 text-sm py-4">
+                                            <div className="col-span-2 text-center text-zinc-600 dark:text-zinc-500 text-sm py-4">
                                                 예약자가 없습니다.
                                             </div>
                                         )}
@@ -593,7 +593,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                     <button
                                         disabled={!onReservationClick}
                                         onClick={() => onReservationClick?.(selectedDay ? formatDate(selectedDay) : undefined)}
-                                        className="text-xs font-medium text-zinc-500 dark:text-zinc-400 flex items-center gap-1 hover:text-zinc-800 dark:hover:text-zinc-300 transition-colors"
+                                        className="text-xs font-medium text-zinc-600 dark:text-zinc-400 flex items-center gap-1 hover:text-zinc-800 dark:hover:text-zinc-300 transition-colors"
                                     >
                                         예약 변경하러 가기 <ChevronRightIcon className="w-3 h-3" />
                                     </button>
@@ -637,19 +637,19 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                 <div className="flex items-center gap-4 mr-2">
                                     <div className="flex items-center gap-1.5">
                                         <div className="w-2 h-2 rounded-full reservation-dot-low" />
-                                        <span className="text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
+                                        <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
                                             여유
                                         </span>
                                     </div>
                                     <div className="flex items-center gap-1.5">
                                         <div className="w-2 h-2 rounded-full reservation-dot-medium" />
-                                        <span className="text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
+                                        <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
                                             보통
                                         </span>
                                     </div>
                                     <div className="flex items-center gap-1.5">
                                         <div className="w-2 h-2 rounded-full reservation-dot-high" />
-                                        <span className="text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
+                                        <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
                                             혼잡
                                         </span>
                                     </div>

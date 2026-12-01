@@ -162,7 +162,7 @@ function AnnouncementContent({
               </span>
             </summary>
             <p className="mt-2 whitespace-pre-wrap leading-5">{item.body}</p>
-            <p className="mt-2 text-[11px] text-slate-400">
+            <p className="mt-2 text-xs text-slate-500">
               발송 당시의 확정자 기준
             </p>
             <ul className="mt-2 space-y-1">
@@ -174,7 +174,7 @@ function AnnouncementContent({
                   <span>{recipient.name}</span>
                   <span
                     className={
-                      recipient.read ? "text-blue-700" : "text-slate-400"
+                      recipient.read ? "text-blue-700" : "text-slate-500"
                     }
                   >
                     {recipient.read ? "읽음" : "미확인"}

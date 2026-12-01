@@ -124,7 +124,7 @@ export default function SeasonPassEditor({
                     ],
                   ].map(([label, value]) => (
                     <div key={label}>
-                      <dt className="text-[11px] text-slate-500">{label}</dt>
+                      <dt className="text-xs text-slate-500">{label}</dt>
                       <dd className="mt-1 text-sm font-bold">{value}</dd>
                     </div>
                   ))}

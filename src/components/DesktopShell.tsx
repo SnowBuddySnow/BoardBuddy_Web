@@ -104,7 +104,7 @@ export default function DesktopShell({
                 <Icon className="relative h-4.5 w-4.5" />
                 <span className="relative min-w-0 flex-1">{label}</span>
                 {id === 'parties' && availableEventCount > 0 && (
-                  <span className={`relative flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-black ${
+                  <span className={`relative flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-black ${
                     active ? 'bg-white text-[#162660]' : 'bg-rose-600 text-white'
                   }`}>
                     {availableEventCount > 99 ? '99+' : availableEventCount}
@@ -117,7 +117,7 @@ export default function DesktopShell({
 
         {canManage && (
           <div className="border-t border-zinc-100 pt-4">
-            <p className="mb-2 px-3 text-[10px] font-black uppercase tracking-[0.18em] text-zinc-500">
+            <p className="mb-2 px-3 text-xs font-black uppercase tracking-[0.18em] text-zinc-500">
               Management
             </p>
             <button
@@ -134,7 +134,7 @@ export default function DesktopShell({
 
         {canReviewCrews && (
           <div className="mt-3 border-t border-zinc-100 pt-4">
-            <p className="mb-2 px-3 text-[10px] font-black uppercase tracking-[0.18em] text-zinc-500">
+            <p className="mb-2 px-3 text-xs font-black uppercase tracking-[0.18em] text-zinc-500">
               Developer
             </p>
             <button

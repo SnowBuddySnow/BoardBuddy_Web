@@ -7,6 +7,7 @@ import { ChevronLeft, Calendar, MapPin, Users, Sparkles, AlertCircle } from 'luc
 import SearchField from '../components/SearchField';
 import { PlanningModeBadge } from '../components/event/PlanningModeBadge';
 import { getEventActivityLabel, EVENT_ACTIVITY_OPTIONS } from '../constants/eventActivity';
+import { LoadingState } from '../components/LoadState';
 
 interface PartiesProps {
     onBack: () => void;
@@ -83,7 +84,7 @@ export default function Parties({ onBack, onEventClick, onCreateClick, canCreate
                 </Button>
                 <div className="text-center">
                     <h1 className="text-lg font-bold text-zinc-900">이벤트 둘러보기</h1>
-                    <p className="text-[11px] font-bold text-zinc-500">{loading ? '이벤트 불러오는 중...' : loadError ? '이벤트 목록 확인 필요' : `현재 참가 가능 ${availableEventCount}개`}</p>
+                    <p className="text-xs font-bold text-zinc-500">{loading ? '이벤트 불러오는 중...' : loadError ? '이벤트 목록 확인 필요' : `현재 참가 가능 ${availableEventCount}개`}</p>
                 </div>
                 <div className="w-10">
                     {canCreate && onCreateClick && (
@@ -129,10 +130,7 @@ export default function Parties({ onBack, onEventClick, onCreateClick, canCreate
             {/* List */}
             <main className="flex-1 overflow-y-auto px-4 pb-[110px]">
                 {loading ? (
-                    <div className="flex flex-col items-center justify-center py-20 text-zinc-500">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#162660] mb-3"></div>
-                        <p className="text-sm">이벤트 정보를 불러오는 중...</p>
-                    </div>
+                    <LoadingState label="이벤트 정보를 불러오는 중" className="py-6" />
                 ) : loadError ? (
                     <div role="alert" className="flex flex-col items-center gap-4 py-20 text-center">
                         <p className="text-sm font-bold text-red-700">{loadError}</p>
@@ -166,7 +164,7 @@ export default function Parties({ onBack, onEventClick, onCreateClick, canCreate
                                         {/* Activity Tag & Host Info */}
                                         <div className="flex items-start justify-between gap-3 mb-2">
                                             <div className="flex min-w-0 flex-wrap items-center gap-2">
-                                                <span className="text-[10px] uppercase font-extrabold px-2.5 py-1 bg-zinc-100 text-zinc-700 rounded">
+                                                <span className="text-xs uppercase font-extrabold px-2.5 py-1 bg-zinc-100 text-zinc-700 rounded">
                                                     {getEventActivityLabel(event.activityType)}
                                                 </span>
                                                 <PlanningModeBadge mode={event.planningMode} />
@@ -211,7 +209,7 @@ export default function Parties({ onBack, onEventClick, onCreateClick, canCreate
 
                                         {/* CTA logic */}
                                         {isClosed ? (
-                                            <span className="text-xs font-bold text-zinc-500 px-3 py-1.5 bg-zinc-50 rounded-full border border-zinc-200/50">
+                                            <span className="text-xs font-bold text-zinc-600 px-3 py-1.5 bg-zinc-50 rounded-full border border-zinc-200/50">
                                                 {event.status === 'CANCELLED' ? '취소됨' : '마감됨'}
                                             </span>
                                         ) : hasJoined ? (
@@ -227,7 +225,7 @@ export default function Parties({ onBack, onEventClick, onCreateClick, canCreate
                                                 승인 대기
                                             </span>
                                         ) : registrationState !== 'AVAILABLE' ? (
-                                            <span className="text-xs font-bold text-zinc-500 px-3 py-1.5 bg-zinc-100 rounded-full">
+                                            <span className="text-xs font-bold text-zinc-600 px-3 py-1.5 bg-zinc-100 rounded-full">
                                                 {registrationState === 'NOT_OPEN'
                                                     ? `${formatDate(event.applicationStartsAt!)} 신청 시작`
                                                     : getEventRegistrationLabel(registrationState)}

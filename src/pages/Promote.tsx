@@ -4,7 +4,7 @@ import { Button } from "../components/Button";
 import { getCrewManagers, getCrewMembers, promoteMember, demoteManager } from "../services/crew";
 import { CrewMember } from "../types/api";
 import { isCrewCaptainRole } from "../constants/crewRole";
-import { ErrorState } from "../components/LoadState";
+import { ErrorState, LoadingState } from "../components/LoadState";
 
 interface PromoteProps {
     crewId: number;
@@ -69,7 +69,7 @@ export default function Promote({ crewId, onBack }: PromoteProps) {
         m.student_id.includes(searchQuery)
     );
 
-    if (loading) return <div role="status" className="flex-1 flex items-center justify-center p-6 text-sm text-zinc-600">운영진 정보를 불러오는 중이에요</div>;
+    if (loading) return <div className="flex-1 p-6"><LoadingState label="운영진 정보를 불러오는 중이에요" /></div>;
     if (loadError) return (
         <div className="flex-1 flex flex-col items-center justify-center gap-4 p-6">
             <ErrorState message="운영진과 부원 목록을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요." onRetry={() => void refreshData()} className="w-full max-w-sm" />

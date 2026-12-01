@@ -5,7 +5,7 @@ import { getCrewInfo } from '../services/crew';
 import { getUserInfo } from '../services/user';
 import { CrewDetail as CrewDetailType } from '../types/api';
 import { isCrewManagerRole } from '../constants/crewRole';
-import { ErrorState } from '../components/LoadState';
+import { ErrorState, LoadingState } from '../components/LoadState';
 
 
 interface CrewDetailProps {
@@ -56,7 +56,7 @@ export default function CrewDetail({ onBack, onCalendarClick, onMemberClick, onO
     }, [reloadKey]);
 
     if (loading) {
-        return <div role="status" className="flex-1 flex items-center justify-center h-full bg-[#FAF8F3] text-sm text-zinc-600">크루 정보를 불러오는 중...</div>;
+        return <div className="flex-1 h-full bg-[#FAF8F3] px-4 py-6"><LoadingState label="크루 정보를 불러오는 중" cards={2} /></div>;
     }
 
     if (loadError) {

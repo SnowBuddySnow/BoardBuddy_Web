@@ -144,15 +144,15 @@ function RoleStackVisual() {
         </div>
         <div className="mt-3 flex flex-wrap gap-1.5">
           {['크루 매니저 권한', '크루 대표', '역할 부여'].map(label => (
-            <span key={label} className="rounded-full bg-amber-200 px-2.5 py-1 text-[10px] font-black text-amber-900">{label}</span>
+            <span key={label} className="rounded-full bg-amber-200 px-2.5 py-1 text-xs font-black text-amber-900">{label}</span>
           ))}
         </div>
       </div>
       <div className="mx-auto max-w-sm rounded-2xl border border-sky-200 bg-white p-4">
         <p className="text-xs font-black text-sky-900">크루 매니저</p>
-        <p className="mt-1 text-[11px] leading-5 text-zinc-500">가입 · 호스트 그룹 · 이벤트{SEASON_HOUSE_RESERVATIONS_ENABLED ? ' · 예약' : ''}</p>
+        <p className="mt-1 text-xs leading-5 text-zinc-500">가입 · 호스트 그룹 · 이벤트{SEASON_HOUSE_RESERVATIONS_ENABLED ? ' · 예약' : ''}</p>
       </div>
-      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-center text-[11px] font-bold text-emerald-900">
+      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-center text-xs font-bold text-emerald-900">
         모든 역할은 일반 멤버의 기본 활동 위에 더해져요
       </div>
     </div>
@@ -171,7 +171,7 @@ function CrewFoundationVisual() {
         <div key={title} className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
           <Icon className="h-5 w-5 text-[#162660]" />
           <p className="mt-4 text-xs font-black text-zinc-900">{title}</p>
-          <p className="mt-1 text-[11px] leading-5 text-zinc-500">{copy}</p>
+          <p className="mt-1 text-xs leading-5 text-zinc-500">{copy}</p>
         </div>
       ))}
     </div>
@@ -185,17 +185,17 @@ function DelegateVisual() {
         <div className="rounded-2xl border border-sky-200 bg-sky-50/60 p-4">
           <p className="text-xs font-black text-sky-950">크루 운영</p>
           <div className="mt-3 flex flex-wrap gap-1.5">
-            {['가입 승인', '예약 운영', '결제·메모', '이용 통계'].map(label => <span key={label} className="rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-sky-800">{label}</span>)}
+            {['가입 승인', '예약 운영', '결제·메모', '이용 통계'].map(label => <span key={label} className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-sky-800">{label}</span>)}
           </div>
         </div>
         <div className="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4">
           <p className="text-xs font-black text-indigo-950">이벤트 운영</p>
           <div className="mt-3 flex flex-wrap gap-1.5">
-            {['호스트 그룹', '이벤트 생성', '참가자·결제', '응답 시트'].map(label => <span key={label} className="rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-indigo-800">{label}</span>)}
+            {['호스트 그룹', '이벤트 생성', '참가자·결제', '응답 시트'].map(label => <span key={label} className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-indigo-800">{label}</span>)}
           </div>
         </div>
       </div>
-      <div className="flex items-center justify-center gap-2 rounded-xl bg-zinc-900 px-3 py-2.5 text-[11px] font-bold text-white">
+      <div className="flex items-center justify-center gap-2 rounded-xl bg-zinc-900 px-3 py-2.5 text-xs font-bold text-white">
         <CheckCircle2 className="h-4 w-4 text-emerald-300" /> 크루 매니저 한 역할로 두 업무를 맡을 수 있어요
       </div>
     </div>
@@ -210,7 +210,7 @@ function FlowVisual({ event }: { event?: boolean }) {
     <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
       {labels.map((label, index) => (
         <div key={label} className="flex flex-1 flex-col items-center gap-2 sm:flex-row">
-          <div className={`flex min-h-14 w-full items-center justify-center rounded-2xl border px-3 text-center text-[11px] font-black sm:min-h-16 ${event ? 'border-indigo-200 bg-indigo-50 text-indigo-950' : 'border-sky-200 bg-sky-50 text-sky-950'}`}>
+          <div className={`flex min-h-14 w-full items-center justify-center rounded-2xl border px-3 text-center text-xs font-black sm:min-h-16 ${event ? 'border-indigo-200 bg-indigo-50 text-indigo-950' : 'border-sky-200 bg-sky-50 text-sky-950'}`}>
             {label}
           </div>
           {index < labels.length - 1 && <ArrowRight className="h-4 w-4 shrink-0 rotate-90 text-zinc-300 sm:rotate-0" />}
@@ -253,7 +253,7 @@ export function CaptainOnboardingReturnButton({ onReturn, onDismiss }: { onRetur
         </span>
         <span>
           <span className="block text-xs font-black">크루장 가이드로 돌아가기</span>
-          <span className="mt-0.5 block text-[10px] font-semibold text-amber-800">보던 단계에서 계속해요</span>
+          <span className="mt-0.5 block text-xs font-semibold text-amber-800">보던 단계에서 계속해요</span>
         </span>
         <ChevronRight className="h-4 w-4 shrink-0 text-amber-700" />
       </button>
@@ -305,7 +305,7 @@ export default function CaptainOnboarding({ open, isDesktop, initialStep = 0, on
         <header className="relative shrink-0 border-b border-zinc-200 bg-white px-5 pb-4 pt-5 sm:px-7">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.16em] text-amber-700">
+              <div className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.16em] text-amber-700">
                 <Crown className="h-4 w-4" /> 크루장 시작 가이드
               </div>
               <h1 id="captain-onboarding-title" className="mt-1 truncate text-xl font-black text-zinc-950 sm:text-2xl">크루 운영의 전체 지도를 먼저 볼게요</h1>
@@ -321,7 +321,7 @@ export default function CaptainOnboarding({ open, isDesktop, initialStep = 0, on
 
         <div className="flex min-h-0 flex-1">
           <aside className="hidden w-64 shrink-0 border-r border-zinc-200 bg-white p-5 md:block">
-            <p className="mb-3 text-[10px] font-black uppercase tracking-[0.16em] text-zinc-500">전체 순서</p>
+            <p className="mb-3 text-xs font-black uppercase tracking-[0.16em] text-zinc-500">전체 순서</p>
             <ol className="space-y-1.5">
               {steps.map((item, index) => {
                 const Icon = item.icon;
@@ -334,7 +334,7 @@ export default function CaptainOnboarding({ open, isDesktop, initialStep = 0, on
                       onClick={() => setStepIndex(index)}
                       className={`flex w-full items-center gap-3 rounded-xl border-0 px-3 py-3 text-left text-xs font-black transition-colors ${active ? 'bg-[#162660] text-white' : 'bg-transparent text-zinc-500 hover:bg-zinc-100'}`}
                     >
-                      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${active ? 'bg-white/15' : complete ? 'bg-emerald-100 text-emerald-700' : 'bg-zinc-100 text-zinc-500'}`}>
+                      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${active ? 'bg-white/15' : complete ? 'bg-emerald-100 text-emerald-700' : 'bg-zinc-100 text-zinc-600'}`}>
                         {complete ? <Check className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
                       </span>
                       <span>{item.navigationLabel}</span>
@@ -346,14 +346,14 @@ export default function CaptainOnboarding({ open, isDesktop, initialStep = 0, on
             <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4">
               <Map className="h-5 w-5 text-amber-700" />
               <p className="mt-3 text-xs font-black text-amber-950">다시 보고 싶을 때</p>
-              <p className="mt-1 text-[11px] leading-5 text-amber-800">내 정보 → 크루장 시작 가이드에서 언제든 열 수 있어요.</p>
+              <p className="mt-1 text-xs leading-5 text-amber-800">내 정보 → 크루장 시작 가이드에서 언제든 열 수 있어요.</p>
             </div>
           </aside>
 
           <main ref={contentRef} className="min-w-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8 sm:py-8">
             <div className="mx-auto max-w-3xl">
               <div className="flex items-center justify-between gap-4">
-                <span className="rounded-full bg-[#162660]/8 px-3 py-1.5 text-[11px] font-black text-[#162660]">{step.eyebrow}</span>
+                <span className="rounded-full bg-[#162660]/8 px-3 py-1.5 text-xs font-black text-[#162660]">{step.eyebrow}</span>
                 <span className="text-xs font-bold text-zinc-500">{stepIndex + 1} / {steps.length}</span>
               </div>
 
@@ -389,8 +389,8 @@ export default function CaptainOnboarding({ open, isDesktop, initialStep = 0, on
                 <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-[#162660]/10 bg-[#162660]/5 p-4">
                   <div className="min-w-0">
                     <p className="text-xs font-black text-[#162660]">서비스에서 바로 확인해 보세요</p>
-                    {!actionUnavailable && <p className="mt-1 text-[11px] font-medium text-zinc-500">확인 중에도 가이드로 돌아오는 버튼이 유지돼요.</p>}
-                    {actionUnavailable && <p className="mt-1 text-[11px] font-medium text-zinc-500">이 작업은 데스크톱 화면에서 사용할 수 있어요.</p>}
+                    {!actionUnavailable && <p className="mt-1 text-xs font-medium text-zinc-500">확인 중에도 가이드로 돌아오는 버튼이 유지돼요.</p>}
+                    {actionUnavailable && <p className="mt-1 text-xs font-medium text-zinc-500">이 작업은 데스크톱 화면에서 사용할 수 있어요.</p>}
                   </div>
                   {!actionUnavailable && (
                     <button type="button" onClick={() => onNavigate(step.action!.destination, stepIndex)} className="flex shrink-0 items-center gap-1.5 rounded-xl border-0 bg-white px-4 py-2.5 text-xs font-black text-[#162660] shadow-sm hover:bg-blue-50">

@@ -52,7 +52,7 @@ function MenuRow({
         {icon}
       </span>
       <span className="min-w-0 flex-1 break-keep">{title}</span>
-      <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+      <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" />
     </button>
   );
 }
@@ -145,11 +145,11 @@ export default function MyPage({
                     <h2 className="break-words text-lg font-bold text-[#162660]">
                       {userInfo.name}
                     </h2>
-                    <span className="rounded-md bg-blue-50 px-2 py-1 text-[11px] font-semibold text-[#162660]">
+                    <span className="rounded-md bg-blue-50 px-2 py-1 text-xs font-semibold text-[#162660]">
                       {role}
                     </span>
                     {onEventManagerOnboardingClick && (
-                      <span className="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-600">
+                      <span className="rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600">
                         이벤트 운영
                       </span>
                     )}

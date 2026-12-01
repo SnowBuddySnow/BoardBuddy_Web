@@ -780,7 +780,7 @@ export default function UserInfoInput({
                           setConversionVerifiedPhone(null);
                           setPhoneVerified(false);
                         }}
-                        className="shrink-0 text-[11px] font-bold text-zinc-500 underline"
+                        className="shrink-0 text-xs font-bold text-zinc-500 underline"
                       >
                         해제
                       </button>

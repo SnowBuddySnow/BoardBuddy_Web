@@ -17,6 +17,7 @@ import { EventConsentEditor } from '../components/event/EventConsentEditor';
 import { EventRefundPolicyEditor } from '../components/event/EventRefundPolicyEditor';
 import { eventStatusLabel, joinPolicyLabel, visibilityTypeLabel } from '../constants/displayLabels';
 import { formatEventDateTimeInput, parseEventDateTime } from '../lib/eventDateTime';
+import { LoadingState } from '../components/LoadState';
 
 interface DashboardEventEditProps {
     eventId: number;
@@ -211,10 +212,7 @@ export default function DashboardEventEdit({ eventId, onBack, onSuccess }: Dashb
             <main className="flex-1 overflow-y-auto p-6 max-w-3xl w-full mx-auto">
                 {saveError && <p role="alert" className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{saveError}</p>}
                 {loading ? (
-                    <div className="flex flex-col items-center justify-center py-20 text-zinc-500">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#162660] mb-3"></div>
-                        <p className="text-sm">정보를 불러오는 중...</p>
-                    </div>
+                    <LoadingState label="정보를 불러오는 중" className="py-6" />
                 ) : (
                     <form onSubmit={handleSubmit} className="bg-white border border-zinc-100 rounded-3xl p-6 shadow-sm space-y-6">
                         <fieldset disabled={submitLoading} className="min-w-0 space-y-6">

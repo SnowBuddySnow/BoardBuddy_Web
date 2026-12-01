@@ -37,6 +37,7 @@ import {
 import { PlanningModeBadge } from '../components/event/PlanningModeBadge';
 import { eventStatusLabel, joinPolicyLabel, participantStatusLabel } from '../constants/displayLabels';
 import { ManagerConsentResponseSheet } from '../components/event/ManagerConsentResponseSheet';
+import { LoadingState } from '../components/LoadState';
 
 interface DashboardEventDetailProps {
     eventId: number;
@@ -271,9 +272,8 @@ export default function DashboardEventDetail({ eventId, onBack, onEditClick, onO
 
     if (loading) {
         return (
-            <div className="flex-1 flex flex-col h-full bg-[#FAF8F3] items-center justify-center text-zinc-500">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#162660] mb-3"></div>
-                <p className="text-sm font-medium">관리 상세 정보를 불러오는 중...</p>
+            <div className="flex-1 h-full overflow-y-auto bg-[#FAF8F3] px-4 py-6">
+                <LoadingState label="관리 상세 정보를 불러오는 중" />
             </div>
         );
     }
@@ -450,7 +450,7 @@ export default function DashboardEventDetail({ eventId, onBack, onEditClick, onO
                             <div className="overflow-x-auto">
                                 <table className="participant-table w-full text-left border-collapse text-sm">
                                     <thead>
-                                        <tr className="bg-zinc-50 text-zinc-500 font-bold text-xs uppercase border-b border-zinc-100">
+                                        <tr className="bg-zinc-50 text-zinc-600 font-bold text-xs uppercase border-b border-zinc-100">
                                             <th className="px-2 py-3">참가자</th>
                                             <th className="px-2 py-3">상태</th>
                                             <th className="px-2 py-3">신청 일시</th>
@@ -472,15 +472,15 @@ export default function DashboardEventDetail({ eventId, onBack, onEditClick, onO
                                                         <div className="flex flex-wrap items-center gap-1.5 font-bold text-zinc-800">
                                                             <span>{part.name || '이름 없음'}</span>
                                                             {isNonMember ? (
-                                                                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-black text-amber-800">
+                                                                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-black text-amber-800">
                                                                     비회원
                                                                 </span>
                                                             ) : part.convertedFromNonMember ? (
-                                                                <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-black text-emerald-800">
+                                                                <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-black text-emerald-800">
                                                                     <UserCheck className="h-3 w-3" /> 학생계정 전환
                                                                 </span>
                                                             ) : hasAnyNonMembers ? (
-                                                                <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-black text-[#162660]">
+                                                                <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-black text-[#162660]">
                                                                     회원
                                                                 </span>
                                                             ) : null}
@@ -491,7 +491,7 @@ export default function DashboardEventDetail({ eventId, onBack, onEditClick, onO
                                                             </p>
                                                         )}
                                                         {(part.maskedPhone || part.receiptCode) && (
-                                                            <p className="mt-0.5 text-[11px] font-medium text-zinc-500">
+                                                            <p className="mt-0.5 text-xs font-medium text-zinc-500">
                                                                 {[part.maskedPhone, part.receiptCode].filter(Boolean).join(' · ')}
                                                             </p>
                                                         )}
@@ -500,7 +500,7 @@ export default function DashboardEventDetail({ eventId, onBack, onEditClick, onO
                                                                 <summary className="cursor-pointer font-semibold text-[#162660]">
                                                                     추가 응답 ({part.consentAnswers.length})
                                                                 </summary>
-                                                                <ul className="mt-1 space-y-1 rounded-xl bg-zinc-50 p-2 text-[11px]">
+                                                                <ul className="mt-1 space-y-1 rounded-xl bg-zinc-50 p-2 text-xs">
                                                                     {part.consentAnswers.map(answer => (
                                                                         <li key={answer.consentItemId}>
                                                                             <span className="font-bold text-zinc-700">{answer.title}:</span>{' '}
@@ -516,7 +516,7 @@ export default function DashboardEventDetail({ eventId, onBack, onEditClick, onO
                                                             part.status === 'JOINED' ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' :
                                                             part.status === 'PENDING' ? 'bg-amber-50 text-amber-700 border border-amber-100 animate-pulse' :
                                                             part.status === 'REMOVED' ? 'bg-red-50 text-red-700 border border-red-100' :
-                                                            'bg-zinc-50 text-zinc-500'
+                                                            'bg-zinc-50 text-zinc-600'
                                                         }`}>
                                                             {participantStatusLabel[part.status]}
                                                         </span>
@@ -673,7 +673,7 @@ export default function DashboardEventDetail({ eventId, onBack, onEditClick, onO
                                     </Button>
                                 </div>
                             ) : (
-                                <p className="rounded-xl bg-zinc-50 px-3 py-2.5 text-xs text-zinc-500">
+                                <p className="rounded-xl bg-zinc-50 px-3 py-2.5 text-xs text-zinc-600">
                                     스위치를 켜면 비회원 전용 신청 링크가 즉시 활성화됩니다.
                                 </p>
                             )}

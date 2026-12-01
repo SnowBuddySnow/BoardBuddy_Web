@@ -194,7 +194,7 @@ export default function SignupAudit({ onBack }: SignupAuditProps) {
                     state === 'passed' ? 'bg-emerald-100 text-emerald-700'
                         : state === 'failed' ? 'bg-rose-100 text-rose-700'
                             : state === 'running' ? 'bg-amber-100 text-amber-700'
-                                : 'bg-zinc-100 text-zinc-500'
+                                : 'bg-zinc-100 text-zinc-600'
                 }`}>
                     {state === 'passed' && <CheckCircle2 className="mr-1 inline h-3.5 w-3.5" />}
                     {statusText[state]}

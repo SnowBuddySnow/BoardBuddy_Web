@@ -289,7 +289,7 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onRequest
 
                             <div className="hidden overflow-x-auto lg:block">
                                 <table className="w-full min-w-[980px] border-collapse text-left text-sm">
-                                    <thead className="bg-zinc-50 text-xs font-black uppercase tracking-wider text-zinc-500">
+                                    <thead className="bg-zinc-50 text-xs font-black uppercase tracking-wider text-zinc-600">
                                         <tr>
                                             <th className="px-5 py-3">크루</th>
                                             <th className="px-5 py-3">요청자</th>

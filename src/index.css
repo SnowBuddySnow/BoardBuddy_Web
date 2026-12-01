@@ -111,7 +111,7 @@ a:hover {
   .participant-table thead { display: none; }
   .participant-table tr { display: block; margin-bottom: 12px; border: 1px solid #e4e4e7; border-radius: 16px; padding: 12px; }
   .participant-table td { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 8px; align-items: center; width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; }
-  .participant-table td::before { content: attr(data-label); font-size: 11px; font-weight: 600; color: #71717a; }
+  .participant-table td::before { content: attr(data-label); font-size: 12px; font-weight: 600; color: #71717a; }
   .participant-table td > * { min-width: 0; max-width: 100%; }
 }
 

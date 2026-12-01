@@ -9,6 +9,7 @@ import { getApiErrorStatus } from '../lib/apiError';
 import { PlanningModeBadge } from '../components/event/PlanningModeBadge';
 import boardBuddyLogo from '../assets/boardbuddy-logo.png';
 import { eventStatusLabel, joinPolicyLabel, visibilityTypeLabel } from '../constants/displayLabels';
+import { LoadingState } from '../components/LoadState';
 
 interface DashboardPartiesProps {
     onCreateEventClick: () => void;
@@ -160,10 +161,7 @@ export default function DashboardParties({
             <main className="flex-1 overflow-y-auto p-6 max-w-7xl w-full mx-auto">
                 <IncomingEventCrewInvitations onAccept={onViewDetailClick} />
                 {loading ? (
-                    <div className="flex flex-col items-center justify-center py-40 text-zinc-500">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#162660] mb-3"></div>
-                        <p className="text-sm">이벤트 관리 데이터를 가져오는 중...</p>
-                    </div>
+                    <LoadingState label="이벤트 관리 데이터를 가져오는 중" className="py-6" />
                 ) : parties.length === 0 ? (
                     <div className="bg-white border border-zinc-100 rounded-3xl p-6 sm:p-16 text-center text-zinc-500 shadow-sm flex flex-col items-center justify-center max-w-2xl mx-auto mt-12">
                         <ShieldAlert className="w-16 h-16 stroke-[1.2] mb-3 text-zinc-300" />
@@ -186,7 +184,7 @@ export default function DashboardParties({
                         <div className="overflow-x-auto">
                             <table className="participant-table w-full text-left border-collapse">
                                 <thead>
-                                    <tr className="bg-zinc-50 border-b border-zinc-100 text-xs text-zinc-500 font-bold uppercase tracking-wider">
+                                    <tr className="bg-zinc-50 border-b border-zinc-100 text-xs text-zinc-600 font-bold uppercase tracking-wider">
                                         <th className="px-6 py-4">이벤트 / 주최</th>
                                         <th className="px-6 py-4">상태</th>
                                         <th className="px-6 py-4">시작 일시</th>
@@ -216,12 +214,12 @@ export default function DashboardParties({
                                                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
                                                         <PlanningModeBadge mode={event.planningMode} />
                                                         {event.coHostCrewName && (
-                                                            <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-[#162660]">
+                                                            <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-xs font-bold text-[#162660]">
                                                                 공동 운영
                                                             </span>
                                                         )}
                                                         {event.allowNonMemberApplications && (
-                                                            <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                                                            <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-800">
                                                                 비회원 허용
                                                             </span>
                                                         )}

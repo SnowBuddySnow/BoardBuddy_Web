@@ -183,7 +183,7 @@ export default function Home({
                                         <CloudSun className="h-5 w-5 text-sky-600" />
                                         <span>
                                             <span className="block text-xs font-black text-zinc-800">휘닉스파크</span>
-                                            <span className="block text-[11px] text-zinc-600">{currentDate} · {weather?.weatherLabel || (weatherFailed ? '날씨를 불러오지 못했어요' : '날씨 확인 중')}</span>
+                                            <span className="block text-xs text-zinc-600">{currentDate} · {weather?.weatherLabel || (weatherFailed ? '날씨를 불러오지 못했어요' : '날씨 확인 중')}</span>
                                         </span>
                                     </span>
                                     <span className="text-xl font-black text-zinc-800">{weather ? Math.round(weather.temperature) : '--'}°</span>
@@ -198,10 +198,10 @@ export default function Home({
                         <div className="overflow-hidden rounded-3xl border border-blue-100 bg-white shadow-sm">
                             <div className="bg-gradient-to-br from-[#162660] to-[#273c83] px-5 py-5 text-white">
                                 <div className="mb-4 flex items-center justify-between">
-                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-black text-blue-100">
+                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-2.5 py-1 text-xs font-black text-blue-100">
                                         <Clock3 className="h-3.5 w-3.5" /> 승인 대기 중
                                     </span>
-                                    <span className="text-[11px] font-semibold text-blue-200">{formatApplicationDate(pendingApplication.created_at)} 신청</span>
+                                    <span className="text-xs font-semibold text-blue-200">{formatApplicationDate(pendingApplication.created_at)} 신청</span>
                                 </div>
                                 <p className="text-xs font-bold text-blue-200">가입을 기다리는 크루</p>
                                 <h2 className="mt-1 text-xl font-black tracking-tight">{pendingApplication.crew_name}</h2>
@@ -318,7 +318,7 @@ export default function Home({
                         {operatingFeatures.offSeason && <section className="space-y-2.5">
                             <div className="flex items-end justify-between gap-3">
                                 <div>
-                                    <p className="text-[11px] font-black text-[#162660]">CREW EVENTS</p>
+                                    <p className="text-xs font-black text-[#162660]">CREW EVENTS</p>
                                     <h2 className="mt-0.5 text-base font-black text-zinc-900">지금 참여할 이벤트</h2>
                                 </div>
                                 <button
@@ -342,12 +342,12 @@ export default function Home({
                                             }`}
                                         >
                                             <span className="flex w-14 shrink-0 flex-col">
-                                                <span className="text-[10px] font-black text-[#162660]">{getEventActivityLabel(event.activityType)}</span>
-                                                <span className="mt-0.5 text-[11px] font-bold text-zinc-500">{formatEventDate(event.startsAt)}</span>
+                                                <span className="text-xs font-black text-[#162660]">{getEventActivityLabel(event.activityType)}</span>
+                                                <span className="mt-0.5 text-xs font-bold text-zinc-500">{formatEventDate(event.startsAt)}</span>
                                             </span>
                                             <span className="min-w-0 flex-1">
                                                 <span className="block truncate text-sm font-black text-zinc-900">{event.title}</span>
-                                                <span className="mt-0.5 block truncate text-[11px] font-medium text-zinc-500">
+                                                <span className="mt-0.5 block truncate text-xs font-medium text-zinc-500">
                                                     {event.locationName || '참가자와 장소 협의'}
                                                 </span>
                                             </span>
@@ -363,7 +363,7 @@ export default function Home({
                                     className="flex w-full items-center justify-between rounded-2xl border border-dashed border-zinc-300 bg-white/60 px-4 py-4 text-left"
                                 >
                                     <span className="flex items-center gap-3">
-                                        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-zinc-100 text-zinc-500"><Sparkles className="h-4 w-4" /></span>
+                                        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-zinc-100 text-zinc-600"><Sparkles className="h-4 w-4" /></span>
                                         <span>
                                             <span className="block text-sm font-black text-zinc-700">현재 신청 가능한 이벤트가 없어요</span>
                                             <span className="mt-0.5 block text-xs text-zinc-500">전체 이벤트와 예정된 모집을 확인할 수 있어요.</span>
@@ -396,7 +396,7 @@ export default function Home({
                         {seasonHouseUnavailable && (
                             <section>
                                 <div className="flex items-center gap-3 rounded-2xl border border-zinc-200 bg-white px-4 py-3.5">
-                                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-500">
+                                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-600">
                                         <LockKeyhole className="h-4 w-4" />
                                     </span>
                                     <span className="min-w-0">
