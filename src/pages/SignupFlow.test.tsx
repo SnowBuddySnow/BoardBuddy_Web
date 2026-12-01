@@ -23,7 +23,7 @@ describe('signup school, phone and consent flow', () => {
     beforeEach(() => {
         setSignupPrefill('99101'); vi.resetAllMocks(); vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         localStorage.clear(); localStorage.setItem('tempAccessToken', 'synthetic-only'); localStorage.setItem('accountId', '99101');
-        mocks.getSignupPolicy.mockResolvedValue({ regularEnabled: true, studentEnabled: true, version: 1 });
+        mocks.getSignupPolicy.mockResolvedValue({ regularEnabled: true, studentEnabled: true, phone070Enabled: true, version: 1 });
         mocks.getSchools.mockResolvedValue(schools);
         mocks.requestSignupSchoolEmail.mockResolvedValue({challengeId:'school-proof',retryAfterSeconds:0,expiresInSeconds:900,expiresAt:new Date(Date.now()+900_000).toISOString()});
         mocks.confirmSignupSchoolEmail.mockResolvedValue({challengeId:'school-proof',verified:true,maskedEmail:'me***@campus.ac.kr'});
@@ -143,6 +143,13 @@ describe('signup school, phone and consent flow', () => {
         await click(button('전체 동의 후 가입 완료'));
         expect(mocks.put.mock.calls[0][1]).toMatchObject({ schoolId: 2, displayName: '가상 회원', phoneNumber: `${prefix}-0000-0000` });
         expect(success).toHaveBeenCalledOnce();
+    });
+    it('blocks new 070 signup even with a previously verified phone when the allowance is disabled', async () => {
+        mocks.getSignupPolicy.mockResolvedValue({ regularEnabled: true, studentEnabled: true, phone070Enabled: false, version: 2 });
+        mocks.getOnboardingStatus.mockResolvedValue({ verifiedPhoneNumber: '+827000000000' });
+        await render(); await personal(); await click(button('동의 단계로'));
+        expect(container.querySelector('[role="alert"]')!.textContent).toContain('현재 070 번호로 신규 가입할 수 없습니다');
+        expect(mocks.put).not.toHaveBeenCalled();
     });
     it('invalidates the chosen school on edits instead of treating a typed name as a selection', async () => {
         await render(); await personal(); await fill('[role="combobox"]', '한국대'); await fill('[role="combobox"]', '한국대학교');

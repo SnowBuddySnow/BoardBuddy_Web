@@ -34,6 +34,7 @@ import {
     type PublicConsentItem,
     type PublicEventPreview,
 } from '../services/nonMemberEvent';
+import { getSignupPolicy } from '../services/signupPolicy';
 import { getSchools, type SchoolOption } from '../services/schools';
 
 interface PublicEventApplyProps {
@@ -144,6 +145,10 @@ export default function PublicEventApply({
         setPending(true);
         setError('');
         try {
+            if (phone.startsWith('070-') && !(await getSignupPolicy()).phone070Enabled) {
+                setError('현재 070 번호로 신규 신청할 수 없습니다. 010 번호를 사용해 주세요.');
+                return;
+            }
             const started = await startNonMemberApplyPhone(eventCode, phone);
             const sentAt = Date.now();
             setNow(sentAt);

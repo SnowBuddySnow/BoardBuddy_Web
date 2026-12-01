@@ -325,6 +325,8 @@ export default function UserInfoInput({
   const phoneError = () =>
     !/^0[17]0-\d{4}-\d{4}$/.test(phoneNumber)
       ? "전화번호를 확인해 주세요. (010 또는 070으로 시작하는 11자리)"
+      : phoneNumber.startsWith("070-") && !signupPolicy?.phone070Enabled
+        ? "현재 070 번호로 신규 가입할 수 없습니다. 010 번호를 사용해 주세요."
       : !phoneVerified
         ? "전화번호 인증을 완료해 주세요."
         : "";
@@ -987,6 +989,9 @@ export default function UserInfoInput({
                   <p className="mt-1 text-xs leading-5 text-zinc-500">
                     한 번호당 하나의 계정만 유지됩니다. 같은 번호의 기존 계정이
                     있으면 두 로그인 수단이 하나로 연결돼요.
+                    {signupPolicy.phone070Enabled
+                      ? " 010 또는 070으로 시작하는 11자리 번호를 사용할 수 있어요."
+                      : " 신규 가입은 010으로 시작하는 11자리 번호를 사용해 주세요."}
                   </p>
                   <div className="mt-2 flex gap-2">
                     <input

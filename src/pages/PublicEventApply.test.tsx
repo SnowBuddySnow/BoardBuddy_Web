@@ -12,6 +12,7 @@ const api = vi.hoisted(() => ({
     submitNonMemberApplication: vi.fn(),
     cancelNonMemberApplication: vi.fn(),
     getSchools: vi.fn(),
+    getSignupPolicy: vi.fn(),
 }));
 
 vi.mock('../services/nonMemberEvent', async importOriginal => ({
@@ -22,6 +23,8 @@ vi.mock('../services/nonMemberEvent', async importOriginal => ({
     submitNonMemberApplication: api.submitNonMemberApplication,
     cancelNonMemberApplication: api.cancelNonMemberApplication,
 }));
+
+vi.mock('../services/signupPolicy', () => ({ getSignupPolicy: api.getSignupPolicy }));
 
 vi.mock('../services/schools', () => ({
     getSchools: api.getSchools,
@@ -117,6 +120,7 @@ let root: Root;
 
 beforeEach(() => {
     vi.resetAllMocks();
+    api.getSignupPolicy.mockResolvedValue({ phone070Enabled: true });
     sessionStorage.clear();
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     container = document.createElement('div');
@@ -137,7 +141,8 @@ function setInputValue(input: HTMLInputElement, value: string) {
     input.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-it.each(['010', '070'])('completes %s non-member SMS OTP application and triggers Student Account conversion', async (prefix) => {
+it.each([['010', false], ['070', true], ['070', false]] as const)('applies with %s only when allowed (070 enabled: %s)', async (prefix, enabled) => {
+    api.getSignupPolicy.mockResolvedValue({ phone070Enabled: enabled });
     api.previewPublicEvent.mockResolvedValue(samplePreview);
     api.startNonMemberApplyPhone.mockResolvedValue({
         challengeId: 'ch-1',
@@ -174,6 +179,11 @@ it.each(['010', '070'])('completes %s non-member SMS OTP application and trigger
     await act(async () => setInputValue(phoneInput, `${prefix}12345678`));
     const sendBtn = Array.from(container.querySelectorAll('button')).find(b => b.textContent?.includes('인증번호'))!;
     await act(async () => sendBtn.click());
+    if (prefix === '070' && !enabled) {
+        expect(api.startNonMemberApplyPhone).not.toHaveBeenCalled();
+        expect(container.querySelector('[role="alert"]')!.textContent).toContain('현재 070 번호로 신규 신청할 수 없습니다');
+        return;
+    }
     expect(api.startNonMemberApplyPhone).toHaveBeenCalledWith('EV-20270001', `${prefix}-1234-5678`);
 
     // Confirm OTP

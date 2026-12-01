@@ -36,7 +36,7 @@ beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     sessionStorage.setItem('tempAccessToken', 'temp-token');
     sessionStorage.setItem('accountId', '77');
-    mocks.getSignupPolicy.mockResolvedValue({ studentEnabled: true, regularEnabled: true });
+    mocks.getSignupPolicy.mockResolvedValue({ studentEnabled: true, phone070Enabled: true, regularEnabled: true });
     mocks.getOnboardingStatus.mockResolvedValue({ verifiedPhoneNumber: null });
     mocks.getSchools.mockResolvedValue([
         { id: 10, name: '고려대학교', emailDomains: ['korea.ac.kr'] },
