@@ -360,7 +360,7 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
         </p>
       ) : (
         <>
-          <div aria-hidden="true" className="mb-1 flex items-center gap-2 px-3 text-[11px] sm:px-4 font-semibold text-slate-400">
+          <div aria-hidden="true" className="mb-1 flex items-center gap-2 px-3 text-xs sm:px-4 font-semibold text-slate-500">
             <span className="w-4 shrink-0" />
             <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(3rem,.65fr)] items-center gap-2">
               <span>이름</span><span>학번</span><span>이용권</span><span className="text-center">잔여</span>
@@ -390,8 +390,8 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
                   className="grid min-h-11 min-w-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(3rem,.65fr)] items-center gap-2 text-left text-xs focus-visible:outline-2 focus-visible:outline-[#162660] focus-visible:outline-offset-[-2px]"
                 >
                   <span title={row.name} className="truncate font-semibold text-slate-900">{row.name}</span>
-                  <span title={row.studentNumber || undefined} className="truncate text-[11px] tabular-nums text-slate-500">{row.studentNumber || "—"}</span>
-                  <span title={row.pass.registered ? row.pass.name ?? "이용권" : "미등록"} className="truncate text-[11px] font-medium text-[#162660] sm:text-xs">{row.pass.registered ? row.pass.name ?? "이용권" : "미등록"}</span>
+                  <span title={row.studentNumber || undefined} className="truncate text-xs tabular-nums text-slate-500">{row.studentNumber || "—"}</span>
+                  <span title={row.pass.registered ? row.pass.name ?? "이용권" : "미등록"} className="truncate text-xs font-medium text-[#162660] sm:text-xs">{row.pass.registered ? row.pass.name ?? "이용권" : "미등록"}</span>
                   <span className="whitespace-nowrap text-center font-semibold tabular-nums text-slate-900">
                     {!row.pass.registered ? "—" : row.pass.remainingNights == null ? "무제한" : `${row.pass.remainingNights}박`}
                   </span>
@@ -435,7 +435,7 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
         <ManagementDialog title={person.name} onClose={() => setPerson(null)}>
           <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-slate-500">
             <span>{person.studentNumber || "학번 미등록"}</span>
-            {person.role !== "CREW_MEMBER" && <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] text-blue-700">{person.role === "CREW_CAPTAIN" ? "크루장" : "임원진"}</span>}
+            {person.role !== "CREW_MEMBER" && <span className="rounded bg-blue-50 px-1.5 py-0.5 text-xs text-blue-700">{person.role === "CREW_CAPTAIN" ? "크루장" : "임원진"}</span>}
             <span>누적 이용 완료 {person.completedNights}박</span>
           </div>
           <SeasonPassEditor

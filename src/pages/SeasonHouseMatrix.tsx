@@ -662,7 +662,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
                   <span
                     key={cc.crewId}
                     title={cc.crewName}
-                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold ${style.pill}`}
+                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold ${style.pill}`}
                   >
                     <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
                     {cc.shortName} (보장 {cc.guaranteedCapacity}석)
@@ -670,7 +670,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
                 );
               })}
             </div>
-            <span className="text-[11px] text-blue-900/80">
+            <span className="text-xs text-blue-900/80">
               상대 크루의 이용권·회비·비공개 메모는 격리되며 숙박 현황과 대기자 승인만 공유됩니다.
             </span>
           </section>
@@ -796,7 +796,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
                   </th>
                   <th rowSpan={2} scope="col" className="sh-sticky-pass px-1.5 text-xs font-bold text-zinc-800">
                     이용권
-                    <div className="text-xs font-normal text-zinc-500">잔여 · 입금</div>
+                    <div className="text-xs font-normal text-zinc-600">잔여 · 입금</div>
                   </th>
                   {weekStructure.weeks.map((week) => (
                     <th
@@ -824,7 +824,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
                       }`}
                       title={`${d.date} (${d.weekday})${Number(d.date.slice(5, 7)) >= 4 && Number(d.date.slice(5, 7)) <= 9 ? ' · 예약 시즌 밖 · 신규 예약 불가' : ''}${d.pastCutoff ? ' · 취소 마감 경과' : ''}`}
                     >
-                      <div className="text-xs font-bold text-zinc-900">{d.dayNum}</div>{Number(d.date.slice(5, 7)) >= 4 && Number(d.date.slice(5, 7)) <= 9 && <span className="block text-[9px] text-slate-500">시즌 밖</span>}
+                      <div className="text-xs font-bold text-zinc-900">{d.dayNum}</div>{Number(d.date.slice(5, 7)) >= 4 && Number(d.date.slice(5, 7)) <= 9 && <span className="block text-[11px] text-slate-500">시즌 밖</span>}
                       <div
                         className={`text-xs font-semibold ${
                           d.dow === 6 ? 'text-blue-600' : d.dow === 0 ? 'text-rose-600' : 'text-zinc-500'
@@ -969,7 +969,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
                               <div className="flex items-center gap-1.5 text-xs font-bold text-zinc-900">
                                 <span
                                   title={pm.crewName}
-                                  className={`inline-flex max-w-[68px] shrink-0 items-center gap-1 truncate rounded-full border px-1.5 py-0.5 text-[10px] font-bold ${style.pill}`}
+                                  className={`inline-flex max-w-[68px] shrink-0 items-center gap-1 truncate rounded-full border px-1.5 py-0.5 text-[11px] font-bold ${style.pill}`}
                                 >
                                   <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${style.dot}`} />
                                   <span className="truncate">{pm.crewShortName}</span>
@@ -977,7 +977,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
                                 <span className="truncate">{pm.name}</span>
                               </div>
                             </th>
-                            <td className="sh-sticky-pass px-1.5 py-1 text-[11px] text-zinc-400">타 크루 (비공개)</td>
+                            <td className="sh-sticky-pass px-1.5 py-1 text-xs text-zinc-500">타 크루 (비공개)</td>
                             {weekStructure.daysWithWeek.map((d) => {
                               const cell = pm.cells[d.date];
                               return (
@@ -1151,7 +1151,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
                         ? ' (방 정원 만석 대기)'
                         : ''}
                   </span>
-                  <p className="mt-0.5 text-[11px] text-indigo-900/80">
+                  <p className="mt-0.5 text-xs text-indigo-900/80">
                     운영진 직접 승인으로 확정할 수 있습니다. 방 정원이 가득 찬 경우 2차 확인 후 초과 승인됩니다.
                   </p>
                 </div>

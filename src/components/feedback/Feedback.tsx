@@ -53,7 +53,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
                                     {result.tone !== 'error'
                                         ? <span className={`mx-auto flex h-24 w-24 items-center justify-center rounded-full ${tone.ring}`}><BuddyMascot size={88} /></span>
                                         : <span className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full text-2xl font-black text-rose-600 ${tone.ring}`} aria-hidden="true">!</span>}
-                                    <p className="mt-3 text-[11px] font-bold text-zinc-500">{tone.label}</p>
+                                    <p className="mt-3 text-xs font-bold text-zinc-500">{tone.label}</p>
                                     <h2 id="feedback-result-title" className="mt-0.5 text-lg font-black text-zinc-900">{result.title}</h2>
                                     {result.body && <div className="mt-1.5 text-sm leading-6 text-zinc-600">{result.body}</div>}
                                     <div className="mt-5 flex gap-2">

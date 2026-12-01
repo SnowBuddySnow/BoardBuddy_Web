@@ -393,19 +393,19 @@ export default function PublicEventApply({
                                     <img src={boardBuddyLogo} alt="BoardBuddy" className="h-5 w-24 object-cover object-center" />
                                 </span>
                                 {preview.allowNonMemberApplications && preview.registrationState === 'OPEN' && (
-                                    <span className="rounded-full bg-[#FCCA59] px-3 py-1 text-[11px] font-black text-[#162660]">
+                                    <span className="rounded-full bg-[#FCCA59] px-3 py-1 text-xs font-black text-[#162660]">
                                         비회원 신청 가능
                                     </span>
                                 )}
                             </div>
                             <div className="flex flex-wrap items-center gap-1.5">
                                 {preview.visibilityType === 'PUBLIC' && (
-                                    <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-black text-emerald-700">
+                                    <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-black text-emerald-700">
                                         전체 공개
                                     </span>
                                 )}
                                 <PlanningModeBadge mode={preview.planningMode} />
-                                <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-blue-100">
+                                <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-black uppercase tracking-wider text-blue-100">
                                     {getEventActivityLabel(preview.activityType)}
                                 </span>
                             </div>
@@ -424,7 +424,7 @@ export default function PublicEventApply({
                                 <div className="flex items-start gap-3">
                                     <Calendar className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#162660]" />
                                     <div>
-                                        <p className="text-[11px] font-bold text-zinc-500">언제 하나요</p>
+                                        <p className="text-xs font-bold text-zinc-500">언제 하나요</p>
                                         <p className="text-sm font-bold text-zinc-900">{formatEventDateTime(preview.startsAt)}</p>
                                         {preview.endsAt && <p className="text-xs text-zinc-500">~ {formatEventDateTime(preview.endsAt)}</p>}
                                     </div>
@@ -432,7 +432,7 @@ export default function PublicEventApply({
                                 <div className="flex items-start gap-3 border-t border-zinc-100 pt-3.5">
                                     <MapPin className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#162660]" />
                                     <div>
-                                        <p className="text-[11px] font-bold text-zinc-500">어디서 만나나요</p>
+                                        <p className="text-xs font-bold text-zinc-500">어디서 만나나요</p>
                                         <p className="text-sm font-bold text-zinc-900">{preview.locationName || '추후 안내'}</p>
                                         {preview.locationAddress && <p className="text-xs text-zinc-500">{preview.locationAddress}</p>}
                                     </div>
@@ -440,7 +440,7 @@ export default function PublicEventApply({
                                 <div className="flex items-start gap-3 border-t border-zinc-100 pt-3.5">
                                     <Users className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#162660]" />
                                     <div className="min-w-0 flex-1">
-                                        <p className="text-[11px] font-bold text-zinc-500">주최 · 공동 운영 / 정원</p>
+                                        <p className="text-xs font-bold text-zinc-500">주최 · 공동 운영 / 정원</p>
                                         <p className="text-sm font-bold text-zinc-900">
                                             {preview.hostCrewName || 'BoardBuddy'}
                                             {preview.coHostCrewName && <span className="text-blue-600"> × {preview.coHostCrewName}</span>}
@@ -530,10 +530,10 @@ export default function PublicEventApply({
                             ].map((s, i) => (
                                 <li key={s.idx} className="flex items-center gap-1.5">
                                     {i > 0 && <span className={`h-0.5 w-4 rounded ${stepIndex > i ? 'bg-emerald-500' : 'bg-zinc-200'}`} />}
-                                    <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-black ${
-                                        stepIndex > s.idx ? 'bg-emerald-500 text-white'
+                                    <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-black ${
+                                        stepIndex > s.idx ? 'bg-emerald-700 text-white'
                                             : stepIndex === s.idx ? 'bg-[#162660] text-white'
-                                                : 'bg-zinc-100 text-zinc-500'
+                                                : 'bg-zinc-100 text-zinc-600'
                                     }`}>
                                         {stepIndex > s.idx ? '✓' : s.idx}
                                     </span>
@@ -776,7 +776,7 @@ export default function PublicEventApply({
                                                 receipt.status === 'JOINED'
                                                     ? 'bg-emerald-50 text-emerald-700'
                                                     : receipt.status === 'CANCELLED'
-                                                        ? 'bg-zinc-100 text-zinc-500'
+                                                        ? 'bg-zinc-100 text-zinc-600'
                                                         : 'bg-amber-50 text-amber-700'
                                             }`}>
                                                 {participantStatusLabel[receipt.status]}
@@ -844,7 +844,7 @@ export default function PublicEventApply({
                                             <div className="flex items-center gap-3">
                                                 <img src={buddySoft} alt="" className="h-14 w-16 rounded-2xl bg-white/10 p-1.5 object-contain" />
                                                 <div>
-                                                    <span className="inline-flex items-center gap-1 rounded-full bg-[#FCCA59] px-2.5 py-0.5 text-[10px] font-black text-[#162660]">
+                                                    <span className="inline-flex items-center gap-1 rounded-full bg-[#FCCA59] px-2.5 py-0.5 text-xs font-black text-[#162660]">
                                                         <Sparkles className="h-3 w-3" /> 선택 · 30초 완료
                                                     </span>
                                                     <h3 className="mt-1 text-base font-black leading-snug">

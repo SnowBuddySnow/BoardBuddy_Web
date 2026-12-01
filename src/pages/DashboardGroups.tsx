@@ -7,7 +7,7 @@ import { OrganizerGroup, OrganizerGroupInvitation } from '../types/api';
 import { Users, ArrowRight, ShieldAlert, Award, Check, Mail, Plus, X } from 'lucide-react';
 import boardBuddyLogo from '../assets/boardbuddy-logo.png';
 import { eventGroupRoleLabel } from '../constants/displayLabels';
-import { ErrorState } from '../components/LoadState';
+import { ErrorState, LoadingState } from '../components/LoadState';
 
 interface DashboardGroupsProps {
     canCreate: boolean;
@@ -96,7 +96,7 @@ export default function DashboardGroups({
                     <div className="flex gap-1 bg-zinc-100 p-1 rounded-full text-xs font-bold shrink-0">
                         <button
                             onClick={onPartiesClick}
-                            className="px-4 py-1.5 rounded-full text-zinc-500 hover:text-zinc-800 bg-transparent border-none cursor-pointer font-bold"
+                            className="px-4 py-1.5 rounded-full text-zinc-600 hover:text-zinc-800 bg-transparent border-none cursor-pointer font-bold"
                         >
                             이벤트 관리
                         </button>
@@ -170,10 +170,7 @@ export default function DashboardGroups({
                     </div>
 
                     {loading ? (
-                        <div role="status" className="flex flex-col items-center justify-center py-40 text-zinc-600">
-                            <div aria-hidden="true" className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#162660] mb-3"></div>
-                            <p className="text-sm">그룹 정보를 가져오는 중...</p>
-                        </div>
+                        <LoadingState label="그룹 정보를 가져오는 중" className="py-6" />
                     ) : loadError ? (
                         <ErrorState message="호스트 그룹을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요." onRetry={() => void fetchGroups()} className="mx-auto mt-12 max-w-2xl" />
                     ) : groups.length === 0 ? (
@@ -197,7 +194,7 @@ export default function DashboardGroups({
                                                 <div className="p-2 bg-zinc-50 rounded-2xl border border-zinc-100/60 w-max text-[#162660]">
                                                     <Users className="w-5 h-5" />
                                                 </div>
-                                                <span className="text-[10px] font-black px-2.5 py-1 rounded-full bg-zinc-50 text-zinc-500 border border-zinc-200">
+                                                <span className="text-xs font-black px-2.5 py-1 rounded-full bg-zinc-50 text-zinc-600 border border-zinc-200">
                                                     호스트 그룹
                                                 </span>
                                             </div>
@@ -208,7 +205,7 @@ export default function DashboardGroups({
                                         </div>
                                         
                                         <div className="border-t border-zinc-50 pt-4 flex items-center justify-between">
-                                            <div className="flex items-center gap-1 text-[11px] font-bold text-zinc-500">
+                                            <div className="flex items-center gap-1 text-xs font-bold text-zinc-500">
                                                 <Award className="w-3.5 h-3.5 text-zinc-400" />
                                                 <span>멤버별 권한 확인</span>
                                             </div>

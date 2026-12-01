@@ -7,6 +7,7 @@ import { getSchools, type SchoolOption } from '../services/schools';
 import { CrewInfoUpdateRequest } from '../types/api';
 import { isCrewCaptainRole, isCrewManagerRole } from '../constants/crewRole';
 import { CrewInvitationPanel } from '../components/onboarding/CrewInvitationPanel';
+import { LoadingState } from '../components/LoadState';
 
 interface CrewSettingsProps {
     onBack: () => void;
@@ -191,7 +192,7 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
         }
     };
 
-    if (loading) return <div className="flex-1 flex items-center justify-center">로딩 중...</div>;
+    if (loading) return <div className="flex-1 overflow-y-auto bg-[#FAF8F3] px-4 py-6"><LoadingState label="크루 설정을 불러오는 중" /></div>;
 
     if (!canConfigure || loadFailed) return <ReservationLayout title="크루 설정" onBack={onBack}><main className="reservation-content"><p role="alert" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-600">{loadFailed ? '크루 설정을 불러오지 못했습니다. 잠시 후 다시 들어와 주세요.' : '크루장과 임원진만 설정을 관리할 수 있어요.'}</p></main></ReservationLayout>;
 
@@ -210,7 +211,7 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
                             value={formData.crewName}
                             onChange={(e) => handleChange('crewName', e.target.value)}
                             disabled={!isCaptain}
-                            className={`w-full px-4 py-3 rounded-xl border-none focus:ring-2 focus:ring-blue-500/20 ${!isCaptain ? 'bg-zinc-100 text-zinc-500 cursor-not-allowed' : 'bg-zinc-50'
+                            className={`w-full px-4 py-3 rounded-xl border-none focus:ring-2 focus:ring-blue-500/20 ${!isCaptain ? 'bg-zinc-100 text-zinc-600 cursor-not-allowed' : 'bg-zinc-50'
                                 }`}
                         />
                     </div>
@@ -265,7 +266,7 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
                                 <div className="flex items-center justify-between gap-2">
                                     <h2 className="text-sm font-bold text-zinc-900">소속 학교 연동</h2>
                                     {affiliatedSchoolName && (
-                                        <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-700">
+                                        <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-700">
                                             <CheckCircle2Icon className="h-3.5 w-3.5" /> 승인 완료
                                         </span>
                                     )}
@@ -305,10 +306,10 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
                                     {requestCopied ? <CheckCircle2Icon className="h-4 w-4 text-emerald-600" /> : <CopyIcon className="h-4 w-4" />}
                                     {requestCopied ? '요청 문구가 복사되었습니다' : '승인 요청 문구 복사'}
                                 </button>
-                                <p className="text-[11px] leading-4 text-zinc-500">복사한 요청 내용을 개발자 또는 서비스 관리자에게 전달해 주세요.</p>
+                                <p className="text-xs leading-4 text-zinc-500">복사한 요청 내용을 개발자 또는 서비스 관리자에게 전달해 주세요.</p>
                             </div>
                         ) : (
-                            <p className="rounded-lg bg-zinc-50 px-3 py-3 text-xs leading-5 text-zinc-500">
+                            <p className="rounded-lg bg-zinc-50 px-3 py-3 text-xs leading-5 text-zinc-600">
                                 학교 연동 요청은 크루장만 진행할 수 있습니다.
                             </p>
                         )}

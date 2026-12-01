@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { getCrewUsageStatistics } from "../services/crew";
 import { CrewUsageStatistic } from "../types/api";
 import KpiStat from "../components/KpiStat";
-import { ErrorState, EmptyState } from "../components/LoadState";
+import { ErrorState, EmptyState, LoadingState } from "../components/LoadState";
 
 interface MemberStatsProps {
     crewId: number;
@@ -64,7 +64,7 @@ export default function MemberStats({ crewId, onBack }: MemberStatsProps) {
         <ReservationLayout title="시즌방 이용 기록" onBack={onBack}>
 
             <main className="reservation-content">
-                <ReservationSummary title="시즌방 이용 기록" description={`${stats.length}명의 이용 내역`} value={<KpiStat value={totalNights} suffix="박" label="누적 이용" valueClassName="text-2xl font-black text-brand-navy" labelClassName="text-[11px] font-semibold text-zinc-500" className="items-end text-right" />} />
+                <ReservationSummary title="시즌방 이용 기록" description={`${stats.length}명의 이용 내역`} value={<KpiStat value={totalNights} suffix="박" label="누적 이용" valueClassName="text-2xl font-black text-brand-navy" labelClassName="text-xs font-semibold text-zinc-500" className="items-end text-right" />} />
                 {/* Sort and Control Header */}
                 <div className="mb-4 flex justify-end">
                     <div className="relative">
@@ -89,7 +89,7 @@ export default function MemberStats({ crewId, onBack }: MemberStatsProps) {
                     </div>
                 </div>
                 {loading ? (
-                    <div role="status" className="flex items-center justify-center py-20 text-sm text-zinc-600">이용 기록을 불러오는 중이에요</div>
+                    <LoadingState label="이용 기록을 불러오는 중이에요" />
                 ) : loadError ? (
                     <ErrorState message="이용 기록을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요." onRetry={() => void fetchData()} />
                 ) : (

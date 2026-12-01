@@ -454,7 +454,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                             {draft.displayLabel.trim() || crew.effectiveShortName}
                           </span>
                           <span className="text-sm font-black text-zinc-900">{crew.crewName}</span>
-                          <span className="rounded bg-zinc-200 px-1.5 py-0.5 text-[10px] font-bold text-zinc-700">
+                          <span className="rounded bg-zinc-200 px-1.5 py-0.5 text-xs font-bold text-zinc-700">
                             {crew.role === 'OWNER' ? '대표 크루' : '공동 크루'}
                           </span>
                         </div>
@@ -541,7 +541,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                       <div className="mt-3 border-t border-zinc-200/80 pt-3">
                         {isOwnCrew ? (
                           <div className="grid gap-3 sm:grid-cols-3">
-                            <p className="text-[11px] font-bold text-zinc-500 sm:col-span-3">
+                            <p className="text-xs font-bold text-zinc-600 sm:col-span-3">
                               우리 크루 개별 운영 옵션 (우리 크루 운영진 전용)
                             </p>
                             <label className="flex items-center gap-2 text-xs font-semibold text-zinc-700">
@@ -630,7 +630,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                           <div className="flex flex-wrap items-center justify-between gap-3">
                             <div className="space-y-1 text-xs text-zinc-600">
                               <p className="font-semibold text-zinc-700">해당 크루 전용 설정 · 비공개</p>
-                              <p className="text-[11px] text-zinc-500">강습·게스트 요금 및 승인 방식은 해당 크루 운영진만 변경할 수 있습니다.</p>
+                              <p className="text-xs text-zinc-600">강습·게스트 요금 및 승인 방식은 해당 크루 운영진만 변경할 수 있습니다.</p>
                             </div>
                             <button
                               type="button"
@@ -744,7 +744,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                         <button
                           type="button"
                           onClick={() => void handleRevokeInvite(inv.id)}
-                          className="rounded-lg border border-zinc-300 px-2.5 py-1 text-[11px] font-bold text-zinc-700 hover:bg-zinc-100"
+                          className="rounded-lg border border-zinc-300 px-2.5 py-1 text-xs font-bold text-zinc-700 hover:bg-zinc-100"
                         >
                           회수
                         </button>

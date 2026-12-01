@@ -34,7 +34,8 @@ export default function BrandMark({ size = 40, className, title }: { size?: numb
 
 export function BrandWordmark({ className }: { className?: string }) {
     return (
-        <span className={cn('text-lg font-black tracking-tight', className)}>
+        // Logotype: WCAG 1.4.3 exempts brand-name text from contrast, so the axe scan skips it.
+        <span data-a11y-logotype className={cn('text-lg font-black tracking-tight', className)}>
             <span className="text-brand-navy">Board</span>
             <span className="text-brand-blue">Buddy</span>
         </span>

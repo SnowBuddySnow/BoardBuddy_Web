@@ -269,7 +269,7 @@ export default function SchoolAdmin({ onBack }: SchoolAdminProps) {
         <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-[#F5F4F0] text-zinc-900">
             <header className="shrink-0 border-b border-zinc-200 bg-white px-5 py-4 lg:px-8">
                 <div className="mx-auto flex max-w-6xl items-center gap-4">
-                    <Button variant="ghost" onClick={onBack} className="-ml-2 shrink-0 text-zinc-700 hover:bg-zinc-100">
+                    <Button variant="ghost" onClick={onBack} className="-ml-2 shrink-0 text-zinc-700 hover:bg-zinc-100" aria-label="뒤로 가기">
                         <ChevronLeftIcon className="h-6 w-6" />
                     </Button>
                     <div className="min-w-0 flex-1">
@@ -340,7 +340,7 @@ export default function SchoolAdmin({ onBack }: SchoolAdminProps) {
                                         <div className="min-w-0 flex-1">
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <p className="font-bold">{school.name}</p>
-                                                <span className={`rounded-full px-2 py-0.5 text-[10px] font-black ${school.active ? 'bg-emerald-50 text-emerald-700' : 'bg-zinc-100 text-zinc-500'}`}>
+                                                <span className={`rounded-full px-2 py-0.5 text-xs font-black ${school.active ? 'bg-emerald-50 text-emerald-700' : 'bg-zinc-100 text-zinc-600'}`}>
                                                     {school.active ? '활성' : '비활성'}
                                                 </span>
                                             </div>
@@ -461,7 +461,7 @@ export default function SchoolAdmin({ onBack }: SchoolAdminProps) {
                                         </label>
                                         <label>
                                             <span className="text-xs font-black text-zinc-600">검색 별칭</span>
-                                            <span className="ml-2 text-[11px] text-zinc-500">줄바꿈 또는 쉼표로 구분</span>
+                                            <span className="ml-2 text-xs text-zinc-500">줄바꿈 또는 쉼표로 구분</span>
                                             <textarea
                                                 value={draft.aliases}
                                                 onChange={event => updateDraft(draft.key, { aliases: event.target.value })}
@@ -472,7 +472,7 @@ export default function SchoolAdmin({ onBack }: SchoolAdminProps) {
                                         </label>
                                         <label>
                                             <span className="text-xs font-black text-zinc-600">허용 이메일 도메인</span>
-                                            <span className="ml-2 text-[11px] text-zinc-500">줄바꿈 또는 쉼표로 구분</span>
+                                            <span className="ml-2 text-xs text-zinc-500">줄바꿈 또는 쉼표로 구분</span>
                                             <textarea
                                                 value={draft.emailDomains}
                                                 onChange={event => updateDraft(draft.key, { emailDomains: event.target.value })}
@@ -483,7 +483,7 @@ export default function SchoolAdmin({ onBack }: SchoolAdminProps) {
                                         </label>
                                         <label className="lg:col-span-2">
                                             <span className="text-xs font-black text-zinc-600">외부 식별자</span>
-                                            <span className="ml-2 text-[11px] text-zinc-500">선택 · 한 줄에 AUTHORITY=value</span>
+                                            <span className="ml-2 text-xs text-zinc-500">선택 · 한 줄에 AUTHORITY=value</span>
                                             <textarea
                                                 value={draft.externalIdentifiers}
                                                 onChange={event => updateDraft(draft.key, { externalIdentifiers: event.target.value })}

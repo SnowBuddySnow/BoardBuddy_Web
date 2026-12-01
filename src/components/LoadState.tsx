@@ -1,6 +1,7 @@
 import { AlertCircle, RotateCw } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '../lib/utils';
+import { Skeleton } from './Skeleton';
 
 /**
  * A failed load. Keep it visually distinct from an empty result so "the request failed" is never
@@ -32,6 +33,26 @@ export function EmptyState({ title, description, action, className }: { title: s
             <p className="text-sm font-bold text-zinc-700">{title}</p>
             {description && <p className="text-xs leading-5 text-zinc-600">{description}</p>}
             {action && <div className="mt-2">{action}</div>}
+        </div>
+    );
+}
+
+/**
+ * Content-shaped loading placeholder for lists and detail screens: cards that pulse in the footprint
+ * of the real content instead of a centered spinner, so the layout doesn't jump when data arrives.
+ * Like Skeleton it stays invisible for the first 400ms; the label is always announced.
+ */
+export function LoadingState({ label, cards = 3, className }: { label: string; cards?: number; className?: string }) {
+    return (
+        <div role="status" aria-label={label} className={cn('bb-loader mx-auto w-full max-w-3xl space-y-3', className)}>
+            <span className="sr-only">{label}</span>
+            {Array.from({ length: cards }, (_, index) => (
+                <div key={index} aria-hidden="true" className="rounded-2xl border border-zinc-200 bg-white p-4">
+                    <Skeleton className="h-4 w-28" />
+                    <Skeleton className="mt-3 h-3 w-full" />
+                    <Skeleton className="mt-2 h-3 w-2/3" />
+                </div>
+            ))}
         </div>
     );
 }

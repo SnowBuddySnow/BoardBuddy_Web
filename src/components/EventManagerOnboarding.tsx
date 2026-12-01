@@ -105,7 +105,7 @@ export function EventManagerOnboardingReturnButton({ onReturn, onDismiss }: { on
         <Sparkles className="h-5 w-5 shrink-0" />
         <span>
           <span className="block text-xs font-black">이벤트 가이드로 돌아가기</span>
-          <span className="mt-0.5 block text-[11px] text-indigo-800">보던 단계에서 계속하기</span>
+          <span className="mt-0.5 block text-xs text-indigo-800">보던 단계에서 계속하기</span>
         </span>
         <ChevronRight className="h-4 w-4 shrink-0" />
       </button>
@@ -172,7 +172,7 @@ export default function EventManagerOnboarding({ open, canCreateEvents, initialS
         <header className="shrink-0 border-b border-zinc-200 bg-white px-5 py-5 sm:px-7">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="flex items-center gap-2 text-[11px] font-black text-indigo-700"><Sparkles className="h-4 w-4 shrink-0" /> 이벤트 운영 시작 가이드</p>
+              <p className="flex items-center gap-2 text-xs font-black text-indigo-700"><Sparkles className="h-4 w-4 shrink-0" /> 이벤트 운영 시작 가이드</p>
               <h1 id="event-manager-onboarding-title" className="mt-1 text-xl font-black text-zinc-950 sm:text-2xl">이벤트 운영 시작하기</h1>
             </div>
             <button ref={closeRef} type="button" onClick={onClose} aria-label="이벤트 운영 시작 가이드 나중에 보기" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-zinc-200 text-zinc-500 hover:bg-zinc-100"><X className="h-5 w-5" /></button>
@@ -183,7 +183,7 @@ export default function EventManagerOnboarding({ open, canCreateEvents, initialS
         </header>
         <div className="flex min-h-0 flex-1">
           <aside className="hidden w-60 shrink-0 border-r border-zinc-200 bg-white p-5 md:block">
-            <p className="mb-3 text-[11px] font-black text-zinc-500">전체 순서</p>
+            <p className="mb-3 text-xs font-black text-zinc-500">전체 순서</p>
             <ol className="space-y-1.5">
               {steps.map((item, index) => {
                 const Icon = index < stepIndex ? Check : item.icon;

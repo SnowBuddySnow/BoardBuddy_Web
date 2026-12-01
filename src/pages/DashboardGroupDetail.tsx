@@ -26,6 +26,7 @@ import { ChevronLeft, Copy, Crown, Info, Link2, Search, Trash2, UserPlus, Users,
 import { getApiErrorMessage } from '../lib/apiError';
 import { getUserInfo } from '../services/user';
 import { crewRoleLabel, eventGroupRoleLabel, inviteLinkStatusLabel } from '../constants/displayLabels';
+import { LoadingState } from '../components/LoadState';
 
 interface DashboardGroupDetailProps {
     groupId: number;
@@ -256,9 +257,8 @@ export default function DashboardGroupDetail({ groupId, developerAccess, onBack 
 
     if (loading) {
         return (
-            <div className="flex-1 flex flex-col h-full bg-[#FAF8F3] items-center justify-center text-zinc-500">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#162660] mb-3"></div>
-                <p className="text-sm">그룹 멤버 정보를 불러오는 중...</p>
+            <div className="flex-1 h-full overflow-y-auto bg-[#FAF8F3] px-4 py-6">
+                <LoadingState label="그룹 멤버 정보를 불러오는 중" />
             </div>
         );
     }
@@ -274,7 +274,7 @@ export default function DashboardGroupDetail({ groupId, developerAccess, onBack 
                         variant="ghost"
                         onClick={onBack}
                         className="p-2 bg-zinc-50 hover:bg-zinc-100 rounded-full text-zinc-800 shrink-0 border border-zinc-200/50"
-                    >
+                     aria-label="뒤로 가기">
                         <ChevronLeft className="w-5 h-5" />
                     </Button>
                     <div>
@@ -365,7 +365,7 @@ export default function DashboardGroupDetail({ groupId, developerAccess, onBack 
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse">
                             <thead>
-                                <tr className="bg-zinc-50 border-b border-zinc-100 text-xs text-zinc-500 font-bold uppercase tracking-wider">
+                                <tr className="bg-zinc-50 border-b border-zinc-100 text-xs text-zinc-600 font-bold uppercase tracking-wider">
                                     <th className="px-6 py-4">Name</th>
                                     <th className="px-6 py-4">Crew</th>
                                     <th className="px-6 py-4">Group Role</th>
@@ -378,7 +378,7 @@ export default function DashboardGroupDetail({ groupId, developerAccess, onBack 
                                         <td className="px-6 py-4 font-bold text-zinc-800">{member.userName || 'Name unavailable'}</td>
                                         <td className="px-6 py-4 text-xs font-semibold text-zinc-600">{member.crewName || '-'}</td>
                                         <td className="px-6 py-4">
-                                            <span className={`text-[10px] uppercase font-black px-2.5 py-1 rounded-full tracking-wider ${getRoleBadgeStyle(member.role)}`}>
+                                            <span className={`text-xs uppercase font-black px-2.5 py-1 rounded-full tracking-wider ${getRoleBadgeStyle(member.role)}`}>
                                                 {eventGroupRoleLabel[member.role]}
                                             </span>
                                         </td>
@@ -529,7 +529,7 @@ export default function DashboardGroupDetail({ groupId, developerAccess, onBack 
                                             {copyComplete ? '복사됨' : '복사'}
                                         </button>
                                     </div>
-                                    <p className="mt-2 text-[11px] text-emerald-700">보안을 위해 이 링크는 지금만 다시 복사할 수 있습니다.</p>
+                                    <p className="mt-2 text-xs text-emerald-700">보안을 위해 이 링크는 지금만 다시 복사할 수 있습니다.</p>
                                 </div>
                             )}
 
@@ -566,7 +566,7 @@ export default function DashboardGroupDetail({ groupId, developerAccess, onBack 
                                     />
                                 </div>
                                 {candidateQuery.trim().length < 2 && (
-                                    <p className="px-1 text-[11px] text-zinc-500">두 글자 이상 입력해 주세요.</p>
+                                    <p className="px-1 text-xs text-zinc-500">두 글자 이상 입력해 주세요.</p>
                                 )}
                             </div>
 
@@ -617,7 +617,7 @@ export default function DashboardGroupDetail({ groupId, developerAccess, onBack 
                                 </div>
                             </div>
 
-                            <div className="rounded-2xl border border-amber-100 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-800">
+                            <div className="rounded-2xl border border-amber-100 bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">
                                 선택한 호스트는 별도의 수락 과정 없이 이 그룹에 바로 추가됩니다.
                             </div>
 

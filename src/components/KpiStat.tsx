@@ -29,7 +29,7 @@ export const KpiStat = memo(function KpiStat({
     suffix,
     className,
     valueClassName = 'text-xl font-black text-brand-navy',
-    labelClassName = 'text-[11px] font-semibold text-zinc-500',
+    labelClassName = 'text-xs font-semibold text-zinc-500',
 }: {
     value: number;
     label: string;

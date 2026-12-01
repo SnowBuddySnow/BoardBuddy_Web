@@ -376,7 +376,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
                 {!isGuest && crewId && <SeasonPassCard crewId={crewId} refreshKey={passRevision} compact />}
                 {nextOpening && (
                     <div className="mb-3">
-                        <p className="mb-1 px-1 text-[11px] font-black text-brand-navy">{currentMonthIndex + 1}월 {nextOpening.day}일부터 다음 예약 오픈</p>
+                        <p className="mb-1 px-1 text-xs font-black text-brand-navy">{currentMonthIndex + 1}월 {nextOpening.day}일부터 다음 예약 오픈</p>
                         <ReservationWindowNotice key={nextOpening.opensAt} value={{ bookable: false, opensAt: nextOpening.opensAt }} stayDate={nextOpening.stayDate} crewName={crew?.name} onOpened={() => setOpenTick(value => value + 1)} />
                     </div>
                 )}
@@ -526,7 +526,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
                         onClick={(e) => e.stopPropagation()}
                     >
                         <h3 className="text-xl font-bold text-[#1E3A8A] mb-1">게스트 정보</h3>
-                        <p className="text-[11px] text-zinc-500 mb-6 text-center leading-tight">
+                        <p className="text-xs text-zinc-500 mb-6 text-center leading-tight">
                             게스트로 이용할 사용자의 정보를 입력해주세요.
                         </p>
 

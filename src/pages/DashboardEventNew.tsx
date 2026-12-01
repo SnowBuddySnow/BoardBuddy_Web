@@ -13,6 +13,7 @@ import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
 import { EventConsentEditor } from '../components/event/EventConsentEditor';
 import { EventRefundPolicyEditor } from '../components/event/EventRefundPolicyEditor';
 import { joinPolicyLabel, visibilityTypeLabel } from '../constants/displayLabels';
+import { LoadingState } from '../components/LoadState';
 
 interface DashboardEventNewProps {
     hostCrew?: { id: number; name: string; kusbfAssociated?: boolean };
@@ -210,7 +211,7 @@ export default function DashboardEventNew({ hostCrew, onBack, onSuccess }: Dashb
             {/* Header */}
             <header className="bg-white border-b border-zinc-100 px-4 py-4 flex flex-wrap items-center justify-between gap-3 sm:px-6">
                 <div className="flex items-center gap-3">
-                    <Button variant="ghost" onClick={onBack} disabled={submitLoading} className="-ml-2 gap-1 text-zinc-600 hover:bg-transparent">
+                    <Button variant="ghost" onClick={onBack} disabled={submitLoading} className="-ml-2 gap-1 text-zinc-600 hover:bg-transparent" aria-label="뒤로 가기">
                         <ChevronLeft className="w-5 h-5" />
                     </Button>
                     <h1 className="text-lg font-bold text-zinc-900">새 이벤트 만들기</h1>
@@ -230,10 +231,7 @@ export default function DashboardEventNew({ hostCrew, onBack, onSuccess }: Dashb
                     </div>
                 )}
                 {!hostCrew && groupsLoading ? (
-                    <div className="flex flex-col items-center justify-center py-20 text-zinc-500">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#162660] mb-3"></div>
-                        <p className="text-sm">권한을 조회하는 중...</p>
-                    </div>
+                    <LoadingState label="권한을 조회하는 중" className="py-6" />
                 ) : !hostCrew && groups.length === 0 ? (
                     <div className="bg-white rounded-3xl p-10 border border-zinc-100 text-center text-zinc-500 shadow-sm">
                         <HelpCircle className="w-12 h-12 stroke-[1.5] text-zinc-300 mx-auto mb-2" />

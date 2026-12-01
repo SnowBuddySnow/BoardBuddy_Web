@@ -60,10 +60,10 @@ export default function ReservationWindowNotice({ value, stayDate, crewName, onO
                         {units.map(([n, unit]) => (
                             <span key={unit} className="flex items-baseline gap-0.5">
                                 <span className="rounded-md bg-white px-1.5 py-0.5 text-sm font-black tabular-nums shadow-[0_1px_0_rgba(22,38,96,0.08)]">{days > 0 || unit === '시간' ? n : pad(n as number)}</span>
-                                <span className="text-[11px] font-bold text-slate-500">{unit}</span>
+                                <span className="text-xs font-bold text-slate-500">{unit}</span>
                             </span>
                         ))}
-                        <span className="ml-1 text-[11px] font-bold text-slate-500">남음</span>
+                        <span className="ml-1 text-xs font-bold text-slate-500">남음</span>
                     </p>
                     {stayDate && (
                         <button type="button" onClick={() => downloadOpeningReminder({ opensAt, stayDate, crewName })}

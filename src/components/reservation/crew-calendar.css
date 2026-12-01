@@ -24,7 +24,7 @@
 .reservation-shell.crew-calendar-screen .reservation-dot-medium { border: 1px solid #c1a064; background: linear-gradient(90deg, #c1a064 50%, transparent 50%); }
 .reservation-shell.crew-calendar-screen .reservation-dot-high { border: 0; background: #bd827e; }
 .reservation-shell.crew-calendar-screen .reservation-dot-none { border: 0; width: 6px; height: 2px; margin-block: 2.5px; border-radius: 2px; background: #c7cbd1; }
-.reservation-shell.crew-calendar-screen .crew-calendar-legend { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; padding: 12px 0 0; color: #777e89; font-size: 10px; }
+.reservation-shell.crew-calendar-screen .crew-calendar-legend { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; padding: 12px 0 0; color: #56698a; font-size: 12px; }
 .reservation-shell.crew-calendar-screen .crew-calendar-legend > span { display: inline-flex; align-items: center; gap: 5px; }
 .reservation-shell.crew-calendar-screen .reservation-panel { border: 0; border-radius: 20px; padding: 16px; background: #f4f5f7; box-shadow: none; }
 .reservation-shell.crew-calendar-screen .reservation-member-row { padding: 7px 0; border: 0; border-radius: 0; background: transparent; }

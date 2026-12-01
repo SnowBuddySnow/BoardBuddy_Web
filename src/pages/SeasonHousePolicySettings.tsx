@@ -26,7 +26,7 @@ function ScheduleExample({ range, cutoff }: { range: PolicyWindow; cutoff?: stri
     <p className="mt-1">B · 첫 숙박 {stayLabel(range.startsOn)}{range.endsOn && ` / C · 마지막 숙박 ${stayLabel(range.endsOn)}`}</p>
     <div aria-label="신청 대상 숙박일 예시 달력" className="mt-3 grid grid-cols-7 gap-1 text-center">
       {DAY_LABELS.map(d => <span key={d} className="text-xs text-slate-500">{d}</span>)}
-      {dates.map(date => { const eligible = date >= range.startsOn && (!range.endsOn || date <= range.endsOn); return <div key={date} aria-label={`${stayLabel(date)} ${eligible ? '신청 대상 숙박일' : '대상 밖'}`} className={`rounded-lg py-2 text-xs ${eligible ? 'bg-[#162660] font-bold text-white' : 'bg-white text-slate-400'}`}>{date.slice(5).replace('-', '/')}<span className="block">{[date === openDay ? 'A' : '', date === range.startsOn ? 'B' : '', date === range.endsOn ? 'C' : ''].filter(Boolean).join('·') || '\u00a0'}</span></div>; })}
+      {dates.map(date => { const eligible = date >= range.startsOn && (!range.endsOn || date <= range.endsOn); return <div key={date} aria-label={`${stayLabel(date)} ${eligible ? '신청 대상 숙박일' : '대상 밖'}`} className={`rounded-lg py-2 text-xs ${eligible ? 'bg-[#162660] font-bold text-white' : 'bg-white text-slate-500'}`}>{date.slice(5).replace('-', '/')}<span className="block">{[date === openDay ? 'A' : '', date === range.startsOn ? 'B' : '', date === range.endsOn ? 'C' : ''].filter(Boolean).join('·') || '\u00a0'}</span></div>; })}
     </div>
     <p className="mt-2 text-xs text-slate-600">진한 날짜는 숙박 대상입니다. 마지막 날짜는 마지막 밤이며 퇴실은 다음 날입니다. 기간이 길면 위 문장의 전체 범위를 확인하세요.</p>
     {cutoff && <p className="mt-2 text-xs">첫 숙박의 취소 마감: {kstWallLabel(cutoff)}부터 취소 불가</p>}

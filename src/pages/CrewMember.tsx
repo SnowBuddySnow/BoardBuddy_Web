@@ -7,7 +7,7 @@ import { CrewApplicant } from '../types/api';
 import { type CrewRole, normalizeCrewRole, isCrewManagerRole } from '../constants/crewRole';
 import { getApiErrorMessage } from '../lib/apiError';
 import { isCrewSchoolVerificationRequired } from '../lib/crewSchoolVerification';
-import { ErrorState, EmptyState } from '../components/LoadState';
+import { ErrorState, EmptyState, LoadingState } from '../components/LoadState';
 import type { UniversityVerificationStatus } from '../types/api';
 
 interface CrewMemberProps {
@@ -221,14 +221,14 @@ export default function CrewMember({ onBack, management = false, embedded = fals
     };
 
     if (loading) {
-        return <div role="status" className="flex-1 flex items-center justify-center bg-white text-sm text-zinc-600">크루 멤버를 불러오는 중이에요</div>;
+        return <div className="flex-1 bg-white px-6 py-6"><LoadingState label="크루 멤버를 불러오는 중이에요" /></div>;
     }
 
     return (
         <div className="flex-1 flex flex-col h-full overflow-hidden bg-white dark:bg-zinc-950">
             {/* Header */}
             {!embedded && <header className="px-4 pt-2 pb-2 flex items-center justify-between relative bg-white dark:bg-zinc-950 z-10">
-                <Button variant="ghost" onClick={onBack} className="-ml-2 text-zinc-900 dark:text-zinc-100">
+                <Button variant="ghost" onClick={onBack} className="-ml-2 text-zinc-900 dark:text-zinc-100" aria-label="뒤로 가기">
                     <ChevronLeftIcon className="w-6 h-6" />
                 </Button>
                 <h1 className=" flex-1 text-center text-lg font-bold text-zinc-900">크루 멤버</h1>
@@ -263,7 +263,7 @@ export default function CrewMember({ onBack, management = false, embedded = fals
                         >
                             승인 대기
                             {applicants.length > 0 && (
-                                <span className="ml-1.5 px-1.5 py-0.5 bg-red-600 text-white text-[10px] rounded-full">
+                                <span className="ml-1.5 px-1.5 py-0.5 bg-red-600 text-white text-[11px] rounded-full">
                                     {applicants.length}
                                 </span>
                             )}
@@ -294,7 +294,7 @@ export default function CrewMember({ onBack, management = false, embedded = fals
                                             <div>
                                                 <div className="flex items-center gap-2">
                                                     <p className="font-bold text-zinc-900">{member.name}</p>
-                                                    <span className="text-[10px] px-1.5 py-0.5 bg-yellow-100 text-yellow-700 rounded-full font-bold">CAPTAIN</span>
+                                                    <span className="text-xs px-1.5 py-0.5 bg-yellow-100 text-yellow-700 rounded-full font-bold">CAPTAIN</span>
                                                 </div>
                                                 {currentUserRole === 'CREW_MANAGER' && (
                                                     <p className="text-xs text-zinc-500">{member.studentId}</p>
@@ -319,7 +319,7 @@ export default function CrewMember({ onBack, management = false, embedded = fals
                                             <div>
                                                 <div className="flex items-center gap-2">
                                                     <p className="font-bold text-zinc-900">{member.name}</p>
-                                                    <span className="text-[10px] px-1.5 py-0.5 bg-blue-100 text-blue-600 rounded-full font-bold">크루 매니저</span>
+                                                    <span className="text-xs px-1.5 py-0.5 bg-blue-100 text-blue-600 rounded-full font-bold">크루 매니저</span>
                                                 </div>
                                                 {currentUserRole === 'CREW_MANAGER' && (
                                                     <p className="text-xs text-zinc-500">{member.studentId}</p>
@@ -381,7 +381,7 @@ export default function CrewMember({ onBack, management = false, embedded = fals
                                                     <div>
                                                         <div className="flex items-center gap-2">
                                                             <p className="font-bold text-zinc-900">{applicant.name}</p>
-                                                            <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
+                                                            <span className={`text-xs px-1.5 py-0.5 rounded-full font-bold ${
                                                                 applicant.userType === 'KUSBF'
                                                                     ? 'bg-blue-100 text-blue-700'
                                                                     : 'bg-zinc-100 text-zinc-600'
@@ -389,11 +389,11 @@ export default function CrewMember({ onBack, management = false, embedded = fals
                                                                 {applicant.userType === 'KUSBF' ? '학생' : '일반'}
                                                             </span>
                                                             {applicant.universityVerificationStatus === 'VERIFIED' ? (
-                                                                <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-[#162660]">
+                                                                <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-1.5 py-0.5 text-xs font-bold text-[#162660]">
                                                                     <BadgeCheckIcon className="h-3 w-3" /> 학교 인증
                                                                 </span>
                                                             ) : (
-                                                                <span className="rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">학교 미인증</span>
+                                                                <span className="rounded-full bg-amber-50 px-1.5 py-0.5 text-xs font-bold text-amber-700">학교 미인증</span>
                                                             )}
                                                         </div>
                                                         {applicant.userType === 'KUSBF' ? (
@@ -405,7 +405,7 @@ export default function CrewMember({ onBack, management = false, embedded = fals
                                                         )}
                                                     </div>
                                                 </div>
-                                                <span className="text-[10px] text-zinc-500">{applicant.requestDate}</span>
+                                                <span className="text-xs text-zinc-500">{applicant.requestDate}</span>
                                             </div>
                                             <div className="flex gap-2">
                                                 <button

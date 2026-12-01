@@ -53,7 +53,7 @@
 .reservation-shell .reservation-member-controls select { grid-column: 1 / -1; width: 100%; }
 .reservation-shell .reservation-member-controls input { flex: 1; width: 100%; min-width: 80px; }
 .reservation-shell .reservation-member-controls button { width: 40px; height: 42px; }
-.reservation-shell .reservation-empty { padding: 28px 20px; border: 1px dashed #ceddf2; border-radius: 20px; background: #f9fbff; text-align: center; color: #667d9d; font-size: 13px; line-height: 1.7; }
+.reservation-shell .reservation-empty { padding: 28px 20px; border: 1px dashed #ceddf2; border-radius: 20px; background: #f9fbff; text-align: center; color: #56698a; font-size: 13px; line-height: 1.7; }
 .reservation-shell .reservation-toggle { background: #cbd8ea; }
 .reservation-shell .reservation-toggle.is-on, .reservation-shell .reservation-toggle[data-checked="true"] { background: #2b63df; }
 .reservation-shell .reservation-modal { max-height: calc(100dvh - 32px); overflow-y: auto; border: 1px solid #dce6f5; border-radius: 24px; background: #fff; padding: 24px; box-shadow: 0 20px 80px #10255433; }
@@ -70,7 +70,7 @@
 .reservation-calendar .calendar-nav:disabled { opacity: .3; }
 .reservation-calendar .calendar-card { background: #fff; border-radius: 16px; overflow: visible; }
 .reservation-calendar .calendar-weekdays { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 4px; padding-bottom: 14px; border-bottom: 1px solid #e6edf7; }
-.reservation-calendar .calendar-weekdays > div { text-align: center; font-size: 11px; font-weight: 700; color: #8a9cb4; }
+.reservation-calendar .calendar-weekdays > div { text-align: center; font-size: 12px; font-weight: 700; color: #56698a; }
 .reservation-calendar .calendar-weekdays > div:is(:first-child,:last-child) { color: #4277bb; }
 .reservation-calendar .calendar-week { gap: 4px; border-color: #eef3fa; }
 .reservation-calendar .calendar-default-day { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 12px; font-size: 14px; font-weight: 700; color: #294365; }
@@ -92,7 +92,7 @@
     .reservation-shell .reservation-day, .reservation-calendar .calendar-default-day { width: 32px; min-width: 32px; height: 36px; }
     .reservation-summary { padding: 20px; gap: 12px; }
     .reservation-header { gap: 8px; padding-inline: 16px; }
-    .reservation-header-action { font-size: 11px; }
+    .reservation-header-action { font-size: 12px; }
 }
 @media (min-width: 1024px) {
     .reservation-workspace { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr); align-items: start; gap: 24px; }

@@ -470,7 +470,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
             </div>}
             <main className="reservation-content" aria-busy={submitting}>
 
-                {readOnly && <p className="mb-4 text-xs leading-6 text-zinc-500"><span className="block">현재는 이용 현황만 조회할 수 있어요.</span></p>}
+                {readOnly && <p className="mb-4 text-xs leading-6 text-zinc-600"><span className="block">현재는 이용 현황만 조회할 수 있어요.</span></p>}
                 {loadError && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{loadError}</p>}
                 <div className="reservation-workspace">
                     <Calendar
@@ -497,10 +497,10 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                         headerRight={
                             <div className="flex items-center gap-2">
                                 <button type="button" onClick={() => void handleRefresh()} disabled={refreshing} aria-label="새로고침" title="새로고침"
-                                    className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-white hover:text-zinc-800 disabled:opacity-60">
+                                    className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-white hover:text-zinc-800 disabled:opacity-60">
                                     <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
                                 </button>
-                                <span className="text-xs font-bold text-zinc-500 dark:text-zinc-400">내 일정</span>
+                                <span className="text-xs font-bold text-zinc-600 dark:text-zinc-400">내 일정</span>
                                 <div
                                     onClick={() => setShowMySchedule(current => !current)}
                                     role="switch" aria-checked={showMySchedule} aria-label="내 일정 표시" tabIndex={0}
@@ -527,7 +527,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                             } else if (isToday) {
                                 containerClasses += " is-today";
                             } else {
-                                containerClasses += " text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100/50 dark:hover:bg-zinc-800/50";
+                                containerClasses += " text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100/50 dark:hover:bg-zinc-800/50";
                             }
 
                             // Number Element (Circle if reserved)
@@ -563,7 +563,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
 
                     <aside className="reservation-detail-column">
                         {/* Bottom Section: Legend or Expanded View */}
-                        {isExpanded && !shownDetail ? (loadError ? <p role="status" className="p-4 text-sm text-zinc-500">이용 현황을 확인할 수 없습니다.</p> : <SkeletonCard label="날짜별 현황을 확인하는 중" lines={3} className="mb-3" />) : isExpanded ? (
+                        {isExpanded && !shownDetail ? (loadError ? <p role="status" className="p-4 text-sm text-zinc-600">이용 현황을 확인할 수 없습니다.</p> : <SkeletonCard label="날짜별 현황을 확인하는 중" lines={3} className="mb-3" />) : isExpanded ? (
                             <div aria-busy={detailPending} className={`w-full transition-opacity duration-200 ${detailPending ? 'pointer-events-none opacity-60' : ''}`}>
                                 {/* Expanded User List Card */}
                                 <div className="reservation-panel w-full mb-3">
@@ -573,7 +573,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                             <Smile className="w-4 h-4 text-white" strokeWidth={2.5} />
                                         </div>
                                         <span className="font-bold text-zinc-900 dark:text-zinc-100 text-sm">{currentMonthIndex + 1}월 {selectedDay}일</span>
-                                        <span className="text-xs text-zinc-500 dark:text-zinc-500 mt-0.5">확정 {currentMemberCount}{shownDetail?.capacityLimited === false ? ' · 정원 제한 없음' : `/${shownDetail?.capacity ?? crewCapacity ?? '—'}`} · 대기 {shownDetail?.waitingCount ?? 0}</span>
+                                        <span className="text-xs text-zinc-600 dark:text-zinc-500 mt-0.5">확정 {currentMemberCount}{shownDetail?.capacityLimited === false ? ' · 정원 제한 없음' : `/${shownDetail?.capacity ?? crewCapacity ?? '—'}`} · 대기 {shownDetail?.waitingCount ?? 0}</span>
 
                                         <div className="flex-1" /> {/* Spacer */}
 
@@ -587,7 +587,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                                 <option value="default">기본</option>
                                                 <option value="earliest">예약순</option>
                                             </select>
-                                            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-zinc-500 w-4 h-4" />
+                                            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-zinc-600 w-4 h-4" />
                                         </div>
                                     </div>
 
@@ -597,7 +597,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                                 type="button"
                                                 aria-pressed={crewFilter === 'ALL'}
                                                 onClick={() => setCrewFilter('ALL')}
-                                                className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${crewFilter === 'ALL' ? 'border-[#162660] bg-[#162660] text-white' : 'border-zinc-200 bg-white text-zinc-600'}`}
+                                                className={`rounded-full border px-2.5 py-1 text-xs font-bold transition-colors ${crewFilter === 'ALL' ? 'border-[#162660] bg-[#162660] text-white' : 'border-zinc-200 bg-white text-zinc-600'}`}
                                             >
                                                 전체 {shownDetail.confirmedCount}
                                             </button>
@@ -611,7 +611,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                                         aria-pressed={selected}
                                                         title={summary.crewName}
                                                         onClick={() => setCrewFilter(selected ? 'ALL' : summary.crewId)}
-                                                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${selected ? 'border-[#162660] bg-[#162660] text-white' : style.pill}`}
+                                                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold transition-colors ${selected ? 'border-[#162660] bg-[#162660] text-white' : style.pill}`}
                                                     >
                                                         <span className={`h-1.5 w-1.5 rounded-full ${selected ? 'bg-white' : style.dot}`} />
                                                         {summary.shortName} {summary.confirmedCount}/{summary.guaranteedCapacity > 0 ? `보장 ${summary.guaranteedCapacity}` : '공용'}
@@ -621,7 +621,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                         </div>
                                     )}
 
-                                    {!readOnly && shownDetail?.canManageReservations && <p className="mb-3 text-xs text-slate-500">이름을 누르면 상세 정보를 관리할 수 있어요.</p>}
+                                    {!readOnly && shownDetail?.canManageReservations && <p className="mb-3 text-xs text-slate-600">이름을 누르면 상세 정보를 관리할 수 있어요.</p>}
                                     {!readOnly && shownDetail?.canManageReservations && currentMemberList.length > 0 && (
                                         <div role="group" aria-label="명단 필터" className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
                                             {([['all', '전체'], ['unpaid', '입금 미확인'], ['incomplete', '이용 완료 전'], ['teaching', '강습 신청']] as const).map(([key, label]) => {
@@ -654,7 +654,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                                         {shownDetail?.shared && member.crewShortName && (
                                                             <span
                                                                 title={member.crewName ?? member.crewShortName}
-                                                                className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${crewStyle.pill}`}
+                                                                className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold ${crewStyle.pill}`}
                                                             >
                                                                 <span className={`h-1.5 w-1.5 rounded-full ${crewStyle.dot}`} />
                                                                 {member.crewShortName}
@@ -663,15 +663,15 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                                         <button type="button" onClick={() => setSelectedMember(member)} className="min-h-10 min-w-0 truncate text-left text-sm font-bold text-zinc-800 dark:text-zinc-300">
                                                             {displayName}
                                                         </button>
-                                                        {member.status === 'WAITING' && <span className="shrink-0 text-xs text-zinc-500">대기 {member.waitlistPosition ?? '-'}번</span>}
+                                                        {member.status === 'WAITING' && <span className="shrink-0 text-xs text-zinc-600">대기 {member.waitlistPosition ?? '-'}번</span>}
                                                         {member.status === 'WAITING' && member.waitlistReason === 'CREW_QUOTA_FULL' && (
-                                                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">보장석 초과</span>
+                                                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-800">보장석 초과</span>
                                                         )}
                                                         {member.status === 'WAITING' && member.waitlistReason === 'HOUSE_FULL' && (
-                                                            <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">만석 대기</span>
+                                                            <span className="rounded bg-rose-100 px-1.5 py-0.5 text-xs font-bold text-rose-700">만석 대기</span>
                                                         )}
                                                         {member.quotaOverridden && (
-                                                            <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold text-indigo-800">직접 승인</span>
+                                                            <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-xs font-bold text-indigo-800">직접 승인</span>
                                                         )}
                                                     </div>
                                                     {!readOnly && shownDetail?.canManageReservations && member.status === 'WAITING' && (
@@ -690,7 +690,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                                 );
                                             })
                                         ) : (
-                                            <div className="col-span-2 text-center text-zinc-500 dark:text-zinc-500 text-sm py-4">
+                                            <div className="col-span-2 text-center text-zinc-600 dark:text-zinc-500 text-sm py-4">
                                                 예약자가 없습니다.
                                             </div>
                                         )}
@@ -716,7 +716,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                     <button
                                         disabled={!onReservationClick}
                                         onClick={() => onReservationClick?.(selectedDay ? formatDate(selectedDay) : undefined)}
-                                        className="text-xs font-medium text-zinc-500 dark:text-zinc-400 flex items-center gap-1 hover:text-zinc-800 dark:hover:text-zinc-300 transition-colors"
+                                        className="text-xs font-medium text-zinc-600 dark:text-zinc-400 flex items-center gap-1 hover:text-zinc-800 dark:hover:text-zinc-300 transition-colors"
                                     >
                                         예약 변경하러 가기 <ChevronRightIcon className="w-3 h-3" />
                                     </button>
@@ -760,19 +760,19 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                 <div className="flex items-center gap-4 mr-2">
                                     <div className="flex items-center gap-1.5">
                                         <div className="w-2 h-2 rounded-full reservation-dot-low" />
-                                        <span className="text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
+                                        <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
                                             여유
                                         </span>
                                     </div>
                                     <div className="flex items-center gap-1.5">
                                         <div className="w-2 h-2 rounded-full reservation-dot-medium" />
-                                        <span className="text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
+                                        <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
                                             보통
                                         </span>
                                     </div>
                                     <div className="flex items-center gap-1.5">
                                         <div className="w-2 h-2 rounded-full reservation-dot-high" />
-                                        <span className="text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
+                                        <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
                                             혼잡
                                         </span>
                                     </div>

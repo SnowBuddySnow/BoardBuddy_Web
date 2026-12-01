@@ -26,7 +26,7 @@ export function LowerMenuBar({ className, activeTab = 'home', availableEventCoun
             return <m.button key={id} type="button" onClick={() => onTabChange?.(id)} aria-current={active ? 'page' : undefined} whileTap={tapPress} transition={springSnappy}
                 className={cn('relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl text-xs font-bold transition-colors duration-150', active ? 'text-white' : 'text-zinc-500 hover:bg-zinc-100')}>
                 {active && <m.span layoutId="lower-menu-active" transition={springSnappy} aria-hidden="true" className="absolute inset-0 rounded-2xl bg-brand-navy" />}
-                <span className="relative"><Icon className="h-5 w-5" />{id === 'events' && availableEventCount > 0 && <span className="absolute -right-3 -top-2 rounded-full bg-rose-600 px-1 text-[9px] text-white">{availableEventCount > 99 ? '99+' : availableEventCount}</span>}</span>
+                <span className="relative"><Icon className="h-5 w-5" />{id === 'events' && availableEventCount > 0 && <span className="absolute -right-3 -top-2 rounded-full bg-rose-600 px-1 text-[11px] text-white">{availableEventCount > 99 ? '99+' : availableEventCount}</span>}</span>
                 <span className="relative">{label}</span>
             </m.button>;
         })}

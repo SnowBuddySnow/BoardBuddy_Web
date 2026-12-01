@@ -6,6 +6,7 @@ import { applyToCrew, discoverCrews, type DiscoverableCrew } from '../services/c
 import { getApiErrorMessage } from '../lib/apiError';
 import { isCrewSchoolVerificationRequired } from '../lib/crewSchoolVerification';
 import { consumeNonMemberPostSignupBanner } from '../lib/nonMemberConversion';
+import { LoadingState } from '../components/LoadState';
 
 interface SearchCrewProps {
     onBack: () => void;
@@ -131,7 +132,7 @@ export default function SearchCrew({ onBack, onJoined, onApplied, onSkip }: Sear
                     )}
 
                     {loading ? (
-                        <div className="flex h-52 items-center justify-center text-sm text-zinc-500">크루 목록을 불러오는 중...</div>
+                        <LoadingState label="크루 목록을 불러오는 중" />
                     ) : filteredCrews.length === 0 ? (
                         <div className="flex h-52 flex-col items-center justify-center text-center">
                             <UsersRound className="mb-3 h-10 w-10 text-zinc-300" />
@@ -166,11 +167,11 @@ export default function SearchCrew({ onBack, onJoined, onApplied, onSkip }: Sear
                                         <p className="mt-1 truncate text-xs text-zinc-500">{crew.schoolName || '학교 미지정'}</p>
                                         <p className="mt-1 text-xs font-semibold text-zinc-500">{crew.crewCode} · 멤버 {crew.memberCount}명</p>
                                         {crew.verifiedSchoolAutoJoinEnabled ? (
-                                            <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-800">
+                                            <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-800">
                                                 <BadgeCheck className="h-3 w-3" /> 소속 학교 인증 시 바로 가입
                                             </span>
                                         ) : isCrewSchoolVerificationRequired(crew) && (
-                                            <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-1 text-[10px] font-bold text-[#162660]">
+                                            <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-1 text-xs font-bold text-[#162660]">
                                                 <BadgeCheck className="h-3 w-3" /> 학교 인증 필수
                                             </span>
                                         )}
@@ -204,7 +205,7 @@ export default function SearchCrew({ onBack, onJoined, onApplied, onSkip }: Sear
                             <button
                                 type="button"
                                 onClick={() => setSelectedCrew(null)}
-                                className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-100 text-zinc-500 cursor-pointer"
+                                className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-100 text-zinc-600 cursor-pointer"
                                 aria-label="닫기"
                             >
                                 <X className="h-4 w-4" />
