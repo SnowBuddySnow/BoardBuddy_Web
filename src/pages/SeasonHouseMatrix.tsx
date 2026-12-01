@@ -1,5 +1,9 @@
+import SeasonUsageSummary from '../components/reservation/SeasonUsageSummary';
+import { addStayDays, parseStayDate, stayKey, weekStartKey, validStayKey } from '../lib/stayDate';
+import { matrixChunks, mergeSeasonMatrices } from '../lib/seasonMatrixTimeline';
+import { getReservationSeason } from '../lib/reservationSeason';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight, Download, Home, Lock, Settings2 } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Download, Lock, Settings2 } from 'lucide-react';
 import {
   addMemberManagerNote,
   deleteMemberManagerNote,
@@ -7,11 +11,10 @@ import {
   listMemberManagerNotes,
   managerCancelOverride,
   reviewGuestReservation,
-  updateSeasonHousePolicy,
   upsertStayCharge,
   type DayOfWeek,
-  type GuestApprovalMode,
   type GuestMatrixRow,
+  type GuestApprovalMode,
   type ManagerNoteCategory,
   type ManagerNoteView,
   type MatrixCellView,
@@ -30,6 +33,7 @@ interface SeasonHouseMatrixProps {
   crewId: number;
   onBack: () => void;
   onOpenSettings?: () => void;
+  onOpenCalendar?: () => void;
 }
 
 const WEEKDAY_KO = ['일', '월', '화', '수', '목', '금', '토'] as const;
@@ -58,11 +62,7 @@ const RESERVATION_STATUS_LABELS: Record<MatrixCellView['status'], string> = {
   REJECTED: '반려됨',
 };
 
-const GUEST_APPROVAL_MODE_LABELS: Record<GuestApprovalMode, string> = {
-  INVITE_REQUIRED: '크루원 초대 필수',
-  INVITE_WITH_MANAGER_APPROVAL: '초대 + 운영진 승인',
-  OPEN_LINK: '인증 링크 자유 신청',
-};
+const GUEST_APPROVAL_MODE_LABELS: Record<GuestApprovalMode, string> = { INVITE_REQUIRED: '크루원 초대 필수', INVITE_WITH_MANAGER_APPROVAL: '초대 후 운영진 승인', OPEN_LINK: '인증 링크로 신청' };
 
 const NOTE_CATEGORY_LABELS: Record<ManagerNoteCategory, string> = {
   PENALTY: '벌점',
@@ -70,16 +70,6 @@ const NOTE_CATEGORY_LABELS: Record<ManagerNoteCategory, string> = {
   FACILITY: '시설',
   GENERAL: '일반',
 };
-
-function monthBounds(year: number, monthIndex: number): { from: string; to: string; label: string } {
-  const mm = String(monthIndex + 1).padStart(2, '0');
-  const lastDay = new Date(year, monthIndex + 1, 0).getDate();
-  return {
-    from: `${year}-${mm}-01`,
-    to: `${year}-${mm}-${String(lastDay).padStart(2, '0')}`,
-    label: `${year}년 ${monthIndex + 1}월`,
-  };
-}
 
 function todayIsoLocal(): string {
   const d = new Date();
@@ -107,10 +97,14 @@ function attachLightDismissFallback(dialog: HTMLDialogElement | null) {
   return () => dialog.removeEventListener('click', handler);
 }
 
-export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings }: SeasonHouseMatrixProps) {
+export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOpenCalendar }: SeasonHouseMatrixProps) {
   const today = useMemo(() => new Date(), []);
-  const [year, setYear] = useState(today.getFullYear());
-  const [monthIndex, setMonthIndex] = useState(today.getMonth());
+  const [range, setRange] = useState(() => { const from = weekStartKey(stayKey(getReservationSeason().initialDate)); return { from, to: addStayDays(from, 41) }; });
+  const [showSummary, setShowSummary] = useState(false);
+  const chunks = useRef(new Map<string, SeasonHouseMatrixView>());
+  const requestRevision = useRef(0);
+  const pendingAnchor = useRef<{ date: string; left: number } | null>(null);
+  const jumpDate = useRef<string | null>(null);
   const [weekStart, setWeekStart] = useState<0 | 1>(1); // 1 = Mon-Sun (default), 0 = Sun-Sat
   const [scope, setScope] = useState<'all' | 'crew' | 'guest' | 'unpaid'>('all');
   const [showEvents, setShowEvents] = useState(true);
@@ -149,49 +143,65 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings }: Se
   const [newNoteContent, setNewNoteContent] = useState('');
   const [memberBusy, setMemberBusy] = useState(false);
 
-  // Policy modal state (1.1 + 1.2 + 1.5)
-  const [policyOpen, setPolicyOpen] = useState(false);
-  const [policyAlwaysOpen, setPolicyAlwaysOpen] = useState(false);
-  const [policyOpenDay, setPolicyOpenDay] = useState<DayOfWeek>('WEDNESDAY');
-  const [policyOpenTime, setPolicyOpenTime] = useState('20:00');
-  const [policyOffsetDays, setPolicyOffsetDays] = useState('7');
-  const [policyWindowDays, setPolicyWindowDays] = useState('7');
-  const [policyCutoffOffset, setPolicyCutoffOffset] = useState('0');
-  const [policyCutoffTime, setPolicyCutoffTime] = useState('04:00');
-  const [policyGuestEnabled, setPolicyGuestEnabled] = useState(true);
-  const [policyGuestMode, setPolicyGuestMode] = useState<GuestApprovalMode>('INVITE_REQUIRED');
-  const [policyGuestCap, setPolicyGuestCap] = useState('');
-  const [policyGuestFee, setPolicyGuestFee] = useState('0');
-  const [policyBusy, setPolicyBusy] = useState(false);
-
   const scrollerRef = useRef<HTMLDivElement>(null);
   const cellDialogRef = useRef<HTMLDialogElement>(null);
   const memberDialogRef = useRef<HTMLDialogElement>(null);
-  const policyDialogRef = useRef<HTMLDialogElement>(null);
 
-  const { from, to, label: monthLabel } = useMemo(() => monthBounds(year, monthIndex), [year, monthIndex]);
-
-  const loadMatrix = useCallback(async () => {
-    setLoading(true);
-    setError('');
+  const { from, to } = range;
+  const monthLabel = matrix ? `${matrix.from} ~ ${matrix.to}` : `${from} ~ ${to}`;
+  const saveAnchor = () => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    const left = scroller.getBoundingClientRect().left;
+    const sticky = scroller.querySelector('.sh-sticky-span')?.getBoundingClientRect().width ?? 200;
+    const first = [...scroller.querySelectorAll<HTMLElement>('th[data-day-col]')].find(h => h.getBoundingClientRect().right > left + sticky);
+    if (first) pendingAnchor.current = { date: first.dataset.dayCol!, left: first.getBoundingClientRect().left };
+  };
+  const loadMatrix = useCallback(async (refresh = true) => {
+    const request = ++requestRevision.current;
+    if (refresh) chunks.current.clear();
+    setLoading(true); setError('');
     try {
-      const data = await getSeasonHouseMatrix(crewId, from, to);
-      setMatrix(data);
-    } catch (err) {
-      setError(getApiErrorMessage(err) || '시즌방 매트릭스를 불러오지 못했습니다. 운영진 권한을 확인해 주세요.');
-    } finally {
-      setLoading(false);
-    }
+      const parts: SeasonHouseMatrixView[] = [];
+      for (const chunk of matrixChunks(from, to)) {
+        const key = `${crewId}:${chunk.from}:${chunk.to}`;
+        const data = chunks.current.get(key) ?? await getSeasonHouseMatrix(crewId, chunk.from, chunk.to);
+        chunks.current.set(key, data); parts.push(data);
+        if (request !== requestRevision.current) return;
+      }
+      if (request === requestRevision.current) setMatrix(mergeSeasonMatrices(parts));
+    } catch (err) { if (request === requestRevision.current) setError(getApiErrorMessage(err) || '이용 현황을 불러오지 못했습니다. 기존 표는 유지됩니다.'); }
+    finally { if (request === requestRevision.current) setLoading(false); }
   }, [crewId, from, to]);
-
+  useEffect(() => { const revisions = requestRevision; void loadMatrix(false); return () => { revisions.current++; }; }, [loadMatrix]);
   useEffect(() => {
-    void loadMatrix();
-  }, [loadMatrix]);
+    const scroller = scrollerRef.current;
+    if (!scroller || !matrix) return;
+    if (jumpDate.current) {
+      const head = scroller.querySelector<HTMLElement>(`th[data-day-col="${jumpDate.current}"]`);
+      if (head) { scroller.scrollLeft = Math.max(0, head.offsetLeft - 230); jumpDate.current = null; pendingAnchor.current = null; }
+    } else if (pendingAnchor.current) {
+      const anchor = pendingAnchor.current;
+      const head = scroller.querySelector<HTMLElement>(`th[data-day-col="${anchor.date}"]`);
+      if (head) scroller.scrollLeft += head.getBoundingClientRect().left - anchor.left;
+      pendingAnchor.current = null;
+    }
+  }, [matrix]);
+  const jumpTo = (date: string) => {
+    if (!validStayKey(date)) return;
+    saveAnchor(); jumpDate.current = date;
+    const target = weekStartKey(date, weekStart);
+    if (date >= from && date <= to) {
+      const head = scrollerRef.current?.querySelector<HTMLElement>(`th[data-day-col="${date}"]`);
+      if (head && scrollerRef.current) { scrollerRef.current.scrollLeft = Math.max(0, head.offsetLeft - 230); jumpDate.current = null; }
+    } else if (Math.abs(parseStayDate(date).getTime() - parseStayDate(from).getTime()) / 86400000 > 220) {
+      setRange({ from: target, to: addStayDays(target, 41) });
+    } else setRange({ from: target < from ? target : from, to: date > to ? addStayDays(target, 41) : to });
+  };
 
   // Safari fallback for native <dialog closedby="any">
   useEffect(() => attachLightDismissFallback(cellDialogRef.current), []);
   useEffect(() => attachLightDismissFallback(memberDialogRef.current), []);
-  useEffect(() => attachLightDismissFallback(policyDialogRef.current), []);
 
   // Scrollability affordance fallback via IntersectionObserver when scroll-state container queries are unsupported
   useEffect(() => {
@@ -219,34 +229,23 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings }: Se
     return () => observer.disconnect();
   }, [matrix, scope, search]);
 
-  // Group day columns into weeks for alternating week band shading
+  // Weeks are keyed by real dates, so shading and labels never restart at a month boundary.
   const weekStructure = useMemo(() => {
-    if (!matrix) return { daysWithWeek: [], weeks: [] };
-    const daysWithWeek: Array<MatrixDayColumn & { dow: number; weekday: string; dayNum: number; weekIdx: number; isWeekStart: boolean }> = [];
-    const weeks: Array<{ weekIdx: number; label: string; days: typeof daysWithWeek }> = [];
-    let weekIdx = 0;
-
-    matrix.days.forEach((col, idx) => {
-      const dt = parseIsoDate(col.date);
-      const dow = dt.getDay();
-      const isWeekStart = idx === 0 || dow === weekStart;
-      if (idx > 0 && dow === weekStart) weekIdx += 1;
-      const item = {
-        ...col,
-        dow,
-        weekday: WEEKDAY_KO[dow],
-        dayNum: dt.getDate(),
-        weekIdx,
-        isWeekStart,
-      };
-      daysWithWeek.push(item);
-      if (!weeks[weekIdx]) {
-        weeks[weekIdx] = { weekIdx, label: `${weekIdx + 1}주차`, days: [] };
-      }
-      weeks[weekIdx].days.push(item);
+    const daysWithWeek = (matrix?.days ?? []).map(col => {
+      const dt = parseIsoDate(col.date); const key = weekStartKey(col.date, weekStart);
+      const weekDate = parseIsoDate(key);
+      const weekIdx = Math.floor((Date.UTC(weekDate.getFullYear(), weekDate.getMonth(), weekDate.getDate()) - Date.UTC(1970, 0, 5)) / (7 * 86400000));
+      return { ...col, dow: dt.getDay(), weekday: WEEKDAY_KO[dt.getDay()], dayNum: dt.getDate(), weekIdx, isWeekStart: col.date === key };
     });
-    return { daysWithWeek, weeks };
+    const groups = new Map<string, typeof daysWithWeek>();
+    for (const day of daysWithWeek) { const key = weekStartKey(day.date, weekStart); groups.set(key, [...groups.get(key) ?? [], day]); }
+    return { daysWithWeek, weeks: [...groups.entries()].map(([key, days]) => ({ weekIdx: days[0].weekIdx, label: `${key.slice(5)} ~ ${addStayDays(key, 6).slice(5)}`, days })) };
   }, [matrix, weekStart]);
+  const months = useMemo(() => {
+    const result: { label: string; count: number }[] = [];
+    for (const day of matrix?.days ?? []) { const label = day.date.slice(0, 7); const last = result[result.length - 1]; if (last?.label === label) last.count++; else result.push({ label, count: 1 }); }
+    return result;
+  }, [matrix]);
 
   const filteredMembers = useMemo(() => {
     if (!matrix || scope === 'guest') return [];
@@ -305,9 +304,8 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings }: Se
   }, [matrix]);
 
   const shiftMonth = (delta: number) => {
-    const next = new Date(year, monthIndex + delta, 1);
-    setYear(next.getFullYear());
-    setMonthIndex(next.getMonth());
+    saveAnchor();
+    setRange(old => delta < 0 ? { from: addStayDays(old.from, -42), to: old.to } : { from: old.from, to: addStayDays(old.to, 42) });
   };
 
   const openCellModal = (kind: 'MEMBER' | 'PARTNER' | 'GUEST', name: string, day: MatrixDayColumn, cell: MatrixCellView) => {
@@ -339,30 +337,15 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings }: Se
     }
   };
 
-  const openPolicyModal = () => {
-    if (!matrix) return;
-    const p = matrix.policy;
-    setPolicyAlwaysOpen(!p.openDayOfWeek || !p.openTimeKst);
-    setPolicyOpenDay(p.openDayOfWeek ?? 'WEDNESDAY');
-    setPolicyOpenTime((p.openTimeKst ?? '20:00:00').slice(0, 5));
-    setPolicyOffsetDays(String(p.openOffsetDays));
-    setPolicyWindowDays(String(p.bookingWindowDays));
-    setPolicyCutoffOffset(String(p.cancelCutoffDayOffset));
-    setPolicyCutoffTime((p.cancelCutoffTimeKst ?? '04:00:00').slice(0, 5));
-    setPolicyGuestEnabled(p.guestEnabled);
-    setPolicyGuestMode(p.guestApprovalMode);
-    setPolicyGuestCap(p.guestDailyCapacity != null ? String(p.guestDailyCapacity) : '');
-    setPolicyGuestFee(String(p.guestPerNightFeeKrw));
-    setPolicyOpen(true);
-    policyDialogRef.current?.showModal();
-  };
-
   const handleSaveCellCharge = async () => {
     if (!selectedCell) return;
     setCellBusy(true);
     try {
       await upsertStayCharge(crewId, {
         chargeKind: 'STAY_USAGE_FEE',
+        checkExpectedPaymentStatus: true,
+        expectedPaymentStatus: selectedCell.cell.usageCharge?.paymentStatus ?? null,
+        expectedUpdatedAt: selectedCell.cell.usageCharge?.updatedAt ?? null,
         reservationId: selectedCell.cell.reservationId,
         amountKrw: Math.max(0, Number(cellAmount) || 0),
         paymentStatus: cellPayStatus,
@@ -470,13 +453,17 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings }: Se
     if (!selectedMember?.pass) return;
     setMemberBusy(true);
     try {
-      await upsertStayCharge(crewId, {
+      const saved = await upsertStayCharge(crewId, {
         chargeKind: 'PASS_FEE',
+        checkExpectedPaymentStatus: true,
+        expectedPaymentStatus: selectedMember.pass.passCharge?.paymentStatus ?? null,
+        expectedUpdatedAt: selectedMember.pass.passCharge?.updatedAt ?? null,
         memberSeasonPassId: selectedMember.pass.passId,
         amountKrw: Math.max(0, Number(passAmount) || 0),
         paymentStatus: passPayStatus,
         depositorName: passDepositor.trim() || null,
       });
+      setSelectedMember(current => current?.pass ? { ...current, pass: { ...current.pass, passCharge: saved } } : current);
       setStatusMessage(`${selectedMember.name}님의 이용권/예약금 입금 상태를 저장했습니다.`);
       await loadMatrix();
     } catch (err) {
@@ -522,34 +509,6 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings }: Se
     }
   };
 
-  const handleSavePolicy = async () => {
-    setPolicyBusy(true);
-    try {
-      await updateSeasonHousePolicy(crewId, {
-        alwaysOpen: policyAlwaysOpen,
-        openDayOfWeek: policyAlwaysOpen ? null : policyOpenDay,
-        openTimeKst: policyAlwaysOpen ? null : `${policyOpenTime}:00`,
-        openOffsetDays: Math.max(0, Number(policyOffsetDays) || 0),
-        bookingWindowDays: Math.max(0, Number(policyWindowDays) || 7),
-        cancelCutoffDayOffset: Number(policyCutoffOffset) || 0,
-        cancelCutoffTimeKst: `${policyCutoffTime}:00`,
-        guestEnabled: policyGuestEnabled,
-        guestApprovalMode: policyGuestMode,
-        clearGuestDailyCapacity: policyGuestCap.trim() === '',
-        guestDailyCapacity: policyGuestCap.trim() === '' ? null : Math.max(0, Number(policyGuestCap)),
-        guestPerNightFeeKrw: Math.max(0, Number(policyGuestFee) || 0),
-      });
-      setPolicyOpen(false);
-      policyDialogRef.current?.close();
-      setStatusMessage('시즌방 운영 정책(오픈·마감·게스트)을 저장했습니다.');
-      await loadMatrix();
-    } catch (err) {
-      setError(getApiErrorMessage(err) || '운영 정책을 저장하지 못했습니다.');
-    } finally {
-      setPolicyBusy(false);
-    }
-  };
-
   const handleExportCsv = () => {
     if (!matrix) return;
     const header = [
@@ -589,12 +548,12 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings }: Se
         return c.usageCharge ? `${mark}(${CHARGE_STATUS_LABELS[c.usageCharge.paymentStatus]})` : mark;
       }),
     ]);
-    const csv = [header, ...memberCsvRows, ...guestCsvRows].map((row) => row.join(',')).join('\n');
+    const csv = [header, ...memberCsvRows, ...guestCsvRows].map((row) => row.map(value => `"${String(value).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `season_house_matrix_${from}.csv`;
+    link.download = `season_house_matrix_${matrix.from}_${matrix.to}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -640,7 +599,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings }: Se
           </button>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg font-black text-[#162660]">시즌방 이용 통계 매트릭스</h1>
+              <h1 className="text-lg font-black text-[#162660]">이용 현황</h1>
               {matrix && (
                 <span className="rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-xs font-semibold text-zinc-600">
                   {matrix.policy.openDayOfWeek && matrix.policy.openTimeKst
@@ -657,24 +616,15 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings }: Se
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {onOpenSettings && (
-            <button
-              type="button"
-              onClick={onOpenSettings}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-[#162660] hover:bg-indigo-100 cursor-pointer"
-            >
-              <Home className="h-3.5 w-3.5" />
-              시즌방 설정 · 공동 사용
-            </button>
-          )}
+
           <button
             type="button"
-            onClick={openPolicyModal}
+            onClick={onOpenSettings}
             disabled={!matrix}
             className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 hover:bg-zinc-50 cursor-pointer disabled:opacity-50"
           >
             <Settings2 className="h-3.5 w-3.5" />
-            오픈·취소·게스트 정책
+            시즌방 설정
           </button>
           <button
             type="button"
@@ -691,7 +641,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings }: Se
       <main className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5">
         {error && (
           <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700">
-            {error}
+            {error} <button onClick={() => void loadMatrix(false)}>실패 구간 재시도</button>
           </div>
         )}
         {statusMessage && (
@@ -727,9 +677,9 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings }: Se
         )}
 
         {/* KPI Strip */}
-        <section aria-label="월간 이용 요약" className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <section aria-label="조회한 표의 이용 요약" className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
           <div className="rounded-xl border border-zinc-200 bg-white px-4 py-3">
-            <div className="text-xs text-zinc-500">월 확정 숙박 (게스트 포함)</div>
+            <div className="text-xs text-zinc-500">조회 구간 확정 숙박 (게스트 포함)</div>
             <div className="mt-1 flex items-baseline gap-2">
               <span className="text-lg font-black text-[#162660] tabular-nums">{kpis.totalNights}박</span>
               <span className="text-xs text-zinc-500">게스트 {kpis.guestNights}박</span>
@@ -753,15 +703,19 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings }: Se
         <section aria-label="매트릭스 필터" className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-zinc-200 bg-white p-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-1 py-0.5">
-              <button type="button" onClick={() => shiftMonth(-1)} className="p-1 text-zinc-600 hover:text-zinc-900 cursor-pointer" aria-label="이전 달">
+              <button type="button" onClick={() => shiftMonth(-1)} className="p-1 text-zinc-600 hover:text-zinc-900 cursor-pointer" aria-label="이전 6주 불러오기">
                 <ChevronLeft className="h-4 w-4" />
               </button>
               <span className="px-2 text-xs font-bold text-zinc-900 tabular-nums">{monthLabel}</span>
-              <button type="button" onClick={() => shiftMonth(1)} className="p-1 text-zinc-600 hover:text-zinc-900 cursor-pointer" aria-label="다음 달">
+              <button type="button" onClick={() => shiftMonth(1)} className="p-1 text-zinc-600 hover:text-zinc-900 cursor-pointer" aria-label="다음 6주 불러오기">
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
 
+            <label className="text-xs">월 바로가기<input type="month" aria-label="표 월 바로가기" onChange={e => jumpTo(`${e.target.value}-01`)} className="ml-2 rounded-lg border p-1" /></label>
+            <button type="button" onClick={() => jumpTo(stayKey(today))} className="rounded-lg border px-2 py-1 text-xs">오늘</button>
+            <button type="button" onClick={() => setShowSummary(v => !v)} className="rounded-lg border px-2 py-1 text-xs">{showSummary ? '이용표 보기' : '기간별 이용 요약'}</button>
+            {onOpenCalendar && <button type="button" onClick={onOpenCalendar} className="rounded-lg border px-2 py-1 text-xs">크루 달력 보기</button>}
             <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-50 p-0.5 text-xs">
               {(['all', 'crew', 'guest', 'unpaid'] as const).map((tab) => (
                 <button
@@ -781,7 +735,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings }: Se
               <span>주차 기준</span>
               <select
                 value={weekStart}
-                onChange={(e) => setWeekStart(Number(e.target.value) as 0 | 1)}
+                onChange={(e) => { const start = Number(e.target.value) as 0 | 1; saveAnchor(); setWeekStart(start); chunks.current.clear(); setRange(old => ({ from: weekStartKey(old.from, start), to: addStayDays(weekStartKey(old.to, start), 6) })); }}
                 className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-800"
               >
                 <option value={1}>월~일 (주말 묶음)</option>
@@ -810,8 +764,10 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings }: Se
           />
         </section>
 
+        {loading && matrix && <p role="status" className="text-xs text-slate-500">날짜 구간을 불러오고 있어요…</p>}
+        {showSummary && <SeasonUsageSummary crewId={crewId} />}
         {/* Matrix Table */}
-        {loading ? (
+        {loading && !matrix ? (
           <div className="rounded-xl border border-zinc-200 bg-white py-16 text-center text-xs text-zinc-500">
             시즌방 매트릭스를 불러오는 중입니다...
           </div>
@@ -822,12 +778,14 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings }: Se
             role="region"
             aria-labelledby="season-house-matrix-caption"
             className="sh-matrix-scroller"
+            hidden={showSummary}
           >
             <table className="sh-matrix-table">
               <caption id="season-house-matrix-caption" className="sr-only">
                 시즌방 일별 크루원 및 게스트 이용 통계 테이블 (좌상단 기준, 가나다순, 주차별 음영 구분)
               </caption>
               <thead>
+                <tr><th colSpan={2} className="sh-sticky-span text-xs">월</th>{months.map(month => <th key={month.label} colSpan={month.count} scope="colgroup" className="bg-slate-100 p-2 text-left text-xs font-bold">{month.label.replace('-', '년 ')}월</th>)}</tr>
                 {/* Row 0: Week intervals with alternating shading */}
                 <tr>
                   <th rowSpan={2} scope="col" className="sh-sticky-name sh-origin-cell px-2.5 py-1.5 text-xs font-bold">
@@ -864,9 +822,9 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings }: Se
                       className={`sh-day-col py-1 ${d.isWeekStart ? 'sh-week-start' : ''} ${
                         d.weekIdx % 2 === 1 ? 'sh-week-head-even' : 'sh-week-head-odd'
                       }`}
-                      title={`${d.date} (${d.weekday})${d.pastCutoff ? ' · 취소 마감 경과' : ''}`}
+                      title={`${d.date} (${d.weekday})${Number(d.date.slice(5, 7)) >= 4 && Number(d.date.slice(5, 7)) <= 9 ? ' · 예약 시즌 밖 · 신규 예약 불가' : ''}${d.pastCutoff ? ' · 취소 마감 경과' : ''}`}
                     >
-                      <div className="text-xs font-bold text-zinc-900">{d.dayNum}</div>
+                      <div className="text-xs font-bold text-zinc-900">{d.dayNum}</div>{Number(d.date.slice(5, 7)) >= 4 && Number(d.date.slice(5, 7)) <= 9 && <span className="block text-[9px] text-slate-500">시즌 밖</span>}
                       <div
                         className={`text-xs font-semibold ${
                           d.dow === 6 ? 'text-blue-600' : d.dow === 0 ? 'text-rose-600' : 'text-zinc-500'
@@ -1378,101 +1336,6 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings }: Se
         )}
       </dialog>
 
-      {/* Policy Settings Dialog (1.1 + 1.2 + 1.5) */}
-      <dialog
-        ref={policyDialogRef}
-        {...({ closedby: 'any' } as Record<string, string>)}
-        aria-labelledby="sh-policy-dialog-title"
-        className="sh-dialog"
-      >
-        {policyOpen && (
-          <div className="p-5 space-y-4 text-xs">
-            <div className="flex items-start justify-between border-b border-zinc-200 pb-3">
-              <h2 id="sh-policy-dialog-title" className="text-base font-bold text-[#162660]">
-                시즌방 운영 정책 (오픈 · 마감 · 게스트)
-              </h2>
-              <button type="button" onClick={() => { setPolicyOpen(false); policyDialogRef.current?.close(); }} className="px-2 py-1 text-zinc-500 cursor-pointer" aria-label="닫기">
-                ✕
-              </button>
-            </div>
-
-            <div className="space-y-2">
-              <div className="font-bold text-zinc-900">매주 자동 신청 오픈</div>
-              <label className="inline-flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={policyAlwaysOpen} onChange={(e) => setPolicyAlwaysOpen(e.target.checked)} className="accent-[#162660]" />
-                <span>상시 오픈 (매주 특정 오픈 시각 미사용)</span>
-              </label>
-              {!policyAlwaysOpen && (
-                <div className="grid grid-cols-2 gap-2">
-                  <select value={policyOpenDay} onChange={(e) => setPolicyOpenDay(e.target.value as DayOfWeek)} aria-label="오픈 요일" className="rounded-lg border border-zinc-300 px-2 py-1.5">
-                    {(Object.keys(DAY_OF_WEEK_KO) as DayOfWeek[]).map((day) => (
-                      <option key={day} value={day}>매주 {DAY_OF_WEEK_KO[day]}요일</option>
-                    ))}
-                  </select>
-                  <input type="time" value={policyOpenTime} onChange={(e) => setPolicyOpenTime(e.target.value)} aria-label="오픈 시각" className="rounded-lg border border-zinc-300 px-2 py-1.5" />
-                  <label className="block space-y-1">
-                    <span className="text-zinc-500">사전 오픈 일수</span>
-                    <input type="number" min={0} value={policyOffsetDays} onChange={(e) => setPolicyOffsetDays(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-2 py-1.5" />
-                  </label>
-                  <label className="block space-y-1">
-                    <span className="text-zinc-500">예약 가능 기간(일)</span>
-                    <input type="number" min={0} max={366} value={policyWindowDays} onChange={(e) => setPolicyWindowDays(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-2 py-1.5" />
-                  </label>
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-2 border-t border-zinc-200 pt-3">
-              <div className="font-bold text-zinc-900">취소 불가 마감 시간 (기본: 당일 04:00)</div>
-              <div className="grid grid-cols-2 gap-2">
-                <label className="block space-y-1">
-                  <span className="text-zinc-500">기준일 오프셋 (0=당일, -1=전날)</span>
-                  <input type="number" min={-7} max={1} value={policyCutoffOffset} onChange={(e) => setPolicyCutoffOffset(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-2 py-1.5" />
-                </label>
-                <label className="block space-y-1">
-                  <span className="text-zinc-500">마감 시각</span>
-                  <input type="time" value={policyCutoffTime} onChange={(e) => setPolicyCutoffTime(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-2 py-1.5" />
-                </label>
-              </div>
-            </div>
-
-            <div className="space-y-2 border-t border-zinc-200 pt-3">
-              <div className="font-bold text-zinc-900">외부 게스트 정책 (휴대폰 본인인증 필수)</div>
-              <label className="inline-flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={policyGuestEnabled} onChange={(e) => setPolicyGuestEnabled(e.target.checked)} className="accent-[#162660]" />
-                <span>외부 게스트 시즌방 이용 허용</span>
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                <label className="col-span-2 block space-y-1">
-                  <span className="text-zinc-500">승인 방식</span>
-                  <select value={policyGuestMode} onChange={(e) => setPolicyGuestMode(e.target.value as GuestApprovalMode)} className="w-full rounded-lg border border-zinc-300 px-2 py-1.5">
-                    <option value="INVITE_REQUIRED">크루원 초대 필수</option>
-                    <option value="INVITE_WITH_MANAGER_APPROVAL">초대 + 운영진 승인</option>
-                    <option value="OPEN_LINK">인증 링크 자유 신청</option>
-                  </select>
-                </label>
-                <label className="block space-y-1">
-                  <span className="text-zinc-500">일일 게스트 상한</span>
-                  <input type="number" min={0} placeholder="무제한" value={policyGuestCap} onChange={(e) => setPolicyGuestCap(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-2 py-1.5" />
-                </label>
-              </div>
-              <label className="block space-y-1">
-                <span className="text-zinc-500">게스트 기본 1박 이용금 (원)</span>
-                <input type="number" min={0} value={policyGuestFee} onChange={(e) => setPolicyGuestFee(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-2 py-1.5" />
-              </label>
-            </div>
-
-            <div className="flex justify-end gap-2 border-t border-zinc-200 pt-3">
-              <button type="button" onClick={() => { setPolicyOpen(false); policyDialogRef.current?.close(); }} className="rounded-lg border border-zinc-300 px-3 py-1.5 cursor-pointer">
-                취소
-              </button>
-              <button type="button" disabled={policyBusy} onClick={() => void handleSavePolicy()} className="rounded-lg bg-[#162660] px-4 py-1.5 font-semibold text-white cursor-pointer">
-                정책 저장
-              </button>
-            </div>
-          </div>
-        )}
-      </dialog>
     </div>
   );
 }

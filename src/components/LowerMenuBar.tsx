@@ -6,7 +6,7 @@ import { springSnappy, tapPress } from '../lib/motion';
 type Tab = 'home' | 'events' | 'calendar' | 'edit' | 'heart' | 'user' | 'season';
 interface Props {
     className?: string;
-    activeTab?: Tab;
+    activeTab?: Tab | null;
     availableEventCount?: number;
     hasCrew?: boolean;
     offSeasonAvailable?: boolean;

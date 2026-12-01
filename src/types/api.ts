@@ -130,6 +130,8 @@ export interface CrewDaySummaryResponse {
 export type WaitlistReason = 'CREW_QUOTA_FULL' | 'HOUSE_FULL' | 'GUEST_QUOTA_FULL';
 
 export interface ReservationBookingResponse {
+    settlementStatus?: 'UNPAID' | 'PAID' | 'WAIVED' | 'REFUNDED' | null;
+    settlementUpdatedAt?: string | null;
     memberRole?: string | null;
     teachingRequested?: boolean;
     participantName?: string | null;

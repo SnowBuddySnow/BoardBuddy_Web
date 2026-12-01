@@ -193,12 +193,21 @@ describe('SeasonHouseMatrix', () => {
     expect(hanIdx).toBeGreaterThan(gangIdx);
 
     const text = container.textContent || '';
-    expect(text).toContain('1주차');
-    expect(text).toContain('2주차');
+    expect(text).toContain('11-30 ~ 12-06');
+    expect(text).toContain('12-07 ~ 12-13');
     expect(text).toContain('대청소');
     expect(text).toContain('서게스트');
     expect(text).toContain('초대: 강민준');
     expect(text).toContain('벌1');
     expect(text).toContain('잔여 9/10');
   });
+  it('offers one canonical settings action', async () => {
+    const open = vi.fn();
+    await act(async () => root.render(<SeasonHouseMatrix crewId={10} onBack={() => {}} onOpenSettings={open} />));
+    const actions = Array.from(container.querySelectorAll('button')).filter(button => button.textContent?.includes('시즌방 설정'));
+    expect(actions).toHaveLength(1);
+    await act(async () => actions[0].click());
+    expect(open).toHaveBeenCalledOnce();
+  });
+
 });

@@ -1,9 +1,12 @@
+import { validStayKey } from '../lib/stayDate';
 import { getAccessToken } from '../lib/session';
 import { useEffect, useRef } from 'react';
 import { getInitialView, readPublicEventCodeFromUrl, type View } from './routes';
 
 export interface NavigationState {
     view: View;
+    stayDate?: string | null;
+    managementSection?: string;
     eventId: number | null;
     groupId: number | null;
     organizerInviteToken: string;
@@ -21,6 +24,8 @@ export const readNavigation = (): NavigationState => {
     const params = new URLSearchParams(window.location.search);
     const requested = getInitialView();
     return {
+        stayDate: validStayKey(params.get('date')) ? params.get('date') : null,
+        managementSection: params.get('section') ?? 'permissions',
         view: requested === 'login' && getAccessToken() ? 'home' : requested,
         eventId: positiveId(params.get('eventId')),
         groupId: positiveId(params.get('groupId')),
@@ -32,7 +37,9 @@ export const readNavigation = (): NavigationState => {
 
 export const navigationUrl = (route: NavigationState): string => {
     const url = new URL(window.location.href);
-    url.searchParams.set('view', route.view);
+    url.searchParams.set('view', route.view === 'stats' ? 'season_calendar' : route.view);
+    if (validStayKey(route.stayDate)) url.searchParams.set('date', route.stayDate); else url.searchParams.delete('date');
+    if (route.view === 'crew_permissions' && route.managementSection) url.searchParams.set('section', route.managementSection); else url.searchParams.delete('section');
     if (['event_detail', 'dashboard_event_detail', 'dashboard_event_edit'].includes(route.view) && route.eventId != null) {
         url.searchParams.set('eventId', String(route.eventId));
     } else url.searchParams.delete('eventId');
@@ -79,9 +86,9 @@ export function useBrowserNavigation(route: NavigationState, onRestore: (route: 
         window.addEventListener('pageshow', handlePageShow);
         return () => { window.removeEventListener('popstate', handlePopState); window.removeEventListener('pageshow', handlePageShow); };
     }, []);
-    const { view, eventId, groupId, organizerInviteToken, publicEventCode, receiptCode } = route;
+    const { view, eventId, groupId, organizerInviteToken, publicEventCode, receiptCode, stayDate, managementSection } = route;
     useEffect(() => {
-        const next = navigationUrl({ view, eventId, groupId, organizerInviteToken, publicEventCode, receiptCode });
+        const next = navigationUrl({ view, eventId, groupId, organizerInviteToken, publicEventCode, receiptCode, stayDate, managementSection });
         const current = window.location.pathname + window.location.search + window.location.hash;
         const authFlow = ['login', 'user_info', 'profile_type_confirmation'];
         const leavingAuthentication = authFlow.includes(previousView.current) && previousView.current !== view;
@@ -93,5 +100,5 @@ export function useBrowserNavigation(route: NavigationState, onRestore: (route: 
         if (current === next) return;
         if (replace) window.history.replaceState(null, '', next);
         else window.history.pushState(null, '', next);
-    }, [view, eventId, groupId, organizerInviteToken, publicEventCode, receiptCode]);
+    }, [view, eventId, groupId, organizerInviteToken, publicEventCode, receiptCode, stayDate, managementSection]);
 }

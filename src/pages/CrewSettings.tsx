@@ -1,39 +1,35 @@
 import { ReservationLayout } from '../components/reservation/ReservationLayout';
-import { BadgeCheckIcon, CheckCircle2Icon, ChevronRightIcon, CopyIcon, HomeIcon, KeyRoundIcon, Link2Icon, MapIcon, RefreshCwIcon, SaveIcon } from 'lucide-react';
+import { BadgeCheckIcon, CheckCircle2Icon, ChevronRightIcon, CopyIcon, KeyRoundIcon, Link2Icon, MapIcon, RefreshCwIcon, SaveIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { getCrewInfo, resetCrewPin, updateCrew } from '../services/crew';
 import { getUserInfo } from '../services/user';
 import { getSchools, type SchoolOption } from '../services/schools';
 import { CrewInfoUpdateRequest } from '../types/api';
 import { isCrewCaptainRole, isCrewManagerRole } from '../constants/crewRole';
-import Promote from './Promote';
-import { SEASON_HOUSE_RESERVATIONS_ENABLED } from '../constants/operatingSeason';
 import { CrewInvitationPanel } from '../components/onboarding/CrewInvitationPanel';
 
 interface CrewSettingsProps {
     onBack: () => void;
     onSaved?: () => void;
     onCaptainGuideClick?: () => void;
-    onSeasonHouseSettingsClick?: () => void;
 }
 
-export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick, onSeasonHouseSettingsClick }: CrewSettingsProps) {
+export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: CrewSettingsProps) {
     const [loading, setLoading] = useState(true);
     const [crewId, setCrewId] = useState<number | null>(null);
-    const [showPromote, setShowPromote] = useState(false);
     const [isCaptain, setIsCaptain] = useState(false);
     const [canConfigure, setCanConfigure] = useState(false);
     const [loadFailed, setLoadFailed] = useState(false);
     const [verificationEnforced, setVerificationEnforced] = useState(false);
     const [savedInviteLinkAutoJoinEnabled, setSavedInviteLinkAutoJoinEnabled] = useState(false);
-    const [seasonHouseName, setSeasonHouseName] = useState<string | null>(null);
-    const [seasonHouseShared, setSeasonHouseShared] = useState(false);
     const [schools, setSchools] = useState<SchoolOption[]>([]);
     const [selectedSchoolId, setSelectedSchoolId] = useState('');
     const [affiliatedSchoolName, setAffiliatedSchoolName] = useState('');
     const [requestCopied, setRequestCopied] = useState(false);
     const [formData, setFormData] = useState<CrewInfoUpdateRequest>({
         crewName: '',
+        seasonHouseGuestEnabled: true,
+        teachingEnabled: false,
         reservationOpenDay: 'FRIDAY',
         reservationOpenTime: '18:00',
         reservationOpenOffsetDays: 3,
@@ -42,7 +38,6 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick, onS
         reservationPeriodLimitDays: 7,
         schoolVerificationRequired: false,
         verifiedSchoolAutoJoinEnabled: false,
-        inviteLinkAutoJoinEnabled: false,
     });
 
     const [crewPin, setCrewPin] = useState('');
@@ -67,8 +62,6 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick, onS
                     setSchools(schoolOptions);
                     setVerificationEnforced(info.schoolVerificationEnforcementEnabled === true);
                     setSavedInviteLinkAutoJoinEnabled(info.inviteLinkAutoJoinEnabled === true);
-                    setSeasonHouseName(info.seasonHouseName ?? null);
-                    setSeasonHouseShared(info.seasonHouseShared === true);
                     if (info.kusbfAssociated && info.univ) {
                         setAffiliatedSchoolName(info.univ);
                         const affiliatedSchool = schoolOptions.find((school) => school.name === info.univ);
@@ -79,10 +72,13 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick, onS
                         crewName: info.name,
                         reservationOpenDay: info.reservationOpenDay || 'FRIDAY',
                         reservationOpenTime: info.reservationOpenTime || '18:00',
-                        reservationOpenOffsetDays: info.reservationOpenOffsetDays ?? 3,
+                        reservationOpenOffsetDays: info.reservationOpenOffsetDays ?? 3, // Default fallback
                         dailyCapacity: info.dailyCapacity,
                         isCapacityLimited: info.isCapacityLimited,
+                        seasonHouseGuestEnabled: info.seasonHouseGuestEnabled !== false,
+                        teachingEnabled: info.teachingEnabled === true,
                         reservationPeriodLimitDays: info.reservationPeriodLimitDays ?? 7,
+                        reservationWindowDays: info.reservationWindowDays ?? ((info.reservationPeriodLimitDays ?? 7) > 0 ? (info.reservationPeriodLimitDays ?? 7) + 1 : 0),
                         schoolVerificationRequired: info.configuredSchoolVerificationRequired ?? info.schoolVerificationRequired,
                         verifiedSchoolAutoJoinEnabled: info.verifiedSchoolAutoJoinEnabled ?? false,
                         inviteLinkAutoJoinEnabled: info.inviteLinkAutoJoinEnabled ?? false,
@@ -106,24 +102,32 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick, onS
     const handleSave = async () => {
         if (!crewId || !canConfigure || loadFailed) return;
 
-        // Crew Settings only persists crew-level identity & join policy.
-        // Season house capacity/schedule/quotas live in SeasonHouseSettings.
+        // Construct payload with possible aliases to handle API strictness
+        // Only the crew captain can change the crew name.
         const payload: Partial<CrewInfoUpdateRequest> & { id: number; name?: string } = {
+            ...formData,
             id: crewId,
-            verifiedSchoolAutoJoinEnabled: formData.verifiedSchoolAutoJoinEnabled ?? false,
         };
-        if (verificationEnforced) {
-            payload.schoolVerificationRequired = formData.schoolVerificationRequired;
-        }
-        if (isCaptain) {
-            payload.crewName = formData.crewName;
+        delete payload.reservationOpenDay;
+        delete payload.reservationOpenTime;
+        delete payload.reservationOpenOffsetDays;
+        delete payload.reservationPeriodLimitDays;
+        delete payload.reservationWindowDays;
+        delete payload.reservationAlwaysOpen;
+        delete payload.dailyCapacity;
+        delete payload.isCapacityLimited;
+        delete payload.seasonHouseGuestEnabled;
+        delete payload.teachingEnabled;
+
+        if (!isCaptain) {
+            delete payload.crewName;
+        } else {
             payload.name = formData.crewName;
         }
-        if ((formData.inviteLinkAutoJoinEnabled === true) !== savedInviteLinkAutoJoinEnabled) {
-            payload.inviteLinkAutoJoinEnabled = formData.inviteLinkAutoJoinEnabled === true;
-        }
+        if (!verificationEnforced) delete payload.schoolVerificationRequired;
+        if (payload.inviteLinkAutoJoinEnabled === savedInviteLinkAutoJoinEnabled) delete payload.inviteLinkAutoJoinEnabled;
 
-        const confirmed = window.confirm(`크루 설정을 저장하시겠습니까?`);
+        const confirmed = window.confirm(`설정을 저장하시겠습니까?`);
         if (!confirmed) return;
 
         try {
@@ -190,10 +194,6 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick, onS
     if (loading) return <div className="flex-1 flex items-center justify-center">로딩 중...</div>;
 
     if (!canConfigure || loadFailed) return <ReservationLayout title="크루 설정" onBack={onBack}><main className="reservation-content"><p role="alert" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-600">{loadFailed ? '크루 설정을 불러오지 못했습니다. 잠시 후 다시 들어와 주세요.' : '크루장과 임원진만 설정을 관리할 수 있어요.'}</p></main></ReservationLayout>;
-
-    if (showPromote && crewId) {
-        return <Promote crewId={crewId} onBack={() => setShowPromote(false)} />;
-    }
 
     return (
         <ReservationLayout title="크루 설정" onBack={onBack}>
@@ -362,32 +362,6 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick, onS
                         </label>
                     </section>
 
-                    {/* Season house settings navigation card (separated from crew settings) */}
-                    {SEASON_HOUSE_RESERVATIONS_ENABLED && onSeasonHouseSettingsClick && (
-                        <button
-                            type="button"
-                            onClick={onSeasonHouseSettingsClick}
-                            className="flex w-full items-center gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4 text-left transition-colors hover:bg-indigo-100/70"
-                        >
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#162660] shadow-sm">
-                                <HomeIcon className="h-5 w-5" />
-                            </span>
-                            <span className="min-w-0 flex-1">
-                                <span className="flex items-center gap-2 text-sm font-black text-[#162660]">
-                                    시즌방 설정으로 이동
-                                    {seasonHouseShared && (
-                                        <span className="rounded-full bg-[#162660] px-2 py-0.5 text-[10px] font-bold text-white">공동 사용 중</span>
-                                    )}
-                                </span>
-                                <span className="mt-1 block text-xs leading-5 text-zinc-600">
-                                    {seasonHouseName
-                                        ? `'${seasonHouseName}'의 정원·오픈 시간·취소 마감·크루별 보장석·공동 사용 초대는 시즌방 설정에서 관리합니다.`
-                                        : '정원·예약 오픈 시간·취소 마감·게스트·강습 설정과 공동 시즌방 초대는 시즌방 설정에서 관리합니다.'}
-                                </span>
-                            </span>
-                            <ChevronRightIcon className="h-5 w-5 shrink-0 text-[#162660]" />
-                        </button>
-                    )}
                     <section aria-labelledby="crew-danger-zone" className="space-y-3 rounded-3xl border border-red-200 bg-red-50 p-4">
                         <h2 id="crew-danger-zone" className="text-sm font-bold text-red-800">Danger Zone</h2>
                         <label className="flex cursor-pointer items-start justify-between gap-3">
@@ -415,16 +389,6 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick, onS
                         <SaveIcon className="w-5 h-5" />
                         저장하기
                     </button>
-
-                    {/* Manage Managers Button */}
-                    {isCaptain && (
-                        <button
-                            onClick={() => setShowPromote(true)}
-                            className="reservation-secondary w-full py-4 text-sm"
-                        >
-                            운영진 관리
-                        </button>
-                    )}
 
                     <div className="h-10" />
                 </div>

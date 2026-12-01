@@ -1,3 +1,4 @@
+import SeasonHousePolicySettings from './SeasonHousePolicySettings';
 import { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
@@ -30,23 +31,13 @@ import {
   type SeasonHouseDetailView,
   type SeasonHouseInvitationView,
 } from '../services/seasonHouse';
-import type { DayOfWeek, GuestApprovalMode } from '../services/seasonHouseMatrix';
+import type { GuestApprovalMode } from '../services/seasonHouseMatrix';
 import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
 
 interface SeasonHouseSettingsProps {
   onBack: () => void;
   onSaved?: () => void;
 }
-
-const DAYS: { value: DayOfWeek; label: string }[] = [
-  { value: 'MONDAY', label: '월요일' },
-  { value: 'TUESDAY', label: '화요일' },
-  { value: 'WEDNESDAY', label: '수요일' },
-  { value: 'THURSDAY', label: '목요일' },
-  { value: 'FRIDAY', label: '금요일' },
-  { value: 'SATURDAY', label: '토요일' },
-  { value: 'SUNDAY', label: '일요일' },
-];
 
 const BADGE_COLORS: SeasonHouseBadgeColor[] = ['BLUE', 'EMERALD', 'AMBER', 'VIOLET', 'ROSE', 'SLATE'];
 
@@ -68,18 +59,8 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
 
   // Common policy form
   const [name, setName] = useState('');
-  const [active, setActive] = useState(true);
-  const [dailyCapacity, setDailyCapacity] = useState(12);
-  const [capacityLimited, setCapacityLimited] = useState(true);
-  const [alwaysOpen, setAlwaysOpen] = useState(true);
-  const [openDayOfWeek, setOpenDayOfWeek] = useState<DayOfWeek>('FRIDAY');
-  const [openTimeKst, setOpenTimeKst] = useState('18:00');
-  const [openOffsetDays, setOpenOffsetDays] = useState(0);
-  const [bookingWindowDays, setBookingWindowDays] = useState(7);
-  const [cancelCutoffDayOffset, setCancelCutoffDayOffset] = useState(0);
-  const [cancelCutoffTimeKst, setCancelCutoffTimeKst] = useState('04:00');
-  const [guestDailyCapacity, setGuestDailyCapacity] = useState('');
   const [savingPolicy, setSavingPolicy] = useState(false);
+  const [policyDirty, setPolicyDirty] = useState(false);
 
   // Per-crew editable drafts keyed by crewId
   const [crewDrafts, setCrewDrafts] = useState<
@@ -114,17 +95,6 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
     setHouse(detail);
     if (!detail) return;
     setName(detail.name);
-    setActive(detail.active);
-    setDailyCapacity(detail.dailyCapacity);
-    setCapacityLimited(detail.capacityLimited);
-    setAlwaysOpen(!detail.openDayOfWeek || !detail.openTimeKst);
-    setOpenDayOfWeek(detail.openDayOfWeek || 'FRIDAY');
-    setOpenTimeKst((detail.openTimeKst || '18:00').slice(0, 5));
-    setOpenOffsetDays(detail.openOffsetDays);
-    setBookingWindowDays(detail.bookingWindowDays);
-    setCancelCutoffDayOffset(detail.cancelCutoffDayOffset);
-    setCancelCutoffTimeKst((detail.cancelCutoffTimeKst || '04:00').slice(0, 5));
-    setGuestDailyCapacity(detail.guestDailyCapacity != null ? String(detail.guestDailyCapacity) : '');
     const drafts: typeof crewDrafts = {};
     detail.crews.forEach((c) => {
       drafts[c.crewId] = {
@@ -176,6 +146,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
   const totalDraftGuaranteed = house
     ? house.crews.reduce((sum, c) => sum + (crewDrafts[c.crewId]?.guaranteedCapacity ?? c.guaranteedCapacity), 0)
     : 0;
+  const dailyCapacity = house?.dailyCapacity ?? 12;
   const remainingSharedPool = Math.max(0, dailyCapacity - totalDraftGuaranteed);
 
   const handleSaveCommonPolicy = async () => {
@@ -185,23 +156,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
     setStatusMessage('');
     setVersionConflict(false);
     try {
-      const parsedGuestCap = guestDailyCapacity.trim() === '' ? null : Number(guestDailyCapacity);
-      const updated = await updateSeasonHousePolicy(house.seasonHouseId, {
-        expectedVersion: house.version,
-        name: name.trim(),
-        active,
-        dailyCapacity,
-        capacityLimited,
-        alwaysOpen,
-        openDayOfWeek: alwaysOpen ? null : openDayOfWeek,
-        openTimeKst: alwaysOpen ? null : openTimeKst,
-        openOffsetDays,
-        bookingWindowDays,
-        cancelCutoffDayOffset,
-        cancelCutoffTimeKst,
-        guestDailyCapacity: parsedGuestCap,
-        clearGuestDailyCapacity: parsedGuestCap === null,
-      });
+      const updated = await updateSeasonHousePolicy(house.seasonHouseId, { expectedVersion: house.version, name: name.trim() });
       hydrate(updated);
       setStatusMessage('시즌방 공통 설정을 저장했습니다.');
       onSaved?.();
@@ -352,7 +307,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
   };
 
   return (
-    <ReservationLayout title="시즌방 설정" onBack={onBack}>
+    <ReservationLayout title="시즌방 설정" onBack={() => { if (!policyDirty || window.confirm('저장하지 않은 변경을 취소하고 나갈까요?')) onBack(); }}>
       <div className="mx-auto w-full max-w-3xl space-y-5 px-4 pb-16 pt-4">
         {loading ? (
           <p role="status" className="py-12 text-center text-sm text-zinc-500">
@@ -444,187 +399,12 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
               </p>
             )}
 
-            {/* 1. Common Season House Policy */}
-            <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-base font-black text-[#162660]">시즌방 공통 설정</h2>
-                  <p className="text-xs text-zinc-500">
-                    모든 참여 크루에 동일하게 적용되는 총 정원 · 예약 오픈 시간 · 취소 마감 기준입니다.
-                  </p>
-                </div>
-                <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-[11px] font-bold text-zinc-600">
-                  {house.publicCode}
-                </span>
-              </div>
-
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <label className="text-xs font-bold text-zinc-700 sm:col-span-2">
-                  시즌방 이름
-                  <input
-                    aria-label="시즌방 이름"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    maxLength={80}
-                    className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm font-normal"
-                  />
-                </label>
-
-                <label className="flex items-center gap-2 text-xs font-bold text-zinc-700">
-                  <input
-                    type="checkbox"
-                    checked={active}
-                    onChange={(e) => setActive(e.target.checked)}
-                    className="h-4 w-4 rounded"
-                  />
-                  시즌방 예약 활성화
-                </label>
-
-                <label className="flex items-center gap-2 text-xs font-bold text-zinc-700">
-                  <input
-                    type="checkbox"
-                    checked={capacityLimited}
-                    onChange={(e) => setCapacityLimited(e.target.checked)}
-                    className="h-4 w-4 rounded"
-                  />
-                  일일 총 정원 제한 사용
-                </label>
-
-                <label className="text-xs font-bold text-zinc-700">
-                  일일 총 정원 (명)
-                  <input
-                    aria-label="일일 총 정원"
-                    type="number"
-                    min={1}
-                    value={dailyCapacity}
-                    onChange={(e) => setDailyCapacity(Math.max(1, Number(e.target.value) || 1))}
-                    className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm font-normal"
-                  />
-                  <span className="mt-1 block text-[11px] font-normal text-zinc-500">
-                    크루 보장석 합계 {totalDraftGuaranteed}석 · 공용 풀 {remainingSharedPool}석
-                  </span>
-                </label>
-
-                <label className="text-xs font-bold text-zinc-700">
-                  게스트 일일 총 한도 (비우면 무제한)
-                  <input
-                    aria-label="게스트 일일 총 한도"
-                    type="number"
-                    min={0}
-                    max={dailyCapacity}
-                    value={guestDailyCapacity}
-                    onChange={(e) => setGuestDailyCapacity(e.target.value)}
-                    placeholder="제한 없음"
-                    className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm font-normal"
-                  />
-                </label>
-
-                <div className="sm:col-span-2 rounded-xl bg-zinc-50 p-3.5">
-                  <label className="flex items-center gap-2 text-xs font-bold text-zinc-800">
-                    <input
-                      type="checkbox"
-                      checked={alwaysOpen}
-                      onChange={(e) => setAlwaysOpen(e.target.checked)}
-                      className="h-4 w-4 rounded"
-                    />
-                    상시 예약 오픈 (특정 요일/시각 제한 없음)
-                  </label>
-                  {!alwaysOpen && (
-                    <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                      <label className="text-xs font-bold text-zinc-700">
-                        오픈 요일
-                        <select
-                          aria-label="오픈 요일"
-                          value={openDayOfWeek}
-                          onChange={(e) => setOpenDayOfWeek(e.target.value as DayOfWeek)}
-                          className="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm font-normal"
-                        >
-                          {DAYS.map((d) => (
-                            <option key={d.value} value={d.value}>
-                              {d.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="text-xs font-bold text-zinc-700">
-                        오픈 시각 (KST)
-                        <input
-                          aria-label="오픈 시각"
-                          type="time"
-                          value={openTimeKst}
-                          onChange={(e) => setOpenTimeKst(e.target.value)}
-                          className="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm font-normal"
-                        />
-                      </label>
-                      <label className="text-xs font-bold text-zinc-700">
-                        오픈 후 시작 오프셋 (일)
-                        <input
-                          type="number"
-                          min={0}
-                          value={openOffsetDays}
-                          onChange={(e) => setOpenOffsetDays(Math.max(0, Number(e.target.value) || 0))}
-                          className="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm font-normal"
-                        />
-                      </label>
-                    </div>
-                  )}
-                </div>
-
-                <label className="text-xs font-bold text-zinc-700">
-                  예약 가능 기간 (일, 0이면 무제한)
-                  <input
-                    type="number"
-                    min={0}
-                    max={366}
-                    value={bookingWindowDays}
-                    onChange={(e) => setBookingWindowDays(Math.max(0, Number(e.target.value) || 0))}
-                    className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm font-normal"
-                  />
-                </label>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <label className="text-xs font-bold text-zinc-700">
-                    취소 마감 기준일
-                    <select
-                      value={cancelCutoffDayOffset}
-                      onChange={(e) => setCancelCutoffDayOffset(Number(e.target.value))}
-                      className="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-2.5 py-2 text-sm font-normal"
-                    >
-                      <option value={-2}>숙박 2일 전</option>
-                      <option value={-1}>숙박 전날</option>
-                      <option value={0}>숙박 당일</option>
-                    </select>
-                  </label>
-                  <label className="text-xs font-bold text-zinc-700">
-                    취소 마감 시각 (KST)
-                    <input
-                      type="time"
-                      value={cancelCutoffTimeKst}
-                      onChange={(e) => setCancelCutoffTimeKst(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-zinc-300 px-2.5 py-2 text-sm font-normal"
-                    />
-                  </label>
-                </div>
-              </div>
-
-              {house.shared && (
-                <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs leading-5 text-amber-900">
-                  이 공통 설정은 연결된 <strong>{house.crews.map((c) => c.crewName).join(', ')}</strong> 모든 크루에 즉시 함께 적용되며, 저장 시 상대 크루 운영진에게 알림이 전송됩니다.
-                </p>
-              )}
-
-              <div className="mt-5 flex justify-end">
-                <button
-                  type="button"
-                  onClick={handleSaveCommonPolicy}
-                  disabled={savingPolicy}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#162660] px-5 text-sm font-bold text-white hover:bg-[#243878] disabled:opacity-50"
-                >
-                  <Save className="h-4 w-4" />
-                  {savingPolicy ? '저장 중...' : '공통 설정 저장'}
-                </button>
-              </div>
+            <section className="rounded-2xl border bg-white p-5">
+              <h2 className="font-bold">시즌방 이름</h2>
+              <label className="mt-3 block text-sm">이름<input aria-label="시즌방 이름" value={name} onChange={e => setName(e.target.value)} maxLength={80} className="reservation-input mt-1 w-full" /></label>
+              <button disabled={savingPolicy || !name.trim()} onClick={() => void handleSaveCommonPolicy()} className="reservation-primary mt-3 min-h-11 px-4">이름 저장</button>
             </section>
+            {crewId && <SeasonHousePolicySettings crewId={crewId} embedded commonOnly onDirtyChange={setPolicyDirty} onBack={onBack} onSaved={() => { void getSeasonHouseForCrew(crewId).then(setHouse).catch(() => setError('저장 후 공동 설정을 갱신하지 못했습니다. 새로고침해 주세요.')); onSaved?.(); }} />}
 
             {/* 2. Connected Crews & Guaranteed Quotas */}
             <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">

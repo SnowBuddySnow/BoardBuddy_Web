@@ -58,7 +58,7 @@ export default function PersonalCalendarPreview({
     >
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-sm font-bold text-[#162660]">
-          나의 달력{" "}
+          내 예약 미리보기{" "}
           <span className="ml-1 text-xs font-normal text-slate-400">
             {[...new Set(days.map((date) => date.getMonth() + 1))].join("·")}월
           </span>

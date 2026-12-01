@@ -123,6 +123,7 @@ export default function DesktopShell({
             <button
               type="button"
               onClick={() => onNavigate('operations_center')}
+              aria-current={activeDestination === 'operations_center' ? 'page' : undefined}
               className="flex w-full items-center gap-3 rounded-xl border border-[#162660]/10 bg-[#162660]/5 px-3 py-2.5 text-left text-sm font-black text-[#162660] hover:bg-[#162660]/10 cursor-pointer"
             >
               <LayoutDashboard className="h-4.5 w-4.5" />

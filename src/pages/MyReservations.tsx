@@ -1,3 +1,4 @@
+import { parseStayDate, validStayKey, stayKey } from '../lib/stayDate';
 import StayPolicyConsent from '../components/reservation/StayPolicyConsent';
 import SeasonPassCard from '../components/reservation/SeasonPassCard';
 import { useEffect, useRef, useState } from 'react';
@@ -15,9 +16,10 @@ import { getUserInfo } from '../services/user';
 import { getReservationDetail, getCrewInfo, getMyCrewCalendar, createReservation, cancelReservation, applyForTeaching, withdrawFromTeaching } from '../services/crew';
 import type { MyReservation } from '../types/api';
 
-export default function MyReservations({ onBack, onCrewClick }: { onBack: () => void; onCrewClick?: () => void }) {
-    const [month, setMonth] = useState(() => getReservationSeason().initialDate);
+export default function MyReservations({ onBack, onCrewClick, initialDate, onDateChange, canBook = true }: { onBack: () => void; onCrewClick?: (date?: string) => void; initialDate?: string | null; onDateChange?: (date: string) => void; canBook?: boolean }) {
+    const [month, setMonth] = useState(() => validStayKey(initialDate) ? parseStayDate(initialDate) : getReservationSeason().initialDate);
     const [selected, setSelected] = useState(localDateKey(month));
+    useEffect(() => { if (validStayKey(initialDate)) { setMonth(parseStayDate(initialDate)); setSelected(initialDate); } }, [initialDate]);
     const [crewId, setCrewId] = useState<number>();
     const [teachingEnabled, setTeachingEnabled] = useState(false);
     const [items, setItems] = useState<MyReservation[]>([]);
@@ -54,6 +56,7 @@ export default function MyReservations({ onBack, onCrewClick }: { onBack: () => 
             .finally(() => { if (request === revision.current) setLoading(false); });
         return () => { if (revision.current === request) revision.current = request + 1; };
     }, [crewId, month, refresh]);
+    const newBookingAllowed = canBook && (Number(selected.slice(5, 7)) >= 10 || Number(selected.slice(5, 7)) <= 3);
     const reservation = reservationOn(items, selected);
     const state = reservationState(reservation?.status);
     const mutate = async (action: 'reserve' | 'cancel' | 'teaching') => {
@@ -61,7 +64,7 @@ export default function MyReservations({ onBack, onCrewClick }: { onBack: () => 
         lock.current = true; setBusy(true); setError('');
         try {
             if (action === 'reserve') {
-                if (availability?.bookable !== true || policyDate !== selected) return;
+                if (!newBookingAllowed || availability?.bookable !== true || policyDate !== selected) return;
                 const result = await createReservation(crewId, [selected], undefined, 1);
                 const booking = result.results?.find(item => item.date === selected);
                 if (!booking?.success) throw Error(booking?.message || '신청하지 못했습니다.');
@@ -80,16 +83,17 @@ export default function MyReservations({ onBack, onCrewClick }: { onBack: () => 
         } catch (cause) { setError(cause instanceof Error ? cause.message : '처리하지 못했습니다. 다시 확인해 주세요.'); }
         finally { lock.current = false; setBusy(false); }
     };
-    const { start, end } = getReservationSeason();
-    const move = (offset: number) => { const next = new Date(month.getFullYear(), month.getMonth()+offset, 1); setMonth(next); setSelected(localDateKey(next)); };
-    return <ReservationLayout className="crew-calendar-screen" title="나의 달력" onBack={onBack} action={onCrewClick && <button onClick={onCrewClick}>크루 달력 →</button>}>
+    const { start, end } = getReservationSeason(month);
+    const move = (offset: number) => { const next = new Date(month.getFullYear(), month.getMonth()+offset, 1); setMonth(next); setSelected(localDateKey(next)); onDateChange?.(localDateKey(next)); };
+    return <ReservationLayout className="crew-calendar-screen" title="내 예약" onBack={onBack} action={onCrewClick && <button onClick={() => onCrewClick?.(selected)}>크루 달력 →</button>}>
         <main className="reservation-content" aria-busy={loading || busy}>
             <div className="mb-3 flex items-center justify-between text-xs text-slate-500"><span>확정·대기 일정을 한눈에 확인하세요.</span><span><button className="ml-2 min-h-10 text-blue-700" onClick={() => setRefresh(value=>value+1)}>새로고침</button></span></div>
             {crewId && <SeasonPassCard crewId={crewId} refreshKey={refresh} />}
             {error && <p role="alert" className="mb-3 text-sm text-red-700">{error} <button onClick={() => setRefresh(value => value+1)}>다시 불러오기</button></p>}
+            <label className="mb-3 block text-sm">조회할 달<input aria-label="예약 기록 조회할 달" type="month" value={localDateKey(month).slice(0, 7)} onChange={e => { const date = `${e.target.value}-01`; if (validStayKey(date)) { setMonth(parseStayDate(date)); setSelected(date); onDateChange?.(date); } }} className="reservation-input ml-3" /></label>
             <div className="reservation-workspace"><Calendar variant="crew-classic" month={`${month.getMonth()+1}월`} year={month.getFullYear()}
                 startDayOfWeek={new Date(month.getFullYear(),month.getMonth(),1).getDay()} totalDays={new Date(month.getFullYear(),month.getMonth()+1,0).getDate()}
-                selectedDays={[Number(selected.slice(8,10))]} onDayClick={day => setSelected(localDateKey(new Date(month.getFullYear(),month.getMonth(),day)))}
+                selectedDays={[Number(selected.slice(8,10))]} onDayClick={day => { const date = stayKey(new Date(month.getFullYear(), month.getMonth(), day)); setSelected(date); onDateChange?.(date); }}
                 onPrevMonth={new Date(month.getFullYear(),month.getMonth()-1,1)>=start ? () => move(-1) : undefined}
                 onNextMonth={new Date(month.getFullYear(),month.getMonth()+1,1)<=end ? () => move(1) : undefined}
                 dayDescription={day => reservationState(reservationOn(items, localDateKey(new Date(month.getFullYear(),month.getMonth(),day)))?.status) === 'confirmed' ? '예약 확정' : reservationOn(items,localDateKey(new Date(month.getFullYear(),month.getMonth(),day))) ? '예약 대기' : '예약 없음'}
@@ -104,9 +108,10 @@ export default function MyReservations({ onBack, onCrewClick }: { onBack: () => 
                     <p role="status" className="my-3 text-sm text-slate-600">{error ? '예약 현황을 확인할 수 없습니다.' : loading ? '현황을 확인하고 있어요.' : state==='confirmed' ? '예약이 확정되었습니다.' : state==='waiting' ? `예약 대기 ${reservation?.waiting_order ?? '-'}번입니다.` : '예약 내역이 없습니다.'}</p>
                     {state === 'waiting' && <div className="mb-3"><WaitlistProgress position={reservation?.waiting_order} /></div>}
                     {(reservation?.teaching || (state==='confirmed' && teachingEnabled)) && <label className="mb-3 flex min-h-12 items-center justify-between rounded-xl bg-brand-cream px-3 text-sm font-bold text-zinc-800">강습 신청<input type="checkbox" role="switch" aria-label="강습 신청" checked={reservation?.teaching === true} disabled={busy || loading} onChange={() => void mutate('teaching')} /></label>}
-                    <ReservationWindowNotice key={selected} value={reservation ? {bookable:true} : availability} stayDate={selected} onOpened={() => setRefresh(value => value + 1)} />
-                    {!reservation && <StayPolicyConsent dates={[selected]} checked={policyDate === selected} onChange={checked => setPolicyDate(checked ? selected : '')} disabled={busy} />}
-                    <button disabled={busy || loading || !!error || (!reservation && (availability?.bookable !== true || policyDate !== selected))} onClick={() => reservation ? setConfirmCancel(true) : void mutate('reserve')} className="reservation-primary w-full px-4 py-3">{busy ? '처리 중…' : reservation ? state==='waiting' ? '대기 취소' : '예약 취소' : '예약하기'}</button>
+                    {!newBookingAllowed && !reservation && <p className="my-3 text-sm text-slate-600">현재 신규 예약을 받지 않습니다. 이전 이용 기록은 계속 확인할 수 있어요.</p>}
+                    {newBookingAllowed && <ReservationWindowNotice key={selected} value={reservation ? {bookable:true} : availability} stayDate={selected} onOpened={() => setRefresh(value => value + 1)} />}
+                    {newBookingAllowed && !reservation && <StayPolicyConsent dates={[selected]} checked={policyDate === selected} onChange={checked => setPolicyDate(checked ? selected : '')} disabled={busy} />}
+                    <button disabled={busy || loading || !!error || (!reservation && (!newBookingAllowed || availability?.bookable !== true || policyDate !== selected))} onClick={() => reservation ? setConfirmCancel(true) : void mutate('reserve')} className="reservation-primary w-full px-4 py-3">{busy ? '처리 중…' : reservation ? state==='waiting' ? '대기 취소' : '예약 취소' : '예약하기'}</button>
                 </section></aside>
             </div>
         </main>

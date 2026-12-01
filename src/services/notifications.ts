@@ -11,6 +11,7 @@ export interface NotificationItem {
     title: string;
     body: string;
     actionUrl: string | null;
+    contextDate?: string | null;
     channels: NotificationChannel[];
     publishedAt: string;
     read: boolean;

@@ -176,11 +176,11 @@ export default function MyPage({
                 <SeasonPassCard crewId={userInfo.crew.crewId} />
                 <div className="rounded-2xl border border-slate-200 bg-white p-1">
                   <MenuRow
-                    title="나의 달력"
+                    title="내 예약"
                     icon={<CalendarDays className="h-4 w-4" />}
-                    onClick={() => setShowCalendar((value) => !value)}
+                    onClick={onCalendarClick ?? (() => setShowCalendar((value) => !value))}
                   />
-                  {showCalendar && (
+                  {showCalendar && !onCalendarClick && (
                     <div className="pb-3">
                       <PersonalCalendarPreview
                         crewId={userInfo.crew.crewId}

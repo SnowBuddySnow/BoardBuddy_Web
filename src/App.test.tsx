@@ -64,7 +64,7 @@ describe('real App management navigation with synthetic HTTP', () => {
     const render = async () => { await act(async () => { root.render(<App />); }); await settle(); };
     const settle = async () => { await act(async () => { await vi.dynamicImportSettled(); }); };
     const click = async (label: string) => {
-        const button = Array.from(container.querySelectorAll('button')).find(node => node.textContent?.trim() === label || node.querySelector('h2')?.textContent === label);
+        const button = Array.from(container.querySelectorAll('button')).find(node => node.getAttribute('aria-label') === label || node.textContent?.trim() === label || node.querySelector('h2')?.textContent === label);
         expect(button, label).toBeTruthy(); await act(async () => button!.click()); await settle();
     };
     const resize = async (nextWidth: number) => {
@@ -124,21 +124,21 @@ describe('real App management navigation with synthetic HTTP', () => {
         expect(new URL(window.location.href).searchParams.get('view')).toBe('home');
     });
 
-    it.each(['CREW_CAPTAIN', 'CREW_MANAGER'])('lets %s open settings directly from Home and My Crew without a manager-list request', async role => {
+    it.each(['CREW_CAPTAIN', 'CREW_MANAGER'])('keeps %s management in Operations Center instead of Home and My Crew', async role => {
         hasCrew = true; crewRole = role; permissions = ['CREW_MEMBERS_MANAGE'];
         localStorage.setItem('boardbuddy_captain_onboarding_v1:7', 'completed');
         await render();
-        expect(Array.from(container.querySelectorAll('h2')).some(node => node.textContent === 'Synthetic crew와 함께하는 오늘')).toBe(true);
-        expect(Array.from(container.querySelectorAll('span')).some(node => node.textContent?.trim() === 'Synthetic crew')).toBe(false);
+        expect(Array.from(container.querySelectorAll('button')).some(node => node.textContent?.trim() === '크루 설정')).toBe(false);
+        await click('내 크루');
+        expect(container.querySelector('h1')?.textContent).toBe('내 크루');
+        expect(container.textContent).not.toContain('이용권 관리');
+        expect(container.textContent).not.toContain('크루 설정');
+        await click('운영 센터로 이동');
         await click('크루 설정');
         expect(container.querySelector('h1')?.textContent).toBe('크루 설정');
         await act(async () => (container.querySelector('[aria-label="뒤로 가기"]') as HTMLButtonElement).click()); await settle();
-        expect(Array.from(container.querySelectorAll('h2')).some(node => node.textContent === 'Synthetic crew와 함께하는 오늘')).toBe(true);
-        await click('내 크루');
-        expect(container.querySelector('h1')?.textContent).toBe('내 크루');
-        await click('크루 설정');
-        expect(container.querySelector('h1')?.textContent).toBe('크루 설정');
-        expect(http.get).not.toHaveBeenCalledWith('/crews/1/managers');
+        expect(container.querySelector('h1')?.textContent).toBe('운영 센터');
+        expect(http.get.mock.calls.some(([path]) => path.endsWith('/managers'))).toBe(false);
     });
 
     it.each(['CREW_CAPTAIN', 'CREW_MANAGER'])('offers desktop crew settings in Operations Center for %s', async role => {
@@ -158,7 +158,7 @@ describe('real App management navigation with synthetic HTTP', () => {
         await act(async () => root.unmount()); root = createRoot(container);
         window.history.replaceState(null, '', '/?view=crew_settings');
         await render();
-        expect(container.querySelector('[role="alert"]')?.textContent).toContain('크루장과 임원진만');
+        expect(container.querySelector('[role="alert"]')?.textContent).toContain('크루장·매니저');
         expect(http.get).not.toHaveBeenCalledWith('/schools');
         expect(container.querySelector('input')).toBeNull();
     });
@@ -166,7 +166,7 @@ describe('real App management navigation with synthetic HTTP', () => {
     it.each([320, 390, 768, 1023, 1024])('blocks member reservation views for a closed crew at %spx', async viewport => {
         width = viewport; hasCrew = true; crewOpen = false;
         localStorage.setItem('dev_operating_mode', 'BOTH');
-        for (const view of ['reservation', 'stats', 'my_reservations']) {
+        for (const view of ['reservation']) {
             window.history.replaceState(null, '', `/?view=${view}`);
             await render();
             expect(container.textContent).toContain('시즌방 예약을 이용할 수 없습니다');
@@ -181,11 +181,11 @@ describe('real App management navigation with synthetic HTTP', () => {
         window.history.replaceState(null, '', '/?view=my_page');
         await render();
         expect(container.textContent).toContain('내 정보');
-        expect(container.textContent).toContain('나의 달력');
+        expect(container.textContent).toContain('내 예약');
         expect(container.textContent).toContain('추가 예약 3박 가능');
         expect(http.get).not.toHaveBeenCalledWith('/users/me/reservations');
         expect(http.get.mock.calls.some(([path])=>path.includes('/calendar/my?'))).toBe(false);
-        await click('나의 달력');
+        await click('내 예약');
         expect(http.get.mock.calls.some(([path])=>path.includes('/calendar/my?'))).toBe(true);
     });
 
@@ -194,7 +194,7 @@ describe('real App management navigation with synthetic HTTP', () => {
         window.history.replaceState(null, '', '/?view=operations_center');
         await render();
         expect(container.textContent).toContain('이벤트 관리');
-        expect(container.textContent).toContain('예약 관리');
+        expect(container.textContent).toContain('이용 현황');
 
     });
 

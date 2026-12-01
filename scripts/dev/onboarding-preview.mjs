@@ -19,7 +19,7 @@ const localKey = date => `${date.getFullYear()}-${String(date.getMonth()+1).padS
 function seasonDemo(role) {
     const today = new Date(); const key = offset => { const date = new Date(today); date.setDate(date.getDate()+offset); return localKey(date); };
     const year = today.getMonth() < 3 ? today.getFullYear()-1 : today.getFullYear();
-    Object.assign(state, { role, approved: true, seasonOpen: true, groups: [], nextBookingId: 90, stayAnnouncements: [], notifications: [],
+    Object.assign(state, { role, approved: true, seasonOpen: true, removedMemberships: [], groups: [], nextBookingId: 90, stayAnnouncements: [], notifications: [],
         seasonPasses: {99101:{registered:true,name:'5박권',startsOn:`${year}-10-01`,endsOn:`${year+1}-03-31`,totalNights:5}},
         bookings: [{date:key(-2),reservationId:80,participantAccountId:99101,participantName:'가상 회원',status:'CONFIRMED',stayCompleted:true},
             {date:key(-1),reservationId:81,participantAccountId:99101,participantName:'가상 회원',status:'CONFIRMED',stayCompleted:true},
@@ -38,11 +38,12 @@ const server = await createServer({ root, cacheDir: 'node_modules/.vite-ui-previ
     },
     configureServer(vite) {
         const previewPolicy = {
-            active: true, dailyCapacity: 12, capacityLimited: true, teachingEnabled: true,
+            version: 0, windowCountVersion: 2, active: true, dailyCapacity: 12, capacityLimited: true, teachingEnabled: true,
             openDayOfWeek: 'WEDNESDAY', openTimeKst: '20:00:00', openOffsetDays: 0, bookingWindowDays: 7,
             cancelCutoffDayOffset: 0, cancelCutoffTimeKst: '04:00:00',
             guestEnabled: true, guestApprovalMode: 'INVITE_WITH_MANAGER_APPROVAL', guestDailyCapacity: 3, guestPerNightFeeKrw: 25000,
         };
+        state.policy = previewPolicy;
         const previewNotes = {
             101: [{ id: 1, membershipId: 101, category: 'CLEANING', occurredOn: '2026-11-20', penaltyDelta: 0, content: '대청소 분리수거 담당 완료', authorName: '가상 회원', createdAt: '2026-11-20T19:00:00' }],
             102: [{ id: 2, membershipId: 102, category: 'PENALTY', occurredOn: '2026-11-22', penaltyDelta: 1, content: '퇴실 체크리스트 미제출', authorName: '가상 회원', createdAt: '2026-11-22T10:30:00' }],
@@ -198,6 +199,7 @@ const server = await createServer({ root, cacheDir: 'node_modules/.vite-ui-previ
                 const defTo = localKey(new Date(today.getFullYear(), today.getMonth() + 1, 0));
                 return json(buildMatrixPreview(parsedUrl.searchParams.get('from') || defFrom, parsedUrl.searchParams.get('to') || defTo));
             }
+            if (apiPath === '/crews/17/season-house/policy' && req.method === 'GET') return json(previewPolicy);
             if (apiPath === '/crews/17/season-house/policy' && req.method === 'PUT') {
                 const p = body ? JSON.parse(body) : {};
                 Object.assign(previewPolicy, p);

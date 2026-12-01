@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   getUserInfo: vi.fn(),
+  getPolicy: vi.fn(),
+  savePolicy: vi.fn(),
+  previewPolicy: vi.fn(),
   getSeasonHouseForCrew: vi.fn(),
   listSeasonHouseInvitations: vi.fn(),
   updateSeasonHousePolicy: vi.fn(),
@@ -14,6 +17,8 @@ const mocks = vi.hoisted(() => ({
   disconnectSeasonHouseCrew: vi.fn(),
   createSeasonHouseForCrew: vi.fn(),
 }));
+
+vi.mock('../services/seasonHouseMatrix', () => ({ getSeasonHousePolicy: mocks.getPolicy, updateSeasonHousePolicy: mocks.savePolicy, previewSeasonHousePolicy: mocks.previewPolicy }));
 
 vi.mock('../services/user', () => ({ getUserInfo: mocks.getUserInfo }));
 vi.mock('../services/seasonHouse', async (importOriginal) => {
@@ -122,6 +127,10 @@ describe('SeasonHouseSettings', () => {
       },
       token: 'abcdef1234567890abcdef1234567890abcdef12345',
     });
+    const policy = { ...sharedHouseSample, version: 3, teachingEnabled: true, guestEnabled: true, guestApprovalMode: 'INVITE_REQUIRED', guestPerNightFeeKrw: 20000 };
+    mocks.getPolicy.mockResolvedValue(policy);
+    mocks.savePolicy.mockResolvedValue({ ...policy, version: 4 });
+    mocks.previewPolicy.mockResolvedValue({ active: true, current: { startsOn: '2026-12-01', endsOn: '2026-12-07', opensAt: null } });
     container = document.createElement('div');
     document.body.append(container);
     root = createRoot(container);
@@ -131,6 +140,7 @@ describe('SeasonHouseSettings', () => {
     await act(async () => root.unmount());
     container.remove();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it('renders shared house quotas, saves common policy with expectedVersion, and creates invite links', async () => {
@@ -142,14 +152,27 @@ describe('SeasonHouseSettings', () => {
     expect(container.textContent).toContain('고대스키');
 
     const saveCommonBtn = Array.from(container.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('공통 설정 저장')
+      b.textContent?.includes('이름 저장')
     )!;
     await act(async () => saveCommonBtn.click());
 
     expect(mocks.updateSeasonHousePolicy).toHaveBeenCalledWith(
       50,
-      expect.objectContaining({ expectedVersion: 3, dailyCapacity: 12 })
+      { expectedVersion: 3, name: sharedHouseSample.name }
     );
+
+    expect(container.querySelector('[aria-label="첫 숙박일 선택"]')).not.toBeNull();
+    expect(container.querySelector('[aria-label="취소 마감 기준일"]')?.querySelectorAll('option')).toHaveLength(9);
+    const input = container.querySelector<HTMLInputElement>('[aria-label="신청 대상 숙박일 수"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '8');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const savePolicy = Array.from(container.querySelectorAll('button')).find(b => b.textContent === '설정 저장')!;
+    await act(async () => savePolicy.click());
+    expect(mocks.savePolicy).toHaveBeenCalledWith(10, expect.objectContaining({ windowCountVersion: 2, expectedVersion: 3, bookingWindowDays: 8 }));
+    expect(mocks.savePolicy.mock.calls[0][1]).not.toHaveProperty('guestPerNightFeeKrw');
+    expect(mocks.savePolicy.mock.calls[0][1]).not.toHaveProperty('guestEnabled');
 
     const createInviteBtn = Array.from(container.querySelectorAll('button')).find((b) =>
       b.textContent?.includes('초대 링크 만들기')
@@ -159,4 +182,22 @@ describe('SeasonHouseSettings', () => {
     expect(mocks.createSeasonHouseInvitation).toHaveBeenCalledOnce();
     expect(container.textContent).toContain('새 공동 사용 초대 링크');
   });
+  it('keeps unsaved common policy when navigating back is declined', async () => {
+    const onBack = vi.fn();
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    await act(async () => root.render(<SeasonHouseSettings onBack={onBack} />));
+    const field = container.querySelector<HTMLInputElement>('[aria-label="신청 대상 숙박일 수"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field, '8');
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="뒤로 가기"]')!.click());
+    expect(window.confirm).toHaveBeenCalled();
+    expect(onBack).not.toHaveBeenCalled();
+    expect(field.value).toBe('8');
+    vi.mocked(window.confirm).mockReturnValue(true);
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="뒤로 가기"]')!.click());
+    expect(onBack).toHaveBeenCalledOnce();
+  });
+
 });

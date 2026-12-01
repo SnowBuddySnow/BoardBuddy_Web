@@ -1,3 +1,4 @@
+import { rememberStayEntry } from '../lib/stayNavigationIntent';
 import { getAccessToken, getSignupToken, hasDevOverride, isAutoLoginEnabled } from '../lib/session';
 import { isSchoolEmailActivationEntry } from '../lib/schoolEmailActivation';
 import { captureCrewInvitation } from '../lib/onboardingIntent';
@@ -13,8 +14,10 @@ export type View =
   | 'home'
   | 'reservation'
   | 'stats'
-  | 'season_house_matrix'
   | 'season_house_settings'
+  | 'season_passes'
+  | 'guest_invite_send'
+  | 'season_house_matrix'
   | 'season_house_invite'
   | 'my_reservations'
   | 'crew_detail'
@@ -57,9 +60,7 @@ const knownViews = new Set<View>([
   'home',
   'reservation',
   'stats',
-  'season_house_matrix',
-  'season_house_settings',
-  'season_house_invite',
+  'season_house_matrix', 'season_house_settings', 'season_house_invite', 'season_passes', 'guest_invite_send',
   'my_reservations',
   'crew_detail',
   'search_crew',
@@ -101,23 +102,27 @@ export const eventGuideEntryViews = new Set<View>(['home', 'my_page', 'operation
 
 const parseView = (value: string | null): View | null => {
   if (!value || !knownViews.has(value as View)) return null;
-  return value as View;
+  return value === 'stats' ? 'season_calendar' : value as View;
 };
 
 export const viewTabs: Partial<Record<View, Tab>> = {
   season_calendar: 'season',
+  operations_center: 'home',
+  season_house_matrix: 'home',
+  season_house_settings: 'home',
+  season_passes: 'home',
+  crew_permissions: 'home',
   home: 'home',
   parties: 'events',
   event_detail: 'events',
   my_parties: 'home',
-  my_reservations: 'calendar',
-  reservation: 'edit',
-  guest_reservation: 'edit',
+  my_reservations: 'season',
+  reservation: 'season',
+  guest_reservation: 'season',
   crew_detail: 'heart',
-  crew_settings: 'heart',
-  season_house_settings: 'heart',
+  crew_settings: 'home',
   crew_member: 'heart',
-  stats: 'heart',
+  stats: 'season',
   my_page: 'user',
   account_info: 'user',
 };
@@ -171,7 +176,9 @@ export const getInitialView = (): View => {
   captureCrewInvitation();
   const capturedSeasonHouseInvite = captureSeasonHouseInvitation();
   const params = new URLSearchParams(window.location.search);
-  const requestedView = parseView(params.get('view'));
+  let requestedView = parseView(params.get('view'));
+  if (requestedView === 'crew_permissions' && params.get('section') === 'passes') requestedView = 'season_passes';
+  if (!getAccessToken() && requestedView) rememberStayEntry(requestedView, params.get('date'));
   const hasOrganizerInvite = params.has('organizerInvite');
   if (capturedSeasonHouseInvite) return 'season_house_invite';
   if (hasOrganizerInvite) return 'organizer_invite';
@@ -191,7 +198,7 @@ export const getInitialView = (): View => {
   return 'login';
 };
 
-export const seasonMemberViews: View[] = ['reservation', 'stats', 'my_reservations', 'season_house_settings'];
+export const seasonMemberViews: View[] = ['reservation'];
 export const offSeasonViews: View[] = [
   'parties',
   'event_detail',

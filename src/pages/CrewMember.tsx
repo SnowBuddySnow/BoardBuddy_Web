@@ -1,16 +1,20 @@
 import { Button } from '../components/Button';
 import { BadgeCheckIcon, ChevronLeftIcon, CheckIcon, ShieldAlertIcon, XIcon, UserIcon } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { getUserInfo } from '../services/user';
 import { getCrewInfo, getCrewManagers, getCrewMembers, getApplicants, manageApplicant } from '../services/crew';
 import { CrewApplicant } from '../types/api';
-import { type CrewRole, normalizeCrewRole } from '../constants/crewRole';
+import { type CrewRole, normalizeCrewRole, isCrewManagerRole } from '../constants/crewRole';
 import { getApiErrorMessage } from '../lib/apiError';
 import { isCrewSchoolVerificationRequired } from '../lib/crewSchoolVerification';
 import type { UniversityVerificationStatus } from '../types/api';
 
 interface CrewMemberProps {
     onBack: () => void;
+    management?: boolean;
+    embedded?: boolean;
+    initialTab?: 'members' | 'applicants';
+    onPendingCountChange?: (count: number) => void;
 }
 
 interface Member {
@@ -31,21 +35,21 @@ interface Applicant {
     userId: number; // Keep track of user ID for adding to member list locally if needed
 }
 
-export default function CrewMember({ onBack }: CrewMemberProps) {
+export default function CrewMember({ onBack, management = false, embedded = false, initialTab = 'members', onPendingCountChange }: CrewMemberProps) {
     const [currentUserRole, setCurrentUserRole] = useState<'CREW_MANAGER' | 'CREW_MEMBER'>('CREW_MEMBER');
 
-    const [activeTab, setActiveTab] = useState<'members' | 'applicants'>('members');
+    const [activeTab, setActiveTab] = useState<'members' | 'applicants'>(initialTab);
     const [members, setMembers] = useState<Member[]>([]);
     const [applicants, setApplicants] = useState<Applicant[]>([]);
     const [loading, setLoading] = useState(true);
+    useEffect(() => { if (management && !loading) onPendingCountChange?.(applicants.length); }, [applicants.length, management, onPendingCountChange, loading]);
     const [crewId, setCrewId] = useState<number | null>(null);
     const [schoolVerificationRequired, setSchoolVerificationRequired] = useState(false);
 
-    const refreshData = async () => {
+    const refreshData = useCallback(async () => {
         setLoading(true);
         try {
             const userData = await getUserInfo();
-            const currentUserId = userData.userId;
 
             if (userData.crew) {
                 const cId = userData.crew.crewId;
@@ -58,27 +62,9 @@ export default function CrewMember({ onBack }: CrewMemberProps) {
                     getCrewMembers(cId)
                 ]);
 
-                console.log("DEBUG: UserData", userData);
-                console.log("DEBUG: CrewInfo", crewInfo);
-                console.log("DEBUG: Managers", managers);
-                console.log("DEBUG: RegularMembers", regularMembers);
                 setSchoolVerificationRequired(isCrewSchoolVerificationRequired(crewInfo));
 
-                // Determine Role
-                let isAdmin = false;
-                if (Array.isArray(managers)) {
-                    // Check if current user is in the managers list
-                    if (managers.some(m => m.user_id === currentUserId)) {
-                        isAdmin = true;
-                    }
-                }
-                // Fallback check for president by name if not in managers list (though they should be)
-                if (crewInfo && crewInfo.president_name === userData.name) {
-                    isAdmin = true;
-                }
-
-                console.log("DEBUG: Is Admin?", isAdmin);
-
+                const isAdmin = management && isCrewManagerRole(userData.role);
                 setCurrentUserRole(isAdmin ? 'CREW_MANAGER' : 'CREW_MEMBER');
 
                 // Conditionally fetch applicants if Admin
@@ -86,7 +72,6 @@ export default function CrewMember({ onBack }: CrewMemberProps) {
                 if (isAdmin) {
                     try {
                         apiApplicants = await getApplicants(cId);
-                        console.log("DEBUG: Applicants", apiApplicants);
                     } catch (err) {
                         console.error("Failed to fetch applicants", err);
                         // Don't crash overall if just applicants fail
@@ -103,7 +88,7 @@ export default function CrewMember({ onBack }: CrewMemberProps) {
                     managers.forEach(m => {
                         if (!m.user_id) return;
 
-                        if (m.name === presidentName) {
+                        if (normalizeCrewRole(m.role) === 'CREW_CAPTAIN') {
                             combinedMembers.push({
                                 id: m.user_id.toString(),
                                 name: m.name,
@@ -149,7 +134,6 @@ export default function CrewMember({ onBack }: CrewMemberProps) {
                         }
                     });
                 }
-                console.log("DEBUG: Combined Members", combinedMembers);
                 setMembers(combinedMembers);
 
                 // Process Applicants
@@ -177,11 +161,11 @@ export default function CrewMember({ onBack }: CrewMemberProps) {
         } finally {
             setLoading(false);
         }
-    };
+    }, [management]);
 
     useEffect(() => {
         refreshData();
-    }, []);
+    }, [refreshData]);
 
     const handleAcceptApplicant = async (appId: string) => {
         if (!crewId) return;
@@ -236,7 +220,7 @@ export default function CrewMember({ onBack }: CrewMemberProps) {
     return (
         <div className="flex-1 flex flex-col h-full overflow-hidden bg-white dark:bg-zinc-950">
             {/* Header */}
-            <header className="px-4 pt-2 pb-2 flex items-center justify-between relative bg-white dark:bg-zinc-950 z-10">
+            {!embedded && <header className="px-4 pt-2 pb-2 flex items-center justify-between relative bg-white dark:bg-zinc-950 z-10">
                 <Button variant="ghost" onClick={onBack} className="-ml-2 text-zinc-900 dark:text-zinc-100">
                     <ChevronLeftIcon className="w-6 h-6" />
                 </Button>
@@ -249,11 +233,11 @@ export default function CrewMember({ onBack }: CrewMemberProps) {
                 >
                     {currentUserRole} View
                 </button> */}
-            </header>
+            </header>}
 
             {/* Tabs (Admin Only) */}
             {
-                currentUserRole === 'CREW_MANAGER' && (
+                !embedded && currentUserRole === 'CREW_MANAGER' && (
                     <div className="px-6 flex gap-4 border-b border-zinc-100">
                         <button
                             onClick={() => setActiveTab('members')}
