@@ -62,7 +62,7 @@ const RESERVATION_STATUS_LABELS: Record<MatrixCellView['status'], string> = {
   REJECTED: '반려됨',
 };
 
-const GUEST_APPROVAL_MODE_LABELS: Record<GuestApprovalMode, string> = { INVITE_REQUIRED: '크루원 초대 필수', INVITE_WITH_MANAGER_APPROVAL: '초대 후 운영진 승인', OPEN_LINK: '인증 링크로 신청' };
+const GUEST_APPROVAL_MODE_LABELS: Record<GuestApprovalMode, string> = { INVITE_REQUIRED: '크루원 초대 필수', INVITE_WITH_MANAGER_APPROVAL: '초대 후 운영진 승인', OPEN_LINK: '링크로 자유롭게 신청' };
 
 const NOTE_CATEGORY_LABELS: Record<ManagerNoteCategory, string> = {
   PENALTY: '벌점',
@@ -193,7 +193,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
     const target = weekStartKey(date, weekStart);
     if (date >= from && date <= to) {
       const head = scrollerRef.current?.querySelector<HTMLElement>(`th[data-day-col="${date}"]`);
-      if (head && scrollerRef.current) { scrollerRef.current.scrollLeft = Math.max(0, head.offsetLeft - 230); jumpDate.current = null; }
+      if (head && scrollerRef.current) { scrollerRef.current.scrollLeft = Math.max(0, head.offsetLeft - 230); jumpDate.current = null; pendingAnchor.current = null; }
     } else if (Math.abs(parseStayDate(date).getTime() - parseStayDate(from).getTime()) / 86400000 > 220) {
       setRange({ from: target, to: addStayDays(target, 41) });
     } else setRange({ from: target < from ? target : from, to: date > to ? addStayDays(target, 41) : to });
@@ -242,8 +242,8 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
     return { daysWithWeek, weeks: [...groups.entries()].map(([key, days]) => ({ weekIdx: days[0].weekIdx, label: `${key.slice(5)} ~ ${addStayDays(key, 6).slice(5)}`, days })) };
   }, [matrix, weekStart]);
   const months = useMemo(() => {
-    const result: { label: string; count: number }[] = [];
-    for (const day of matrix?.days ?? []) { const label = day.date.slice(0, 7); const last = result[result.length - 1]; if (last?.label === label) last.count++; else result.push({ label, count: 1 }); }
+    const result: { label: string; count: number; firstDate: string }[] = [];
+    for (const day of matrix?.days ?? []) { const label = day.date.slice(0, 7); const last = result[result.length - 1]; if (last?.label === label) last.count++; else result.push({ label, count: 1, firstDate: day.date }); }
     return result;
   }, [matrix]);
 
@@ -706,13 +706,17 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
               <button type="button" onClick={() => shiftMonth(-1)} className="p-1 text-zinc-600 hover:text-zinc-900 cursor-pointer" aria-label="이전 6주 불러오기">
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <span className="px-2 text-xs font-bold text-zinc-900 tabular-nums">{monthLabel}</span>
+              <div className="min-w-0 px-2 text-xs font-bold text-zinc-900 tabular-nums">
+                <span>{monthLabel}</span>
+                <div role="group" aria-label="월" className="flex flex-wrap gap-x-2">
+                  {months.map(month => <button key={month.label} type="button" onClick={() => jumpTo(month.firstDate)} className="min-h-6 rounded text-left hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#162660]">{month.label.replace('-', '년 ')}월</button>)}
+                </div>
+              </div>
               <button type="button" onClick={() => shiftMonth(1)} className="p-1 text-zinc-600 hover:text-zinc-900 cursor-pointer" aria-label="다음 6주 불러오기">
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
 
-            <label className="text-xs">월 바로가기<input type="month" aria-label="표 월 바로가기" onChange={e => jumpTo(`${e.target.value}-01`)} className="ml-2 rounded-lg border p-1" /></label>
             <button type="button" onClick={() => jumpTo(stayKey(today))} className="rounded-lg border px-2 py-1 text-xs">오늘</button>
             <button type="button" onClick={() => setShowSummary(v => !v)} className="rounded-lg border px-2 py-1 text-xs">{showSummary ? '이용표 보기' : '기간별 이용 요약'}</button>
             {onOpenCalendar && <button type="button" onClick={onOpenCalendar} className="rounded-lg border px-2 py-1 text-xs">크루 달력 보기</button>}

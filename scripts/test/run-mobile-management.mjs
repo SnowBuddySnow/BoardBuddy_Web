@@ -131,7 +131,7 @@ try {
             state.role = 'CREW_MEMBER'; state.groups = [];
             state.bookings = [{date:'2026-11-15',reservationId:81,participantAccountId:99101,status:'CONFIRMED',teaching:false},{date:'2026-11-16',reservationId:82,participantAccountId:99101,status:'WAITING',waitlistPosition:3}];
             await page.goto(`${origin}/?view=my_reservations`);
-            await page.getByRole('heading',{name:'내 예약',exact:true}).waitFor();
+            await page.getByRole('heading',{name:'나의 달력',exact:true}).waitFor();
             const personalDay = number => page.getByRole('button',{name:`2026년 11월 ${number}일`,exact:true});
             await personalDay(15).locator('.reservation-confirmed').waitFor();
             await personalDay(16).locator('.reservation-pending').waitFor();

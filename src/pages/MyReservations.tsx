@@ -84,19 +84,17 @@ export default function MyReservations({ onBack, onCrewClick, initialDate, onDat
         } catch (cause) { setError(cause instanceof Error ? cause.message : '처리하지 못했습니다. 다시 확인해 주세요.'); }
         finally { lock.current = false; setBusy(false); }
     };
-    const { start, end } = getReservationSeason(month);
     const move = (offset: number) => { const next = new Date(month.getFullYear(), month.getMonth()+offset, 1); setMonth(next); setSelected(localDateKey(next)); onDateChange?.(localDateKey(next)); };
-    return <ReservationLayout className="crew-calendar-screen" title="내 예약" onBack={onBack} action={onCrewClick && <button onClick={() => onCrewClick?.(selected)}>크루 달력 →</button>}>
+    return <ReservationLayout className="crew-calendar-screen" title="나의 달력" onBack={onBack} action={onCrewClick && <button onClick={() => onCrewClick?.(selected)}>크루 달력 →</button>}>
         <main className="reservation-content" aria-busy={loading || busy}>
             <div className="mb-3 flex items-center justify-between text-xs text-slate-500"><span>확정·대기 일정을 한눈에 확인하세요.</span><span><button className="ml-2 min-h-10 text-blue-700" onClick={() => setRefresh(value=>value+1)}>새로고침</button></span></div>
             {crewId && <SeasonPassCard crewId={crewId} refreshKey={refresh} />}
             {error && <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-red-200 bg-red-50 px-3 py-2"><p className="min-w-0 flex-1 text-sm font-semibold text-red-800">{error}</p><button type="button" onClick={() => setRefresh(value => value+1)} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-red-300 bg-white px-3 text-sm font-bold text-red-800 hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"><RotateCw aria-hidden="true" className="h-4 w-4" />다시 불러오기</button></div>}
-            <label className="mb-3 block text-sm">조회할 달<input aria-label="예약 기록 조회할 달" type="month" value={localDateKey(month).slice(0, 7)} onChange={e => { const date = `${e.target.value}-01`; if (validStayKey(date)) { setMonth(parseStayDate(date)); setSelected(date); onDateChange?.(date); } }} className="reservation-input ml-3" /></label>
             <div className="reservation-workspace"><Calendar variant="crew-classic" month={`${month.getMonth()+1}월`} year={month.getFullYear()}
                 startDayOfWeek={new Date(month.getFullYear(),month.getMonth(),1).getDay()} totalDays={new Date(month.getFullYear(),month.getMonth()+1,0).getDate()}
                 selectedDays={[Number(selected.slice(8,10))]} onDayClick={day => { const date = stayKey(new Date(month.getFullYear(), month.getMonth(), day)); setSelected(date); onDateChange?.(date); }}
-                onPrevMonth={new Date(month.getFullYear(),month.getMonth()-1,1)>=start ? () => move(-1) : undefined}
-                onNextMonth={new Date(month.getFullYear(),month.getMonth()+1,1)<=end ? () => move(1) : undefined}
+                onPrevMonth={() => move(-1)}
+                onNextMonth={() => move(1)}
                 dayDescription={day => reservationState(reservationOn(items, localDateKey(new Date(month.getFullYear(),month.getMonth(),day)))?.status) === 'confirmed' ? '예약 확정' : reservationOn(items,localDateKey(new Date(month.getFullYear(),month.getMonth(),day))) ? '예약 대기' : '예약 없음'}
                 footer={<div className="crew-calendar-legend"><span><i aria-hidden="true" className="h-2 w-2 rounded-full bg-[#162660]" />확정</span><span><i aria-hidden="true" className="h-2 w-2 rounded-full bg-slate-400" />대기</span></div>}
                 renderDay={day => {

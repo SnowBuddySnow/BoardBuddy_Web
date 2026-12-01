@@ -11,7 +11,7 @@ const senderLabel = (item: NotificationItem) => item.senderType === 'MANAGER' ? 
 
 /** The one thing a notification asks the member to do next, if it links somewhere. */
 const actionLabel = (item: NotificationItem) =>
-    item.actionUrl?.startsWith('?view=my_reservations') ? '내 예약 보기'
+    item.actionUrl?.startsWith('?view=my_reservations') ? '나의 달력 보기'
     : item.actionUrl === '?view=onboarding' ? '이어서 진행'
     : item.actionUrl?.startsWith('http') ? '열기'
     : null;

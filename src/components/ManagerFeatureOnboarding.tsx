@@ -117,7 +117,7 @@ const STEPS: DemoStepMeta[] = [
     navLabel: '외부 게스트 인증',
     title: '휴대폰 본인인증된 외부 게스트도 같은 표에서 통합 관리해요',
     description:
-      '외부 게스트는 휴대폰 본인인증이 필수이며, 학교·크루별 승인 모드(초대 필수 / 초대+운영진 승인 / 오픈 링크)와 일일 게스트 상한을 적용합니다.',
+      '외부 게스트는 휴대폰 본인인증이 필수이며, 학교·크루별 승인 모드(크루원 초대 필수 / 초대+운영진 승인 / 링크로 자유롭게 신청)와 일일 게스트 상한을 적용합니다.',
     icon: UserCheck,
     highlights: [
       '인증된 휴대폰 번호와 초대한 내부 부원 정보가 매트릭스 하단 게스트 구역에 함께 표시됩니다.',
@@ -644,9 +644,9 @@ function GuestOtpDemo() {
         </div>
         <div className="mt-2.5 flex flex-wrap gap-1.5">
           {[
-            { id: 'INVITE_REQUIRED', label: '초대 링크 필수' },
+            { id: 'INVITE_REQUIRED', label: '크루원 초대 필수' },
             { id: 'INVITE_WITH_MANAGER_APPROVAL', label: '초대 + 운영진 승인' },
-            { id: 'OPEN_LINK', label: '오픈 링크 허용' },
+            { id: 'OPEN_LINK', label: '링크로 자유롭게 신청' },
           ].map((mode) => (
             <button
               key={mode.id}

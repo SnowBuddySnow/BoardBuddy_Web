@@ -44,9 +44,9 @@ interface SeasonHouseSettingsProps {
 const BADGE_COLORS: SeasonHouseBadgeColor[] = ['BLUE', 'EMERALD', 'AMBER', 'VIOLET', 'ROSE', 'SLATE'];
 
 const GUEST_MODES: { value: GuestApprovalMode; label: string }[] = [
-  { value: 'INVITE_REQUIRED', label: '초대 링크 필수 (자동 접수)' },
+  { value: 'INVITE_REQUIRED', label: '크루원 초대 필수' },
   { value: 'INVITE_WITH_MANAGER_APPROVAL', label: '초대 링크 + 운영진 승인 필요' },
-  { value: 'OPEN_LINK', label: '열린 링크' },
+  { value: 'OPEN_LINK', label: '링크로 자유롭게 신청' },
 ];
 
 export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSettingsProps) {
@@ -555,7 +555,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                                   }))
                                 }
                               />
-                              강습 신청 사용
+                              시즌방 강습 신청 사용
                             </label>
 
                             <label className="flex items-center gap-2 text-xs font-semibold text-zinc-700">
@@ -573,7 +573,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                             </label>
 
                             <label className="text-xs font-semibold text-zinc-700">
-                              게스트 1박 요금 (원)
+                              게스트 기본 1박 이용금 (원)
                               <input
                                 type="number"
                                 min={0}
