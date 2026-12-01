@@ -2,6 +2,7 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as houseApi from '../services/seasonHouse';
 import * as matrixApi from '../services/seasonHouseMatrix';
 import SeasonHouseMatrix from './SeasonHouseMatrix';
 
@@ -16,6 +17,13 @@ vi.mock('../services/seasonHouseMatrix', async () => {
     updateSeasonHousePolicy: vi.fn(),
   };
 });
+
+vi.mock('../services/seasonHouse', async () => ({
+  ...await vi.importActual<typeof import('../services/seasonHouse')>('../services/seasonHouse'),
+  approveWaitlistByCrew: vi.fn(),
+}));
+const showModal = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'showModal');
+const closeDialog = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'close');
 
 const sampleMatrix: matrixApi.SeasonHouseMatrixView = {
   crewId: 10,
@@ -170,6 +178,8 @@ describe('SeasonHouseMatrix', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value: function (this: HTMLDialogElement) { this.setAttribute('open', ''); } });
+    Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value: function (this: HTMLDialogElement) { this.removeAttribute('open'); this.dispatchEvent(new Event('close')); } });
     vi.mocked(matrixApi.getSeasonHouseMatrix).mockResolvedValue(sampleMatrix);
     container = document.createElement('div');
     document.body.appendChild(container);
@@ -179,6 +189,10 @@ describe('SeasonHouseMatrix', () => {
   afterEach(() => {
     act(() => root.unmount());
     container.remove();
+    if (showModal) Object.defineProperty(HTMLDialogElement.prototype, 'showModal', showModal); else Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
+    if (closeDialog) Object.defineProperty(HTMLDialogElement.prototype, 'close', closeDialog); else Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('renders Korean alphabetical member rows, weekly headers, internal events, and verified guests', async () => {
@@ -201,4 +215,60 @@ describe('SeasonHouseMatrix', () => {
     expect(text).toContain('벌1');
     expect(text).toContain('잔여 9/10');
   });
+  it('offers one canonical settings action', async () => {
+    const open = vi.fn();
+    await act(async () => root.render(<SeasonHouseMatrix crewId={10} onBack={() => {}} onOpenSettings={open} />));
+    const actions = Array.from(container.querySelectorAll('button')).filter(button => button.textContent?.includes('시즌방 설정'));
+    expect(actions).toHaveLength(1);
+    await act(async () => actions[0].click());
+    expect(open).toHaveBeenCalledOnce();
+  });
+
+  const renderPartnerCell = async (status: matrixApi.MatrixReservationStatus, guest: boolean, rowCrewId = 20) => {
+    const cell = { ...sampleMatrix.members[0].cells['2026-12-12'], reservationId: 902, bookingCrewId: 20, status, stayCompleted: false, usageCharge: null, waitlistReason: 'HOUSE_FULL' as const };
+    const matrix = { ...sampleMatrix, shared: true, members: [],
+      partnerMembers: guest ? [] : [{ accountId: 90, crewId: 20, crewName: '다른 크루', crewShortName: '상대', crewColor: 'BLUE', name: '파트너', cells: { '2026-12-12': cell } }],
+      guests: guest ? [{ ...sampleMatrix.guests[0], name: '상대게스트', crewId: rowCrewId, maskedPhone: null, phoneVerifiedAt: null, cells: { '2026-12-12': cell } }] : [],
+    };
+    vi.mocked(matrixApi.getSeasonHouseMatrix).mockResolvedValue(matrix);
+    await act(async () => root.render(<SeasonHouseMatrix crewId={10} onBack={() => {}} />));
+    const name = guest ? '상대게스트' : '파트너';
+    const cellButton = Array.from(container.querySelectorAll('button')).find(b => b.getAttribute('aria-label')?.includes(name) && b.getAttribute('aria-label')?.includes('2026-12-12'))!;
+    await act(async () => cellButton.click());
+    return container.querySelector<HTMLDialogElement>('dialog[aria-labelledby="sh-cell-dialog-title"]')!;
+  };
+
+  it.each(['PENDING_APPROVAL', 'CONFIRMED', 'WAITING'] as const)('keeps partner member %s modal read-only except shared waitlist approval', async status => {
+    const dialog = await renderPartnerCell(status, false);
+    expect(dialog.open).toBe(true);
+    expect(dialog.textContent).not.toMatch(/운영진 예외 취소|숙박 완료 처리|숙박 완료 해제|실제 이용금 저장/);
+    const actions = Array.from(dialog.querySelectorAll('button')).map(b => b.textContent?.trim());
+    expect(actions).not.toContain('승인'); expect(actions).not.toContain('반려');
+    expect(actions.includes('대기자 직접 승인')).toBe(status === 'WAITING');
+  });
+  it.each(['PENDING_APPROVAL', 'CONFIRMED', 'WAITING'] as const)('treats partner guest %s cells as partner cells too', async status => {
+    const dialog = await renderPartnerCell(status, true);
+    expect(dialog.textContent).not.toMatch(/운영진 예외 취소|숙박 완료 처리|실제 이용금 저장/);
+    const actions = Array.from(dialog.querySelectorAll('button')).map(b => b.textContent?.trim());
+    expect(actions).not.toContain('승인'); expect(actions).not.toContain('반려');
+    expect(actions.includes('대기자 직접 승인')).toBe(status === 'WAITING');
+    expect(container.textContent).toContain('연락처 비공개');
+  });
+  it('does not reinterpret an unrelated 409 as permission to override capacity', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    vi.mocked(houseApi.approveWaitlistByCrew).mockRejectedValue({ isAxiosError: true, response: { status: 409, data: { message: '설정 충돌', data: { errorCode: 'VERSION_CONFLICT' } } } });
+    const dialog = await renderPartnerCell('WAITING', false);
+    const approve = Array.from(dialog.querySelectorAll('button')).find(b => b.textContent?.trim() === '대기자 직접 승인')!;
+    await act(async () => approve.click());
+    expect(houseApi.approveWaitlistByCrew).toHaveBeenCalledOnce();
+    expect(houseApi.approveWaitlistByCrew).toHaveBeenCalledWith(10, 902, false);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(container.textContent).toContain('설정 충돌');
+  });
+
+  it('uses booking crew for a shared guest identity whose latest row belongs to our crew', async () => {
+    const dialog = await renderPartnerCell('CONFIRMED', true, 10);
+    expect(dialog.textContent).not.toMatch(/운영진 예외 취소|숙박 완료 처리|실제 이용금 저장/);
+  });
+
 });

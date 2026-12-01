@@ -19,4 +19,19 @@ describe('continuous matrix boundaries', () => {
     expect(result.members).toHaveLength(1); expect(Object.keys(result.members[0].cells)).toEqual(['2026-11-30', '2026-12-01']);
     expect(result.internalEvents).toHaveLength(1);
   });
+  it('retains partner cells and newly appearing partner rows across chunks', () => {
+    const first = chunk('2026-11-01', 42);
+    const next = chunk('2026-12-13', 42);
+    first.partnerMembers = [{ crewId: 20, accountId: 7, name: '공동 크루원', cells: { [first.from]: { reservationId: 12 } } }] as unknown as SeasonHouseMatrixView['partnerMembers'];
+    next.partnerMembers = [
+      { crewId: 20, accountId: 7, name: '공동 크루원', cells: { [next.from]: { reservationId: 13 } } },
+      { crewId: 30, accountId: 8, name: '다음 구간 크루원', cells: { [next.from]: { reservationId: 14 } } },
+    ] as unknown as SeasonHouseMatrixView['partnerMembers'];
+    const result = mergeSeasonMatrices([first, next]);
+    expect(result.partnerMembers).toHaveLength(2);
+    expect(Object.keys(result.partnerMembers![0].cells)).toEqual([first.from, next.from]);
+    expect(result.partnerMembers![1].crewId).toBe(30);
+    expect(first.partnerMembers![0].cells).not.toHaveProperty(next.from);
+  });
+
 });
