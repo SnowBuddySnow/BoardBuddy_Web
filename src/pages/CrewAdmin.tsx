@@ -218,7 +218,7 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onRequest
             <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-[#F5F4F0] text-zinc-900">
                 <header className="shrink-0 border-b border-zinc-200 bg-white px-5 py-4 lg:px-8">
                     <div className="mx-auto flex max-w-7xl items-center gap-4">
-                        <Button variant="ghost" onClick={onBack} className="-ml-2 shrink-0">
+                        <Button variant="ghost" onClick={onBack} className="-ml-2 shrink-0" aria-label="뒤로 가기">
                             <ChevronLeftIcon className="h-6 w-6" />
                         </Button>
                         <div className="min-w-0 flex-1">

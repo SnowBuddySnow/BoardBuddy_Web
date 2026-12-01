@@ -274,7 +274,7 @@ export default function DashboardGroupDetail({ groupId, developerAccess, onBack 
                         variant="ghost"
                         onClick={onBack}
                         className="p-2 bg-zinc-50 hover:bg-zinc-100 rounded-full text-zinc-800 shrink-0 border border-zinc-200/50"
-                    >
+                     aria-label="뒤로 가기">
                         <ChevronLeft className="w-5 h-5" />
                     </Button>
                     <div>

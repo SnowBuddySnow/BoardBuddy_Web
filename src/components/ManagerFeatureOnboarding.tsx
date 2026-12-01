@@ -521,7 +521,7 @@ function DualChargesDemo() {
         <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-black text-emerald-900">1) 이용권 예약금</span>
-            <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-black text-white">입금완료</span>
+            <span className="rounded-full bg-emerald-700 px-2 py-0.5 text-xs font-black text-white">입금완료</span>
           </div>
           <p className="mt-2 text-lg font-black tabular-nums text-zinc-900">150,000원</p>
           <p className="mt-1 text-xs text-zinc-600">시즌 10박권 · 입금자 박서연 · 11/20 확인</p>
@@ -538,7 +538,7 @@ function DualChargesDemo() {
             </span>
             <span
               className={`rounded-full px-2 py-0.5 text-xs font-black text-white ${
-                stayPaid ? 'bg-emerald-600' : 'bg-rose-600'
+                stayPaid ? 'bg-emerald-700' : 'bg-rose-600'
               }`}
             >
               {stayPaid ? '입금완료' : '미입금'}

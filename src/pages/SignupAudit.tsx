@@ -238,7 +238,7 @@ export default function SignupAudit({ onBack }: SignupAuditProps) {
                             {challengeId && (
                                 <div className="flex gap-2">
                                     <input value={verificationCode} onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="6자리 코드" className="min-w-0 flex-1 rounded-xl border border-zinc-300 px-4 py-3 text-sm" />
-                                    <button type="button" disabled={busy || verificationCode.length !== 6} onClick={confirmSms} className="rounded-xl bg-emerald-600 px-4 py-3 text-sm font-black text-white disabled:opacity-40">확인</button>
+                                    <button type="button" disabled={busy || verificationCode.length !== 6} onClick={confirmSms} className="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-black text-white disabled:opacity-40">확인</button>
                                 </div>
                             )}
                         </div>
@@ -267,7 +267,7 @@ export default function SignupAudit({ onBack }: SignupAuditProps) {
                                 <option value="MALE">남성</option>
                                 <option value="FEMALE">여성</option>
                             </select>
-                            <button type="button" disabled={busy || !audit || !schoolId || !displayName.trim() || !studentNumber.trim() || signupState === 'passed'} onClick={completeSignup} className="w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-black text-white disabled:opacity-40">
+                            <button type="button" disabled={busy || !audit || !schoolId || !displayName.trim() || !studentNumber.trim() || signupState === 'passed'} onClick={completeSignup} className="w-full rounded-xl bg-emerald-700 px-4 py-3 text-sm font-black text-white disabled:opacity-40">
                                 실제 프로필 완료 API 실행
                             </button>
                         </div>

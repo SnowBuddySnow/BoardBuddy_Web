@@ -99,11 +99,11 @@ export default function MyParties({ onBack, onEventClick }: MyPartiesProps) {
                                                     동의 작성 필요
                                                 </span>
                                             ) : isPending ? (
-                                                <span className="text-xs font-bold text-amber-600 px-2.5 py-1 bg-amber-50 rounded-full border border-amber-100">
+                                                <span className="text-xs font-bold text-amber-700 px-2.5 py-1 bg-amber-50 rounded-full border border-amber-100">
                                                     {isInvitation ? '초대 수락 필요' : '승인 대기'}
                                                 </span>
                                             ) : (
-                                                <span className="text-xs font-bold text-emerald-600 px-2.5 py-1 bg-emerald-50 rounded-full border border-emerald-100">
+                                                <span className="text-xs font-bold text-emerald-700 px-2.5 py-1 bg-emerald-50 rounded-full border border-emerald-100">
                                                     참여 중
                                                 </span>
                                             )}

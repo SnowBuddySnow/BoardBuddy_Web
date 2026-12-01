@@ -211,7 +211,7 @@ export default function DashboardEventNew({ hostCrew, onBack, onSuccess }: Dashb
             {/* Header */}
             <header className="bg-white border-b border-zinc-100 px-4 py-4 flex flex-wrap items-center justify-between gap-3 sm:px-6">
                 <div className="flex items-center gap-3">
-                    <Button variant="ghost" onClick={onBack} disabled={submitLoading} className="-ml-2 gap-1 text-zinc-600 hover:bg-transparent">
+                    <Button variant="ghost" onClick={onBack} disabled={submitLoading} className="-ml-2 gap-1 text-zinc-600 hover:bg-transparent" aria-label="뒤로 가기">
                         <ChevronLeft className="w-5 h-5" />
                     </Button>
                     <h1 className="text-lg font-bold text-zinc-900">새 이벤트 만들기</h1>

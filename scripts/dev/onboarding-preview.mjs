@@ -3,7 +3,9 @@ import { createServer } from 'vite';
 import { fileURLToPath } from 'node:url';
 import { installOnboardingBoundary } from '../test/onboarding-browser-boundary.mjs';
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const origin = 'http://127.0.0.1:5175';
+// BOARDBUDDY_PREVIEW_PORT lets test runners use their own port next to a running preview.
+const port = Number(process.env.BOARDBUDDY_PREVIEW_PORT || 5175);
+const origin = `http://127.0.0.1:${port}`;
 const initScripts = [];
 let handle;
 const state = await installOnboardingBoundary({
@@ -29,7 +31,7 @@ function seasonDemo(role) {
 process.env.VITE_API_BASE_URL = `${origin}/__scenario_api`;
 process.env.VITE_KAKAO_JAVASCRIPT_KEY = '';
 process.env.VITE_GLITCHTIP_DSN = '';
-const server = await createServer({ root, cacheDir: 'node_modules/.vite-ui-preview', mode: 'development', server: { host: '127.0.0.1', port: 5175, strictPort: true }, plugins: [{
+const server = await createServer({ root, cacheDir: process.env.BOARDBUDDY_VITE_CACHE_DIR || 'node_modules/.vite-ui-preview', mode: 'development', server: { host: '127.0.0.1', port, strictPort: true }, plugins: [{
     name: 'explicit-local-preview',
     transformIndexHtml(html) {
         return html.replace(/<script src="https:\/\/developers.kakao.com[^>]+><\/script>/, '')

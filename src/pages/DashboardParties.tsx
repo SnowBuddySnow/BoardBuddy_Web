@@ -130,7 +130,7 @@ export default function DashboardParties({
                         {parties.some(event => event.organizerGroupId != null) && (
                             <button
                                 onClick={onGroupsClick}
-                                className="px-4 py-1.5 rounded-full text-zinc-500 hover:text-zinc-800 bg-transparent border-none cursor-pointer font-bold"
+                                className="px-4 py-1.5 rounded-full text-zinc-600 hover:text-zinc-800 bg-transparent border-none cursor-pointer font-bold"
                             >
                                 그룹 관리
                             </button>
@@ -252,7 +252,7 @@ export default function DashboardParties({
                                                                 size="small"
                                                                 onClick={() => handleOpenRegistration(event.id)}
                                                                 disabled={isDisabled}
-                                                                className="border-emerald-200 text-emerald-600 hover:bg-emerald-50 rounded-full font-bold text-xs"
+                                                                className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 rounded-full font-bold text-xs"
                                                             >
                                                                 <Play className="w-3.5 h-3.5 inline mr-1" /> 오픈
                                                             </Button>
@@ -283,6 +283,7 @@ export default function DashboardParties({
                                                             size="small"
                                                             onClick={() => onEditEventClick(event.id)}
                                                             disabled={isDisabled}
+                                                            aria-label="이벤트 수정"
                                                             className="border-zinc-200 text-zinc-700 hover:bg-zinc-100 rounded-full font-semibold text-xs"
                                                         >
                                                             <Edit2 className="w-3.5 h-3.5" />
@@ -292,6 +293,7 @@ export default function DashboardParties({
                                                             variant="ghost"
                                                             size="small"
                                                             onClick={() => handleDelete(event.id)}
+                                                            aria-label="이벤트 삭제"
                                                             disabled={isDisabled}
                                                             className="text-red-500 hover:bg-red-50 hover:text-red-700 rounded-full p-2"
                                                         >

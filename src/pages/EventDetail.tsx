@@ -733,7 +733,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                                 </div>
                                 <div className="mb-3 flex items-center justify-between gap-3 text-xs">
                                     <span className="text-zinc-500">{consentState.items.length}개 항목을 한 번에 안전하게 제출합니다.</span>
-                                    <strong className={completedRequiredItems === requiredConsentItems.length ? 'text-emerald-600' : 'text-amber-700'}>
+                                    <strong className={completedRequiredItems === requiredConsentItems.length ? 'text-emerald-700' : 'text-amber-700'}>
                                         {completedRequiredItems === requiredConsentItems.length ? '필수 작성 완료' : '필수 항목 확인 필요'}
                                     </strong>
                                 </div>
@@ -854,7 +854,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                     </Button>
                 ) : hasJoined ? (
                     <div className="flex flex-col gap-2">
-                        <div className="flex items-center justify-center gap-1.5 text-xs text-emerald-600 font-bold bg-emerald-50 py-2 border border-emerald-100 rounded-2xl">
+                        <div className="flex items-center justify-center gap-1.5 text-xs text-emerald-700 font-bold bg-emerald-50 py-2 border border-emerald-100 rounded-2xl">
                             <CheckCircle className="w-4 h-4 shrink-0" />
                             <span>이 이벤트에 참여하고 있습니다.</span>
                         </div>
@@ -884,7 +884,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                     </div>
                 ) : isPending ? (
                     <div className="flex flex-col gap-2">
-                        <div className="flex items-center justify-center gap-1.5 text-xs text-amber-600 font-bold bg-amber-50 py-2 border border-amber-100 rounded-2xl">
+                        <div className="flex items-center justify-center gap-1.5 text-xs text-amber-700 font-bold bg-amber-50 py-2 border border-amber-100 rounded-2xl">
                             <Info className="w-4 h-4 shrink-0" />
                             <span>승인 대기 중입니다.</span>
                         </div>

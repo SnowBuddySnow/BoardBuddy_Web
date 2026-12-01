@@ -269,7 +269,7 @@ export default function SchoolAdmin({ onBack }: SchoolAdminProps) {
         <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-[#F5F4F0] text-zinc-900">
             <header className="shrink-0 border-b border-zinc-200 bg-white px-5 py-4 lg:px-8">
                 <div className="mx-auto flex max-w-6xl items-center gap-4">
-                    <Button variant="ghost" onClick={onBack} className="-ml-2 shrink-0 text-zinc-700 hover:bg-zinc-100">
+                    <Button variant="ghost" onClick={onBack} className="-ml-2 shrink-0 text-zinc-700 hover:bg-zinc-100" aria-label="뒤로 가기">
                         <ChevronLeftIcon className="h-6 w-6" />
                     </Button>
                     <div className="min-w-0 flex-1">

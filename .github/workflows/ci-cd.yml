@@ -115,9 +115,37 @@ jobs:
           name: synthetic-browser-evidence
           path: output/playwright/
 
+  a11y:
+    name: Accessibility (WCAG 2.2 AA, axe)
+    runs-on: ubuntu-latest
+    # Synthetic localhost preview only; no staging or real accounts.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.0-noble
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned dependencies
+        run: |
+          corepack enable
+          corepack prepare pnpm@11.9.0 --activate
+          pnpm install --frozen-lockfile
+      - name: Scan member and manager screens with axe-core
+        run: pnpm run test:a11y
+      - name: Save axe report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a11y-axe-report
+          path: output/a11y/
+
   deploy-staging:
     name: Deploy and Verify Vercel Staging
-    needs: [ verify, unit, browser-smoke ]
+    needs: [ verify, unit, browser-smoke, a11y ]
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     environment: staging

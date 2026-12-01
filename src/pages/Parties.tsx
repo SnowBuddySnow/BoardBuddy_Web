@@ -213,7 +213,7 @@ export default function Parties({ onBack, onEventClick, onCreateClick, canCreate
                                                 {event.status === 'CANCELLED' ? '취소됨' : '마감됨'}
                                             </span>
                                         ) : hasJoined ? (
-                                            <span className="text-xs font-bold text-emerald-600 px-3 py-1.5 bg-emerald-50 rounded-full border border-emerald-100">
+                                            <span className="text-xs font-bold text-emerald-700 px-3 py-1.5 bg-emerald-50 rounded-full border border-emerald-100">
                                                 참여 중
                                             </span>
                                         ) : isConsentPending ? (
@@ -221,7 +221,7 @@ export default function Parties({ onBack, onEventClick, onCreateClick, canCreate
                                                 동의 작성 필요
                                             </span>
                                         ) : isPending ? (
-                                            <span className="text-xs font-bold text-amber-600 px-3 py-1.5 bg-amber-50 rounded-full border border-amber-100 animate-pulse">
+                                            <span className="text-xs font-bold text-amber-700 px-3 py-1.5 bg-amber-50 rounded-full border border-amber-100 animate-pulse">
                                                 승인 대기
                                             </span>
                                         ) : registrationState !== 'AVAILABLE' ? (

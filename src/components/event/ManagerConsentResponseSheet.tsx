@@ -250,6 +250,7 @@ export function ManagerConsentResponseSheet({ eventId }: ManagerConsentResponseS
                     <label className="relative">
                         <Filter className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
                         <select
+                            aria-label="참가자 응답 상태로 거르기"
                             value={filter}
                             onChange={event => setFilter(event.target.value as ResponseFilter)}
                             className="h-10 rounded-xl border border-zinc-200 bg-white pl-9 pr-8 text-xs font-bold text-zinc-700 outline-none focus-visible:border-brand-navy focus-visible:ring-2 focus-visible:ring-brand-navy/30"

@@ -239,7 +239,7 @@ export default function MyPage({
                   setSigningOut(false);
                 }
               }}
-              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold text-slate-500 hover:bg-slate-100 disabled:opacity-50"
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
             >
               <LogOut className="h-4 w-4" />
               {signingOut ? "로그아웃 중…" : "로그아웃"}

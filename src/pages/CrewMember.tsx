@@ -228,7 +228,7 @@ export default function CrewMember({ onBack, management = false, embedded = fals
         <div className="flex-1 flex flex-col h-full overflow-hidden bg-white dark:bg-zinc-950">
             {/* Header */}
             {!embedded && <header className="px-4 pt-2 pb-2 flex items-center justify-between relative bg-white dark:bg-zinc-950 z-10">
-                <Button variant="ghost" onClick={onBack} className="-ml-2 text-zinc-900 dark:text-zinc-100">
+                <Button variant="ghost" onClick={onBack} className="-ml-2 text-zinc-900 dark:text-zinc-100" aria-label="뒤로 가기">
                     <ChevronLeftIcon className="w-6 h-6" />
                 </Button>
                 <h1 className=" flex-1 text-center text-lg font-bold text-zinc-900">크루 멤버</h1>

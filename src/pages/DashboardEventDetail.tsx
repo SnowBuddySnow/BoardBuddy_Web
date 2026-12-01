@@ -299,7 +299,7 @@ export default function DashboardEventDetail({ eventId, onBack, onEditClick, onO
             {/* Header */}
             <header className="bg-white border-b border-zinc-100 px-4 py-4 flex flex-wrap items-center justify-between gap-3 sm:px-6">
                 <div className="flex items-center gap-3">
-                    <Button variant="ghost" onClick={onBack} className="-ml-2 gap-1 text-zinc-600 hover:bg-transparent">
+                    <Button variant="ghost" onClick={onBack} className="-ml-2 gap-1 text-zinc-600 hover:bg-transparent" aria-label="뒤로 가기">
                         <ChevronLeft className="w-5 h-5" />
                     </Button>
                     <h1 className="min-w-0 break-words text-lg font-bold text-zinc-900">{event.title} (관리)</h1>
@@ -317,7 +317,7 @@ export default function DashboardEventDetail({ eventId, onBack, onEditClick, onO
                             variant="primary"
                             onClick={handleOpenRegistration}
                             disabled={actionLoading}
-                            className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-full px-5 font-bold text-sm border-none flex items-center gap-1"
+                            className="bg-emerald-700 hover:bg-emerald-800 text-white rounded-full px-5 font-bold text-sm border-none flex items-center gap-1"
                         >
                             <Play className="w-4 h-4" /> 모집 오픈
                         </Button>
@@ -647,7 +647,7 @@ export default function DashboardEventDetail({ eventId, onBack, onEditClick, onO
                                     onClick={() => void handleToggleNonMemberApplications()}
                                     className={`rounded-full px-3 py-1 text-xs font-black transition-colors ${
                                         event.allowNonMemberApplications
-                                            ? 'bg-emerald-600 text-white'
+                                            ? 'bg-emerald-700 text-white'
                                             : 'bg-zinc-200 text-zinc-700'
                                     }`}
                                 >

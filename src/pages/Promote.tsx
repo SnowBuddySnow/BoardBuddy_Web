@@ -81,7 +81,7 @@ export default function Promote({ crewId, onBack }: PromoteProps) {
         <div className="flex-1 flex flex-col h-full overflow-hidden bg-white dark:bg-zinc-950">
             {/* Header */}
             <header className="px-6 pt-12 pb-4 flex items-center justify-between relative bg-white dark:bg-zinc-950 z-10 border-b border-zinc-100 dark:border-zinc-900">
-                <Button variant="ghost" onClick={onBack} className="-ml-2 text-zinc-900 dark:text-zinc-100">
+                <Button variant="ghost" onClick={onBack} className="-ml-2 text-zinc-900 dark:text-zinc-100" aria-label="뒤로 가기">
                     <ChevronLeftIcon className="w-6 h-6" />
                 </Button>
                 <h1 className="flex-1 text-center text-lg font-bold text-zinc-900 dark:text-zinc-100">운영진 관리</h1>
@@ -107,7 +107,7 @@ export default function Promote({ crewId, onBack }: PromoteProps) {
                                 {!isCrewCaptainRole(manager.role) && (
                                     <button
                                         onClick={() => handleDemote(manager.user_id)}
-                                        className="px-4 py-1.5 rounded-full border border-red-300 text-red-500 hover:bg-red-50 text-sm font-medium transition-colors"
+                                        className="px-4 py-1.5 rounded-full border border-red-300 text-red-600 hover:bg-red-50 text-sm font-medium transition-colors"
                                     >
                                         삭제
                                     </button>
@@ -150,7 +150,7 @@ export default function Promote({ crewId, onBack }: PromoteProps) {
                                 </div>
                                 <button
                                     onClick={() => handlePromote(member.user_id)}
-                                    className="px-4 py-1.5 rounded-full bg-emerald-500 text-white hover:bg-emerald-600 text-sm font-bold transition-colors"
+                                    className="px-4 py-1.5 rounded-full bg-emerald-700 text-white hover:bg-emerald-800 text-sm font-bold transition-colors"
                                 >
                                     추가
                                 </button>

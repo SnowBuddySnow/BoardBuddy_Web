@@ -621,7 +621,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                         </div>
                                     )}
 
-                                    {!readOnly && shownDetail?.canManageReservations && <p className="mb-3 text-xs text-slate-500">이름을 누르면 상세 정보를 관리할 수 있어요.</p>}
+                                    {!readOnly && shownDetail?.canManageReservations && <p className="mb-3 text-xs text-slate-600">이름을 누르면 상세 정보를 관리할 수 있어요.</p>}
                                     {!readOnly && shownDetail?.canManageReservations && currentMemberList.length > 0 && (
                                         <div role="group" aria-label="명단 필터" className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
                                             {([['all', '전체'], ['unpaid', '입금 미확인'], ['incomplete', '이용 완료 전'], ['teaching', '강습 신청']] as const).map(([key, label]) => {

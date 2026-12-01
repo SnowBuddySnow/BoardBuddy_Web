@@ -342,7 +342,7 @@ export default function LoginLanding({
                             onClick={() => void handleNaverLogin()}
                             disabled={isLoggingIn}
                             whileTap={isLoggingIn ? undefined : tapPress}
-                            className="relative flex h-12 w-full items-center justify-center overflow-hidden rounded-xl bg-[#03C75A] px-12 text-[15px] font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-wait disabled:opacity-70"
+                            className="relative flex h-12 w-full items-center justify-center overflow-hidden rounded-xl bg-[#03C75A] px-12 text-[15px] font-bold text-zinc-950 transition-opacity hover:opacity-90 disabled:cursor-wait disabled:opacity-70"
                         >
                             <span aria-hidden="true" className="absolute left-4 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center">
                                 <svg viewBox="0 0 20 20" className="h-4 w-4 fill-current">
@@ -350,7 +350,7 @@ export default function LoginLanding({
                                 </svg>
                             </span>
                             <span>네이버 로그인</span>
-                            {loggingInProvider === 'naver' && <span role="status" className="absolute inset-0 flex items-center justify-center bg-[#03C75A] text-sm font-bold text-white">네이버 로그인 처리 중...</span>}
+                            {loggingInProvider === 'naver' && <span role="status" className="absolute inset-0 flex items-center justify-center bg-[#03C75A] text-sm font-bold text-zinc-950">네이버 로그인 처리 중...</span>}
                         </m.button>
                     </div>
                     <label className="mt-3 flex min-h-11 cursor-pointer items-center justify-center gap-2.5 text-sm font-semibold text-zinc-700"><input type="checkbox" checked={autoLogin} onChange={event => setAutoLogin(event.target.checked)} className="h-5 w-5 accent-brand-navy" />자동 로그인</label>

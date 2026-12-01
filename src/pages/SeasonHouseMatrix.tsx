@@ -796,7 +796,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
                   </th>
                   <th rowSpan={2} scope="col" className="sh-sticky-pass px-1.5 text-xs font-bold text-zinc-800">
                     이용권
-                    <div className="text-xs font-normal text-zinc-500">잔여 · 입금</div>
+                    <div className="text-xs font-normal text-zinc-600">잔여 · 입금</div>
                   </th>
                   {weekStructure.weeks.map((week) => (
                     <th

@@ -531,7 +531,7 @@ export default function PublicEventApply({
                                 <li key={s.idx} className="flex items-center gap-1.5">
                                     {i > 0 && <span className={`h-0.5 w-4 rounded ${stepIndex > i ? 'bg-emerald-500' : 'bg-zinc-200'}`} />}
                                     <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-black ${
-                                        stepIndex > s.idx ? 'bg-emerald-500 text-white'
+                                        stepIndex > s.idx ? 'bg-emerald-700 text-white'
                                             : stepIndex === s.idx ? 'bg-[#162660] text-white'
                                                 : 'bg-zinc-100 text-zinc-600'
                                     }`}>
