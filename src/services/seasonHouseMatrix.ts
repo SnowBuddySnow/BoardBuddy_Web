@@ -9,6 +9,7 @@ export type ManagerNoteCategory = 'PENALTY' | 'CLEANING' | 'FACILITY' | 'GENERAL
 export type MatrixReservationStatus = 'PENDING_APPROVAL' | 'CONFIRMED' | 'WAITING' | 'CANCELED' | 'REJECTED';
 
 export interface SeasonHousePolicyView {
+  version?: number;
   active: boolean;
   dailyCapacity: number;
   capacityLimited: boolean;
@@ -64,10 +65,13 @@ export interface PassCellSummary {
 }
 
 export interface MatrixCellView {
+  bookingCrewId?: number;
   reservationId: number;
   status: MatrixReservationStatus;
   stayCompleted: boolean;
   waitlistPosition: number | null;
+  waitlistReason?: 'CREW_QUOTA_FULL' | 'HOUSE_FULL' | 'GUEST_QUOTA_FULL' | null;
+  quotaOverridden?: boolean;
   teachingRequested: boolean;
   managerMemo: string | null;
   usageCharge: StayChargeView | null;
@@ -86,13 +90,27 @@ export interface MemberMatrixRow {
   cells: Record<string, MatrixCellView>;
 }
 
+export interface PartnerMemberMatrixRow {
+  accountId: number;
+  name: string;
+  crewId: number;
+  crewName: string;
+  crewShortName: string;
+  crewColor: string;
+  cells: Record<string, MatrixCellView>;
+}
+
 export interface GuestMatrixRow {
   guestId: number;
   guestCode: string;
   name: string;
-  maskedPhone: string;
-  phoneVerifiedAt: string;
+  maskedPhone: string | null;
+  phoneVerifiedAt: string | null;
   invitedByName: string;
+  crewId?: number | null;
+  crewName?: string | null;
+  crewShortName?: string | null;
+  crewColor?: string | null;
   cells: Record<string, MatrixCellView>;
 }
 
@@ -103,6 +121,18 @@ export interface CalendarEventBanner {
   activityType: string | null;
   startsAt: string;
   endsAt: string;
+  crewId?: number | null;
+  crewShortName?: string | null;
+  crewColor?: string | null;
+}
+
+export interface MatrixCrewSummary {
+  crewId: number;
+  crewName: string;
+  shortName: string;
+  badgeColor: string;
+  role: string;
+  guaranteedCapacity: number;
 }
 
 export interface MatrixDayColumn {
@@ -113,11 +143,18 @@ export interface MatrixDayColumn {
   confirmedGuestCount: number;
   waitingCount: number;
   pendingApprovalCount: number;
+  crewConfirmedCounts?: Record<string, number>;
+  crewWaitingCounts?: Record<string, number>;
 }
 
 export interface SeasonHouseMatrixView {
   crewId: number;
   crewName: string;
+  seasonHouseId?: number;
+  seasonHouseName?: string;
+  seasonHouseVersion?: number;
+  shared?: boolean;
+  connectedCrews?: MatrixCrewSummary[];
   from: string;
   to: string;
   serverNowKst: string;
@@ -126,6 +163,7 @@ export interface SeasonHouseMatrixView {
   days: MatrixDayColumn[];
   internalEvents: CalendarEventBanner[];
   members: MemberMatrixRow[];
+  partnerMembers?: PartnerMemberMatrixRow[];
   guests: GuestMatrixRow[];
 }
 
@@ -141,6 +179,7 @@ export interface ManagerNoteView {
 }
 
 export interface UpdatePolicyPayload {
+  expectedVersion?: number;
   windowCountVersion?: number;
   active?: boolean;
   dailyCapacity?: number;

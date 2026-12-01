@@ -9,12 +9,15 @@ function AnnouncementContent({
   crewId,
   date,
   confirmedCount,
+  shared = false,
 }: {
   crewId: number;
   date: string;
   confirmedCount: number;
+  shared?: boolean;
 }) {
   const [items, setItems] = useState<StayAnnouncement[]>([]);
+  const [scope, setScope] = useState<"HOUSE" | "CREW">("HOUSE");
   const [title, setTitle] = useState(
     `${Number(date.slice(5, 7))}월 ${Number(date.slice(8))}일 숙박 안내`,
   );
@@ -57,6 +60,7 @@ function AnnouncementContent({
         title,
         body,
         requestKey: key.current,
+        scope,
       });
       revision.current += 1;
       setLoading(false);
@@ -89,6 +93,32 @@ function AnnouncementContent({
         게스트는 신청자에게 전달해요. 카카오톡 메시지는 발송하지 않아요.
       </p>
       <div className="mt-3 space-y-2">
+        {shared && (
+          <div className="flex gap-2" role="radiogroup" aria-label="공지 대상 범위">
+            <button
+              type="button"
+              onClick={() => setScope("HOUSE")}
+              className={`flex-1 rounded-lg border px-2.5 py-1.5 text-xs font-bold ${
+                scope === "HOUSE"
+                  ? "border-[#162660] bg-[#162660] text-white"
+                  : "border-slate-200 bg-white text-slate-600"
+              }`}
+            >
+              시즌방 전체 숙박자
+            </button>
+            <button
+              type="button"
+              onClick={() => setScope("CREW")}
+              className={`flex-1 rounded-lg border px-2.5 py-1.5 text-xs font-bold ${
+                scope === "CREW"
+                  ? "border-[#162660] bg-[#162660] text-white"
+                  : "border-slate-200 bg-white text-slate-600"
+              }`}
+            >
+              내 크루 숙박자만
+            </button>
+          </div>
+        )}
         <label className="block text-xs">
           제목 *
           <input
@@ -193,6 +223,7 @@ export default function StayAnnouncementPanel(props: {
   crewId: number;
   date: string;
   confirmedCount: number;
+  shared?: boolean;
 }) {
   const [open, setOpen] = useState(false),
     [opened, setOpened] = useState(false);

@@ -10,7 +10,7 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
     state.signupEmailProofs = {};
     state.seasonPasses = {}; state.stayAnnouncements = []; state.notifications = [];
     state.delayBookingMs = 0;
-    state.policy = {active:true, dailyCapacity:20, capacityLimited:true, teachingEnabled:true, openDayOfWeek:'WEDNESDAY',openTimeKst:'20:00:00',openOffsetDays:7,bookingWindowDays:7,windowCountVersion:2,cancelCutoffDayOffset:0,cancelCutoffTimeKst:'04:00:00',guestEnabled:true,guestApprovalMode:'INVITE_REQUIRED',guestDailyCapacity:3,guestPerNightFeeKrw:25000};
+    state.policy = {version:0,active:true, dailyCapacity:20, capacityLimited:true, teachingEnabled:true, openDayOfWeek:'WEDNESDAY',openTimeKst:'20:00:00',openOffsetDays:7,bookingWindowDays:7,windowCountVersion:2,cancelCutoffDayOffset:0,cancelCutoffTimeKst:'04:00:00',guestEnabled:true,guestApprovalMode:'INVITE_REQUIRED',guestDailyCapacity:3,guestPerNightFeeKrw:25000};
     state.removedMemberships = [];
     state.removalFutureCount = 0;
     state.seasonOpen = false; state.bookings = []; state.nextBookingId = 80;
@@ -61,6 +61,14 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
         if (path === '/crews/17/managers') return respond([]);
         if (path === '/operations/crews/17/members') return respond([{membershipId:101,accountId:99101,displayName:'가상 회원',crewRole:state.role},...(!state.removedMemberships.includes(102)?[{membershipId:102,accountId:99102,displayName:'가상 부원',crewRole:'CREW_MEMBER'}]:[])]);
         if (path === '/operations/context') return respond({ permissions: state.role === 'CREW_CAPTAIN' ? ['RESERVATIONS_MANAGE', 'CREW_MEMBERS_MANAGE', 'CREW_MANAGERS_ASSIGN', 'PARTIES_CREATE', 'PARTIES_MANAGE', 'EVENT_GROUPS_CREATE', 'EVENT_GROUPS_VIEW', 'EVENT_GROUPS_MANAGE'] : state.role === 'CREW_MANAGER' ? ['RESERVATIONS_MANAGE', 'CREW_MEMBERS_MANAGE'] : [] });
+        const houseView = () => ({...state.policy, seasonHouseId:50, publicCode:'SH000000050', name:state.houseName ?? '가상 크루 시즌방', shared:false, version:state.policy.version ?? 0, canManage:true, myCrewId:17, myCrewRole:'OWNER', totalGuaranteedCapacity:0, sharedPoolCapacity:state.policy.dailyCapacity, crews:[{linkId:1,crewId:17,crewCode:'CR000000017',crewName:'가상 크루',displayLabel:'가상',effectiveShortName:'가상',badgeColor:'BLUE',role:'OWNER',guaranteedCapacity:0,teachingEnabled:true,guestEnabled:true,guestApprovalMode:'INVITE_REQUIRED',guestPerNightFeeKrw:25000,joinedAt:'2026-11-01T00:00:00'}]});
+        if (path === '/crews/17/season-house' || path === '/season-houses/50') return respond(houseView());
+        if (path === '/season-houses/50/policy' && method === 'PUT') {state.houseName=request.postDataJSON().name;state.policy.version++;return respond(houseView());}
+        if (path === '/season-houses/50/invitations') {
+            if(method==='GET')return respond(state.houseInvitations ?? []);
+            const invitation={id:'house-invite',seasonHouseId:50,createdByCrewName:'가상 크루',proposedGuaranteedCapacity:request.postDataJSON().proposedGuaranteedCapacity,status:'AVAILABLE',expiresAt:'2027-01-01T00:00:00',usedAt:null,usedByCrewName:null,revokedAt:null,createdAt:'2026-11-13T00:00:00'};
+            state.houseInvitations=[invitation];return respond({invitation,token:'synthetic-house-invite-12345678901234567890123'});
+        }
         if (path === '/crews/17/season-house/policy') {
             if(method==='PUT'){Object.assign(state.policy,request.postDataJSON());state.writes.push({path,body:request.postDataJSON()});}
             return respond({...state.policy,active:state.seasonOpen});

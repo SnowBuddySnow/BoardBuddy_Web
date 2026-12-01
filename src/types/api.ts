@@ -36,6 +36,9 @@ export interface CrewDetail {
     teachingEnabled?: boolean;
     reservationWindowDays?: number | null;
     reservationAlwaysOpen?: boolean;
+    seasonHouseId?: number | null;
+    seasonHouseName?: string | null;
+    seasonHouseShared?: boolean;
     schoolVerificationRequired: boolean;
     schoolVerificationEnforcementEnabled?: boolean;
     configuredSchoolVerificationRequired?: boolean;
@@ -114,6 +117,18 @@ export interface ReservationCreateResponse {
     results: ReservationResultResponse[];
 }
 
+export interface CrewDaySummaryResponse {
+    crewId: number;
+    crewName: string;
+    shortName: string;
+    badgeColor: string;
+    guaranteedCapacity: number;
+    confirmedCount: number;
+    waitingCount: number;
+}
+
+export type WaitlistReason = 'CREW_QUOTA_FULL' | 'HOUSE_FULL' | 'GUEST_QUOTA_FULL';
+
 export interface ReservationBookingResponse {
     settlementStatus?: 'UNPAID' | 'PAID' | 'WAIVED' | 'REFUNDED' | null;
     settlementUpdatedAt?: string | null;
@@ -125,8 +140,14 @@ export interface ReservationBookingResponse {
     participantAccountId?: number;
     guestId?: number;
     requestedByAccountId?: number;
+    crewId?: number | null;
+    crewName?: string | null;
+    crewShortName?: string | null;
+    crewColor?: string | null;
     status: string;
     waitlistPosition?: number;
+    waitlistReason?: WaitlistReason | null;
+    quotaOverridden?: boolean;
     paymentStatus?: PaymentStatus | null;
     managerMemo?: string | null;
 }
@@ -137,12 +158,16 @@ export interface ReservationDayResponse {
     unavailableReason?: string | null;
     reservationDayId: number | null;
     crewId: number;
+    seasonHouseId?: number | null;
+    seasonHouseName?: string | null;
+    shared?: boolean;
     reservationDate: string;
     capacityLimited: boolean;
     capacity: number;
     confirmedCount: number;
     waitingCount: number;
     canManageReservations: boolean;
+    crewSummaries?: CrewDaySummaryResponse[];
     reservations: ReservationBookingResponse[];
 }
 
@@ -226,10 +251,19 @@ export interface MyCalendarResponse {
 }
 
 /** @deprecated */
+export interface CrewCalendarDayCount {
+    crew_id: number;
+    short_name: string;
+    color: string;
+    count: number;
+}
+
 export interface CrewCalendarResponse {
     calendar: {
         date: string;
         occupancy_status: 'LOW' | 'MEDIUM' | 'HIGH';
+        confirmed_count?: number;
+        crew_counts?: CrewCalendarDayCount[];
     }[];
     my_reservations: {
         date: string;
@@ -238,6 +272,10 @@ export interface CrewCalendarResponse {
         waiting_order: number | null;
         teaching?: boolean;
     }[] | null;
+    season_house_id?: number | null;
+    season_house_name?: string | null;
+    shared?: boolean;
+    capacity?: number | null;
 }
 
 /** @deprecated Replaced by ReservationCreateResponse */
