@@ -167,7 +167,7 @@ export const Calendar = ({
                     {/* Calendar Grid Header */}
                     <div className="calendar-weekdays">
                         {['일', '월', '화', '수', '목', '금', '토'].map((day) => (
-                            <div key={day} className="text-center text-zinc-400 dark:text-zinc-500 text-sm font-bold">
+                            <div key={day} className="text-center text-zinc-500 dark:text-zinc-500 text-sm font-bold">
                                 {day}
                             </div>
                         ))}

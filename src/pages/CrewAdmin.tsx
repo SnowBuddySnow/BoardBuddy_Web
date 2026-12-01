@@ -304,14 +304,14 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onRequest
                                             <tr key={crew.id} className="align-top hover:bg-zinc-50/70">
                                                 <td className="px-5 py-4">
                                                     <p className="font-black">{crew.name}</p>
-                                                    <p className="mt-1 text-xs text-zinc-400">#{crew.id} · {formatDate(crew.createdAt)}</p>
+                                                    <p className="mt-1 text-xs text-zinc-500">#{crew.id} · {formatDate(crew.createdAt)}</p>
                                                 </td>
                                                 <td className="px-5 py-4 font-semibold text-zinc-600">
                                                     {crew.requestedByName || '이름 정보 없음'}
                                                 </td>
                                                 <td className="px-5 py-4"><ApprovalBadge status={crew.approvalStatus} /></td>
                                                 <td className="px-5 py-4">
-                                                    <span className={`text-xs font-black ${crew.seasonHouseActive ? 'text-emerald-700' : 'text-zinc-400'}`}>
+                                                    <span className={`text-xs font-black ${crew.seasonHouseActive ? 'text-emerald-700' : 'text-zinc-500'}`}>
                                                         {crew.seasonHouseActive ? '운영 중' : '비활성'}
                                                     </span>
                                                 </td>
@@ -343,7 +343,7 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onRequest
                                                                 연동
                                                             </button>
                                                         </div>
-                                                    ) : <span className="text-xs text-zinc-400">미연동</span>}
+                                                    ) : <span className="text-xs text-zinc-500">미연동</span>}
                                                 </td>
                                                 <td className="px-5 py-4">
                                                     {crew.approvalStatus === 'PENDING' && (
@@ -365,7 +365,7 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onRequest
                                         <div className="flex items-start justify-between gap-3">
                                             <div>
                                                 <h2 className="font-black">{crew.name}</h2>
-                                                <p className="mt-1 text-xs text-zinc-400">요청자 {crew.requestedByName || '이름 정보 없음'} · {formatDate(crew.createdAt)}</p>
+                                                <p className="mt-1 text-xs text-zinc-500">요청자 {crew.requestedByName || '이름 정보 없음'} · {formatDate(crew.createdAt)}</p>
                                             </div>
                                             <ApprovalBadge status={crew.approvalStatus} />
                                         </div>
@@ -399,7 +399,7 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onRequest
                             </div>
 
                             {filteredCrews.length === 0 && (
-                                <div className="px-6 py-16 text-center text-sm font-semibold text-zinc-400">조건에 맞는 크루가 없습니다.</div>
+                                <div className="px-6 py-16 text-center text-sm font-semibold text-zinc-500">조건에 맞는 크루가 없습니다.</div>
                             )}
                         </section>
                     </div>
@@ -418,7 +418,7 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onRequest
                                     : '이 요청은 보관되며 요청자에게 크루 권한이 부여되지 않습니다.'}
                             </p>
                             <label className="mt-5 block text-sm font-bold text-zinc-700">
-                                검토 메모 <span className="font-normal text-zinc-400">(선택)</span>
+                                검토 메모 <span className="font-normal text-zinc-500">(선택)</span>
                                 <textarea
                                     value={reviewNote}
                                     onChange={event => setReviewNote(event.target.value)}
@@ -509,7 +509,7 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onRequest
                                     <div key={crew.id} className="flex items-center justify-between gap-3 py-3">
                                         <div className="min-w-0">
                                             <p className="truncate text-sm font-bold">{crew.name}</p>
-                                            <p className="mt-1 text-xs text-zinc-400">{formatDate(crew.createdAt)}</p>
+                                            <p className="mt-1 text-xs text-zinc-500">{formatDate(crew.createdAt)}</p>
                                         </div>
                                         <ApprovalBadge status={crew.approvalStatus} />
                                     </div>

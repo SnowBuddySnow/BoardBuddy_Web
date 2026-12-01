@@ -65,7 +65,7 @@ export default function MyParties({ onBack, onEventClick }: MyPartiesProps) {
                         <Button onClick={() => void fetchMyPlans()} className="min-h-11 px-5">다시 시도</Button>
                     </div>
                 ) : joinedParties.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-20 text-center text-zinc-400">
+                    <div className="flex flex-col items-center justify-center py-20 text-center text-zinc-500">
                         <Heart className="w-12 h-12 stroke-[1.5] mb-2 text-zinc-300" />
                         <p className="text-base font-bold">참여 예정인 모임이 없습니다</p>
                         <p className="text-xs mt-1">새로운 이벤트에 참여하거나 직접 일정을 추가해보세요.</p>
@@ -127,7 +127,7 @@ export default function MyParties({ onBack, onEventClick }: MyPartiesProps) {
                                         </div>
                                     </div>
 
-                                    <div className="flex items-center justify-between border-t border-zinc-50 pt-3 mt-2 text-xs text-zinc-400 font-medium">
+                                    <div className="flex items-center justify-between border-t border-zinc-50 pt-3 mt-2 text-xs text-zinc-500 font-medium">
                                         <span className="truncate pr-2">
                                             {event.organizerGroupName
                                                 ? `호스트 ${event.organizerGroupName}`

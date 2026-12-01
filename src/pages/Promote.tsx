@@ -4,6 +4,7 @@ import { Button } from "../components/Button";
 import { getCrewManagers, getCrewMembers, promoteMember, demoteManager } from "../services/crew";
 import { CrewMember } from "../types/api";
 import { isCrewCaptainRole } from "../constants/crewRole";
+import { ErrorState } from "../components/LoadState";
 
 interface PromoteProps {
     crewId: number;
@@ -15,9 +16,11 @@ export default function Promote({ crewId, onBack }: PromoteProps) {
     const [members, setMembers] = useState<CrewMember[]>([]);
     const [searchQuery, setSearchQuery] = useState("");
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
 
     const refreshData = useCallback(async () => {
         setLoading(true);
+        setLoadError(false);
         try {
             const [managersData, membersData] = await Promise.all([
                 getCrewManagers(crewId),
@@ -27,6 +30,7 @@ export default function Promote({ crewId, onBack }: PromoteProps) {
             setMembers(membersData || []);
         } catch (error) {
             console.error("Failed to fetch promote data", error);
+            setLoadError(true);
         } finally {
             setLoading(false);
         }
@@ -65,7 +69,13 @@ export default function Promote({ crewId, onBack }: PromoteProps) {
         m.student_id.includes(searchQuery)
     );
 
-    if (loading) return <div className="flex-1 flex items-center justify-center p-6">로딩 중...</div>;
+    if (loading) return <div role="status" className="flex-1 flex items-center justify-center p-6 text-sm text-zinc-600">운영진 정보를 불러오는 중이에요</div>;
+    if (loadError) return (
+        <div className="flex-1 flex flex-col items-center justify-center gap-4 p-6">
+            <ErrorState message="운영진과 부원 목록을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요." onRetry={() => void refreshData()} className="w-full max-w-sm" />
+            <Button variant="ghost" onClick={onBack}>돌아가기</Button>
+        </div>
+    );
 
     return (
         <div className="flex-1 flex flex-col h-full overflow-hidden bg-white dark:bg-zinc-950">
@@ -104,7 +114,7 @@ export default function Promote({ crewId, onBack }: PromoteProps) {
                                 )}
                             </div>
                         ))}
-                        {managers.length === 0 && <p className="text-sm text-zinc-400">운영진이 없습니다.</p>}
+                        {managers.length === 0 && <p className="text-sm text-zinc-500">운영진이 없습니다.</p>}
                     </div>
                 </section>
 
@@ -121,7 +131,7 @@ export default function Promote({ crewId, onBack }: PromoteProps) {
                             placeholder="부원 이름/학번 검색"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full pl-4 pr-10 py-3 bg-zinc-100 dark:bg-zinc-900 rounded-xl border-none focus:ring-2 focus:ring-zinc-900 text-sm placeholder:text-zinc-400"
+                            className="w-full pl-4 pr-10 py-3 bg-zinc-100 dark:bg-zinc-900 rounded-xl border-none focus:ring-2 focus:ring-zinc-900 text-sm placeholder:text-zinc-500"
                         />
                         <SearchIcon className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
                     </div>
@@ -146,7 +156,7 @@ export default function Promote({ crewId, onBack }: PromoteProps) {
                                 </button>
                             </div>
                         ))}
-                        {filteredMembers.length === 0 && <p className="text-sm text-zinc-400 text-center py-4">검색 결과가 없습니다.</p>}
+                        {filteredMembers.length === 0 && <p className="text-sm text-zinc-500 text-center py-4">검색 결과가 없습니다.</p>}
                     </div>
                 </section>
             </main>

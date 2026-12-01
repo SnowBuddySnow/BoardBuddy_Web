@@ -349,21 +349,21 @@ export default function DashboardEventDetail({ eventId, onBack, onEditClick, onO
                         <EventFamilyLinks event={event} onOpen={onOpenEvent} />
                         <div className="grid grid-cols-2 gap-4 text-sm">
                             <div>
-                                <span className="text-zinc-400 font-bold block text-xs uppercase">신청 시작</span>
+                                <span className="text-zinc-500 font-bold block text-xs uppercase">신청 시작</span>
                                 <span className="font-bold text-zinc-800 mt-1 block">
                                     {event.applicationStartsAt ? formatDate(event.applicationStartsAt) : '즉시 신청 가능'}
                                 </span>
                             </div>
                             <div>
-                                <span className="text-zinc-400 font-bold block text-xs uppercase">일시</span>
+                                <span className="text-zinc-500 font-bold block text-xs uppercase">일시</span>
                                 <span className="font-bold text-zinc-800 mt-1 block">{formatDate(event.startsAt)}</span>
                             </div>
                             <div>
-                                <span className="text-zinc-400 font-bold block text-xs uppercase">모임 장소</span>
+                                <span className="text-zinc-500 font-bold block text-xs uppercase">모임 장소</span>
                                 <span className="font-bold text-zinc-800 mt-1 block">{event.locationName || '참가 멤버와 추후 협의'}</span>
                             </div>
                             <div>
-                                <span className="text-zinc-400 font-bold block text-xs uppercase">상태</span>
+                                <span className="text-zinc-500 font-bold block text-xs uppercase">상태</span>
                                 <span className="font-bold mt-1 block">
                                     <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-bold ${
                                         event.status === 'DRAFT' ? 'bg-amber-100 text-amber-800' :
@@ -375,18 +375,18 @@ export default function DashboardEventDetail({ eventId, onBack, onEditClick, onO
                                 </span>
                             </div>
                             <div>
-                                <span className="text-zinc-400 font-bold block text-xs uppercase">가입 정책</span>
+                                <span className="text-zinc-500 font-bold block text-xs uppercase">가입 정책</span>
                                 <span className="font-bold text-zinc-800 mt-1 block">{joinPolicyLabel[event.joinPolicy]}</span>
                             </div>
                             <div>
-                                <span className="text-zinc-400 font-bold block text-xs uppercase">비회원 신청</span>
+                                <span className="text-zinc-500 font-bold block text-xs uppercase">비회원 신청</span>
                                 <span className="font-bold text-zinc-800 mt-1 block">
                                     {event.allowNonMemberApplications ? '허용 (공개 링크)' : '미허용'}
                                 </span>
                             </div>
                             {event.coHostCrewName && (
                                 <div className="col-span-2">
-                                    <span className="text-zinc-400 font-bold block text-xs uppercase">공동 운영 크루</span>
+                                    <span className="text-zinc-500 font-bold block text-xs uppercase">공동 운영 크루</span>
                                     <span className="font-bold text-[#162660] mt-1 block">
                                         {event.hostCrewName} × {event.coHostCrewName}
                                     </span>
@@ -443,14 +443,14 @@ export default function DashboardEventDetail({ eventId, onBack, onEditClick, onO
                         </div>
 
                         {visibleParticipants.length === 0 ? (
-                            <div className="text-center py-10 text-zinc-400 text-sm">
+                            <div className="text-center py-10 text-zinc-500 text-sm">
                                 {showParticipantHistory ? '취소·내보냄 내역이 없습니다.' : '현재 참가 확정 또는 대기 중인 멤버가 없습니다.'}
                             </div>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="participant-table w-full text-left border-collapse text-sm">
                                     <thead>
-                                        <tr className="bg-zinc-50 text-zinc-400 font-bold text-xs uppercase border-b border-zinc-100">
+                                        <tr className="bg-zinc-50 text-zinc-500 font-bold text-xs uppercase border-b border-zinc-100">
                                             <th className="px-2 py-3">참가자</th>
                                             <th className="px-2 py-3">상태</th>
                                             <th className="px-2 py-3">신청 일시</th>
@@ -491,7 +491,7 @@ export default function DashboardEventDetail({ eventId, onBack, onEditClick, onO
                                                             </p>
                                                         )}
                                                         {(part.maskedPhone || part.receiptCode) && (
-                                                            <p className="mt-0.5 text-[11px] font-medium text-zinc-400">
+                                                            <p className="mt-0.5 text-[11px] font-medium text-zinc-500">
                                                                 {[part.maskedPhone, part.receiptCode].filter(Boolean).join(' · ')}
                                                             </p>
                                                         )}
@@ -521,7 +521,7 @@ export default function DashboardEventDetail({ eventId, onBack, onEditClick, onO
                                                             {participantStatusLabel[part.status]}
                                                         </span>
                                                     </td>
-                                                    <td data-label="신청 일시" className="px-2 py-3.5 align-top text-zinc-400 text-xs font-semibold whitespace-nowrap">
+                                                    <td data-label="신청 일시" className="px-2 py-3.5 align-top text-zinc-500 text-xs font-semibold whitespace-nowrap">
                                                         {formatCompactDate(part.joinedAt || '')}
                                                     </td>
                                                     <td data-label="입금 상태" className="px-2 py-3.5 align-top">
@@ -586,7 +586,7 @@ export default function DashboardEventDetail({ eventId, onBack, onEditClick, onO
                                                                 <button
                                                                     onClick={() => handleParticipantStatusChange(part, 'PENDING')}
                                                                     disabled={isDisabled}
-                                                                    className="inline-flex min-h-11 min-w-11 items-center justify-center p-1 text-zinc-400 hover:bg-zinc-100 rounded-full border border-zinc-200 transition-colors"
+                                                                    className="inline-flex min-h-11 min-w-11 items-center justify-center p-1 text-zinc-500 hover:bg-zinc-100 rounded-full border border-zinc-200 transition-colors"
                                                                     title="승인 대기로 되돌리기"
                                                                     aria-label={`${part.name || '참가자'} 승인 대기로 되돌리기`}
                                                                 >
@@ -622,7 +622,7 @@ export default function DashboardEventDetail({ eventId, onBack, onEditClick, onO
                                     style={{ width: `${Math.min(100, ((event.joinedCount || 0) / event.capacity) * 100)}%` }}
                                 ></div>
                             </div>
-                            <div className="flex justify-between text-xs text-zinc-400 pt-1">
+                            <div className="flex justify-between text-xs text-zinc-500 pt-1">
                                 <span>정원: {event.capacityLimited === false ? '제한 없음' : `${event.capacity}명`}</span>
                                 <span>확정: {event.joinedCount || 0}명</span>
                             </div>

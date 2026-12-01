@@ -129,7 +129,7 @@ export default function Parties({ onBack, onEventClick, onCreateClick, canCreate
             {/* List */}
             <main className="flex-1 overflow-y-auto px-4 pb-[110px]">
                 {loading ? (
-                    <div className="flex flex-col items-center justify-center py-20 text-zinc-400">
+                    <div className="flex flex-col items-center justify-center py-20 text-zinc-500">
                         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#162660] mb-3"></div>
                         <p className="text-sm">이벤트 정보를 불러오는 중...</p>
                     </div>
@@ -139,7 +139,7 @@ export default function Parties({ onBack, onEventClick, onCreateClick, canCreate
                         <Button onClick={() => void fetchAllParties()} className="min-h-11 px-5">다시 시도</Button>
                     </div>
                 ) : filteredParties.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-20 text-center text-zinc-400">
+                    <div className="flex flex-col items-center justify-center py-20 text-center text-zinc-500">
                         <AlertCircle className="w-12 h-12 stroke-[1.5] mb-2 text-zinc-300" />
                         <p className="text-base font-bold">{parties.length ? '검색 조건에 맞는 이벤트가 없습니다' : '등록된 이벤트가 없습니다'}</p>
                         <p className="text-xs mt-1">새로운 액티비티 모임을 제안하거나 필터를 변경해보세요.</p>
@@ -211,7 +211,7 @@ export default function Parties({ onBack, onEventClick, onCreateClick, canCreate
 
                                         {/* CTA logic */}
                                         {isClosed ? (
-                                            <span className="text-xs font-bold text-zinc-400 px-3 py-1.5 bg-zinc-50 rounded-full border border-zinc-200/50">
+                                            <span className="text-xs font-bold text-zinc-500 px-3 py-1.5 bg-zinc-50 rounded-full border border-zinc-200/50">
                                                 {event.status === 'CANCELLED' ? '취소됨' : '마감됨'}
                                             </span>
                                         ) : hasJoined ? (

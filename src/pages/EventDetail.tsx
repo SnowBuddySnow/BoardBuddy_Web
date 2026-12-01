@@ -500,7 +500,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                         <div className="flex items-start gap-3.5">
                             <Calendar className="w-5 h-5 text-[#162660] shrink-0 mt-0.5" />
                             <div>
-                                <h3 className="text-xs text-zinc-400 font-bold uppercase tracking-wider">언제 하나요</h3>
+                                <h3 className="text-xs text-zinc-500 font-bold uppercase tracking-wider">언제 하나요</h3>
                                 <p className="text-sm font-bold text-zinc-800 mt-1">{formatDate(event.startsAt)}</p>
                                 {event.endsAt && (
                                     <p className="text-xs text-zinc-500 mt-0.5">~ {formatDate(event.endsAt)}</p>
@@ -512,7 +512,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                             <div className="flex items-start gap-3.5 border-t border-zinc-50 pt-4">
                                 <Clock3 className="w-5 h-5 text-[#162660] shrink-0 mt-0.5" />
                                 <div>
-                                    <h3 className="text-xs text-zinc-400 font-bold uppercase tracking-wider">신청 시작</h3>
+                                    <h3 className="text-xs text-zinc-500 font-bold uppercase tracking-wider">신청 시작</h3>
                                     <p className="text-sm font-bold text-zinc-800 mt-1">{formatDate(event.applicationStartsAt)}</p>
                                 </div>
                             </div>
@@ -521,7 +521,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                         <div className="flex items-start gap-3.5 border-t border-zinc-50 pt-4">
                             <MapPin className="w-5 h-5 text-[#162660] shrink-0 mt-0.5" />
                             <div>
-                                <h3 className="text-xs text-zinc-400 font-bold uppercase tracking-wider">어디서 만나나요</h3>
+                                <h3 className="text-xs text-zinc-500 font-bold uppercase tracking-wider">어디서 만나나요</h3>
                                 <p className="text-sm font-bold text-zinc-800 mt-1">{event.locationName || '참가 멤버와 추후 협의'}</p>
                                 <p className="text-xs text-zinc-500 mt-0.5">{event.locationAddress}</p>
                             </div>
@@ -530,7 +530,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                         <div className="flex items-start gap-3.5 border-t border-zinc-50 pt-4">
                             <Users className="w-5 h-5 text-[#162660] shrink-0 mt-0.5" />
                             <div>
-                                <h3 className="text-xs text-zinc-400 font-bold uppercase tracking-wider">모집 인원</h3>
+                                <h3 className="text-xs text-zinc-500 font-bold uppercase tracking-wider">모집 인원</h3>
                                 <p className="text-sm font-bold text-zinc-800 mt-1">
                                     {event.joinedCount || 0} / {event.capacityLimited === false ? '제한 없음' : event.capacity} 명 참여 중
                                 </p>
@@ -788,13 +788,13 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                             </div>
                             <div className="grid grid-cols-2 gap-3 text-xs">
                                 <div>
-                                    <span className="font-semibold text-zinc-400">입금 금액</span>
+                                    <span className="font-semibold text-zinc-500">입금 금액</span>
                                     <p className="mt-1 font-black text-zinc-900">
                                         {formatMoney(paymentInfo.participationFee, paymentInfo.paymentCurrency)}
                                     </p>
                                 </div>
                                 <div>
-                                    <span className="font-semibold text-zinc-400">입금 기한</span>
+                                    <span className="font-semibold text-zinc-500">입금 기한</span>
                                     <p className="mt-1 font-black text-zinc-900">
                                         {paymentInfo.paymentDeadlineAt ? formatDate(paymentInfo.paymentDeadlineAt) : '호스트 문의'}
                                     </p>
@@ -926,7 +926,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                         <p id="phone-sharing-consent-description" className="text-sm text-zinc-600 dark:text-zinc-400 mb-6 text-center leading-relaxed">
                             예약 확인, 안내 및 안전 연락 등 원활한 이벤트 운영을 위해 호스트에게 본인의 전화번호를 제공하시겠습니까?
                             <br />
-                            <span className="text-xs text-zinc-400 dark:text-zinc-500 block mt-2.5 leading-normal">
+                            <span className="text-xs text-zinc-500 dark:text-zinc-500 block mt-2.5 leading-normal">
                                 * '항상 동의' 선택 시 마이페이지 계정 관리에서 설정을 변경하기 전까지 더 이상 동의 여부를 묻지 않습니다.
                             </span>
                         </p>
@@ -948,7 +948,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                             </Button>
                             <button
                                 onClick={() => setShowPhoneConsentModal(false)}
-                                className="w-full h-10 text-xs text-zinc-400 hover:text-zinc-600 font-semibold"
+                                className="w-full h-10 text-xs text-zinc-500 hover:text-zinc-600 font-semibold"
                             >
                                 취소
                             </button>
