@@ -63,6 +63,20 @@ describe('event entry points, required next steps and recovery (synthetic HTTP)'
         },
     );
 
+    it.each([
+        ['2035-08-18T15:00:00Z', '08/19 00:00'],
+        ['2035-08-19T00:00:00+09:00', '08/19 00:00'],
+        ['2035-08-19T00:00:00', '08/19 00:00'],
+        ['2035-08-18T08:00:00-07:00', '08/19 00:00'],
+        ['2035-12-31T15:00:00Z', '01/01 00:00'],
+    ])('shows the compact application opening time in Korean time for %s', async (applicationStartsAt, expected) => {
+        event.startsAt = '2036-01-02T10:00:00';
+        event.applicationStartsAt = applicationStartsAt;
+        await renderCatalogue();
+        expect(container.textContent).toContain(`${expected} 신청 시작`);
+        expect(button('신청')).toBeUndefined();
+    });
+
     it.each(['INSTANT', 'APPROVAL_REQUIRED', 'INVITE_ONLY'])('catalogue %s action opens detail and never joins or claims success', async policy => {
         event.joinPolicy = policy; if (policy === 'INVITE_ONLY') event.currentUserStatus = 'PENDING';
         localStorage.setItem('phone_sharing_consent_preference', 'always');
