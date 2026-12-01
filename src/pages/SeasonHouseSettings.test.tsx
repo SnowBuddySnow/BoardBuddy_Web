@@ -150,6 +150,9 @@ describe('SeasonHouseSettings', () => {
     expect(container.textContent).toContain('보장석 10 / 12명 (공용 2석)');
     expect(container.textContent).toContain('연대보드');
     expect(container.textContent).toContain('고대스키');
+    expect(container.textContent).toContain(
+      '이 공통 설정은 연결된 연세대학교 스노보드 동아리, 고려대학교 스키보드 연합 크루 모든 크루에 즉시 함께 적용'
+    );
 
     const saveCommonBtn = Array.from(container.querySelectorAll('button')).find((b) =>
       b.textContent?.includes('이름 저장')
@@ -170,7 +173,7 @@ describe('SeasonHouseSettings', () => {
     });
     const savePolicy = Array.from(container.querySelectorAll('button')).find(b => b.textContent === '설정 저장')!;
     await act(async () => savePolicy.click());
-    expect(mocks.savePolicy).toHaveBeenCalledWith(10, expect.objectContaining({ windowCountVersion: 2, expectedVersion: 3, bookingWindowDays: 8 }));
+    expect(mocks.savePolicy).toHaveBeenCalledWith(10, expect.objectContaining({ windowCountVersion: 2, expectedVersion: 4, bookingWindowDays: 8 }));
     expect(mocks.savePolicy.mock.calls[0][1]).not.toHaveProperty('guestPerNightFeeKrw');
     expect(mocks.savePolicy.mock.calls[0][1]).not.toHaveProperty('guestEnabled');
 
@@ -182,6 +185,48 @@ describe('SeasonHouseSettings', () => {
     expect(mocks.createSeasonHouseInvitation).toHaveBeenCalledOnce();
     expect(container.textContent).toContain('새 공동 사용 초대 링크');
   });
+
+  it('restricts teaching and guest options to own crew and omits them when saving partner crew quota', async () => {
+    await act(async () => root.render(<SeasonHouseSettings onBack={vi.fn()} />));
+
+    // Only own crew (10) renders editable checkboxes for teaching/guest; partner crew (20) renders read-only summary
+    const labels = Array.from(container.querySelectorAll('label')).map((el) => el.textContent ?? '');
+    expect(labels.filter((t) => t.includes('강습 신청 사용'))).toHaveLength(1);
+    expect(labels.filter((t) => t.includes('게스트 예약 허용'))).toHaveLength(1);
+    expect(container.textContent).toContain(
+      '강습·게스트 요금 및 승인 방식은 해당 크루 운영진만 변경할 수 있습니다.'
+    );
+
+    const saveCrewButtons = Array.from(container.querySelectorAll('button')).filter((b) =>
+      b.textContent?.includes('이 크루 저장')
+    );
+    expect(saveCrewButtons).toHaveLength(2);
+
+    // Save partner crew (index 1) -> must omit crew-local options
+    await act(async () => saveCrewButtons[1].click());
+    expect(mocks.updateSeasonHouseCrewLink).toHaveBeenCalledWith(50, 20, {
+      expectedVersion: 3,
+      guaranteedCapacity: 5,
+      displayLabel: '고대스키',
+      clearDisplayLabel: false,
+      badgeColor: 'EMERALD',
+    });
+
+    // Save own crew (index 0) -> includes crew-local options and latest synced version (4)
+    await act(async () => saveCrewButtons[0].click());
+    expect(mocks.updateSeasonHouseCrewLink).toHaveBeenLastCalledWith(50, 10, {
+      expectedVersion: 4,
+      guaranteedCapacity: 5,
+      displayLabel: '연대보드',
+      clearDisplayLabel: false,
+      badgeColor: 'BLUE',
+      teachingEnabled: true,
+      guestEnabled: true,
+      guestApprovalMode: 'INVITE_REQUIRED',
+      guestPerNightFeeKrw: 20000,
+    });
+  });
+
   it('keeps unsaved common policy when navigating back is declined', async () => {
     const onBack = vi.fn();
     vi.spyOn(window, 'confirm').mockReturnValue(false);
@@ -198,6 +243,20 @@ describe('SeasonHouseSettings', () => {
     vi.mocked(window.confirm).mockReturnValue(true);
     await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="뒤로 가기"]')!.click());
     expect(onBack).toHaveBeenCalledOnce();
+  });
+
+  it('guards navigating back when house name has unsaved edits', async () => {
+    const onBack = vi.fn();
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    await act(async () => root.render(<SeasonHouseSettings onBack={onBack} />));
+    const nameInput = container.querySelector<HTMLInputElement>('[aria-label="시즌방 이름"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(nameInput, '변경된 이름');
+      nameInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="뒤로 가기"]')!.click());
+    expect(window.confirm).toHaveBeenCalledOnce();
+    expect(onBack).not.toHaveBeenCalled();
   });
 
 });

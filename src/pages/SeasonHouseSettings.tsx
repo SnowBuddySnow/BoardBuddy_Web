@@ -61,6 +61,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
   const [name, setName] = useState('');
   const [savingPolicy, setSavingPolicy] = useState(false);
   const [policyDirty, setPolicyDirty] = useState(false);
+  const [policyReloadKey, setPolicyReloadKey] = useState(0);
 
   // Per-crew editable drafts keyed by crewId
   const [crewDrafts, setCrewDrafts] = useState<
@@ -126,6 +127,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
       setNewHouseName(`${user.crew.crewName} 시즌방`);
       const detail = await getSeasonHouseForCrew(user.crew.crewId);
       hydrate(detail);
+      setPolicyReloadKey((k) => k + 1);
       if (detail) {
         const invList = await listSeasonHouseInvitations(detail.seasonHouseId);
         setInvitations(invList);
@@ -148,6 +150,26 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
     : 0;
   const dailyCapacity = house?.dailyCapacity ?? 12;
   const remainingSharedPool = Math.max(0, dailyCapacity - totalDraftGuaranteed);
+  const nameDirty = Boolean(house && name.trim() !== house.name);
+  const crewDraftsDirty = Boolean(
+    house?.crews.some((c) => {
+      const d = crewDrafts[c.crewId];
+      if (!d) return false;
+      const isOwnCrew = c.crewId === house.myCrewId;
+      const sharedChanged =
+        d.guaranteedCapacity !== c.guaranteedCapacity ||
+        d.displayLabel.trim() !== (c.displayLabel ?? '') ||
+        d.badgeColor !== c.badgeColor;
+      const ownOnlyChanged =
+        isOwnCrew &&
+        (d.teachingEnabled !== c.teachingEnabled ||
+          d.guestEnabled !== c.guestEnabled ||
+          d.guestApprovalMode !== c.guestApprovalMode ||
+          d.guestPerNightFeeKrw !== c.guestPerNightFeeKrw);
+      return sharedChanged || ownOnlyChanged;
+    })
+  );
+  const hasUnsavedChanges = policyDirty || nameDirty || crewDraftsDirty;
 
   const handleSaveCommonPolicy = async () => {
     if (!house || savingPolicy) return;
@@ -179,16 +201,21 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
     setStatusMessage('');
     setVersionConflict(false);
     try {
+      const isOwnCrew = crew.crewId === house.myCrewId;
       const updated = await updateSeasonHouseCrewLink(house.seasonHouseId, crew.crewId, {
         expectedVersion: house.version,
         guaranteedCapacity: draft.guaranteedCapacity,
         displayLabel: draft.displayLabel.trim(),
         clearDisplayLabel: draft.displayLabel.trim() === '',
         badgeColor: draft.badgeColor,
-        teachingEnabled: draft.teachingEnabled,
-        guestEnabled: draft.guestEnabled,
-        guestApprovalMode: draft.guestApprovalMode,
-        guestPerNightFeeKrw: draft.guestPerNightFeeKrw,
+        ...(isOwnCrew
+          ? {
+              teachingEnabled: draft.teachingEnabled,
+              guestEnabled: draft.guestEnabled,
+              guestApprovalMode: draft.guestApprovalMode,
+              guestPerNightFeeKrw: draft.guestPerNightFeeKrw,
+            }
+          : {}),
       });
       hydrate(updated);
       setStatusMessage(`'${crew.crewName}' 설정을 저장했습니다.`);
@@ -307,7 +334,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
   };
 
   return (
-    <ReservationLayout title="시즌방 설정" onBack={() => { if (!policyDirty || window.confirm('저장하지 않은 변경을 취소하고 나갈까요?')) onBack(); }}>
+    <ReservationLayout title="시즌방 설정" onBack={() => { if (!hasUnsavedChanges || window.confirm('저장하지 않은 변경을 취소하고 나갈까요?')) onBack(); }}>
       <div className="mx-auto w-full max-w-3xl space-y-5 px-4 pb-16 pt-4">
         {loading ? (
           <p role="status" className="py-12 text-center text-sm text-zinc-500">
@@ -404,7 +431,24 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
               <label className="mt-3 block text-sm">이름<input aria-label="시즌방 이름" value={name} onChange={e => setName(e.target.value)} maxLength={80} className="reservation-input mt-1 w-full" /></label>
               <button disabled={savingPolicy || !name.trim()} onClick={() => void handleSaveCommonPolicy()} className="reservation-primary mt-3 min-h-11 px-4">이름 저장</button>
             </section>
-            {crewId && <SeasonHousePolicySettings crewId={crewId} embedded commonOnly onDirtyChange={setPolicyDirty} onBack={onBack} onSaved={() => { void getSeasonHouseForCrew(crewId).then(setHouse).catch(() => setError('저장 후 공동 설정을 갱신하지 못했습니다. 새로고침해 주세요.')); onSaved?.(); }} />}
+            {crewId && (
+              <SeasonHousePolicySettings
+                crewId={crewId}
+                embedded
+                commonOnly
+                externalVersion={house.version}
+                reloadKey={policyReloadKey}
+                affectedCrewNames={house.shared ? house.crews.map((c) => c.crewName) : undefined}
+                onDirtyChange={setPolicyDirty}
+                onBack={onBack}
+                onSaved={() => {
+                  void getSeasonHouseForCrew(crewId)
+                    .then(setHouse)
+                    .catch(() => setError('저장 후 공동 설정을 갱신하지 못했습니다. 새로고침해 주세요.'));
+                  onSaved?.();
+                }}
+              />
+            )}
 
             {/* 2. Connected Crews & Guaranteed Quotas */}
             <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
@@ -431,9 +475,12 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                   const draft = crewDrafts[crew.crewId];
                   if (!draft) return null;
                   const style = getBadgeColorStyle(draft.badgeColor);
+                  const isOwnCrew = crew.crewId === house.myCrewId;
+                  const guestModeLabel =
+                    GUEST_MODES.find((m) => m.value === crew.guestApprovalMode)?.label ?? crew.guestApprovalMode;
                   const canDisconnect =
                     house.crews.length > 1 &&
-                    (crew.crewId === house.myCrewId || house.myCrewRole === 'OWNER');
+                    (isOwnCrew || house.myCrewRole === 'OWNER');
                   return (
                     <div
                       key={crew.crewId}
@@ -532,88 +579,116 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                         </div>
                       </div>
 
-                      <div className="mt-3 grid gap-3 border-t border-zinc-200/80 pt-3 sm:grid-cols-3">
-                        <label className="flex items-center gap-2 text-xs font-semibold text-zinc-700">
-                          <input
-                            type="checkbox"
-                            checked={draft.teachingEnabled}
-                            onChange={(e) =>
-                              setCrewDrafts((prev) => ({
-                                ...prev,
-                                [crew.crewId]: { ...draft, teachingEnabled: e.target.checked },
-                              }))
-                            }
-                          />
-                          강습 신청 사용
-                        </label>
+                      <div className="mt-3 border-t border-zinc-200/80 pt-3">
+                        {isOwnCrew ? (
+                          <div className="grid gap-3 sm:grid-cols-3">
+                            <p className="text-[11px] font-bold text-zinc-500 sm:col-span-3">
+                              우리 크루 개별 운영 옵션 (우리 크루 운영진 전용)
+                            </p>
+                            <label className="flex items-center gap-2 text-xs font-semibold text-zinc-700">
+                              <input
+                                type="checkbox"
+                                checked={draft.teachingEnabled}
+                                onChange={(e) =>
+                                  setCrewDrafts((prev) => ({
+                                    ...prev,
+                                    [crew.crewId]: { ...draft, teachingEnabled: e.target.checked },
+                                  }))
+                                }
+                              />
+                              강습 신청 사용
+                            </label>
 
-                        <label className="flex items-center gap-2 text-xs font-semibold text-zinc-700">
-                          <input
-                            type="checkbox"
-                            checked={draft.guestEnabled}
-                            onChange={(e) =>
-                              setCrewDrafts((prev) => ({
-                                ...prev,
-                                [crew.crewId]: { ...draft, guestEnabled: e.target.checked },
-                              }))
-                            }
-                          />
-                          게스트 예약 허용
-                        </label>
+                            <label className="flex items-center gap-2 text-xs font-semibold text-zinc-700">
+                              <input
+                                type="checkbox"
+                                checked={draft.guestEnabled}
+                                onChange={(e) =>
+                                  setCrewDrafts((prev) => ({
+                                    ...prev,
+                                    [crew.crewId]: { ...draft, guestEnabled: e.target.checked },
+                                  }))
+                                }
+                              />
+                              게스트 예약 허용
+                            </label>
 
-                        <label className="text-xs font-semibold text-zinc-700">
-                          게스트 1박 요금 (원)
-                          <input
-                            type="number"
-                            min={0}
-                            value={draft.guestPerNightFeeKrw}
-                            onChange={(e) =>
-                              setCrewDrafts((prev) => ({
-                                ...prev,
-                                [crew.crewId]: {
-                                  ...draft,
-                                  guestPerNightFeeKrw: Math.max(0, Number(e.target.value) || 0),
-                                },
-                              }))
-                            }
-                            className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs"
-                          />
-                        </label>
+                            <label className="text-xs font-semibold text-zinc-700">
+                              게스트 1박 요금 (원)
+                              <input
+                                type="number"
+                                min={0}
+                                value={draft.guestPerNightFeeKrw}
+                                onChange={(e) =>
+                                  setCrewDrafts((prev) => ({
+                                    ...prev,
+                                    [crew.crewId]: {
+                                      ...draft,
+                                      guestPerNightFeeKrw: Math.max(0, Number(e.target.value) || 0),
+                                    },
+                                  }))
+                                }
+                                className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs"
+                              />
+                            </label>
 
-                        <label className="text-xs font-semibold text-zinc-700 sm:col-span-2">
-                          게스트 승인 방식
-                          <select
-                            value={draft.guestApprovalMode}
-                            onChange={(e) =>
-                              setCrewDrafts((prev) => ({
-                                ...prev,
-                                [crew.crewId]: {
-                                  ...draft,
-                                  guestApprovalMode: e.target.value as GuestApprovalMode,
-                                },
-                              }))
-                            }
-                            className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs"
-                          >
-                            {GUEST_MODES.map((m) => (
-                              <option key={m.value} value={m.value}>
-                                {m.label}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
+                            <label className="text-xs font-semibold text-zinc-700 sm:col-span-2">
+                              게스트 승인 방식
+                              <select
+                                value={draft.guestApprovalMode}
+                                onChange={(e) =>
+                                  setCrewDrafts((prev) => ({
+                                    ...prev,
+                                    [crew.crewId]: {
+                                      ...draft,
+                                      guestApprovalMode: e.target.value as GuestApprovalMode,
+                                    },
+                                  }))
+                                }
+                                className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs"
+                              >
+                                {GUEST_MODES.map((m) => (
+                                  <option key={m.value} value={m.value}>
+                                    {m.label}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
 
-                        <div className="flex items-end justify-end">
-                          <button
-                            type="button"
-                            onClick={() => void handleSaveCrewLink(crew)}
-                            disabled={savingCrewId === crew.crewId}
-                            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-zinc-900 px-4 text-xs font-bold text-white hover:bg-zinc-700 disabled:opacity-50"
-                          >
-                            <Save className="h-3.5 w-3.5" />
-                            {savingCrewId === crew.crewId ? '저장 중...' : '이 크루 저장'}
-                          </button>
-                        </div>
+                            <div className="flex items-end justify-end">
+                              <button
+                                type="button"
+                                onClick={() => void handleSaveCrewLink(crew)}
+                                disabled={savingCrewId === crew.crewId}
+                                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-zinc-900 px-4 text-xs font-bold text-white hover:bg-zinc-700 disabled:opacity-50"
+                              >
+                                <Save className="h-3.5 w-3.5" />
+                                {savingCrewId === crew.crewId ? '저장 중...' : '이 크루 저장'}
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="space-y-1 text-xs text-zinc-600">
+                              <p className="font-semibold text-zinc-700">
+                                강습 {crew.teachingEnabled ? '사용' : '미사용'} · 게스트 {crew.guestEnabled ? '허용' : '미허용'}
+                                {crew.guestEnabled && ` (${guestModeLabel}, 1박 ${crew.guestPerNightFeeKrw.toLocaleString()}원)`}
+                              </p>
+                              <p className="text-[11px] text-zinc-500">
+                                강습·게스트 요금 및 승인 방식은 해당 크루 운영진만 변경할 수 있습니다.
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => void handleSaveCrewLink(crew)}
+                              disabled={savingCrewId === crew.crewId}
+                              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-zinc-900 px-4 text-xs font-bold text-white hover:bg-zinc-700 disabled:opacity-50"
+                            >
+                              <Save className="h-3.5 w-3.5" />
+                              {savingCrewId === crew.crewId ? '저장 중...' : '이 크루 저장'}
+                            </button>
+                          </div>
+                        )}
                       </div>
                     </div>
                   );
