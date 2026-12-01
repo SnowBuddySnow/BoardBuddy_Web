@@ -185,7 +185,7 @@ export function EventRefundPolicyEditor({ value, onChange }: EventRefundPolicyEd
             <div className="space-y-2">
                 <div className="flex items-center justify-between gap-3">
                     <label htmlFor="event-refund-policy" className="text-xs font-black text-zinc-700">참가자에게 표시할 정책</label>
-                    <span className="text-[10px] font-semibold text-zinc-400">{value.length.toLocaleString()}/20,000자</span>
+                    <span className="text-[10px] font-semibold text-zinc-500">{value.length.toLocaleString()}/20,000자</span>
                 </div>
                 <textarea
                     id="event-refund-policy"
@@ -207,7 +207,7 @@ export function EventRefundPolicyEditor({ value, onChange }: EventRefundPolicyEd
                             onClick={() => {
                                 if (window.confirm('취소·환불 정책을 비우시겠습니까?')) onChange('');
                             }}
-                            className="flex items-center gap-1 text-[11px] font-black text-zinc-400 hover:text-red-600"
+                            className="flex items-center gap-1 text-[11px] font-black text-zinc-500 hover:text-red-600"
                         >
                             <RotateCcw className="h-3.5 w-3.5" />
                             정책 비우기
@@ -234,13 +234,13 @@ export function EventRefundPolicyEditor({ value, onChange }: EventRefundPolicyEd
                                 <span className="rounded-xl bg-amber-500 p-2 text-white"><Eye className="h-4 w-4" /></span>
                                 <div>
                                     <h2 id="refund-policy-preview-title" className="text-sm font-black text-zinc-900">참가자 화면 미리보기</h2>
-                                    <p className="text-[10px] font-semibold text-zinc-400">결제 전과 이벤트 상세 화면에 표시됩니다</p>
+                                    <p className="text-[10px] font-semibold text-zinc-500">결제 전과 이벤트 상세 화면에 표시됩니다</p>
                                 </div>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setPreviewOpen(false)}
-                                className="rounded-full p-2 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+                                className="rounded-full p-2 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700"
                                 aria-label="미리보기 닫기"
                             >
                                 <X className="h-5 w-5" />

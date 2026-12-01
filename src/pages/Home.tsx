@@ -15,6 +15,7 @@ import { getEventActivityLabel } from '../constants/eventActivity';
 import { getOperatingFeatures, OperatingMode } from '../constants/operatingSeason';
 import { PendingCrewVerificationNotice } from '../components/PendingCrewVerificationNotice';
 import { formatEventDateTime, isEventRegistrationAvailable, parseEventDateTime } from '../lib/eventDateTime';
+import { ErrorState } from '../components/LoadState';
 
 interface HomeProps {
     onMakeReservationClick: () => void;
@@ -61,6 +62,8 @@ export default function Home({
     const [applicationToWithdraw, setApplicationToWithdraw] = useState<MyApplication | null>(null);
     const [isWithdrawing, setIsWithdrawing] = useState(false);
     const [withdrawError, setWithdrawError] = useState('');
+    const [userInfoFailed, setUserInfoFailed] = useState(false);
+    const [userInfoRetry, setUserInfoRetry] = useState(0);
 
     // Small gathering related states
     const [parties, setParties] = useState<Event[]>([]);
@@ -68,6 +71,7 @@ export default function Home({
 
     useEffect(() => {
         const fetchData = async () => {
+            setUserInfoFailed(false);
             try {
                 const data = await getUserInfo();
                 setUserInfo(data);
@@ -88,6 +92,7 @@ export default function Home({
 
             } catch (err) {
                 console.error("Failed to fetch user info", err);
+                setUserInfoFailed(true);
             }
         };
 
@@ -122,7 +127,7 @@ export default function Home({
         const weekday = days[now.getDay()];
         setCurrentDate(`${month}.${day} (${weekday})`);
 
-    }, [operatingFeatures.offSeason, operatingFeatures.season]);
+    }, [operatingFeatures.offSeason, operatingFeatures.season, userInfoRetry]);
 
     // Helper to format small gathering date
     const formatEventDate = formatEventDateTime;
@@ -169,6 +174,7 @@ export default function Home({
         <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#FAF8F3] relative">
             {/* Content Area */}
             <main className="mx-auto w-full max-w-6xl flex-1 overflow-y-auto px-4 pt-5 pb-6 space-y-5 sm:px-6 lg:px-8 lg:pt-6">
+                {userInfoFailed && <ErrorState message="내 정보와 크루 상태를 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요." onRetry={() => setUserInfoRetry(count => count + 1)} />}
 
                         {operatingFeatures.season && (
                             <section aria-label="휘닉스파크 날씨">
@@ -177,7 +183,7 @@ export default function Home({
                                         <CloudSun className="h-5 w-5 text-sky-600" />
                                         <span>
                                             <span className="block text-xs font-black text-zinc-800">휘닉스파크</span>
-                                            <span className="block text-[11px] text-zinc-400">{currentDate} · {weather?.weatherLabel || (weatherFailed ? '날씨를 불러오지 못했어요' : '날씨 확인 중')}</span>
+                                            <span className="block text-[11px] text-zinc-600">{currentDate} · {weather?.weatherLabel || (weatherFailed ? '날씨를 불러오지 못했어요' : '날씨 확인 중')}</span>
                                         </span>
                                     </span>
                                     <span className="text-xl font-black text-zinc-800">{weather ? Math.round(weather.temperature) : '--'}°</span>
@@ -256,7 +262,7 @@ export default function Home({
                                     <p className="text-xs font-black text-red-600">가입 신청 철회</p>
                                     <h2 id="withdraw-title" className="mt-1 text-lg font-black text-zinc-900">{applicationToWithdraw.crew_name} 신청을 철회할까요?</h2>
                                 </div>
-                                <button type="button" onClick={() => setApplicationToWithdraw(null)} disabled={isWithdrawing} className="rounded-full p-1.5 text-zinc-400 hover:bg-zinc-100" aria-label="닫기">
+                                <button type="button" onClick={() => setApplicationToWithdraw(null)} disabled={isWithdrawing} className="rounded-full p-1.5 text-zinc-500 hover:bg-zinc-100" aria-label="닫기">
                                     <X className="h-5 w-5" />
                                 </button>
                             </div>
@@ -341,7 +347,7 @@ export default function Home({
                                             </span>
                                             <span className="min-w-0 flex-1">
                                                 <span className="block truncate text-sm font-black text-zinc-900">{event.title}</span>
-                                                <span className="mt-0.5 block truncate text-[11px] font-medium text-zinc-400">
+                                                <span className="mt-0.5 block truncate text-[11px] font-medium text-zinc-500">
                                                     {event.locationName || '참가자와 장소 협의'}
                                                 </span>
                                             </span>
@@ -357,10 +363,10 @@ export default function Home({
                                     className="flex w-full items-center justify-between rounded-2xl border border-dashed border-zinc-300 bg-white/60 px-4 py-4 text-left"
                                 >
                                     <span className="flex items-center gap-3">
-                                        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-zinc-100 text-zinc-400"><Sparkles className="h-4 w-4" /></span>
+                                        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-zinc-100 text-zinc-500"><Sparkles className="h-4 w-4" /></span>
                                         <span>
                                             <span className="block text-sm font-black text-zinc-700">현재 신청 가능한 이벤트가 없어요</span>
-                                            <span className="mt-0.5 block text-xs text-zinc-400">전체 이벤트와 예정된 모집을 확인할 수 있어요.</span>
+                                            <span className="mt-0.5 block text-xs text-zinc-500">전체 이벤트와 예정된 모집을 확인할 수 있어요.</span>
                                         </span>
                                     </span>
                                     <ChevronRight className="h-4 w-4 shrink-0 text-zinc-300" />
@@ -395,7 +401,7 @@ export default function Home({
                                     </span>
                                     <span className="min-w-0">
                                         <span className="block text-sm font-black text-zinc-800">현재 시즌방이 오픈되지 않았습니다.</span>
-                                        <span className="mt-0.5 block text-xs font-medium text-zinc-400">오픈되면 홈에서 바로 예약할 수 있어요.</span>
+                                        <span className="mt-0.5 block text-xs font-medium text-zinc-500">오픈되면 홈에서 바로 예약할 수 있어요.</span>
                                     </span>
                                 </div>
                             </section>

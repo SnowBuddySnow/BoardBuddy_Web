@@ -316,7 +316,7 @@ export default function UserAdmin({ onBack }: UserAdminProps) {
                             <div className="flex min-h-52 flex-col items-center justify-center px-6 text-center">
                                 <UserRound className="h-9 w-9 text-zinc-300" />
                                 <p className="mt-3 text-sm font-black text-zinc-600">일치하는 사용자가 없습니다</p>
-                                <p className="mt-1 text-xs text-zinc-400">이름, 사용자 코드 또는 내부 ID를 확인해 주세요.</p>
+                                <p className="mt-1 text-xs text-zinc-500">이름, 사용자 코드 또는 내부 ID를 확인해 주세요.</p>
                             </div>
                         ) : (
                             <>
@@ -346,7 +346,7 @@ export default function UserAdmin({ onBack }: UserAdminProps) {
                                                     </td>
                                                     <td className="px-5 py-4 font-mono text-xs text-zinc-600">
                                                         <p>{user.userCode}</p>
-                                                        <p className="mt-1 text-zinc-400">ID {user.accountId}</p>
+                                                        <p className="mt-1 text-zinc-500">ID {user.accountId}</p>
                                                     </td>
                                                     <td className="px-5 py-4">
                                                         <AccountStatusBadge status={user.accountStatus} />
@@ -355,7 +355,7 @@ export default function UserAdmin({ onBack }: UserAdminProps) {
                                                     <td className="min-w-72 px-5 py-4">
                                                         <AdminCrewApplications user={user} busy={changingKey !== null} onApprove={application => handleApproveClick(user, application)} />
                                                         {user.crewMemberships.length === 0 ? (
-                                                            <span className="text-xs text-zinc-400">가입 크루 없음</span>
+                                                            <span className="text-xs text-zinc-500">가입 크루 없음</span>
                                                         ) : (
                                                             <div className="space-y-2">
                                                                 {user.crewMemberships.map(membership => {
@@ -428,9 +428,9 @@ export default function UserAdmin({ onBack }: UserAdminProps) {
                                             <p className="text-xs font-semibold text-zinc-500">{verificationCopy[user.universityVerificationStatus]}</p>
                                             <AdminCrewApplications user={user} busy={changingKey !== null} onApprove={application => handleApproveClick(user, application)} />
                                             <div className="space-y-2 rounded-xl bg-zinc-50 p-3">
-                                                <p className="text-[10px] font-black uppercase tracking-wider text-zinc-400">크루 역할</p>
+                                                <p className="text-[10px] font-black uppercase tracking-wider text-zinc-500">크루 역할</p>
                                                 {user.crewMemberships.length === 0 ? (
-                                                    <p className="text-xs text-zinc-400">가입 크루 없음</p>
+                                                    <p className="text-xs text-zinc-500">가입 크루 없음</p>
                                                 ) : user.crewMemberships.map(membership => {
                                                     const isCaptain = membership.role === 'CREW_CAPTAIN';
                                                     const busy = changingKey !== null;

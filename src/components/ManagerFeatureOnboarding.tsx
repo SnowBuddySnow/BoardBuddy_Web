@@ -450,7 +450,7 @@ function CancelLockDemo() {
           <button
             type="button"
             disabled
-            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-zinc-100 px-3 py-2.5 text-xs font-bold text-zinc-400 cursor-not-allowed"
+            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-zinc-100 px-3 py-2.5 text-xs font-bold text-zinc-500 cursor-not-allowed"
           >
             <Lock className="h-3.5 w-3.5" /> 취소 가능 시각이 지나 취소할 수 없어요
           </button>
@@ -1079,7 +1079,7 @@ export default function ManagerFeatureOnboarding({
         <div className="flex min-h-0 flex-1">
           {/* Desktop Step Rail */}
           <aside className="hidden w-60 shrink-0 overflow-y-auto border-r border-zinc-200 bg-white p-4 md:block">
-            <p className="mb-2.5 px-2 text-[11px] font-black text-zinc-400">기능 목록 ({STEPS.length})</p>
+            <p className="mb-2.5 px-2 text-[11px] font-black text-zinc-500">기능 목록 ({STEPS.length})</p>
             <ol className="space-y-1">
               {STEPS.map((item, idx) => {
                 const Icon = idx < stepIndex ? Check : item.icon;
@@ -1111,7 +1111,7 @@ export default function ManagerFeatureOnboarding({
             <div className="mx-auto max-w-3xl space-y-4">
               <div className="flex items-center justify-between gap-2 text-xs font-bold">
                 <span className="rounded-full bg-[#162660]/10 px-3 py-1 text-[#162660]">{step.badge}</span>
-                <span aria-live="polite" className="tabular-nums text-zinc-400">
+                <span aria-live="polite" className="tabular-nums text-zinc-500">
                   {stepIndex + 1} / {STEPS.length}
                 </span>
               </div>

@@ -183,7 +183,7 @@ export default function EventManagerOnboarding({ open, canCreateEvents, initialS
         </header>
         <div className="flex min-h-0 flex-1">
           <aside className="hidden w-60 shrink-0 border-r border-zinc-200 bg-white p-5 md:block">
-            <p className="mb-3 text-[11px] font-black text-zinc-400">전체 순서</p>
+            <p className="mb-3 text-[11px] font-black text-zinc-500">전체 순서</p>
             <ol className="space-y-1.5">
               {steps.map((item, index) => {
                 const Icon = index < stepIndex ? Check : item.icon;
@@ -194,7 +194,7 @@ export default function EventManagerOnboarding({ open, canCreateEvents, initialS
           </aside>
           <main ref={contentRef} className="min-w-0 flex-1 overflow-y-auto px-5 py-5 sm:px-8">
             <div className="mx-auto max-w-3xl">
-              <div className="flex items-center justify-between gap-3 text-xs font-bold"><span className="rounded-full bg-indigo-50 px-3 py-1.5 text-indigo-900">{step.label}</span><span aria-live="polite" className="text-zinc-400">{stepIndex + 1} / {steps.length}</span></div>
+              <div className="flex items-center justify-between gap-3 text-xs font-bold"><span className="rounded-full bg-indigo-50 px-3 py-1.5 text-indigo-900">{step.label}</span><span aria-live="polite" className="text-zinc-500">{stepIndex + 1} / {steps.length}</span></div>
               <div className="mt-4 flex items-start gap-3"><StepIcon className="mt-1 h-7 w-7 shrink-0 text-[#162660]" /><h2 className="text-2xl font-black leading-tight text-zinc-950 sm:text-3xl">{step.title}</h2></div>
               <p className="mt-2 text-sm leading-6 text-zinc-600">{step.description}</p>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">

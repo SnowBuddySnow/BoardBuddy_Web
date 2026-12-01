@@ -340,7 +340,7 @@ export default function DashboardEventNew({ hostCrew, onBack, onSuccess }: Dashb
                             </div>
                         ) : (
                             <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider">호스트 그룹 *</label>
+                                <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">호스트 그룹 *</label>
                                 <select
                                     value={organizerGroupId}
                                     onChange={e => setOrganizerGroupId(Number(e.target.value))}
@@ -358,7 +358,7 @@ export default function DashboardEventNew({ hostCrew, onBack, onSuccess }: Dashb
                         {/* Title */}
                         <div className="space-y-1.5">
                             <div className="flex items-center justify-between gap-3">
-                                <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider">이벤트 제목 *</label>
+                                <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">이벤트 제목 *</label>
                                 {planningMode === 'MEMBER_PLANNED' && (
                                     <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-zinc-600">
                                         <input
@@ -389,7 +389,7 @@ export default function DashboardEventNew({ hostCrew, onBack, onSuccess }: Dashb
                             <ActivityTypeSelector value={activityType} onChange={setActivityType} />
 
                             <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider">모집 인원 (정원) *</label>
+                                <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">모집 인원 (정원) *</label>
                                 <input
                                     type="number"
                                     min="1"
@@ -422,7 +422,7 @@ export default function DashboardEventNew({ hostCrew, onBack, onSuccess }: Dashb
                                 </label>
                                 {crewMemberLimitEnabled && (
                                     <div className="space-y-1.5">
-                                        <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider">크루당 최대 인원</label>
+                                        <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">크루당 최대 인원</label>
                                         <input
                                             type="number"
                                             min="1"
@@ -439,7 +439,7 @@ export default function DashboardEventNew({ hostCrew, onBack, onSuccess }: Dashb
 
                         {/* Description */}
                         <div className="space-y-1.5">
-                            <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider">상세 설명</label>
+                            <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">상세 설명</label>
                             <textarea
                                 rows={4}
                                 placeholder="모임의 규칙, 세부 일정, 준비물 등을 설명해주세요."
@@ -452,7 +452,7 @@ export default function DashboardEventNew({ hostCrew, onBack, onSuccess }: Dashb
                         {/* Dates */}
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                             <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider">신청 시작 일시 (한국 시간)</label>
+                                <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">신청 시작 일시 (한국 시간)</label>
                                 <input
                                     type="datetime-local"
                                     value={applicationStartsAt}
@@ -463,7 +463,7 @@ export default function DashboardEventNew({ hostCrew, onBack, onSuccess }: Dashb
                                 />
                             </div>
                             <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider">시작 일시 (한국 시간) *</label>
+                                <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">시작 일시 (한국 시간) *</label>
                                 <input
                                     type="datetime-local"
                                     value={startsAt}
@@ -475,7 +475,7 @@ export default function DashboardEventNew({ hostCrew, onBack, onSuccess }: Dashb
                             </div>
 
                             <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider">종료 일시 (한국 시간)</label>
+                                <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">종료 일시 (한국 시간)</label>
                                 <input
                                     type="datetime-local"
                                     value={endsAt}
@@ -489,7 +489,7 @@ export default function DashboardEventNew({ hostCrew, onBack, onSuccess }: Dashb
                         {/* Location */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider">모임 장소명 (선택)</label>
+                                <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">모임 장소명 (선택)</label>
                                 <input
                                     type="text"
                                     placeholder={planningMode === 'MEMBER_PLANNED' ? '참가자와 추후 협의 가능' : '예: Zushi Beach Surf Shack'}
@@ -500,7 +500,7 @@ export default function DashboardEventNew({ hostCrew, onBack, onSuccess }: Dashb
                             </div>
 
                             <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider">장소 상세 주소</label>
+                                <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">장소 상세 주소</label>
                                 <input
                                     type="text"
                                     placeholder="예: 100 Coastline Drive"
@@ -514,7 +514,7 @@ export default function DashboardEventNew({ hostCrew, onBack, onSuccess }: Dashb
                         {/* Visibility and Policy */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider">대상 유형</label>
+                                <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">대상 유형</label>
                                 <select
                                     value={kusbfAssociated ? 'KUSBF' : 'GENERAL'}
                                     onChange={e => setKusbfAssociated(e.target.value === 'KUSBF')}
@@ -526,7 +526,7 @@ export default function DashboardEventNew({ hostCrew, onBack, onSuccess }: Dashb
                             </div>
 
                             <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider">공개 설정</label>
+                                <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">공개 설정</label>
                                 <select
                                     value={visibilityType}
                                     onChange={e => setVisibilityType(e.target.value as VisibilityType)}
@@ -539,7 +539,7 @@ export default function DashboardEventNew({ hostCrew, onBack, onSuccess }: Dashb
                             </div>
 
                             <div className="space-y-1.5 sm:col-span-2">
-                                <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider">참가 신청 정책</label>
+                                <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">참가 신청 정책</label>
                                 <select
                                     value={joinPolicy}
                                     onChange={e => setJoinPolicy(e.target.value as JoinPolicy)}

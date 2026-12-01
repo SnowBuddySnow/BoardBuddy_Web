@@ -586,7 +586,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
                         <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-6 text-center leading-relaxed">
                             예약 확인, 안내 및 안전 연락 등 원활한 모임 운영을 위해 시즌방 운영진에게 본인의 전화번호를 제공하시겠습니까?
                             <br />
-                            <span className="text-xs text-zinc-400 dark:text-zinc-500 block mt-2.5 leading-normal">
+                            <span className="text-xs text-zinc-500 dark:text-zinc-500 block mt-2.5 leading-normal">
                                 * '항상 동의' 선택 시 마이페이지 계정 관리에서 설정을 변경하기 전까지 더 이상 동의 여부를 묻지 않습니다.
                             </span>
                         </p>
@@ -606,7 +606,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
                             </Button>
                             <button
                                 onClick={() => setShowPhoneConsentModal(false)}
-                                className="w-full h-10 text-xs text-zinc-400 hover:text-zinc-600 font-semibold"
+                                className="w-full h-10 text-xs text-zinc-500 hover:text-zinc-600 font-semibold"
                             >
                                 취소
                             </button>

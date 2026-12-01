@@ -321,7 +321,7 @@ export default function CaptainOnboarding({ open, isDesktop, initialStep = 0, on
 
         <div className="flex min-h-0 flex-1">
           <aside className="hidden w-64 shrink-0 border-r border-zinc-200 bg-white p-5 md:block">
-            <p className="mb-3 text-[10px] font-black uppercase tracking-[0.16em] text-zinc-400">전체 순서</p>
+            <p className="mb-3 text-[10px] font-black uppercase tracking-[0.16em] text-zinc-500">전체 순서</p>
             <ol className="space-y-1.5">
               {steps.map((item, index) => {
                 const Icon = item.icon;
@@ -354,7 +354,7 @@ export default function CaptainOnboarding({ open, isDesktop, initialStep = 0, on
             <div className="mx-auto max-w-3xl">
               <div className="flex items-center justify-between gap-4">
                 <span className="rounded-full bg-[#162660]/8 px-3 py-1.5 text-[11px] font-black text-[#162660]">{step.eyebrow}</span>
-                <span className="text-xs font-bold text-zinc-400">{stepIndex + 1} / {steps.length}</span>
+                <span className="text-xs font-bold text-zinc-500">{stepIndex + 1} / {steps.length}</span>
               </div>
 
               <div className="mt-5 flex items-start gap-4">
@@ -404,7 +404,7 @@ export default function CaptainOnboarding({ open, isDesktop, initialStep = 0, on
         </div>
 
         <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-zinc-200 bg-white px-5 py-4 sm:px-7">
-          <button type="button" onClick={onClose} className="hidden text-xs font-bold text-zinc-400 hover:text-zinc-700 sm:block">나중에 보기</button>
+          <button type="button" onClick={onClose} className="hidden text-xs font-bold text-zinc-500 hover:text-zinc-700 sm:block">나중에 보기</button>
           <div className="ml-auto flex items-center gap-2">
             <button
               type="button"
