@@ -25,7 +25,7 @@ import {
   type StayChargeStatus,
 } from '../services/seasonHouseMatrix';
 import { completeStay } from '../services/seasonStays';
-import { approveWaitlistByCrew, getBadgeColorStyle } from '../services/seasonHouse';
+import { approveWaitlistByCrew, getBadgeColorStyle, getSeasonHouseErrorCode } from '../services/seasonHouse';
 import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
 import './SeasonHouseMatrix.css';
 
@@ -338,7 +338,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
   };
 
   const handleSaveCellCharge = async () => {
-    if (!selectedCell) return;
+    if (!selectedCell || selectedCell.kind === 'PARTNER') return;
     setCellBusy(true);
     try {
       await upsertStayCharge(crewId, {
@@ -363,7 +363,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
   };
 
   const handleToggleCompleted = async () => {
-    if (!selectedCell) return;
+    if (!selectedCell || selectedCell.kind === 'PARTNER') return;
     setCellBusy(true);
     try {
       await completeStay(crewId, selectedCell.cell.reservationId, !selectedCell.cell.stayCompleted);
@@ -378,7 +378,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
   };
 
   const handleReviewGuest = async (approve: boolean) => {
-    if (!selectedCell) return;
+    if (!selectedCell || selectedCell.kind === 'PARTNER') return;
     setCellBusy(true);
     try {
       await reviewGuestReservation(crewId, selectedCell.cell.reservationId, approve);
@@ -414,9 +414,9 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
       );
       await loadMatrix();
     } catch (err) {
-      if (getApiErrorStatus(err) === 409) {
+      if (getApiErrorStatus(err) === 409 && getSeasonHouseErrorCode(err) === 'CAPACITY_OVERRIDE_REQUIRED') {
         const msg = getApiErrorMessage(err) || '방 총 정원이 가득 차 있습니다. 정원 초과로 승인할까요?';
-        if (window.confirm(`${msg}\n\n방 총 정원을 초과하여 확정할까요?`)) {
+        if (window.confirm(`${msg}\n\n방 전체 또는 게스트 정원을 초과하여 확정할까요?`)) {
           try {
             await approveWaitlistByCrew(crewId, selectedCell.cell.reservationId, true);
             cellDialogRef.current?.close();
@@ -435,7 +435,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
   };
 
   const handleManagerOverrideCancel = async () => {
-    if (!selectedCell) return;
+    if (!selectedCell || selectedCell.kind === 'PARTNER') return;
     setCellBusy(true);
     try {
       await managerCancelOverride(crewId, selectedCell.cell.reservationId, overrideReason.trim() || undefined);
@@ -1030,7 +1030,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
                             <span className="ml-1 rounded bg-slate-100 px-1 text-xs font-semibold text-slate-600">게스트</span>
                           </div>
                           <div className="truncate text-xs font-normal text-zinc-500">
-                            초대: {guest.invitedByName} · {guest.maskedPhone}
+                            초대: {guest.invitedByName} · {guest.maskedPhone ?? '연락처 비공개'}
                           </div>
                         </th>
                         <td className="sh-sticky-pass px-1.5 py-1 text-xs text-zinc-500">1박 정산</td>
@@ -1046,7 +1046,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
                               {cell ? (
                                 <button
                                   type="button"
-                                  onClick={() => openCellModal('GUEST', `${guest.name} (게스트)`, d, cell)}
+                                  onClick={() => openCellModal((cell.bookingCrewId ?? guest.crewId) != null && (cell.bookingCrewId ?? guest.crewId) !== crewId ? 'PARTNER' : 'GUEST', `${guest.name} (게스트)`, d, cell)}
                                   className="relative flex h-10 w-full items-center justify-center cursor-pointer"
                                   aria-label={`${guest.name} ${d.date} ${RESERVATION_STATUS_LABELS[cell.status]}`}
                                 >
@@ -1126,7 +1126,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
               </div>
             )}
 
-            {selectedCell.cell.status === 'PENDING_APPROVAL' && (
+            {selectedCell.kind !== 'PARTNER' && selectedCell.cell.status === 'PENDING_APPROVAL' && (
               <div className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 p-3">
                 <span className="font-semibold text-amber-900">게스트 승인 대기 중</span>
                 <div className="flex gap-2">
@@ -1199,6 +1199,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
             </div>
             )}
 
+            {selectedCell.kind !== 'PARTNER' && (
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 pt-3">
               {selectedCell.cell.status === 'CONFIRMED' && (
                 <button type="button" disabled={cellBusy} onClick={() => void handleToggleCompleted()} className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 font-semibold text-zinc-800 cursor-pointer">
@@ -1218,6 +1219,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
                 </button>
               </div>
             </div>
+            )}
           </div>
         )}
       </dialog>

@@ -65,6 +65,7 @@ export interface PassCellSummary {
 }
 
 export interface MatrixCellView {
+  bookingCrewId?: number;
   reservationId: number;
   status: MatrixReservationStatus;
   stayCompleted: boolean;
@@ -103,8 +104,8 @@ export interface GuestMatrixRow {
   guestId: number;
   guestCode: string;
   name: string;
-  maskedPhone: string;
-  phoneVerifiedAt: string;
+  maskedPhone: string | null;
+  phoneVerifiedAt: string | null;
   invitedByName: string;
   crewId?: number | null;
   crewName?: string | null;

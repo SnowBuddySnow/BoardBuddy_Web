@@ -5,7 +5,7 @@ import StayPolicyConsent from '../components/reservation/StayPolicyConsent';
 import StayAnnouncementPanel from '../components/reservation/StayAnnouncementPanel';
 import ReservationMemberDetail from '../components/reservation/ReservationMemberDetail';
 import { completeStay } from '../services/seasonStays';
-import { approveWaitlistByCrew, getBadgeColorStyle } from '../services/seasonHouse';
+import { approveWaitlistByCrew, getBadgeColorStyle, getSeasonHouseErrorCode } from '../services/seasonHouse';
 import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
 import ReservationWindowNotice from '../components/ReservationWindowNotice';
 import BuddyNote from '../components/BuddyNote';
@@ -422,9 +422,9 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
             setCalendarData(data);
             await fetchDetailForDay(selectedDay, true);
         } catch (err) {
-            if (getApiErrorStatus(err) === 409) {
+            if (getApiErrorStatus(err) === 409 && getSeasonHouseErrorCode(err) === 'CAPACITY_OVERRIDE_REQUIRED') {
                 const msg = getApiErrorMessage(err) || '방 총 정원이 가득 차 있습니다. 정원 초과로 승인할까요?';
-                if (window.confirm(`${msg}\n\n방 총 정원을 초과하여 확정할까요?`)) {
+                if (window.confirm(`${msg}\n\n방 전체 또는 게스트 정원을 초과하여 확정할까요?`)) {
                     try {
                         await approveWaitlistByCrew(crewId, member.reservationId, true);
                         toast({ message: `${participantName}님의 대기 예약을 정원 초과로 승인했어요.` });

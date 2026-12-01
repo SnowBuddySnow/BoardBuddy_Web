@@ -259,4 +259,78 @@ describe('SeasonHouseSettings', () => {
     expect(onBack).not.toHaveBeenCalled();
   });
 
+  const edit = async (label: string, value: string) => {
+    const field = container.querySelector<HTMLInputElement>(`[aria-label="${label}"]`)!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field, value);
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  };
+  const click = async (text: string) => {
+    await act(async () => Array.from(container.querySelectorAll('button')).find(b => b.textContent?.trim() === text)!.click());
+  };
+  const currentPolicy = (version: number, extra = {}) => ({ ...sharedHouseSample, teachingEnabled: true, guestEnabled: true,
+    guestApprovalMode: 'INVITE_REQUIRED', guestPerNightFeeKrw: 20000, version, ...extra });
+  const conflict = (errorCode: string) => ({ isAxiosError: true, response: { status: 409, data: { message: '다시 확인해 주세요.', data: { errorCode } } } });
+
+  it('reloads the parent and policy together after an embedded 409', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    mocks.savePolicy.mockRejectedValueOnce(conflict('VERSION_CONFLICT'));
+    await act(async () => root.render(<SeasonHouseSettings onBack={vi.fn()} />));
+    await edit('신청 대상 숙박일 수', '8'); await click('설정 저장');
+    mocks.getSeasonHouseForCrew.mockResolvedValue({ ...sharedHouseSample, version: 7, name: '최신 이름' });
+    mocks.getPolicy.mockResolvedValue(currentPolicy(7));
+    await click('다시 불러오기');
+    expect(mocks.getPolicy).toHaveBeenCalledTimes(2);
+    expect(container.querySelector<HTMLInputElement>('[aria-label="시즌방 이름"]')!.value).toBe('최신 이름');
+    await edit('시즌방 이름', '새 이름'); await click('이름 저장');
+    expect(mocks.updateSeasonHousePolicy).toHaveBeenLastCalledWith(50, { expectedVersion: 7, name: '새 이름' });
+  });
+
+  it('merges clean parent drafts after policy save without granting dirty drafts a newer version', async () => {
+    mocks.getSeasonHouseForCrew.mockResolvedValueOnce(sharedHouseSample).mockResolvedValue({ ...sharedHouseSample, version: 5,
+      name: '상대 변경 이름', crews: sharedHouseSample.crews.map(c => c.crewId === 10 ? { ...c, displayLabel: '새 약칭', guestPerNightFeeKrw: 29000 } : c) });
+    mocks.savePolicy.mockResolvedValue(currentPolicy(4, { bookingWindowDays: 8 }));
+    await act(async () => root.render(<SeasonHouseSettings onBack={vi.fn()} />));
+    await edit('시즌방 이름', '저장 전 이름');
+    await edit('신청 대상 숙박일 수', '8'); await click('설정 저장');
+    expect(container.querySelector<HTMLInputElement>('[aria-label="시즌방 이름"]')!.value).toBe('저장 전 이름');
+    // A clean crew draft accepts the fetched fields + matching version5.
+    const saveCrew = Array.from(container.querySelectorAll('button')).find(b => b.textContent?.includes('이 크루 저장'))!;
+    await act(async () => saveCrew.click());
+    expect(mocks.updateSeasonHouseCrewLink).toHaveBeenCalledWith(50, 10, expect.objectContaining({ expectedVersion: 5, displayLabel: '새 약칭', guestPerNightFeeKrw: 29000 }));
+    // The dirty name base advanced only for our own policy write (3->4), never for the partner's v5 GET.
+    await click('이름 저장');
+    expect(mocks.updateSeasonHousePolicy).toHaveBeenLastCalledWith(50, { expectedVersion: 4, name: '저장 전 이름' });
+  });
+
+  it('renders null partner options privately and includes disconnect CAS before reloading policy', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const masked = { ...sharedHouseSample, crews: sharedHouseSample.crews.map(c => c.crewId === 20 ? { ...c, teachingEnabled: null, guestEnabled: null, guestApprovalMode: null, guestPerNightFeeKrw: null } : c) };
+    mocks.getSeasonHouseForCrew.mockResolvedValueOnce(masked).mockResolvedValue({ ...sharedHouseSample, version: 4, shared: false, crews: [sharedHouseSample.crews[0]] });
+    mocks.disconnectSeasonHouseCrew.mockResolvedValue({ ...sharedHouseSample, version: 4 });
+    mocks.getPolicy.mockResolvedValueOnce(currentPolicy(3)).mockResolvedValue(currentPolicy(4, { dailyCapacity: 14 }));
+    await act(async () => root.render(<SeasonHouseSettings onBack={vi.fn()} />));
+    expect(container.textContent).toContain('해당 크루 전용 설정 · 비공개');
+    expect(container.textContent).not.toContain('25,000원');
+    await click('연결 해제');
+    expect(mocks.disconnectSeasonHouseCrew).toHaveBeenCalledWith(50, 20, false, 3);
+    expect(mocks.getPolicy).toHaveBeenCalledTimes(2);
+    await edit('신청 대상 숙박일 수', '8'); await click('설정 저장');
+    expect(mocks.savePolicy).toHaveBeenLastCalledWith(10, expect.objectContaining({ expectedVersion: 4, dailyCapacity: 14 }));
+  });
+
+  it('does not offer forced disconnect for a version conflict and protects dirty browser unload', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    mocks.disconnectSeasonHouseCrew.mockRejectedValue(conflict('VERSION_CONFLICT'));
+    await act(async () => root.render(<SeasonHouseSettings onBack={vi.fn()} />));
+    await click('연결 해제');
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(mocks.disconnectSeasonHouseCrew).toHaveBeenCalledTimes(1);
+    await edit('시즌방 이름', '미저장');
+    const unload = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(unload);
+    expect(unload.defaultPrevented).toBe(true);
+  });
+
 });

@@ -1,5 +1,5 @@
 import SeasonHousePolicySettings from './SeasonHousePolicySettings';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type SetStateAction } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -11,6 +11,7 @@ import {
   Trash2,
   Users,
 } from 'lucide-react';
+import { crewDraftValues, editorDirty, mergeHouseEditor, type CrewDrafts, type HouseEditor, type PolicyVersionAdvance, type SelfWrite } from '../lib/seasonHouseSettingsState';
 import { ReservationLayout } from '../components/reservation/ReservationLayout';
 import { getUserInfo } from '../services/user';
 import { isCrewManagerRole } from '../constants/crewRole';
@@ -21,6 +22,7 @@ import {
   createSeasonHouseInvitation,
   disconnectSeasonHouseCrew,
   getBadgeColorStyle,
+  getSeasonHouseErrorCode,
   getSeasonHouseForCrew,
   listSeasonHouseInvitations,
   revokeSeasonHouseInvitation,
@@ -31,7 +33,7 @@ import {
   type SeasonHouseDetailView,
   type SeasonHouseInvitationView,
 } from '../services/seasonHouse';
-import type { GuestApprovalMode } from '../services/seasonHouseMatrix';
+import type { GuestApprovalMode, SeasonHousePolicyView } from '../services/seasonHouseMatrix';
 import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
 
 interface SeasonHouseSettingsProps {
@@ -51,33 +53,30 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
   const [loading, setLoading] = useState(true);
   const [crewId, setCrewId] = useState<number | null>(null);
   const [canManage, setCanManage] = useState(false);
-  const [house, setHouse] = useState<SeasonHouseDetailView | null>(null);
+  const [editor, setEditor] = useState<HouseEditor | null>(null);
+  const house = editor?.house ?? null;
+  const name = editor?.name.value ?? '';
+  const crewDrafts = crewDraftValues(editor);
+  const detailRequest = useRef(0);
+  const invalidateReads = useCallback(() => { detailRequest.current++; }, []);
+  const [versionAdvances, setVersionAdvances] = useState<PolicyVersionAdvance[]>([]);
+  const setName = (value: string) => setEditor(old => old ? { ...old, name: { ...old.name, value } } : old);
+  const setCrewDrafts = (update: SetStateAction<CrewDrafts>) => setEditor(old => {
+    if (!old) return old;
+    const values = typeof update === 'function' ? update(crewDraftValues(old)) : update;
+    return { ...old, crews: Object.fromEntries(Object.entries(old.crews).map(([id, entry]) => [id, { ...entry, value: values[Number(id)] ?? entry.value }])) };
+  });
   const [invitations, setInvitations] = useState<SeasonHouseInvitationView[]>([]);
   const [error, setError] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
   const [versionConflict, setVersionConflict] = useState(false);
 
   // Common policy form
-  const [name, setName] = useState('');
   const [savingPolicy, setSavingPolicy] = useState(false);
   const [policyDirty, setPolicyDirty] = useState(false);
-  const [policyReloadKey, setPolicyReloadKey] = useState(0);
+  const [policySaving, setPolicySaving] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(false);
 
-  // Per-crew editable drafts keyed by crewId
-  const [crewDrafts, setCrewDrafts] = useState<
-    Record<
-      number,
-      {
-        guaranteedCapacity: number;
-        displayLabel: string;
-        badgeColor: SeasonHouseBadgeColor;
-        teachingEnabled: boolean;
-        guestEnabled: boolean;
-        guestApprovalMode: GuestApprovalMode;
-        guestPerNightFeeKrw: number;
-      }
-    >
-  >({});
   const [savingCrewId, setSavingCrewId] = useState<number | null>(null);
 
   // Create house form (when crew has no active season house)
@@ -92,94 +91,75 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
   const [copied, setCopied] = useState(false);
   const [creatingInvite, setCreatingInvite] = useState(false);
 
-  const hydrate = useCallback((detail: SeasonHouseDetailView | null) => {
-    setHouse(detail);
-    if (!detail) return;
-    setName(detail.name);
-    const drafts: typeof crewDrafts = {};
-    detail.crews.forEach((c) => {
-      drafts[c.crewId] = {
-        guaranteedCapacity: c.guaranteedCapacity,
-        displayLabel: c.displayLabel ?? '',
-        badgeColor: c.badgeColor,
-        teachingEnabled: c.teachingEnabled,
-        guestEnabled: c.guestEnabled,
-        guestApprovalMode: c.guestApprovalMode,
-        guestPerNightFeeKrw: c.guestPerNightFeeKrw,
-      };
-    });
-    setCrewDrafts(drafts);
+  const hydrate = useCallback((detail: SeasonHouseDetailView | null, selfWrite?: SelfWrite, reset = false) => {
+    setEditor(old => detail ? mergeHouseEditor(old, detail, selfWrite, reset) : null);
   }, []);
 
   const loadAll = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    setVersionConflict(false);
+    const request = ++detailRequest.current;
+    setLoading(true); setError(''); setVersionConflict(false);
     try {
       const user = await getUserInfo();
-      if (!user.crew || !isCrewManagerRole(user.role)) {
-        setCanManage(false);
-        setLoading(false);
-        return;
-      }
-      setCrewId(user.crew.crewId);
-      setCanManage(true);
-      setNewHouseName(`${user.crew.crewName} 시즌방`);
+      if (request !== detailRequest.current) return;
+      if (!user.crew || !isCrewManagerRole(user.role)) { setCanManage(false); return; }
+      setCrewId(user.crew.crewId); setCanManage(true); setNewHouseName(`${user.crew.crewName} 시즌방`);
       const detail = await getSeasonHouseForCrew(user.crew.crewId);
-      hydrate(detail);
-      setPolicyReloadKey((k) => k + 1);
-      if (detail) {
-        const invList = await listSeasonHouseInvitations(detail.seasonHouseId);
-        setInvitations(invList);
-      } else {
-        setInvitations([]);
-      }
-    } catch (err) {
-      setError(getApiErrorMessage(err) || '시즌방 설정을 불러오지 못했습니다.');
-    } finally {
-      setLoading(false);
-    }
+      if (request !== detailRequest.current) return;
+      hydrate(detail, undefined, true);
+      setVersionAdvances([]);
+      const links = detail ? await listSeasonHouseInvitations(detail.seasonHouseId) : [];
+      if (request === detailRequest.current) setInvitations(links);
+    } catch (err) { if (request === detailRequest.current) setError(getApiErrorMessage(err) || '시즌방 설정을 불러오지 못했습니다.'); }
+    finally { if (request === detailRequest.current) setLoading(false); }
   }, [hydrate]);
 
-  useEffect(() => {
-    void loadAll();
-  }, [loadAll]);
+  useEffect(() => { void loadAll(); return invalidateReads; }, [loadAll, invalidateReads]);
+
+  const handlePolicyBusyChange = useCallback((busy: boolean) => {
+    if (busy) detailRequest.current++; // A new write invalidates older follow-up reads.
+    setPolicySaving(busy);
+  }, []);
+  const handlePolicySaved = (policy: SeasonHousePolicyView, expectedVersion: number | undefined) => {
+    // A policy write cannot have changed name/link fields; advance only their matching draft bases.
+    if (policy.version != null) setEditor(old => old ? mergeHouseEditor(old,
+      { ...old.house, ...policy, version: policy.version! },
+      { fromVersion: expectedVersion ?? -1, toVersion: policy.version! }) : old);
+    const request = ++detailRequest.current;
+    if (crewId) void getSeasonHouseForCrew(crewId).then(detail => {
+      if (request === detailRequest.current) hydrate(detail);
+    }).catch(() => { if (request === detailRequest.current) setError('저장 후 공동 설정을 갱신하지 못했습니다. 새로고침해 주세요.'); });
+    onSaved?.();
+  };
+  const acknowledgeNonPolicyWrite = (detail: SeasonHouseDetailView, fromVersion: number, reset: 'name' | number) => {
+    hydrate(detail, { fromVersion, toVersion: detail.version, reset });
+    if (detail.version === fromVersion + 1) setVersionAdvances(old => [...old, { fromVersion, toVersion: detail.version }]);
+  };
 
   const totalDraftGuaranteed = house
     ? house.crews.reduce((sum, c) => sum + (crewDrafts[c.crewId]?.guaranteedCapacity ?? c.guaranteedCapacity), 0)
     : 0;
   const dailyCapacity = house?.dailyCapacity ?? 12;
   const remainingSharedPool = Math.max(0, dailyCapacity - totalDraftGuaranteed);
-  const nameDirty = Boolean(house && name.trim() !== house.name);
-  const crewDraftsDirty = Boolean(
-    house?.crews.some((c) => {
-      const d = crewDrafts[c.crewId];
-      if (!d) return false;
-      const isOwnCrew = c.crewId === house.myCrewId;
-      const sharedChanged =
-        d.guaranteedCapacity !== c.guaranteedCapacity ||
-        d.displayLabel.trim() !== (c.displayLabel ?? '') ||
-        d.badgeColor !== c.badgeColor;
-      const ownOnlyChanged =
-        isOwnCrew &&
-        (d.teachingEnabled !== c.teachingEnabled ||
-          d.guestEnabled !== c.guestEnabled ||
-          d.guestApprovalMode !== c.guestApprovalMode ||
-          d.guestPerNightFeeKrw !== c.guestPerNightFeeKrw);
-      return sharedChanged || ownOnlyChanged;
-    })
-  );
-  const hasUnsavedChanges = policyDirty || nameDirty || crewDraftsDirty;
+  const hasUnsavedChanges = policyDirty || editorDirty(editor);
+  const reloadAll = () => { if (!hasUnsavedChanges || window.confirm('입력한 변경을 버리고 저장된 설정을 다시 불러올까요?')) void loadAll(); };
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    const beforeUnload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', beforeUnload);
+    return () => window.removeEventListener('beforeunload', beforeUnload);
+  }, [hasUnsavedChanges]);
 
   const handleSaveCommonPolicy = async () => {
-    if (!house || savingPolicy) return;
+    if (!house || !editor || savingPolicy) return;
+    detailRequest.current++;
+    const expectedVersion = editor.name.version;
     setSavingPolicy(true);
     setError('');
     setStatusMessage('');
     setVersionConflict(false);
     try {
-      const updated = await updateSeasonHousePolicy(house.seasonHouseId, { expectedVersion: house.version, name: name.trim() });
-      hydrate(updated);
+      const updated = await updateSeasonHousePolicy(house.seasonHouseId, { expectedVersion, name: name.trim() });
+      acknowledgeNonPolicyWrite(updated, expectedVersion, 'name');
       setStatusMessage('시즌방 공통 설정을 저장했습니다.');
       onSaved?.();
     } catch (err) {
@@ -193,7 +173,9 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
   };
 
   const handleSaveCrewLink = async (crew: ConnectedCrewView) => {
-    if (!house || savingCrewId != null) return;
+    if (!house || !editor || savingCrewId != null) return;
+    detailRequest.current++;
+    const expectedVersion = editor.crews[crew.crewId].version;
     const draft = crewDrafts[crew.crewId];
     if (!draft) return;
     setSavingCrewId(crew.crewId);
@@ -203,21 +185,21 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
     try {
       const isOwnCrew = crew.crewId === house.myCrewId;
       const updated = await updateSeasonHouseCrewLink(house.seasonHouseId, crew.crewId, {
-        expectedVersion: house.version,
+        expectedVersion,
         guaranteedCapacity: draft.guaranteedCapacity,
         displayLabel: draft.displayLabel.trim(),
         clearDisplayLabel: draft.displayLabel.trim() === '',
         badgeColor: draft.badgeColor,
         ...(isOwnCrew
           ? {
-              teachingEnabled: draft.teachingEnabled,
-              guestEnabled: draft.guestEnabled,
-              guestApprovalMode: draft.guestApprovalMode,
-              guestPerNightFeeKrw: draft.guestPerNightFeeKrw,
+              teachingEnabled: draft.teachingEnabled ?? undefined,
+              guestEnabled: draft.guestEnabled ?? undefined,
+              guestApprovalMode: draft.guestApprovalMode ?? undefined,
+              guestPerNightFeeKrw: draft.guestPerNightFeeKrw ?? undefined,
             }
           : {}),
       });
-      hydrate(updated);
+      acknowledgeNonPolicyWrite(updated, expectedVersion, crew.crewId);
       setStatusMessage(`'${crew.crewName}' 설정을 저장했습니다.`);
       onSaved?.();
     } catch (err) {
@@ -283,43 +265,26 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
   };
 
   const handleDisconnect = async (target: ConnectedCrewView) => {
-    if (!house) return;
+    if (!house || disconnecting) return;
     const isSelf = target.crewId === house.myCrewId;
-    const ok = window.confirm(
-      isSelf
-        ? `'${house.name}' 공동 시즌방에서 우리 크루 연결을 해제할까요?`
-        : `'${target.crewName}' 크루를 이 시즌방에서 연결 해제할까요?`
-    );
-    if (!ok) return;
-    setError('');
+    if (!window.confirm((isSelf ? `'${house.name}' 공동 시즌방에서 우리 크루 연결을 해제할까요?` : `'${target.crewName}' 크루를 이 시즌방에서 연결 해제할까요?`) +
+      (hasUnsavedChanges ? '\n저장하지 않은 입력은 다시 불러오면서 취소됩니다.' : ''))) return;
+    const expectedVersion = house.version;
+    detailRequest.current++; setDisconnecting(true); setError(''); setVersionConflict(false);
     try {
-      const updated = await disconnectSeasonHouseCrew(house.seasonHouseId, target.crewId, false);
-      if (isSelf) {
-        await loadAll();
-      } else {
-        hydrate(updated);
+      try { await disconnectSeasonHouseCrew(house.seasonHouseId, target.crewId, false, expectedVersion); }
+      catch (err) {
+        if (getSeasonHouseErrorCode(err) !== 'UPCOMING_BOOKINGS_EXIST') throw err;
+        if (!window.confirm(`${getApiErrorMessage(err)}\n\n예정된 예약을 일괄 취소하고 연결을 해제할까요?`)) return;
+        await disconnectSeasonHouseCrew(house.seasonHouseId, target.crewId, true, expectedVersion);
       }
-      setStatusMessage(`'${target.crewName}' 연결을 해제했습니다.`);
-      onSaved?.();
+      // Membership/quotas changed: reload both parent and embedded policy, never patch its version.
+      await loadAll();
+      setStatusMessage(`'${target.crewName}' 연결을 해제했습니다.`); onSaved?.();
     } catch (err) {
-      if (getApiErrorStatus(err) === 409) {
-        const force = window.confirm(
-          `${getApiErrorMessage(err)}\n\n예정된 예약을 일괄 취소하고 연결을 해제할까요?`
-        );
-        if (!force) return;
-        try {
-          const updated = await disconnectSeasonHouseCrew(house.seasonHouseId, target.crewId, true);
-          if (isSelf) await loadAll();
-          else hydrate(updated);
-          setStatusMessage(`예정 예약을 취소하고 '${target.crewName}' 연결을 해제했습니다.`);
-          onSaved?.();
-        } catch (retryErr) {
-          setError(getApiErrorMessage(retryErr) || '연결 해제에 실패했습니다.');
-        }
-      } else {
-        setError(getApiErrorMessage(err) || '연결 해제에 실패했습니다.');
-      }
-    }
+      if (getSeasonHouseErrorCode(err) === 'VERSION_CONFLICT') setVersionConflict(true);
+      setError(getApiErrorMessage(err) || '연결 해제에 실패했습니다.');
+    } finally { setDisconnecting(false); }
   };
 
   const copyInviteUrl = async () => {
@@ -335,7 +300,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
 
   return (
     <ReservationLayout title="시즌방 설정" onBack={() => { if (!hasUnsavedChanges || window.confirm('저장하지 않은 변경을 취소하고 나갈까요?')) onBack(); }}>
-      <div className="mx-auto w-full max-w-3xl space-y-5 px-4 pb-16 pt-4">
+      <fieldset disabled={savingPolicy || savingCrewId != null || policySaving || disconnecting} className="mx-auto w-full min-w-0 max-w-3xl space-y-5 px-4 pb-16 pt-4">
         {loading ? (
           <p role="status" className="py-12 text-center text-sm text-zinc-500">
             시즌방 설정을 불러오는 중...
@@ -407,7 +372,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                 </span>
                 <button
                   type="button"
-                  onClick={() => void loadAll()}
+                  onClick={reloadAll}
                   className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-900 px-3 py-1.5 font-bold text-white"
                 >
                   <RefreshCw className="h-3.5 w-3.5" /> 새로고침
@@ -436,17 +401,13 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                 crewId={crewId}
                 embedded
                 commonOnly
-                externalVersion={house.version}
-                reloadKey={policyReloadKey}
+                versionAdvances={versionAdvances}
                 affectedCrewNames={house.shared ? house.crews.map((c) => c.crewName) : undefined}
                 onDirtyChange={setPolicyDirty}
                 onBack={onBack}
-                onSaved={() => {
-                  void getSeasonHouseForCrew(crewId)
-                    .then(setHouse)
-                    .catch(() => setError('저장 후 공동 설정을 갱신하지 못했습니다. 새로고침해 주세요.'));
-                  onSaved?.();
-                }}
+                onSaved={handlePolicySaved}
+                onReload={reloadAll}
+                onBusyChange={handlePolicyBusyChange}
               />
             )}
 
@@ -476,8 +437,6 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                   if (!draft) return null;
                   const style = getBadgeColorStyle(draft.badgeColor);
                   const isOwnCrew = crew.crewId === house.myCrewId;
-                  const guestModeLabel =
-                    GUEST_MODES.find((m) => m.value === crew.guestApprovalMode)?.label ?? crew.guestApprovalMode;
                   const canDisconnect =
                     house.crews.length > 1 &&
                     (isOwnCrew || house.myCrewRole === 'OWNER');
@@ -588,7 +547,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                             <label className="flex items-center gap-2 text-xs font-semibold text-zinc-700">
                               <input
                                 type="checkbox"
-                                checked={draft.teachingEnabled}
+                                checked={draft.teachingEnabled === true}
                                 onChange={(e) =>
                                   setCrewDrafts((prev) => ({
                                     ...prev,
@@ -602,7 +561,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                             <label className="flex items-center gap-2 text-xs font-semibold text-zinc-700">
                               <input
                                 type="checkbox"
-                                checked={draft.guestEnabled}
+                                checked={draft.guestEnabled === true}
                                 onChange={(e) =>
                                   setCrewDrafts((prev) => ({
                                     ...prev,
@@ -618,7 +577,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                               <input
                                 type="number"
                                 min={0}
-                                value={draft.guestPerNightFeeKrw}
+                                value={draft.guestPerNightFeeKrw ?? 0}
                                 onChange={(e) =>
                                   setCrewDrafts((prev) => ({
                                     ...prev,
@@ -635,7 +594,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                             <label className="text-xs font-semibold text-zinc-700 sm:col-span-2">
                               게스트 승인 방식
                               <select
-                                value={draft.guestApprovalMode}
+                                value={draft.guestApprovalMode ?? 'INVITE_REQUIRED'}
                                 onChange={(e) =>
                                   setCrewDrafts((prev) => ({
                                     ...prev,
@@ -670,13 +629,8 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                         ) : (
                           <div className="flex flex-wrap items-center justify-between gap-3">
                             <div className="space-y-1 text-xs text-zinc-600">
-                              <p className="font-semibold text-zinc-700">
-                                강습 {crew.teachingEnabled ? '사용' : '미사용'} · 게스트 {crew.guestEnabled ? '허용' : '미허용'}
-                                {crew.guestEnabled && ` (${guestModeLabel}, 1박 ${crew.guestPerNightFeeKrw.toLocaleString()}원)`}
-                              </p>
-                              <p className="text-[11px] text-zinc-500">
-                                강습·게스트 요금 및 승인 방식은 해당 크루 운영진만 변경할 수 있습니다.
-                              </p>
+                              <p className="font-semibold text-zinc-700">해당 크루 전용 설정 · 비공개</p>
+                              <p className="text-[11px] text-zinc-500">강습·게스트 요금 및 승인 방식은 해당 크루 운영진만 변경할 수 있습니다.</p>
                             </div>
                             <button
                               type="button"
@@ -802,7 +756,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
             </section>
           </>
         )}
-      </div>
+      </fieldset>
     </ReservationLayout>
   );
 }

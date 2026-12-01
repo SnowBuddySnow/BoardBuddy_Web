@@ -15,10 +15,10 @@ export interface ConnectedCrewView {
   badgeColor: SeasonHouseBadgeColor;
   role: SeasonHouseCrewRole;
   guaranteedCapacity: number;
-  teachingEnabled: boolean;
-  guestEnabled: boolean;
-  guestApprovalMode: GuestApprovalMode;
-  guestPerNightFeeKrw: number;
+  teachingEnabled: boolean | null;
+  guestEnabled: boolean | null;
+  guestApprovalMode: GuestApprovalMode | null;
+  guestPerNightFeeKrw: number | null;
   joinedAt: string;
 }
 
@@ -224,11 +224,12 @@ export async function updateSeasonHouseCrewLink(
 export async function disconnectSeasonHouseCrew(
   seasonHouseId: number,
   crewId: number,
-  cancelFutureBookings = false
+  cancelFutureBookings = false,
+  expectedVersion?: number
 ): Promise<SeasonHouseDetailView> {
   const res = await apiClient.delete<ApiResponse<SeasonHouseDetailView>>(
     `/season-houses/${seasonHouseId}/crews/${crewId}`,
-    { params: { cancelFutureBookings } }
+    { params: { cancelFutureBookings, expectedVersion } }
   );
   return res.data.data;
 }

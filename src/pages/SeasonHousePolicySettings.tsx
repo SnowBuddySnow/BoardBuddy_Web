@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { PolicyVersionAdvance } from '../lib/seasonHouseSettingsState';
 import { ReservationLayout } from '../components/reservation/ReservationLayout';
 import { getApiErrorMessage } from '../lib/apiError';
 import { addStayDays, kstWallLabel, stayLabel, weekStartKey } from '../lib/stayDate';
@@ -31,9 +32,10 @@ function ScheduleExample({ range, cutoff }: { range: PolicyWindow; cutoff?: stri
     {cutoff && <p className="mt-2 text-xs">첫 숙박의 취소 마감: {kstWallLabel(cutoff)}부터 취소 불가</p>}
   </div>;
 }
-export default function SeasonHousePolicySettings({ crewId, onBack, embedded = false, commonOnly = false, externalVersion, reloadKey = 0, affectedCrewNames, onSaved, onDirtyChange }: { crewId: number; onBack: () => void; embedded?: boolean; commonOnly?: boolean; externalVersion?: number; reloadKey?: number; affectedCrewNames?: string[]; onSaved?: () => void; onDirtyChange?: (dirty: boolean) => void }) {
-  const [saved, setSaved] = useState<SeasonHousePolicyView>();
-  const [form, setForm] = useState<Form>();
+export default function SeasonHousePolicySettings({ crewId, onBack, embedded = false, commonOnly = false, versionAdvances, affectedCrewNames, onSaved, onDirtyChange, onReload, onBusyChange }: { crewId: number; onBack: () => void; embedded?: boolean; commonOnly?: boolean; versionAdvances?: PolicyVersionAdvance[]; affectedCrewNames?: string[]; onSaved?: (policy: SeasonHousePolicyView, expectedVersion: number | undefined) => void; onDirtyChange?: (dirty: boolean) => void; onReload?: () => void; onBusyChange?: (busy: boolean) => void }) {
+  const [snapshot, setSnapshot] = useState<{ saved: SeasonHousePolicyView; form: Form }>();
+  const saved = snapshot?.saved;
+  const form = snapshot?.form;
   const [preview, setPreview] = useState<PolicyPreview>();
   const [error, setError] = useState('');
   const [previewError, setPreviewError] = useState('');
@@ -42,18 +44,28 @@ export default function SeasonHousePolicySettings({ crewId, onBack, embedded = f
   const [attempt, setAttempt] = useState(0);
   const [previewAttempt, setPreviewAttempt] = useState(0);
   const [cycle, setCycle] = useState<'current' | 'next'>('next');
-  useEffect(() => { let current = true; void getSeasonHousePolicy(crewId).then(p => { if (current) { setSaved(p); setForm(formOf(p)); setError(''); } }).catch(e => { if (current) setError(getApiErrorMessage(e) || '설정을 불러오지 못했습니다.'); }); return () => { current = false; }; }, [crewId, attempt, reloadKey]);
-  useEffect(() => { if (externalVersion == null) return; setSaved(old => (old && old.version !== externalVersion ? { ...old, version: externalVersion } : old)); }, [externalVersion]);
+  useEffect(() => { let current = true; void getSeasonHousePolicy(crewId).then(p => { if (current) { setSnapshot({ saved: p, form: formOf(p) }); setError(''); } }).catch(e => { if (current) setError(getApiErrorMessage(e) || '설정을 불러오지 못했습니다.'); }); return () => { current = false; }; }, [crewId, attempt]);
+  useEffect(() => {
+    if (!versionAdvances?.length) return;
+    setSnapshot(old => {
+      if (!old) return old;
+      let version = old.saved.version;
+      for (const write of versionAdvances) {
+        if (version === write.fromVersion && write.toVersion === write.fromVersion + 1) version = write.toVersion;
+      }
+      return version === old.saved.version ? old : { ...old, saved: { ...old.saved, version } };
+    });
+  }, [versionAdvances, saved?.version]);
   const payload = useMemo(() => { const value = form ? payloadOf(form, saved?.bookingWindowDays === 367 ? 367 : 366) : null; if (value) { value.expectedVersion = saved?.version; if (commonOnly) { delete value.teachingEnabled; delete value.guestEnabled; delete value.guestApprovalMode; delete value.guestPerNightFeeKrw; } } return value; }, [form, saved, commonOnly]);
   useEffect(() => { let current = true; if (!payload) return; const timer = setTimeout(() => { setPreview(undefined); setPreviewError(''); void previewSeasonHousePolicy(crewId, payload).then(p => { if (current) setPreview(p); }).catch(e => { if (current) setPreviewError(getApiErrorMessage(e) || '날짜 예시를 계산하지 못했습니다.'); }); }, 250); return () => { current = false; clearTimeout(timer); }; }, [crewId, payload, previewAttempt]);
   const dirty = Boolean(form && saved && JSON.stringify(form) !== JSON.stringify(formOf(saved)));
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
   const leave = () => { if (!dirty || window.confirm('저장하지 않은 변경을 취소하고 나갈까요?')) onBack(); };
-  const update = <K extends keyof Form>(key: K, value: Form[K]) => { setMessage(''); setPreview(undefined); setForm(old => old ? { ...old, [key]: value } : old); };
-  const save = async () => { if (!payload || busy) return; setBusy(true); setError(''); try { const p = await updateSeasonHousePolicy(crewId, payload); setSaved(p); setForm(formOf(p)); setMessage('시즌방 설정을 저장했습니다.'); onSaved?.(); } catch (e) { setError(getApiErrorMessage(e) || '저장하지 못했습니다. 입력값은 유지됩니다.'); } finally { setBusy(false); } };
+  const update = <K extends keyof Form>(key: K, value: Form[K]) => { setMessage(''); setPreview(undefined); setSnapshot(old => old ? { ...old, form: { ...old.form, [key]: value } } : old); };
+  const save = async () => { if (!payload || busy) return; onBusyChange?.(true); setBusy(true); setError(''); try { const p = await updateSeasonHousePolicy(crewId, payload); setSnapshot({ saved: p, form: formOf(p) }); setMessage('시즌방 설정을 저장했습니다.'); onSaved?.(p, payload.expectedVersion); } catch (e) { setError(getApiErrorMessage(e) || '저장하지 못했습니다. 입력값은 유지됩니다.'); } finally { setBusy(false); onBusyChange?.(false); } };
   const range = preview ? cycle === 'next' ? preview.next ?? preview.current : preview.current : undefined;
   const content = <main className={embedded ? "space-y-4" : "reservation-content space-y-4"}>
-    {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error} <button onClick={() => { if (!dirty || window.confirm('입력한 변경을 버리고 저장된 설정을 다시 불러올까요?')) setAttempt(n => n + 1); }}>다시 불러오기</button></p>}
+    {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error} <button onClick={() => { if (onReload) onReload(); else if (!dirty || window.confirm('입력한 변경을 버리고 저장된 설정을 다시 불러올까요?')) setAttempt(n => n + 1); }}>다시 불러오기</button></p>}
     {!form ? <p role="status">설정을 불러오는 중…</p> : <fieldset disabled={busy} className="min-w-0 space-y-4">
       <section className="reservation-panel space-y-3"><h2 className="font-bold">예약을 여는 때</h2>
         <label className="flex gap-2"><input type="checkbox" checked={form.active} onChange={e => update('active', e.target.checked)} />시즌방 신규 예약 허용</label>
@@ -69,7 +81,7 @@ export default function SeasonHousePolicySettings({ crewId, onBack, embedded = f
       <section className="reservation-panel space-y-3"><h2 className="font-bold">{commonOnly ? '방 전체 정원' : '정원·강습'}</h2><label className="flex gap-2"><input type="checkbox" checked={form.capacityLimited} onChange={e => update('capacityLimited', e.target.checked)} />일일 정원 제한</label><label className="block">일일 정원<input aria-label="일일 정원" type="number" min={1} value={form.dailyCapacity} onChange={e => update('dailyCapacity', e.target.value)} className="reservation-input mt-1 w-full" /></label>{!commonOnly && <label className="flex gap-2"><input type="checkbox" checked={form.teachingEnabled} onChange={e => update('teachingEnabled', e.target.checked)} />확정 예약자의 강습 신청 허용</label>}</section>
       <section className="reservation-panel space-y-3"><h2 className="font-bold">{commonOnly ? '방 전체 게스트 정원' : '개별 게스트 이용'}</h2>{!commonOnly && <label className="flex gap-2"><input type="checkbox" checked={form.guestEnabled} onChange={e => update('guestEnabled', e.target.checked)} />외부 게스트 이용 허용</label>}{!commonOnly && <label className="block">게스트 신청 방식<select aria-label="게스트 신청 방식" value={form.guestMode} onChange={e => update('guestMode', e.target.value as GuestApprovalMode)} className="reservation-input mt-1 w-full"><option value="INVITE_REQUIRED">크루원 초대 필수</option><option value="INVITE_WITH_MANAGER_APPROVAL">초대 후 운영진 승인</option><option value="OPEN_LINK">인증 링크로 자유 신청</option></select></label>}<label className="flex gap-2"><input type="checkbox" checked={form.guestUnlimited} onChange={e => update('guestUnlimited', e.target.checked)} />게스트 수 별도 제한 없음 (방 전체 정원은 적용)</label>{!form.guestUnlimited && <label className="block">일일 게스트 수 (0명이면 접수하지 않음)<input aria-label="일일 게스트 수" type="number" min={0} value={form.guestCapacity} onChange={e => update('guestCapacity', e.target.value)} className="reservation-input mt-1 w-full" /></label>}{!commonOnly && <label className="block">게스트 기본 1박 이용금 (원)<input aria-label="게스트 기본 이용금" type="number" min={0} value={form.guestFee} onChange={e => update('guestFee', e.target.value)} className="reservation-input mt-1 w-full" /></label>}</section>
       {affectedCrewNames && affectedCrewNames.length > 1 && <p className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-900">이 공통 설정은 연결된 <strong>{affectedCrewNames.join(', ')}</strong> 모든 크루에 즉시 함께 적용되며, 저장 시 상대 크루 운영진에게 알림이 전송됩니다.</p>}
-      {message && <p role="status">{message}</p>}<div className="flex gap-3"><button disabled={busy} onClick={() => { if (saved) { setForm(formOf(saved)); setMessage('저장된 설정으로 되돌렸습니다.'); } }} className="reservation-secondary flex-1 py-3">변경 취소</button><button disabled={busy || !payload || !dirty} onClick={() => void save()} className="reservation-primary flex-1 py-3">{busy ? '저장 중…' : '설정 저장'}</button></div>
+      {message && <p role="status">{message}</p>}<div className="flex gap-3"><button disabled={busy} onClick={() => { if (saved) { setSnapshot({ saved, form: formOf(saved) }); setMessage('저장된 설정으로 되돌렸습니다.'); } }} className="reservation-secondary flex-1 py-3">변경 취소</button><button disabled={busy || !payload || !dirty} onClick={() => void save()} className="reservation-primary flex-1 py-3">{busy ? '저장 중…' : '설정 저장'}</button></div>
     </fieldset>}
   </main>;
   return embedded ? content : <ReservationLayout title="시즌방 설정" onBack={leave}>{content}</ReservationLayout>;
