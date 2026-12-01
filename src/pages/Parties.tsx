@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { formatEventDateTime, getEventRegistrationLabel, getEventRegistrationState, isEventRegistrationAvailable } from '../lib/eventDateTime';
+import { formatEventDateTime, formatEventDateTimeInput, getEventRegistrationLabel, getEventRegistrationState, isEventRegistrationAvailable } from '../lib/eventDateTime';
 import { Button } from '../components/Button';
 import { listParties } from '../services/event';
 import { Event } from '../types/api';
@@ -227,7 +227,7 @@ export default function Parties({ onBack, onEventClick, onCreateClick, canCreate
                                         ) : registrationState !== 'AVAILABLE' ? (
                                             <span className="whitespace-nowrap rounded-full bg-zinc-100 px-3 py-1.5 text-xs font-bold text-zinc-600">
                                                 {registrationState === 'NOT_OPEN'
-                                                    ? `${event.applicationStartsAt!.slice(5, 10).replace("-", "/")} ${event.applicationStartsAt!.slice(11, 16)} 신청 시작`
+                                                    ? `${formatEventDateTimeInput(event.applicationStartsAt).slice(5).replace('-', '/').replace('T', ' ')} 신청 시작`
                                                     : getEventRegistrationLabel(registrationState)}
                                             </span>
                                         ) : (
