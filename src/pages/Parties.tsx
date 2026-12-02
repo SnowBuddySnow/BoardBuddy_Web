@@ -91,7 +91,7 @@ export default function Parties({ onBack, onEventClick, onCreateClick, canCreate
                         <button
                             onClick={onCreateClick}
                             aria-label="이벤트 만들기"
-                            className="min-h-11 min-w-11 bg-[#162660] text-white p-2 rounded-full hover:bg-blue-900 transition-colors shadow-sm"
+                            className="flex h-10 w-10 items-center justify-center rounded-full bg-[#162660] text-white shadow-sm transition-colors hover:bg-blue-900"
                         >
                             <Sparkles className="w-4 h-4" />
                         </button>
@@ -115,7 +115,7 @@ export default function Parties({ onBack, onEventClick, onCreateClick, canCreate
                         <button
                             key={tag}
                             onClick={() => setSelectedTag(tag)}
-                            className={`min-h-11 min-w-11 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 border ${
+                            className={`min-h-8 px-3 py-1 rounded-full text-xs font-bold transition-all shrink-0 border ${
                                 selectedTag === tag
                                     ? 'bg-[#162660] text-white border-[#162660] shadow-sm'
                                     : 'bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-50'

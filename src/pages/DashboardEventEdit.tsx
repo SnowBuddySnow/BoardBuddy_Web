@@ -214,7 +214,7 @@ export default function DashboardEventEdit({ eventId, onBack, onSuccess }: Dashb
                 {loading ? (
                     <LoadingState label="정보를 불러오는 중" className="py-6" />
                 ) : (
-                    <form onSubmit={handleSubmit} className="bg-white border border-zinc-100 rounded-3xl p-6 shadow-sm space-y-6">
+                    <form onSubmit={handleSubmit} className="event-form bg-white border border-zinc-100 rounded-3xl p-4 shadow-sm space-y-6 sm:p-6">
                         <fieldset disabled={submitLoading} className="min-w-0 space-y-6">
                         <PlanningModeSelector value={planningMode} onChange={setPlanningMode} />
                         {hostCrewName ? (

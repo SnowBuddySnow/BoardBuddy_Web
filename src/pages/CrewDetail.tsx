@@ -113,7 +113,7 @@ export default function CrewDetail({ onBack, onCalendarClick, onMemberClick, onO
                                     <GraduationCap className="mt-0.5 h-4 w-4 shrink-0" />
                                     <span className="break-keep [overflow-wrap:anywhere]">{crewInfo.univ}</span>
                                 </p>}
-                                <h2 id="crew-name" className="break-keep text-2xl font-black leading-tight tracking-tight text-white [overflow-wrap:anywhere] sm:text-3xl">{crewInfo.name}</h2>
+                                <h2 id="crew-name" className="break-keep text-xl font-black leading-tight tracking-tight text-white [overflow-wrap:anywhere] sm:text-2xl">{crewInfo.name}</h2>
                             </div>
                         </div>
 

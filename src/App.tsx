@@ -396,7 +396,8 @@ function App() {
     || (currentView === 'event_detail' && isGuestEventApplication)
   );
   const activeTab = isManagementView ? null : viewTabs[currentView] || 'home';
-  const showBottomNav = !viewsWithoutBottomNav.includes(currentView) && !isDashboardView && !isPublicGuestFlow;
+  // Event and host group lists are 운영 센터 screens, so phones keep the account bar and bottom menu there too.
+  const showBottomNav = !viewsWithoutBottomNav.includes(currentView) && (!isDashboardView || desktopShellDashboardViews.includes(currentView)) && !isPublicGuestFlow;
 
   const getDesktopDestination = (): DesktopDestination => {
     if (currentView === 'season_calendar') return 'season_calendar';
@@ -873,7 +874,7 @@ function App() {
             onCreateEventClick={() => setCurrentView('dashboard_event_new')}
             onEditEventClick={(id) => openEventDetail(id, 'dashboard_event_edit')}
             onViewDetailClick={(id) => openEventDetail(id, 'dashboard_event_detail')}
-            onBackToHomeClick={() => setCurrentView('home')}
+            onBack={() => setCurrentView('operations_center')}
             onGroupsClick={() => setCurrentView('dashboard_groups')}
             inDesktopShell={usesDesktopShell}
           />
@@ -908,7 +909,7 @@ function App() {
           <DashboardGroups
             canCreate={operationPermissions.includes('EVENT_GROUPS_CREATE')}
             inDesktopShell={usesDesktopShell}
-            onBackToHomeClick={() => setCurrentView('home')}
+            onBack={() => setCurrentView('operations_center')}
             onPartiesClick={() => setCurrentView('dashboard_parties')}
             onViewGroupDetailClick={(id) => {
               setSelectedGroupId(id);

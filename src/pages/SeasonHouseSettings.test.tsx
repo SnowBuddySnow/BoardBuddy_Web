@@ -155,7 +155,7 @@ describe('SeasonHouseSettings', () => {
     );
 
     const saveCommonBtn = Array.from(container.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('이름 저장')
+      b.getAttribute('aria-label') === '시즌방 이름 저장'
     )!;
     await act(async () => saveCommonBtn.click());
 
@@ -267,7 +267,7 @@ describe('SeasonHouseSettings', () => {
     });
   };
   const click = async (text: string) => {
-    await act(async () => Array.from(container.querySelectorAll('button')).find(b => b.textContent?.trim() === text)!.click());
+    await act(async () => Array.from(container.querySelectorAll('button')).find(b => b.textContent?.trim() === text || b.getAttribute('aria-label') === text)!.click());
   };
   const currentPolicy = (version: number, extra = {}) => ({ ...sharedHouseSample, teachingEnabled: true, guestEnabled: true,
     guestApprovalMode: 'INVITE_REQUIRED', guestPerNightFeeKrw: 20000, version, ...extra });
@@ -283,7 +283,7 @@ describe('SeasonHouseSettings', () => {
     await click('다시 불러오기');
     expect(mocks.getPolicy).toHaveBeenCalledTimes(2);
     expect(container.querySelector<HTMLInputElement>('[aria-label="시즌방 이름"]')!.value).toBe('최신 이름');
-    await edit('시즌방 이름', '새 이름'); await click('이름 저장');
+    await edit('시즌방 이름', '새 이름'); await click('시즌방 이름 저장');
     expect(mocks.updateSeasonHousePolicy).toHaveBeenLastCalledWith(50, { expectedVersion: 7, name: '새 이름' });
   });
 
@@ -300,7 +300,7 @@ describe('SeasonHouseSettings', () => {
     await act(async () => saveCrew.click());
     expect(mocks.updateSeasonHouseCrewLink).toHaveBeenCalledWith(50, 10, expect.objectContaining({ expectedVersion: 5, displayLabel: '새 약칭', guestPerNightFeeKrw: 29000 }));
     // The dirty name base advanced only for our own policy write (3->4), never for the partner's v5 GET.
-    await click('이름 저장');
+    await click('시즌방 이름 저장');
     expect(mocks.updateSeasonHousePolicy).toHaveBeenLastCalledWith(50, { expectedVersion: 4, name: '저장 전 이름' });
   });
 

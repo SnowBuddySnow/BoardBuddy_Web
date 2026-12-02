@@ -297,7 +297,7 @@ export default function DashboardEventDetail({ eventId, onBack, onEditClick, onO
     return (
         <div className="flex-1 flex flex-col h-full bg-[#FAF8F3] overflow-hidden">
             {/* Header */}
-            <header className="bg-white border-b border-zinc-100 px-4 py-4 flex flex-wrap items-center justify-between gap-3 sm:px-6">
+            <header data-title-start className="bg-white border-b border-zinc-100 px-4 py-4 flex flex-wrap items-center justify-between gap-3 sm:px-6">
                 <div className="flex items-center gap-3">
                     <Button variant="ghost" onClick={onBack} className="-ml-2 gap-1 text-zinc-600 hover:bg-transparent" aria-label="뒤로 가기">
                         <ChevronLeft className="w-5 h-5" />

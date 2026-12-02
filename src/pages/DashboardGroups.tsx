@@ -4,23 +4,23 @@ import { useState, useEffect } from 'react';
 import { Button } from '../components/Button';
 import { acceptOrganizerGroupInvitation, createOrganizerGroup, declineOrganizerGroupInvitation, listMyOrganizerGroupInvitations, listOrganizerGroups } from '../services/organizerGroup';
 import { OrganizerGroup, OrganizerGroupInvitation } from '../types/api';
-import { Users, ArrowRight, ShieldAlert, Award, Check, Mail, Plus, X } from 'lucide-react';
-import boardBuddyLogo from '../assets/boardbuddy-logo.png';
+import { Users, ArrowRight, ShieldAlert, Award, Check, ChevronLeft, Mail, Plus, X } from 'lucide-react';
 import { eventGroupRoleLabel } from '../constants/displayLabels';
 import { ErrorState, LoadingState } from '../components/LoadState';
 
 interface DashboardGroupsProps {
     canCreate: boolean;
-    onBackToHomeClick: () => void;
+    /** Back to 운영 센터 on phones; the PC sidebar covers it there. */
+    onBack: () => void;
     onPartiesClick: () => void;
     onViewGroupDetailClick: (groupId: number) => void;
-    /** On PC the app sidebar already provides the logo and the way home. */
+    /** On PC the app sidebar already provides the way back to 운영 센터. */
     inDesktopShell?: boolean;
 }
 
 export default function DashboardGroups({
     canCreate,
-    onBackToHomeClick,
+    onBack,
     onPartiesClick,
     onViewGroupDetailClick,
     inDesktopShell = false,
@@ -92,11 +92,23 @@ export default function DashboardGroups({
     return (
         <div className="flex-1 flex flex-col h-full bg-[#FAF8F3] overflow-hidden">
             {/* Top Desktop Navigation */}
-            <header className="bg-white border-b border-zinc-100 px-4 py-4 flex flex-wrap items-center justify-between gap-3 sm:px-6">
-                <div className="flex min-w-0 flex-wrap items-center gap-3 sm:gap-6">
-                    {!inDesktopShell && <><img src={boardBuddyLogo} alt="BoardBuddy" className="h-8 w-32 object-cover object-center" /><span aria-hidden="true" className="h-4 w-px bg-zinc-200"></span></>}
-                    <h1 className="text-lg font-black text-zinc-900">호스트 그룹</h1>
-                    <nav aria-label="이벤트 운영 메뉴" className="flex gap-1 bg-zinc-100 p-1 rounded-full text-xs font-bold shrink-0">
+            <header className="bg-white border-b border-zinc-100 px-4 py-3 flex flex-wrap items-center gap-3 sm:px-6 sm:py-4">
+                <div className="flex min-w-0 basis-full items-center gap-3 sm:basis-auto sm:gap-6">
+                    {!inDesktopShell && (
+                        <button
+                            type="button"
+                            onClick={onBack}
+                            aria-label="운영 센터로 돌아가기"
+                            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
+                        >
+                            <ChevronLeft aria-hidden="true" className="h-5 w-5" />
+                        </button>
+                    )}
+                    <h1 className="text-lg font-black text-zinc-900 whitespace-nowrap">호스트 그룹</h1>
+                </div>
+                    {/* On phones the title has the first row; the tab toggle (as wide as its two tabs) and the create button share the second. */}
+                    <div>
+                    <nav aria-label="이벤트 운영 메뉴" className="flex w-fit gap-1 bg-zinc-100 p-1 rounded-full text-xs font-bold">
                         <button
                             type="button"
                             onClick={onPartiesClick}
@@ -112,29 +124,23 @@ export default function DashboardGroups({
                             <Users aria-hidden="true" className="w-3.5 h-3.5 inline mr-1" /> 그룹 관리
                         </button>
                     </nav>
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
+                    </div>
+                <div className="ml-auto flex items-center gap-2">
                     {canCreate && (
                         <Button
                             variant="primary"
                             onClick={() => setIsCreateOpen(true)}
-                            className="bg-[#162660] text-white border-none rounded-full h-10 py-0 font-bold flex items-center gap-1.5"
+                            className="h-9 min-h-0 px-3 text-sm bg-[#162660] hover:bg-[#1e3a8a] text-white border-none rounded-full font-bold flex items-center gap-1 shadow-sm sm:h-10 sm:px-4"
                         >
-                            <Plus className="w-4 h-4" /> 그룹 만들기
+                            <Plus aria-hidden="true" className="w-4 h-4" />
+                            그룹 만들기
                         </Button>
                     )}
-                    {!inDesktopShell && <Button
-                        variant="outline"
-                        onClick={onBackToHomeClick}
-                        className="rounded-full border-zinc-200 text-zinc-600 hover:bg-zinc-50 font-medium h-10 py-0"
-                    >
-                        홈으로
-                    </Button>}
                 </div>
             </header>
 
             {/* Main Content Area */}
-            <div data-page-main className="flex-1 overflow-y-auto p-6 max-w-7xl w-full mx-auto">
+            <div data-page-main className="flex-1 overflow-y-auto p-4 sm:p-6 max-w-7xl w-full mx-auto">
                 <div className="flex flex-col gap-6">
                     {invitations.length > 0 && (
                         <section className="border-y border-zinc-200 bg-white px-5 py-4 space-y-3">
@@ -171,7 +177,7 @@ export default function DashboardGroups({
                         </section>
                     )}
                     <div>
-                        <h2 className="text-2xl font-black text-zinc-950">호스트 그룹 설정</h2>
+                        <h2 className="text-lg font-black text-zinc-950 lg:text-xl">호스트 그룹 설정</h2>
                         <p className="text-sm text-zinc-500 mt-1">접근 가능한 호스트 그룹입니다. 내 역할은 각 그룹의 멤버 목록에서 확인하세요.</p>
                     </div>
 
@@ -180,7 +186,7 @@ export default function DashboardGroups({
                     ) : loadError ? (
                         <ErrorState message="호스트 그룹을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요." onRetry={() => void fetchGroups()} className="mx-auto mt-12 max-w-2xl" />
                     ) : groups.length === 0 ? (
-                        <div className="bg-white border border-zinc-100 rounded-3xl p-6 sm:p-16 text-center text-zinc-600 shadow-sm flex flex-col items-center justify-center max-w-2xl mx-auto mt-12">
+                        <div className="bg-white border border-zinc-100 rounded-3xl p-6 sm:p-10 text-center text-zinc-600 shadow-sm flex flex-col items-center justify-center max-w-2xl mx-auto mt-6">
                             <ShieldAlert className="w-16 h-16 stroke-[1.2] mb-3 text-zinc-300" />
                             <h2 className="text-xl font-bold text-zinc-900 mb-1">가입된 그룹이 없습니다</h2>
                             <p className="text-sm max-w-md mt-1 mb-6">

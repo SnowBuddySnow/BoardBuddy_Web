@@ -300,6 +300,8 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
 
   return (
     <ReservationLayout title="시즌방 설정" onBack={() => { if (!hasUnsavedChanges || window.confirm('저장하지 않은 변경을 취소하고 나갈까요?')) onBack(); }}>
+      {/* The settings form is its own scroll area; the shell around it does not scroll. */}
+      <div className="min-h-0 flex-1 overflow-y-auto">
       <fieldset disabled={savingPolicy || savingCrewId != null || policySaving || disconnecting} className="mx-auto w-full min-w-0 max-w-3xl space-y-5 px-4 pb-16 pt-4">
         {loading ? (
           <p role="status" className="py-12 text-center text-sm text-zinc-500">
@@ -393,8 +395,11 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
 
             <section className="rounded-2xl border bg-white p-5">
               <h2 className="font-bold">시즌방 이름</h2>
-              <label className="mt-3 block text-sm">이름<input aria-label="시즌방 이름" value={name} onChange={e => setName(e.target.value)} maxLength={80} className="reservation-input mt-1 w-full" /></label>
-              <button disabled={savingPolicy || !name.trim()} onClick={() => void handleSaveCommonPolicy()} className="reservation-primary mt-3 min-h-11 px-4">이름 저장</button>
+              <label htmlFor="season-house-name" className="mt-3 block text-sm">이름</label>
+              <div className="mt-1 flex items-center gap-2">
+                <input id="season-house-name" aria-label="시즌방 이름" value={name} onChange={e => setName(e.target.value)} maxLength={80} className="reservation-input min-w-0 flex-1" />
+                <button disabled={savingPolicy || !name.trim()} onClick={() => void handleSaveCommonPolicy()} aria-label="시즌방 이름 저장" className="reservation-primary min-h-11 shrink-0 px-4">저장</button>
+              </div>
             </section>
             {crewId && (
               <SeasonHousePolicySettings
@@ -757,6 +762,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
           </>
         )}
       </fieldset>
+      </div>
     </ReservationLayout>
   );
 }
