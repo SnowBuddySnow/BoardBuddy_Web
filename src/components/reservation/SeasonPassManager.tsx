@@ -3,6 +3,7 @@ import { m } from 'motion/react';
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 import SearchField from '../SearchField';
+import PageNav from '../PageNav';
 import {
   assignSeasonPasses,
   getMemberStayHistory,
@@ -185,25 +186,13 @@ function StayHistory({
               예약·숙박 이력이 없어요.
             </p>
           )}
-          <div className="mt-2 flex items-center justify-end gap-3 text-xs">
-            <button
-              type="button"
-              disabled={page === 0}
-              onClick={() => setPage((value) => value - 1)}
-              className="min-h-10 disabled:opacity-30"
-            >
-              이전
-            </button>
-            <span>{page + 1}</span>
-            <button
-              type="button"
-              disabled={!data || (page + 1) * data.size >= data.total}
-              onClick={() => setPage((value) => value + 1)}
-              className="min-h-10 disabled:opacity-30"
-            >
-              다음
-            </button>
-          </div>
+          <PageNav
+            className="mt-2"
+            label="이력 페이지 이동"
+            page={page}
+            hasNext={!!data && (page + 1) * data.size < data.total}
+            onChange={setPage}
+          />
         </>
       )}
     </section>
@@ -405,31 +394,17 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
               검색 결과가 없어요.
             </p>
           )}
-          <div className="mt-3 flex items-center justify-end gap-4 text-sm">
-            <button
-              type="button"
-              disabled={page === 0 || busy}
-              onClick={() => {
-                setPage((value) => value - 1);
-                setSelected([]);
-              }}
-              className="min-h-11 disabled:opacity-30"
-            >
-              이전
-            </button>
-            <span>{page + 1}</span>
-            <button
-              type="button"
-              disabled={!data || (page + 1) * data.size >= data.total || busy}
-              onClick={() => {
-                setPage((value) => value + 1);
-                setSelected([]);
-              }}
-              className="min-h-11 disabled:opacity-30"
-            >
-              다음
-            </button>
-          </div>
+          <PageNav
+            className="mt-3"
+            label="부원 목록 페이지 이동"
+            page={page}
+            hasNext={!!data && (page + 1) * data.size < data.total}
+            disabled={busy}
+            onChange={(next) => {
+              setPage(next);
+              setSelected([]);
+            }}
+          />
         </>
       )}
       {person && (
