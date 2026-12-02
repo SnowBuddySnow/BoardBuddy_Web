@@ -4,10 +4,9 @@ import { Button } from '../components/Button';
 import { IncomingEventCrewInvitations } from '../components/event/IncomingEventCrewInvitations';
 import { listDashboardParties, updateEvent, deleteEvent } from '../services/event';
 import { Event } from '../types/api';
-import { Plus, Edit2, Home, Play, Power, Trash2, Users, ShieldAlert } from 'lucide-react';
+import { ChevronLeft, Plus, Edit2, Play, Power, Trash2, Users, ShieldAlert } from 'lucide-react';
 import { getApiErrorStatus } from '../lib/apiError';
 import { PlanningModeBadge } from '../components/event/PlanningModeBadge';
-import boardBuddyLogo from '../assets/boardbuddy-logo.png';
 import { eventStatusLabel, joinPolicyLabel, visibilityTypeLabel } from '../constants/displayLabels';
 import { LoadingState } from '../components/LoadState';
 
@@ -15,10 +14,11 @@ interface DashboardPartiesProps {
     onCreateEventClick: () => void;
     onEditEventClick: (eventId: number) => void;
     onViewDetailClick: (eventId: number) => void;
-    onBackToHomeClick: () => void;
+    /** Back to 운영 센터 on phones; the PC sidebar covers it there. */
+    onBack: () => void;
     onGroupsClick: () => void;
     canCreate?: boolean;
-    /** On PC the app sidebar already provides the logo and the way home. */
+    /** On PC the app sidebar already provides the way back to 운영 센터. */
     inDesktopShell?: boolean;
 }
 
@@ -26,7 +26,7 @@ export default function DashboardParties({
     onCreateEventClick,
     onEditEventClick,
     onViewDetailClick,
-    onBackToHomeClick,
+    onBack,
     inDesktopShell = false,
     onGroupsClick,
     canCreate = true
@@ -122,7 +122,16 @@ export default function DashboardParties({
             {/* Top Desktop Navigation */}
             <header className="bg-white border-b border-zinc-100 px-4 py-3 flex flex-wrap items-center gap-3 sm:px-6 sm:py-4">
                 <div className="flex min-w-0 items-center gap-3 sm:gap-6">
-                    {!inDesktopShell && <><img src={boardBuddyLogo} alt="BoardBuddy" className="h-8 w-32 object-cover object-center" /><span aria-hidden="true" className="h-4 w-px bg-zinc-200"></span></>}
+                    {!inDesktopShell && (
+                        <button
+                            type="button"
+                            onClick={onBack}
+                            aria-label="운영 센터로 돌아가기"
+                            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
+                        >
+                            <ChevronLeft aria-hidden="true" className="h-5 w-5" />
+                        </button>
+                    )}
                     <h1 className="text-lg font-black text-zinc-900 whitespace-nowrap">이벤트 관리</h1>
                 </div>
                     <nav aria-label="이벤트 운영 메뉴" className="order-last flex w-fit gap-1 bg-zinc-100 p-1 rounded-full text-xs font-bold shrink-0 basis-full sm:order-none sm:basis-auto">
@@ -143,24 +152,14 @@ export default function DashboardParties({
                         )}
                     </nav>
                 <div className="ml-auto flex items-center gap-2">
-                    {!inDesktopShell && <Button
-                        variant="outline"
-                        onClick={onBackToHomeClick}
-                        aria-label="홈으로"
-                        title="홈으로"
-                        className="h-10 w-10 min-h-0 rounded-full border-zinc-200 p-0 text-zinc-600 hover:bg-zinc-50"
-                    >
-                        <Home aria-hidden="true" className="w-5 h-5" />
-                    </Button>}
                     <Button
                         variant="primary"
                         onClick={onCreateEventClick}
                         disabled={!canCreate}
-                        aria-label="새 이벤트 만들기"
-                        title="새 이벤트 만들기"
-                        className="h-10 w-10 min-h-0 p-0 bg-[#162660] hover:bg-[#1e3a8a] text-white border-none rounded-full font-bold flex items-center gap-1.5 shadow-sm sm:w-auto sm:px-4"
+                        className="h-9 min-h-0 px-3 text-sm bg-[#162660] hover:bg-[#1e3a8a] text-white border-none rounded-full font-bold flex items-center gap-1 shadow-sm sm:h-10 sm:px-4"
                     >
-                        <Plus aria-hidden="true" className="w-5 h-5 sm:w-4 sm:h-4" />
+                        <Plus aria-hidden="true" className="w-4 h-4" />
+                        <span className="sm:hidden">새 이벤트</span>
                         <span className="hidden sm:inline">새 이벤트 만들기</span>
                     </Button>
                 </div>

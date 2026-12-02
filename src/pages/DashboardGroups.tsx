@@ -4,23 +4,23 @@ import { useState, useEffect } from 'react';
 import { Button } from '../components/Button';
 import { acceptOrganizerGroupInvitation, createOrganizerGroup, declineOrganizerGroupInvitation, listMyOrganizerGroupInvitations, listOrganizerGroups } from '../services/organizerGroup';
 import { OrganizerGroup, OrganizerGroupInvitation } from '../types/api';
-import { Users, ArrowRight, ShieldAlert, Award, Check, Home, Mail, Plus, X } from 'lucide-react';
-import boardBuddyLogo from '../assets/boardbuddy-logo.png';
+import { Users, ArrowRight, ShieldAlert, Award, Check, ChevronLeft, Mail, Plus, X } from 'lucide-react';
 import { eventGroupRoleLabel } from '../constants/displayLabels';
 import { ErrorState, LoadingState } from '../components/LoadState';
 
 interface DashboardGroupsProps {
     canCreate: boolean;
-    onBackToHomeClick: () => void;
+    /** Back to 운영 센터 on phones; the PC sidebar covers it there. */
+    onBack: () => void;
     onPartiesClick: () => void;
     onViewGroupDetailClick: (groupId: number) => void;
-    /** On PC the app sidebar already provides the logo and the way home. */
+    /** On PC the app sidebar already provides the way back to 운영 센터. */
     inDesktopShell?: boolean;
 }
 
 export default function DashboardGroups({
     canCreate,
-    onBackToHomeClick,
+    onBack,
     onPartiesClick,
     onViewGroupDetailClick,
     inDesktopShell = false,
@@ -94,7 +94,16 @@ export default function DashboardGroups({
             {/* Top Desktop Navigation */}
             <header className="bg-white border-b border-zinc-100 px-4 py-3 flex flex-wrap items-center gap-3 sm:px-6 sm:py-4">
                 <div className="flex min-w-0 items-center gap-3 sm:gap-6">
-                    {!inDesktopShell && <><img src={boardBuddyLogo} alt="BoardBuddy" className="h-8 w-32 object-cover object-center" /><span aria-hidden="true" className="h-4 w-px bg-zinc-200"></span></>}
+                    {!inDesktopShell && (
+                        <button
+                            type="button"
+                            onClick={onBack}
+                            aria-label="운영 센터로 돌아가기"
+                            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
+                        >
+                            <ChevronLeft aria-hidden="true" className="h-5 w-5" />
+                        </button>
+                    )}
                     <h1 className="text-lg font-black text-zinc-900 whitespace-nowrap">호스트 그룹</h1>
                 </div>
                     <nav aria-label="이벤트 운영 메뉴" className="order-last flex w-fit gap-1 bg-zinc-100 p-1 rounded-full text-xs font-bold shrink-0 basis-full sm:order-none sm:basis-auto">
@@ -114,25 +123,14 @@ export default function DashboardGroups({
                         </button>
                     </nav>
                 <div className="ml-auto flex items-center gap-2">
-                    {!inDesktopShell && <Button
-                        variant="outline"
-                        onClick={onBackToHomeClick}
-                        aria-label="홈으로"
-                        title="홈으로"
-                        className="h-10 w-10 min-h-0 rounded-full border-zinc-200 p-0 text-zinc-600 hover:bg-zinc-50"
-                    >
-                        <Home aria-hidden="true" className="w-5 h-5" />
-                    </Button>}
                     {canCreate && (
                         <Button
                             variant="primary"
                             onClick={() => setIsCreateOpen(true)}
-                            aria-label="그룹 만들기"
-                            title="그룹 만들기"
-                            className="h-10 w-10 min-h-0 p-0 bg-[#162660] hover:bg-[#1e3a8a] text-white border-none rounded-full font-bold flex items-center gap-1.5 shadow-sm sm:w-auto sm:px-4"
+                            className="h-9 min-h-0 px-3 text-sm bg-[#162660] hover:bg-[#1e3a8a] text-white border-none rounded-full font-bold flex items-center gap-1 shadow-sm sm:h-10 sm:px-4"
                         >
-                            <Plus aria-hidden="true" className="w-5 h-5 sm:w-4 sm:h-4" />
-                            <span className="hidden sm:inline">그룹 만들기</span>
+                            <Plus aria-hidden="true" className="w-4 h-4" />
+                            그룹 만들기
                         </Button>
                     )}
                 </div>
