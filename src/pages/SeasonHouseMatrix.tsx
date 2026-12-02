@@ -725,6 +725,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
             </div>
 
             <button type="button" onClick={() => jumpTo(stayKey(today))} className="rounded-lg border px-2 py-1 text-xs">오늘</button>
+            <button type="button" onClick={() => setShowSummary(v => !v)} className="rounded-lg border px-2 py-1 text-xs">{showSummary ? '이용표 보기' : '기간별 이용 요약'}</button>
             <button
               type="button"
               onClick={() => setFiltersOpen(open => !open)}
@@ -736,7 +737,6 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
               {filtersOpen ? '필터 접기' : `필터${scope !== 'all' || !showEvents || weekStart !== 1 ? ' (적용됨)' : ''}`}
             </button>
             <div id="season-house-matrix-filters" className={`${filtersOpen ? 'flex' : 'hidden'} w-full flex-wrap items-center gap-2 lg:flex lg:w-auto`}>
-            <button type="button" onClick={() => setShowSummary(v => !v)} className="rounded-lg border px-2 py-1 text-xs">{showSummary ? '이용표 보기' : '기간별 이용 요약'}</button>
             {onOpenCalendar && <button type="button" onClick={onOpenCalendar} className="rounded-lg border px-2 py-1 text-xs">크루 달력 보기</button>}
             <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-50 p-0.5 text-xs">
               {(['all', 'crew', 'guest', 'unpaid'] as const).map((tab) => (
