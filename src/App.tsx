@@ -962,7 +962,7 @@ function App() {
       <SkipToContent />
       {seasonGuideOpen && <ManagerFeatureOnboarding open={seasonGuideOpen} crewName={crewDetail?.name ?? '내 크루'} onClose={() => setSeasonGuideOpen(false)} onOpenMatrix={() => { setSeasonGuideOpen(false); setCurrentView('season_house_matrix'); }} />}
       <div className={isDesktop || isDashboardView || usesDesktopShell || ['login', 'user_info', 'crew_invite', 'season_house_invite', 'onboarding'].includes(currentView) || (['crew_admin', 'school_admin', 'user_admin', 'signup_audit'].includes(currentView) && canReviewCrews)
-        ? "w-full h-full bg-white dark:bg-zinc-950 relative overflow-hidden flex flex-col" 
+        ? "w-full h-full bg-brand-cream relative overflow-hidden flex flex-col" 
         : 'w-full h-full bg-[#FAF8F3] relative overflow-hidden flex flex-col'
       }>
         {showBottomNav && !isDesktop && <AccountToolbar onHome={() => setCurrentView('home')} onProfile={() => setCurrentView('my_page')}

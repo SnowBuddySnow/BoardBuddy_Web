@@ -84,6 +84,16 @@ a:hover {
 }
 
 /*
+ * One page canvas: every screen sits on brand cream (#FAF8F3), and surfaces on it (headers, cards,
+ * panels, the bottom menu) stay white. All-white flattens cards into the page; all-cream dulls them.
+ */
+#main-content,
+#main-content > [data-page-transition] > *,
+#main-content > [data-page-transition] > * > [data-page-main] {
+  background-color: var(--color-brand-cream);
+}
+
+/*
  * One page frame for every screen (mobile and PC): the same header height, title size and side
  * margins wherever a screen is opened. Screens render header + [data-page-main] inside #main-content;
  * the id keeps these rules above per-screen utility and .reservation-header styles.

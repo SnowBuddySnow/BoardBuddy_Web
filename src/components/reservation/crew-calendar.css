@@ -5,7 +5,8 @@
 .reservation-shell.crew-calendar-screen .reservation-back { border-radius: 10px; }
 .reservation-shell.crew-calendar-screen .reservation-header-action { justify-content: flex-end; font-size: 11px; white-space: nowrap; }
 .reservation-shell.crew-calendar-screen .reservation-content { padding-top: 4px; }
-.reservation-shell.crew-calendar-screen .reservation-calendar.is-classic { border: 0; border-radius: 20px; padding: 14px; background: #f3f4f6; box-shadow: none; }
+/* Warm grey frames sit on the cream page canvas. */
+.reservation-shell.crew-calendar-screen .reservation-calendar.is-classic { border: 0; border-radius: 20px; padding: 14px; background: #f1eee7; box-shadow: none; }
 .reservation-calendar.is-classic .calendar-toolbar { justify-content: space-between; min-height: 32px; margin-bottom: 10px; }
 .reservation-calendar.is-classic .calendar-year { padding: 4px 18px; border-radius: 999px; background: #fff; color: #26344b; font-size: 14px; font-weight: 700; }
 .reservation-calendar.is-classic .calendar-month { min-height: 40px; padding: 2px 8px; border-radius: 14px; background: #fff; margin-bottom: 10px; }
@@ -26,7 +27,7 @@
 .reservation-shell.crew-calendar-screen .reservation-dot-none { border: 0; width: 6px; height: 2px; margin-block: 2.5px; border-radius: 2px; background: #c7cbd1; }
 .reservation-shell.crew-calendar-screen .crew-calendar-legend { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; padding: 12px 0 0; color: #56698a; font-size: 12px; }
 .reservation-shell.crew-calendar-screen .crew-calendar-legend > span { display: inline-flex; align-items: center; gap: 5px; }
-.reservation-shell.crew-calendar-screen .reservation-panel { border: 0; border-radius: 20px; padding: 16px; background: #f4f5f7; box-shadow: none; }
+.reservation-shell.crew-calendar-screen .reservation-panel { border: 0; border-radius: 20px; padding: 16px; background: #f1eee7; box-shadow: none; }
 .reservation-shell.crew-calendar-screen .reservation-member-row { padding: 7px 0; border: 0; border-radius: 0; background: transparent; }
 .reservation-shell.crew-calendar-screen .reservation-member-controls .reservation-input { background: #fff; }
 .reservation-shell.crew-calendar-screen .reservation-input.reservation-sort { min-height: 36px; border-color: transparent; background: #fff; }

@@ -73,7 +73,7 @@ export default function AccountInfo({ onBack, onStudentVerificationClick }: Acco
 
     if (isLoading) {
         return (
-            <ReservationLayout title="계정 관리" onBack={onBack} className="is-page !bg-white">
+            <ReservationLayout title="계정 관리" onBack={onBack} className="is-page">
                 <div data-page-main className="reservation-content"><p role="status" className="py-10 text-center text-sm text-slate-500">계정 정보를 불러오고 있어요.</p></div>
             </ReservationLayout>
         );
@@ -81,15 +81,15 @@ export default function AccountInfo({ onBack, onStudentVerificationClick }: Acco
 
     if (!userInfo) {
         return (
-            <ReservationLayout title="계정 관리" onBack={onBack} className="is-page !bg-white">
+            <ReservationLayout title="계정 관리" onBack={onBack} className="is-page">
                 <div data-page-main className="reservation-content"><p role="alert" className="py-10 text-center text-sm text-slate-600">사용자 정보를 불러올 수 없습니다.</p></div>
             </ReservationLayout>
         );
     }
 
     return (
-        <ReservationLayout title="계정 관리" onBack={onBack} className="is-page !bg-white">
-            <div data-page-main className="reservation-content space-y-4 !bg-white">
+        <ReservationLayout title="계정 관리" onBack={onBack} className="is-page">
+            <div data-page-main className="reservation-content space-y-4">
                 {/* User Info Section */}
                 <div className="space-y-4">
                     <section aria-label="내 계정 정보" className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
