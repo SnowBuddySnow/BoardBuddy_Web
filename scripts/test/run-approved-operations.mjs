@@ -37,6 +37,12 @@ try {
       const first=await heads.first().getAttribute('data-day-col');
       await page.getByRole('button',{name:'다음 6주 불러오기',exact:true}).click();await page.waitForFunction(()=>document.querySelectorAll('th[data-day-col]').length===84);
       assert(await heads.first().getAttribute('data-day-col')===first,'Appending preserves earlier dates');
+      assert(await page.locator('input[type="month"]').count()===0,'No separate month jump input');
+      const monthLabels=page.getByRole('group',{name:'월',exact:true}).getByRole('button');
+      const monthTarget=await monthLabels.nth(1).textContent();
+      await monthLabels.nth(1).click();
+      assert(await heads.count()===84,'Month label jump preserves the loaded date range');
+      assert(await page.locator('.sh-matrix-scroller').evaluate(node=>node.scrollLeft>0),`Month label ${monthTarget} moves the table`);
       assert(await heads.evaluateAll(nodes=>nodes.every((n,i)=>!i||(new Date(`${n.dataset.dayCol}T12:00:00Z`)-new Date(`${nodes[i-1].dataset.dayCol}T12:00:00Z`))===86400000)),'Continuous days across month/year boundary');
       await page.getByRole('button',{name:'이전 6주 불러오기',exact:true}).click();await page.waitForFunction(()=>document.querySelectorAll('th[data-day-col]').length===126);
       const dates=await heads.evaluateAll(nodes=>nodes.map(n=>n.dataset.dayCol));assert(new Set(dates).size===126,'Prepend deduplicates dates');
@@ -60,7 +66,13 @@ try {
       await page.getByRole('textbox',{name:'내보내기 사유'}).fill('가상 테스트 소속 종료');
       await page.getByRole('button',{name:'내보내기',exact:true}).click();await page.getByRole('dialog').waitFor({state:'detached'});
       await page.goto(`${origin}/?view=my_reservations&date=2027-01-12`);
-      await page.getByRole('heading',{name:'내 예약',exact:true}).waitFor();await page.getByText('2027.01.12',{exact:true}).waitFor();
+      await page.getByRole('heading',{name:'나의 달력',exact:true}).waitFor();await page.getByText('2027.01.12',{exact:true}).waitFor();
+      assert(await page.locator('input[type="month"]').count()===0,'No separate personal month input');
+      await page.getByRole('button',{name:'이전 달',exact:true}).click();await page.getByText('2026.12.01',{exact:true}).waitFor();
+      await page.getByRole('button',{name:'다음 달',exact:true}).click();await page.getByText('2027.01.01',{exact:true}).waitFor();
+      await page.getByRole('button',{name:'2027년 1월 12일',exact:true}).click();
+      await page.getByText('2027.01.12',{exact:true}).waitFor();
+      await page.screenshot({path:`${root}/output/playwright/approved-personal-calendar-${name}-${width}.png`});
       await page.getByRole('button',{name:'크루 달력 →',exact:true}).click();await page.getByRole('button',{name:'2027년 1월 12일',exact:true}).waitFor();
       assert(new URL(page.url()).searchParams.get('date')==='2027-01-12','Personal to crew calendar keeps selected date');
       await page.reload();await page.getByRole('button',{name:'2027년 1월 12일',exact:true}).waitFor();

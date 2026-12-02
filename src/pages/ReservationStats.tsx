@@ -459,7 +459,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
     });
 
     return (
-        <ReservationLayout className="crew-calendar-screen" title={title ?? "크루 달력"} onBack={onBack} action={onMyCalendarClick && <button type="button" onClick={() => onMyCalendarClick?.(selectedDay ? formatDate(selectedDay) : undefined)}>내 예약 →</button>}>
+        <ReservationLayout className="crew-calendar-screen" title={title ?? "크루 달력"} onBack={onBack} action={onMyCalendarClick && <button type="button" onClick={() => onMyCalendarClick?.(selectedDay ? formatDate(selectedDay) : undefined)}>나의 달력 →</button>}>
 
             {submitting && showProcessing && <div role="status" aria-live="polite" className="absolute inset-0 z-50 flex items-center justify-center bg-slate-900/30 p-5 backdrop-blur-sm">
                 <div className="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-xl">

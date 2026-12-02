@@ -417,13 +417,13 @@ export default function Home({
                                 {seasonHouseAvailable && (
                                     <button type="button" onClick={onCalendarClick} className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border border-zinc-200 bg-white px-2 py-3 text-xs font-black text-zinc-700 transition-colors hover:bg-zinc-50">
                                         <CalendarIcon className="h-5 w-5 text-[#162660]" />
-                                        <span>내 예약</span>
+                                        <span>나의 달력</span>
                                     </button>
                                 )}
                                 {seasonHouseGuestAvailable && (
                                     <button type="button" onClick={onGuestReservationClick} className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border border-zinc-200 bg-white px-2 py-3 text-xs font-black text-zinc-700 transition-colors hover:bg-zinc-50">
                                         <UserPlus className="h-5 w-5 text-[#162660]" />
-                                        <span>게스트 초대 보내기</span>
+                                        <span>게스트 초대</span>
                                     </button>
                                 )}
                                 <button type="button" onClick={onTeamClick} className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border border-zinc-200 bg-white px-2 py-3 text-xs font-black text-zinc-700 transition-colors hover:bg-zinc-50">

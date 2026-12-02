@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as houseApi from '../services/seasonHouse';
 import * as matrixApi from '../services/seasonHouseMatrix';
 import SeasonHouseMatrix from './SeasonHouseMatrix';
+import { addStayDays } from '../lib/stayDate';
 
 vi.mock('../services/seasonHouseMatrix', async () => {
   const actual = await vi.importActual<typeof import('../services/seasonHouseMatrix')>('../services/seasonHouseMatrix');
@@ -192,6 +193,7 @@ describe('SeasonHouseMatrix', () => {
     if (showModal) Object.defineProperty(HTMLDialogElement.prototype, 'showModal', showModal); else Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
     if (closeDialog) Object.defineProperty(HTMLDialogElement.prototype, 'close', closeDialog); else Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
     vi.restoreAllMocks();
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
@@ -222,6 +224,29 @@ describe('SeasonHouseMatrix', () => {
     expect(actions).toHaveLength(1);
     await act(async () => actions[0].click());
     expect(open).toHaveBeenCalledOnce();
+  });
+
+  it('moves within the continuous range using month labels without a separate input or another fetch', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-30T03:00:00Z'));
+    const days = Array.from({ length: 42 }, (_, index) => ({ ...sampleMatrix.days[0], date: addStayDays('2026-12-28', index) }));
+    vi.mocked(matrixApi.getSeasonHouseMatrix).mockResolvedValue({ ...sampleMatrix, from: days[0].date, to: days[days.length - 1].date, days });
+    await act(async () => root.render(<SeasonHouseMatrix crewId={10} onBack={vi.fn()} />));
+    expect(container.querySelector('input[type="month"]')).toBeNull();
+    const dates = () => [...container.querySelectorAll<HTMLElement>('th[data-day-col]')].map(head => head.dataset.dayCol);
+    expect(dates()).toEqual(days.map(day => day.date));
+    const january = container.querySelector<HTMLElement>('th[data-day-col="2027-01-01"]')!;
+    const december = container.querySelector<HTMLElement>('th[data-day-col="2026-12-28"]')!;
+    Object.defineProperty(january, 'offsetLeft', { value: 1500 });
+    Object.defineProperty(december, 'offsetLeft', { value: 240 });
+    const scroller = january.closest<HTMLElement>('.sh-matrix-scroller')!;
+    const monthButton = (name: string) => [...container.querySelectorAll('[role="group"][aria-label="월"] button')].find(button => button.textContent === name) as HTMLButtonElement;
+    await act(async () => monthButton('2027년 01월').click());
+    expect(scroller.scrollLeft).toBe(1270);
+    await act(async () => monthButton('2026년 12월').click());
+    expect(scroller.scrollLeft).toBe(10);
+    expect(matrixApi.getSeasonHouseMatrix).toHaveBeenCalledOnce();
+    expect(dates()).toEqual(days.map(day => day.date));
   });
 
   const renderPartnerCell = async (status: matrixApi.MatrixReservationStatus, guest: boolean, rowCrewId = 20) => {

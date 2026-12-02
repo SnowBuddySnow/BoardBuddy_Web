@@ -176,7 +176,7 @@ export default function MyPage({
                 <SeasonPassCard crewId={userInfo.crew.crewId} />
                 <div className="rounded-2xl border border-slate-200 bg-white p-1">
                   <MenuRow
-                    title="내 예약"
+                    title="나의 달력"
                     icon={<CalendarDays className="h-4 w-4" />}
                     onClick={onCalendarClick ?? (() => setShowCalendar((value) => !value))}
                   />

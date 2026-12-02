@@ -1,5 +1,5 @@
 import { Button } from '../components/Button';
-import { ChevronLeftIcon, ChevronRightIcon, Crown, GraduationCap, UsersRound } from 'lucide-react';
+import { CalendarDays, ChevronLeftIcon, ChevronRightIcon, Crown, GraduationCap, LayoutDashboard, UsersRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { getCrewInfo } from '../services/crew';
 import { getUserInfo } from '../services/user';
@@ -18,6 +18,9 @@ interface CrewDetailProps {
     onSeasonMatrixClick?: () => void;
     seasonAvailable: boolean;
 }
+
+// Navigation panels on this screen share one look so each reads as a tappable row.
+const crewNavPanel = 'mt-4 flex min-h-16 w-full items-center justify-between gap-3 rounded-2xl border bg-white px-5 py-4 text-left transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#162660] dark:bg-zinc-900 dark:hover:bg-zinc-800';
 
 export default function CrewDetail({ onBack, onCalendarClick, onMemberClick, onOpenOperations }: CrewDetailProps) {
     const [crewInfo, setCrewInfo] = useState<CrewDetailType | null>(null);
@@ -135,20 +138,28 @@ export default function CrewDetail({ onBack, onCalendarClick, onMemberClick, onO
                         </div>
                     </section>
 
-                    {isManager && onOpenOperations && <button type="button" onClick={onOpenOperations} className="reservation-secondary mt-4 min-h-12 w-full">운영 센터로 이동</button>}
+                    {isManager && onOpenOperations && (
+                        <button type="button" onClick={onOpenOperations} className={`${crewNavPanel} border-[#162660]/20`}>
+                            <span className="flex min-w-0 items-center gap-3">
+                                <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#162660] text-white"><LayoutDashboard className="h-5 w-5" /></span>
+                                <span className="font-bold text-[#162660] dark:text-blue-200">운영 센터로 이동</span>
+                            </span>
+                            <ChevronRightIcon aria-hidden="true" className="h-5 w-5 shrink-0 text-[#162660] dark:text-blue-200" />
+                        </button>
+                    )}
 
                     {/* Calendar remains readable while new reservations are held. */}
                     {(
                         <>
-                            <button
-                                onClick={onCalendarClick}
-                                className="mt-4 w-full bg-white border border-zinc-200 dark:border-zinc-800 dark:bg-zinc-900 rounded-2xl p-5 flex items-center justify-between hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors mb-4"
-                            >
-                                <span className="font-bold text-zinc-600 dark:text-zinc-300">크루 달력</span>
-                                <div className="flex items-center gap-1 text-zinc-500 dark:text-zinc-400">
+                            <button type="button" onClick={onCalendarClick} className={`${crewNavPanel} mb-4 border-zinc-200 dark:border-zinc-800`}>
+                                <span className="flex min-w-0 items-center gap-3">
+                                    <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"><CalendarDays className="h-5 w-5" /></span>
+                                    <span className="font-bold text-zinc-800 dark:text-zinc-100">크루 달력</span>
+                                </span>
+                                <span className="flex items-center gap-1 text-zinc-600 dark:text-zinc-400">
                                     <span className="text-sm font-medium">확인하기</span>
-                                    <ChevronRightIcon className="w-5 h-5" />
-                                </div>
+                                    <ChevronRightIcon aria-hidden="true" className="h-5 w-5" />
+                                </span>
                             </button>
 
 

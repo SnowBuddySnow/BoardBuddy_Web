@@ -64,3 +64,41 @@ it('does not let an off-season date link enable a new booking',async()=>{
  expect(container.querySelector('[aria-label="숙박일 기준을 확인하고 동의합니다. *"]')).toBeNull();
  expect(http.post).not.toHaveBeenCalled();
 });
+
+it('refreshes through the calendar header while preserving the selected date and month',async()=>{
+ const onDateChange=vi.fn();
+ await act(async()=>root.render(<MyReservations onBack={vi.fn()} initialDate="2027-01-12" onDateChange={onDateChange}/>));
+ await act(async()=>container.querySelector<HTMLElement>('[aria-label="2027년 1월 17일"]')!.click());
+ const refresh=container.querySelector<HTMLButtonElement>('.calendar-toolbar button[aria-label="새로고침"]')!;
+ expect(refresh).not.toBeNull();
+ expect(refresh.disabled).toBe(false);
+ const calendarReads=()=>http.get.mock.calls.filter(([path])=>path==='/crews/17/calendar/my?date=2027-01-12').length;
+ const before=calendarReads();
+ await act(async()=>refresh.click());
+ expect(calendarReads()).toBe(before+1);
+ expect(container.textContent).toContain('2027.01.17');
+ expect(container.querySelector('[aria-label="2027년 1월 17일"]')?.getAttribute('aria-pressed')).toBe('true');
+ expect(onDateChange).toHaveBeenCalledExactlyOnceWith('2027-01-17');
+ expect(container.querySelector('input[type="month"]')).toBeNull();
+});
+
+it.each([
+ ['2026-10-15','이전 달','2026-09-01'],
+ ['2027-01-12','이전 달','2026-12-01'],
+ ['2026-12-10','다음 달','2027-01-01'],
+ ['2027-03-12','다음 달','2027-04-01'],
+])('keeps history and date handoff available from %s through %s',async(initialDate,direction,target)=>{
+ const onDateChange=vi.fn(); const onCrewClick=vi.fn();
+ await act(async()=>root.render(<MyReservations onBack={vi.fn()} initialDate={initialDate} canBook={false} onDateChange={onDateChange} onCrewClick={onCrewClick}/>));
+ expect(container.querySelector('input[type="month"]')).toBeNull();
+ const arrow=container.querySelector<HTMLButtonElement>(`button[aria-label="${direction}"]`)!;
+ expect(arrow.disabled).toBe(false);
+ await act(async()=>arrow.click());
+ expect(container.textContent).toContain(target.replace(/-/g,'.'));
+ expect(onDateChange).toHaveBeenLastCalledWith(target);
+ expect(http.get).toHaveBeenCalledWith(`/crews/17/calendar/my?date=${target}`);
+ expect([...container.querySelectorAll('button')].find(b=>b.textContent==='예약하기')!.disabled).toBe(true);
+ await act(async()=>[...container.querySelectorAll('button')].find(b=>b.textContent==='크루 달력 →')!.click());
+ expect(onCrewClick).toHaveBeenCalledWith(target);
+ expect(http.post).not.toHaveBeenCalled();
+});

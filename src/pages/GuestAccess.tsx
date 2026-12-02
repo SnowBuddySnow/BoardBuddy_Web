@@ -259,7 +259,7 @@ export default function GuestAccess({
     };
 
     return (
-        <ReservationLayout title="초대 확인" onBack={onBack}>
+        <ReservationLayout title="게스트 이용" onBack={onBack}>
 
             <main className="reservation-content reservation-guest-content">
                 <ReservationSummary title="게스트 초대 확인" description="게스트 전용 코드·링크로 신청할 곳을 확인하세요." />

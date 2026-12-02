@@ -181,11 +181,11 @@ describe('real App management navigation with synthetic HTTP', () => {
         window.history.replaceState(null, '', '/?view=my_page');
         await render();
         expect(container.textContent).toContain('내 정보');
-        expect(container.textContent).toContain('내 예약');
+        expect(container.textContent).toContain('나의 달력');
         expect(container.textContent).toContain('추가 예약 3박 가능');
         expect(http.get).not.toHaveBeenCalledWith('/users/me/reservations');
         expect(http.get.mock.calls.some(([path])=>path.includes('/calendar/my?'))).toBe(false);
-        await click('내 예약');
+        await click('나의 달력');
         expect(http.get.mock.calls.some(([path])=>path.includes('/calendar/my?'))).toBe(true);
     });
 
