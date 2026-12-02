@@ -193,7 +193,7 @@ export default function DesktopShell({
         <AccountToolbar onHome={() => onNavigate('home')} onProfile={() => onNavigate('my_page')} onNotifications={onNotificationsClick} notificationRefreshKey={notificationRefreshKey} />
         {/* The one main landmark: the account toolbar above stays the only banner and the sidebar the only navigation (#96). */}
         <main id="main-content" tabIndex={-1} data-desktop-page className={`mx-auto focus:outline-none flex flex-1 min-h-0 w-full flex-col overflow-hidden bg-[#FAF8F3] shadow-[0_0_40px_rgba(24,24,27,0.06)] ${
-          ['crew_admin', 'school_admin', 'user_admin', 'signup_audit'].includes(activeDestination) ? 'max-w-none' : 'max-w-6xl'
+          ['crew_admin', 'school_admin', 'user_admin', 'signup_audit'].includes(activeDestination) ? 'max-w-none' : 'max-w-page-wide'
         }`}>
           {children}
         </main>

@@ -48,6 +48,10 @@ a:hover {
   --color-brand-sun: #fcca59;
   --color-brand-cream: #faf8f3;
 
+  /* Page widths on PC: wide for calendars, matrices and tables; narrow for forms, settings and lists. */
+  --container-page-wide: 72rem;
+  --container-page-narrow: 48rem;
+
   /* Tokens used by the Bklit stat component (shadcn-style). The app is light-only. */
   --color-foreground: #18181b;
   --color-muted: #f4f4f5;
