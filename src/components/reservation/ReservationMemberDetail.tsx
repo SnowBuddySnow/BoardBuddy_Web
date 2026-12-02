@@ -1,3 +1,4 @@
+import { ReservationGenderBadge } from './ReservationGenderBadge';
 import { effectiveSettlement, settlementLabel } from '../../lib/settlement';
 import { upsertStayCharge, type StayChargeStatus } from '../../services/seasonHouseMatrix';
 import { getApiErrorMessage } from '../../lib/apiError';
@@ -126,6 +127,7 @@ export default function ReservationMemberDetail({
         <p className="mt-1 text-xs text-slate-500">
           {guest ? "게스트 예약 상세" : "부원 예약 상세"}
         </p>
+        <div className="mt-2"><ReservationGenderBadge gender={member.participantGender} /></div>
         <dl className="my-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
           <dt className="text-slate-500">숙박일</dt>
           <dd>{date.replace(/-/g, ".")}</dd>

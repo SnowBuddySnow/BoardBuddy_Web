@@ -1,3 +1,4 @@
+import { ReservationGenderBadge } from '../components/reservation/ReservationGenderBadge';
 import { canConfirmUnpaid } from '../lib/settlement';
 import { upsertStayCharge, type StayChargeView } from '../services/seasonHouseMatrix';
 import { parseStayDate, validStayKey, stayKey } from '../lib/stayDate';
@@ -665,6 +666,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                                         <button type="button" onClick={() => setSelectedMember(member)} className="min-h-10 min-w-0 truncate text-left text-sm font-bold text-zinc-800 dark:text-zinc-300">
                                                             {displayName}
                                                         </button>
+                                                        <ReservationGenderBadge gender={member.participantGender} />
                                                         {member.status === 'WAITING' && <span className="shrink-0 text-xs text-zinc-600">대기 {member.waitlistPosition ?? '-'}번</span>}
                                                         {member.status === 'WAITING' && member.waitlistReason === 'CREW_QUOTA_FULL' && (
                                                             <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-800">보장석 초과</span>
