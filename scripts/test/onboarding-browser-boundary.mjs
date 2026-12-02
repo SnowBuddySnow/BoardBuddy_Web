@@ -1,7 +1,7 @@
 export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0.1:5188' } = {}) => {
     await page.clock.install({ time: new Date('2026-11-13T00:00:00.000Z') });
     const state = { token: 'a'.repeat(43), newUser: true, signupPrefill: null, applied: false, approved: false, unavailable: false, role: 'CREW_MEMBER',
-        requests: [], invitations: [], groups: [], profileBody: null, errors: [], unknown: [], traffic: [], credentialInUrl: false, publicAuth: false };
+        requests: [], invitations: [], groups: [], profileBody: null, errors: [], cancelledFetches: [], unknown: [], traffic: [], credentialInUrl: false, publicAuth: false };
     state.managedEvent = { id: 9101, title: '함께하는 주말 이벤트', description: '가상 운영 이벤트', activityType: 'EVENT', planningMode: 'MANAGER_PLANNED', organizerGroupId: 1, organizerGroupName: '로컬 호스트', startsAt: '2027-01-01T09:00:00', endsAt: '2027-01-01T18:00:00', capacity: 20, joinedCount: 0, status: 'DRAFT', visibilityType: 'PUBLIC', joinPolicy: 'APPROVAL_REQUIRED', kusbfAssociated: false };
     state.participants = [{ id: 71, userId: 99102, userName: '가상 부원', status: 'PENDING', createdAt: '2026-11-13T00:00:00', paymentStatus: null, managerMemo: '' }];
     state.writes = [];
@@ -21,7 +21,11 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
         return {...pass,usedNights,reservedNights,remainingNights:pass.totalNights==null?null:Math.max(0,pass.totalNights-usedNights-reservedNights)};
     };
     const savePass = (id, body) => { const existing = state.seasonPasses[id]; return { ...body, registered: true, startsOn: body.startsOn ?? existing?.startsOn ?? '2026-10-01', endsOn: body.endsOn ?? existing?.endsOn ?? '2027-03-31' }; };
-    page.on('pageerror', error => state.errors.push(error.message));
+    // WebKit reports a same-origin fetch it cancelled (the page navigated or re-rendered mid-request) as a page
+    // error ending in "due to access control checks". The app already handles the rejected request, and the mocked
+    // API is same-origin, so record these apart instead of failing the journey. Any other message still fails it.
+    const cancelledFetch = message => message.endsWith('due to access control checks.') && message.includes(new URL(origin).host);
+    page.on('pageerror', error => (cancelledFetch(error.message) ? state.cancelledFetches : state.errors).push(error.message));
     await page.context().addInitScript(() => {
         window.Kakao = { isInitialized: () => true, init() {}, Auth: { login: ({ success }) => { queueMicrotask(() => success({ access_token: 'synthetic-provider-only' })); } } };
     });
