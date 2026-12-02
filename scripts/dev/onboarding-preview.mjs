@@ -31,6 +31,9 @@ function seasonDemo(role) {
 process.env.VITE_API_BASE_URL = `${origin}/__scenario_api`;
 process.env.VITE_KAKAO_JAVASCRIPT_KEY = '';
 process.env.VITE_GLITCHTIP_DSN = '';
+// The synthetic preview exercises every feature, events included, unless the caller turns them off
+// (VITE_EVENTS_ENABLED=false shows what production shows before the event launch).
+process.env.VITE_EVENTS_ENABLED ??= 'true';
 const server = await createServer({ root, cacheDir: process.env.BOARDBUDDY_VITE_CACHE_DIR || 'node_modules/.vite-ui-preview', mode: 'development', server: { host: '127.0.0.1', port, strictPort: true }, plugins: [{
     name: 'explicit-local-preview',
     transformIndexHtml(html) {

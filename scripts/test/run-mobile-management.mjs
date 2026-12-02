@@ -8,7 +8,7 @@ const origin = 'http://127.0.0.1:5189';
 const assert = (condition, message) => { if (!condition) throw Error(message); };
 let server; const completed = [];
 try {
-    server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', '5189', '--strictPort'], { cwd: root, stdio: 'ignore', env: { ...process.env, BOARDBUDDY_VITE_CACHE_DIR: 'node_modules/.vite-management-test', VITE_API_BASE_URL: `${origin}/__scenario_api`, VITE_KAKAO_JAVASCRIPT_KEY: '' } });
+    server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', '5189', '--strictPort'], { cwd: root, stdio: 'ignore', env: { ...process.env, BOARDBUDDY_VITE_CACHE_DIR: 'node_modules/.vite-management-test', VITE_API_BASE_URL: `${origin}/__scenario_api`, VITE_EVENTS_ENABLED: 'true', VITE_KAKAO_JAVASCRIPT_KEY: '' } });
     let ready = false;
     for (let i = 0; i < 100; i++) { if (server.exitCode != null) throw Error('Mobile fixture server exited'); try { if ((await fetch(origin)).ok) { ready = true; break; } } catch { /* startup */ } await new Promise(resolve => setTimeout(resolve, 100)); }
     assert(ready, 'Server not ready'); mkdirSync(`${root}/output/playwright`, { recursive: true });
