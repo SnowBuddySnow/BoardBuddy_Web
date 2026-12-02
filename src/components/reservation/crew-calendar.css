@@ -61,7 +61,8 @@
 
 /* PC: keep the date detail panel in view while the page scrolls (master–detail). */
 @media (min-width: 1024px) {
-    /* The page stays page-wide; the calendar stops at 640px and the detail panel at 400px so cells and text don't stretch. */
-    .reservation-shell.crew-calendar-screen .reservation-workspace { grid-template-columns: minmax(0, 640px) minmax(320px, 400px); justify-content: center; }
+    /* The page stays page-wide; everything inside sits in one 944px column: a 560px calendar and a 360px detail panel, with 공지하기 below at the same width. */
+    .reservation-shell.crew-calendar-screen .reservation-content > * { width: 100%; max-width: 944px; margin-inline: auto; }
+    .reservation-shell.crew-calendar-screen .reservation-workspace { grid-template-columns: minmax(0, 1fr) 360px; }
     .reservation-shell.crew-calendar-screen .reservation-detail-column { position: sticky; top: 8px; max-height: calc(100dvh - 140px); overflow-y: auto; overscroll-behavior: contain; }
 }
