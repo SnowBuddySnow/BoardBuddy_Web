@@ -647,7 +647,8 @@ function App() {
       case 'season_house_matrix':
         return (
           <SeasonHouseMatrix
-            crewId={crewDetail?.crew_id ?? 0}
+            crewId={crewDetail?.crew_id ?? null}
+            crewResolved={crewAccessResolved}
             onOpenCalendar={() => openStay('season_calendar')}
             onBack={() => setCurrentView('operations_center')}
             onOpenSettings={() => openSeasonHouseSettings('season_house_matrix')}

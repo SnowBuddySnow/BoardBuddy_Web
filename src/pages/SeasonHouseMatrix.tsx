@@ -27,6 +27,8 @@ import {
 import { completeStay } from '../services/seasonStays';
 import { approveWaitlistByCrew, getBadgeColorStyle, getSeasonHouseErrorCode } from '../services/seasonHouse';
 import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
+import PageLoader from '../components/PageLoader';
+import { ErrorState } from '../components/LoadState';
 import './SeasonHouseMatrix.css';
 
 interface SeasonHouseMatrixProps {
@@ -34,6 +36,13 @@ interface SeasonHouseMatrixProps {
   onBack: () => void;
   onOpenSettings?: () => void;
   onOpenCalendar?: () => void;
+}
+
+interface SeasonHouseMatrixEntryProps extends Omit<SeasonHouseMatrixProps, 'crewId'> {
+  /** The manager's crew, or null while it is still loading (or when the account has none). */
+  crewId: number | null;
+  /** True once the crew lookup has finished, so a null crewId means "no crew" rather than "not yet". */
+  crewResolved?: boolean;
 }
 
 const WEEKDAY_KO = ['일', '월', '화', '수', '목', '금', '토'] as const;
@@ -97,7 +106,21 @@ function attachLightDismissFallback(dialog: HTMLDialogElement | null) {
   return () => dialog.removeEventListener('click', handler);
 }
 
-export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOpenCalendar }: SeasonHouseMatrixProps) {
+/**
+ * Opening the matrix by address (or refreshing it) renders before the crew is known. Wait for the
+ * crew ID instead of asking for crew 0, which the server rejects with a permission error (#93).
+ */
+export default function SeasonHouseMatrix({ crewId, crewResolved = true, ...props }: SeasonHouseMatrixEntryProps) {
+  if (crewId != null && crewId > 0) return <SeasonHouseMatrixScreen crewId={crewId} {...props} />;
+  if (!crewResolved) return <PageLoader label="크루 정보를 불러오는 중이에요" />;
+  return (
+    <div className="mx-auto w-full max-w-xl p-6">
+      <ErrorState message="운영 중인 크루를 찾지 못했어요. 운영 센터에서 다시 열어 주세요." onRetry={props.onBack} />
+    </div>
+  );
+}
+
+function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalendar }: SeasonHouseMatrixProps) {
   const today = useMemo(() => new Date(), []);
   const [range, setRange] = useState(() => { const from = weekStartKey(stayKey(getReservationSeason().initialDate)); return { from, to: addStayDays(from, 41) }; });
   const [showSummary, setShowSummary] = useState(false);
