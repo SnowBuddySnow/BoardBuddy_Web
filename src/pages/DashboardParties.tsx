@@ -121,7 +121,7 @@ export default function DashboardParties({
         <div className="flex-1 flex flex-col h-full bg-[#FAF8F3] overflow-hidden">
             {/* Top Desktop Navigation */}
             <header className="bg-white border-b border-zinc-100 px-4 py-3 flex flex-wrap items-center gap-3 sm:px-6 sm:py-4">
-                <div className="flex min-w-0 items-center gap-3 sm:gap-6">
+                <div className="flex min-w-0 basis-full items-center gap-3 sm:basis-auto sm:gap-6">
                     {!inDesktopShell && (
                         <button
                             type="button"
@@ -134,8 +134,8 @@ export default function DashboardParties({
                     )}
                     <h1 className="text-lg font-black text-zinc-900 whitespace-nowrap">이벤트 관리</h1>
                 </div>
-                    {/* The wrapper takes the full row on phones so the tab toggle itself stays as wide as its two tabs. */}
-                    <div className="order-last basis-full sm:order-none sm:basis-auto">
+                    {/* On phones the title has the first row; the tab toggle (as wide as its two tabs) and the create button share the second. */}
+                    <div>
                     <nav aria-label="이벤트 운영 메뉴" className="flex w-fit gap-1 bg-zinc-100 p-1 rounded-full text-xs font-bold">
                         <button
                             type="button"

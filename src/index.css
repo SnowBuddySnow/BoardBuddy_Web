@@ -211,7 +211,7 @@ a:hover {
   .participant-table.is-ruled tr { padding-block: 4px; }
   .participant-table.is-ruled td { column-gap: 12px; padding-block: 10px; border-bottom: 1px solid #f1f1f4; }
   .participant-table.is-ruled td:last-child { border-bottom: 0; }
-  .participant-table.is-ruled td::before { align-self: stretch; display: flex; align-items: center; border-right: 1px solid #f1f1f4; }
+  .participant-table.is-ruled td::before { align-self: stretch; display: flex; align-items: center; justify-content: center; text-align: center; border-right: 1px solid #f1f1f4; }
 }
 
 /* Skeleton: invisible for 400ms so quick loads never flash, then a soft pulse. */
