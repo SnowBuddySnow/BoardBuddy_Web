@@ -1,4 +1,4 @@
-import { ReservationGenderBadge } from '../components/reservation/ReservationGenderBadge';
+import { ParticipantGenderMark, ParticipantGenderToggle, useShowParticipantGender } from '../components/reservation/participantGender';
 import { canConfirmUnpaid } from '../lib/settlement';
 import { upsertStayCharge, type StayChargeView } from '../services/seasonHouseMatrix';
 import { parseStayDate, validStayKey, stayKey } from '../lib/stayDate';
@@ -42,6 +42,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
     const todayDate = new Date();
 
     // Resume an in-progress booking if this screen was remounted mid-way (Web #73); otherwise start at today.
+    const [showGender, setShowGender] = useShowParticipantGender();
     const [draft] = useState(() => {
         if (readOnly) return null;
         const saved = readBookingDraft();
@@ -458,6 +459,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
             || (a.waitlistPosition ?? 0) - (b.waitlistPosition ?? 0)
             || a.reservationId - b.reservationId;
     });
+    const hasGenderData = currentMemberList.some(member => member.participantGender === 'MALE' || member.participantGender === 'FEMALE');
 
     return (
         <ReservationLayout className="crew-calendar-screen" title={title ?? "크루 달력"} onBack={onBack} action={onMyCalendarClick && <button type="button" onClick={() => onMyCalendarClick?.(selectedDay ? formatDate(selectedDay) : undefined)}>나의 달력 →</button>}>
@@ -622,7 +624,12 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                         </div>
                                     )}
 
-                                    {!readOnly && shownDetail?.canManageReservations && <p className="mb-3 text-xs text-slate-600">이름을 누르면 상세 정보를 관리할 수 있어요.</p>}
+                                    {((!readOnly && shownDetail?.canManageReservations) || hasGenderData) && (
+                                        <div className="mb-3 flex items-center justify-between gap-3">
+                                            {!readOnly && shownDetail?.canManageReservations ? <p className="text-xs text-slate-600">이름을 누르면 상세 정보를 관리할 수 있어요.</p> : <span />}
+                                            {hasGenderData && <ParticipantGenderToggle checked={showGender} onChange={setShowGender} />}
+                                        </div>
+                                    )}
                                     {!readOnly && shownDetail?.canManageReservations && currentMemberList.length > 0 && (
                                         <div role="group" aria-label="명단 필터" className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
                                             {([['all', '전체'], ['unpaid', '입금 미확인'], ['incomplete', '이용 완료 전'], ['teaching', '강습 신청']] as const).map(([key, label]) => {
@@ -663,10 +670,9 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                                                 {member.crewShortName}
                                                             </span>
                                                         )}
-                                                        <button type="button" onClick={() => setSelectedMember(member)} className="min-h-10 min-w-0 truncate text-left text-sm font-bold text-zinc-800 dark:text-zinc-300">
-                                                            {displayName}
+                                                        <button type="button" onClick={() => setSelectedMember(member)} className="inline-flex min-h-10 min-w-0 items-center gap-1.5 text-left text-sm font-bold text-zinc-800 dark:text-zinc-300">
+                                                            <span className="truncate">{displayName}</span><ParticipantGenderMark gender={member.participantGender} visible={showGender} />
                                                         </button>
-                                                        <ReservationGenderBadge gender={member.participantGender} />
                                                         {member.status === 'WAITING' && <span className="shrink-0 text-xs text-zinc-600">대기 {member.waitlistPosition ?? '-'}번</span>}
                                                         {member.status === 'WAITING' && member.waitlistReason === 'CREW_QUOTA_FULL' && (
                                                             <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-800">보장석 초과</span>
@@ -788,7 +794,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
             {!readOnly && crewId && selectedDay > 0 && currentDetail?.canManageReservations && <StayAnnouncementPanel key={`${crewId}-${formatDate(selectedDay)}`} crewId={crewId} date={formatDate(selectedDay)} confirmedCount={Number(currentDetail.confirmedCount)} shared={currentDetail.shared} />}
             </div>
 
-            {selectedMember && crewId && <ReservationMemberDetail key={selectedMember.reservationId} crewId={crewId} date={formatDate(selectedDay)} member={selectedMember}
+            {selectedMember && crewId && <ReservationMemberDetail key={selectedMember.reservationId} crewId={crewId} date={formatDate(selectedDay)} member={selectedMember} showGender={showGender}
                 canManage={!readOnly && currentDetail?.canManageReservations === true && !(currentDetail?.shared && selectedMember.crewId != null && selectedMember.crewId !== crewId)}
                 onSaved={updated => { updateReservationDraft(selectedMember.reservationId, updated); setSelectedMember(current => current ? { ...current, ...updated } : null); }} onClose={() => { setSelectedMember(null); void fetchDetailForDay(selectedDay, true); }}
                 onDelete={async () => {

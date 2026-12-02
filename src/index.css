@@ -58,6 +58,10 @@ a:hover {
   --color-border: #e4e4e7;
   --color-chart-label: #71717a;
 
+  /* Participant name colours by gender (muted, AA on white, cream and navy tint). */
+  --color-gender-male: #36598f;
+  --color-gender-female: #9c4256;
+
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
