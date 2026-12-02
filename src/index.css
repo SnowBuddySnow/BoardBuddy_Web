@@ -145,6 +145,11 @@ a:hover {
   .participant-table td { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 8px; align-items: center; width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; }
   .participant-table td::before { content: attr(data-label); font-size: 12px; font-weight: 600; color: #71717a; }
   .participant-table td > * { min-width: 0; max-width: 100%; }
+  /* Ruled cards: a hairline between rows and between the label and value columns. */
+  .participant-table.is-ruled tr { padding-block: 4px; }
+  .participant-table.is-ruled td { column-gap: 12px; padding-block: 10px; border-bottom: 1px solid #f1f1f4; }
+  .participant-table.is-ruled td:last-child { border-bottom: 0; }
+  .participant-table.is-ruled td::before { align-self: stretch; display: flex; align-items: center; border-right: 1px solid #f1f1f4; }
 }
 
 /* Skeleton: invisible for 400ms so quick loads never flash, then a soft pulse. */

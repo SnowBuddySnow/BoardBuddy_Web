@@ -191,7 +191,7 @@ export default function DashboardParties({
                     <div className="md:bg-white md:border md:border-zinc-100 md:rounded-3xl md:shadow-sm md:overflow-hidden">
                         {/* Table layout for Desktop */}
                         <div className="overflow-x-auto">
-                            <table className="participant-table w-full text-left border-collapse">
+                            <table className="participant-table is-ruled w-full text-left border-collapse">
                                 <thead>
                                     <tr className="bg-zinc-50 border-b border-zinc-100 text-xs text-zinc-600 font-bold uppercase tracking-wider">
                                         <th className="px-6 py-4">이벤트 / 주최</th>
@@ -210,7 +210,7 @@ export default function DashboardParties({
 
                                         return (
                                             <tr key={event.id} className="bg-white hover:bg-zinc-50/50 transition-colors md:bg-transparent">
-                                                <td data-label="이벤트 / 주최" className="py-1.5 md:px-6 md:py-4.5">
+                                                <td data-label="이벤트 / 주최" className="md:px-6 md:py-4.5">
                                                     <div>
                                                     <div className="font-bold text-zinc-900 hover:text-[#162660] cursor-pointer" onClick={() => onViewDetailClick(event.id)}>
                                                         {event.title}
@@ -236,27 +236,27 @@ export default function DashboardParties({
                                                     </div>
                                                     </div>
                                                 </td>
-                                                <td data-label="상태" className="py-1.5 md:px-6 md:py-4.5">
+                                                <td data-label="상태" className="md:px-6 md:py-4.5">
                                                     <span className={`inline-flex w-fit items-center px-2.5 py-0.5 rounded-full text-xs border ${getStatusStyle(event.status)}`}>
                                                         {eventStatusLabel[event.status]}
                                                     </span>
                                                 </td>
-                                                <td data-label="일정" className="py-1.5 md:px-6 md:py-4.5 font-medium text-zinc-500">
+                                                <td data-label="일정" className="md:px-6 md:py-4.5 font-medium text-zinc-500">
                                                     {formatDate(event.startsAt)}
                                                 </td>
-                                                <td data-label="공개 / 신청" className="py-1.5 md:px-6 md:py-4.5">
+                                                <td data-label="공개 / 신청" className="md:px-6 md:py-4.5">
                                                     <div>
                                                         <div className="font-semibold text-zinc-800">{visibilityTypeLabel[event.visibilityType]}</div>
                                                         <div className="text-xs text-zinc-500 font-medium mt-0.5">{joinPolicyLabel[event.joinPolicy]}</div>
                                                     </div>
                                                 </td>
-                                                <td data-label="참가 인원" className="py-1.5 md:px-6 md:py-4.5">
+                                                <td data-label="참가 인원" className="md:px-6 md:py-4.5">
                                                     <div className="flex items-center gap-2 font-bold text-zinc-800">
                                                         <Users className="w-4 h-4 text-zinc-400" />
                                                         <span>{event.joinedCount || 0} / {event.capacityLimited === false ? '제한 없음' : event.capacity} 명</span>
                                                     </div>
                                                 </td>
-                                                <td data-label="관리" className="py-1.5 md:px-6 md:py-4.5 md:text-right">
+                                                <td data-label="관리" className="md:px-6 md:py-4.5 md:text-right">
                                                     <div className="flex flex-wrap items-center justify-start gap-1.5 md:justify-end">
                                                         {/* Quick status transitions */}
                                                         {isDraft && (
