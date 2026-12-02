@@ -29,7 +29,7 @@ export default function Onboarding({ onBack, onSearch, onCreate, onCrew, onEvent
     const continueToCrew = () => { const intent = getCrewInvitationIntent(); const eventId = intent?.receipt?.accountId === String(user?.userId) && intent?.receipt?.crewId === user?.crew?.crewId ? intent?.eventId : undefined; clearCrewInvitationIntent(); onCrew(eventId); };
     const firstEvent = async () => { setBusy(true); setError(''); try { onFirstEvent((await listOrganizerGroups()).length > 0); } catch { setError('행사 준비 상태를 확인하지 못했습니다. 다시 시도해 주세요.'); } finally { setBusy(false); } };
     const pendingRequest = requests.find(item => item.approvalStatus === 'PENDING');
-    return <main className="min-h-0 flex-1 overflow-y-auto bg-[#FAF8F3] p-4 text-[#162660] sm:p-8">
+    return <div data-page-main className="min-h-0 flex-1 overflow-y-auto bg-[#FAF8F3] p-4 text-[#162660] sm:p-8">
         <div className="mx-auto max-w-4xl space-y-6">
             <button type="button" onClick={onBack} className="flex min-h-11 items-center gap-2 text-sm font-bold"><ArrowLeft className="h-4 w-4" />{user?.crew ? '홈으로' : '다음에 하기'}</button>
             <div><p className="text-sm font-bold">BoardBuddy 시작하기</p><h1 className="mt-3 text-2xl font-black sm:text-3xl">{user?.crew ? `${user.crew.crewName}, 함께할 준비가 됐어요.` : '어떻게 함께할까요?'}</h1><p className="mt-3 text-sm leading-7 text-zinc-600">가입 정보는 한 번만 확인하고, 다음 할 일을 이어서 안내할게요.</p></div>
@@ -49,5 +49,5 @@ export default function Onboarding({ onBack, onSearch, onCreate, onCrew, onEvent
             </>}
             {error && user && <p role="alert" className="text-sm text-red-700">{error}</p>}
         </div>
-    </main>;
+    </div>;
 }

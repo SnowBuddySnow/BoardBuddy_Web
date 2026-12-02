@@ -98,7 +98,7 @@ export default function NonMemberLookup({
     }
 
     return (
-        <main className="min-h-0 flex-1 overflow-y-auto bg-[#FAF8F3]">
+        <div data-page-main className="min-h-0 flex-1 overflow-y-auto bg-[#FAF8F3]">
             <div className="mx-auto flex min-h-full w-full max-w-md flex-col bg-[#FAF8F3] sm:py-6">
                 <article className="flex flex-1 flex-col overflow-hidden bg-[#FAF8F3] sm:rounded-3xl sm:border sm:border-zinc-200 sm:shadow-sm">
                     <header className="flex items-center justify-between border-b border-zinc-100 bg-white px-4 py-3.5">
@@ -265,6 +265,6 @@ export default function NonMemberLookup({
                     </div>
                 </article>
             </div>
-        </main>
+        </div>
     );
 }

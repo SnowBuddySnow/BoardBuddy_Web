@@ -86,7 +86,7 @@ export default function MyReservations({ onBack, onCrewClick, initialDate, onDat
     };
     const move = (offset: number) => { const next = new Date(month.getFullYear(), month.getMonth()+offset, 1); setMonth(next); setSelected(localDateKey(next)); onDateChange?.(localDateKey(next)); };
     return <ReservationLayout className="crew-calendar-screen" title="나의 달력" onBack={onBack} action={onCrewClick && <button onClick={() => onCrewClick?.(selected)}>크루 달력 →</button>}>
-        <main className="reservation-content" aria-busy={loading || busy}>
+        <div data-page-main className="reservation-content" aria-busy={loading || busy}>
             {crewId && <SeasonPassCard crewId={crewId} refreshKey={refresh} />}
             {error && <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-red-200 bg-red-50 px-3 py-2"><p className="min-w-0 flex-1 text-sm font-semibold text-red-800">{error}</p><button type="button" onClick={() => setRefresh(value => value+1)} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-red-300 bg-white px-3 text-sm font-bold text-red-800 hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"><RotateCw aria-hidden="true" className="h-4 w-4" />다시 불러오기</button></div>}
             <div className="reservation-workspace"><Calendar variant="crew-classic" month={`${month.getMonth()+1}월`} year={month.getFullYear()}
@@ -116,7 +116,7 @@ export default function MyReservations({ onBack, onCrewClick, initialDate, onDat
                     <button disabled={busy || loading || !!error || (!reservation && (!newBookingAllowed || availability?.bookable !== true || policyDate !== selected))} onClick={() => reservation ? setConfirmCancel(true) : void mutate('reserve')} className="reservation-primary w-full px-4 py-3">{busy ? '처리 중…' : reservation ? state==='waiting' ? '대기 취소' : '예약 취소' : '예약하기'}</button>
                 </section></aside>
             </div>
-        </main>
+        </div>
         <ConfirmDialog
             open={confirmCancel}
             title={state === 'waiting' ? '예약 대기를 취소할까요?' : '예약을 취소할까요?'}

@@ -299,7 +299,7 @@ export default function DashboardGroupDetail({ groupId, developerAccess, onBack 
             </header>
 
             {/* Content Body */}
-            <main className="flex-1 overflow-y-auto p-6 max-w-5xl w-full mx-auto space-y-6">
+            <div data-page-main className="flex-1 overflow-y-auto p-6 max-w-5xl w-full mx-auto space-y-6">
                 {isViewer && (
                     <div className="bg-zinc-50 border border-zinc-200 rounded-2xl p-4 flex items-start gap-3 text-xs text-zinc-600">
                         <Info className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
@@ -413,7 +413,7 @@ export default function DashboardGroupDetail({ groupId, developerAccess, onBack 
                         </table>
                     </div>
                 </div>
-            </main>
+            </div>
 
             {/* Add organizer overlay */}
             <AnimatePresence>{isAddOpen && (

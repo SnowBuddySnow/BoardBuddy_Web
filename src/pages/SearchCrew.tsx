@@ -95,7 +95,7 @@ export default function SearchCrew({ onBack, onJoined, onApplied, onSkip }: Sear
                 {onSkip ? <button type="button" onClick={onSkip} disabled={submitting} className="min-h-11 text-xs font-semibold text-slate-500">다음에 하기</button> : <div className="w-8" />}
             </header>
 
-            <main className="flex-1 overflow-y-auto px-5 py-6 lg:px-8">
+            <div data-page-main className="flex-1 overflow-y-auto px-5 py-6 lg:px-8">
                 <div className="mx-auto max-w-5xl">
                     {conversionBanner && (
                         <div role="status" className="mb-5 rounded-3xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-950 shadow-sm">
@@ -189,7 +189,7 @@ export default function SearchCrew({ onBack, onJoined, onApplied, onSkip }: Sear
                         </div>
                     )}
                 </div>
-            </main>
+            </div>
 
             {selectedCrew && (
                 <div className="absolute inset-0 z-[60] flex items-end justify-center bg-zinc-950/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-6">

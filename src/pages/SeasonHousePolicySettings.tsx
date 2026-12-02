@@ -64,7 +64,7 @@ export default function SeasonHousePolicySettings({ crewId, onBack, embedded = f
   const update = <K extends keyof Form>(key: K, value: Form[K]) => { setMessage(''); setPreview(undefined); setSnapshot(old => old ? { ...old, form: { ...old.form, [key]: value } } : old); };
   const save = async () => { if (!payload || busy) return; onBusyChange?.(true); setBusy(true); setError(''); try { const p = await updateSeasonHousePolicy(crewId, payload); setSnapshot({ saved: p, form: formOf(p) }); setMessage('시즌방 설정을 저장했습니다.'); onSaved?.(p, payload.expectedVersion); } catch (e) { setError(getApiErrorMessage(e) || '저장하지 못했습니다. 입력값은 유지됩니다.'); } finally { setBusy(false); onBusyChange?.(false); } };
   const range = preview ? cycle === 'next' ? preview.next ?? preview.current : preview.current : undefined;
-  const content = <main className={embedded ? "space-y-4" : "reservation-content space-y-4"}>
+  const content = <div data-page-main className={embedded ? "space-y-4" : "reservation-content space-y-4"}>
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error} <button onClick={() => { if (onReload) onReload(); else if (!dirty || window.confirm('입력한 변경을 버리고 저장된 설정을 다시 불러올까요?')) setAttempt(n => n + 1); }}>다시 불러오기</button></p>}
     {!form ? <p role="status">설정을 불러오는 중…</p> : <fieldset disabled={busy} className="min-w-0 space-y-4">
       <section className="reservation-panel space-y-3"><h2 className="font-bold">예약 오픈 설정</h2>
@@ -83,6 +83,6 @@ export default function SeasonHousePolicySettings({ crewId, onBack, embedded = f
       {affectedCrewNames && affectedCrewNames.length > 1 && <p className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-900">이 공통 설정은 연결된 <strong>{affectedCrewNames.join(', ')}</strong> 모든 크루에 즉시 함께 적용되며, 저장 시 상대 크루 운영진에게 알림이 전송됩니다.</p>}
       {message && <p role="status">{message}</p>}<div className="flex gap-3"><button disabled={busy} onClick={() => { if (saved) { setSnapshot({ saved, form: formOf(saved) }); setMessage('저장된 설정으로 되돌렸습니다.'); } }} className="reservation-secondary flex-1 py-3">변경 취소</button><button disabled={busy || !payload || !dirty} onClick={() => void save()} className="reservation-primary flex-1 py-3">{busy ? '저장 중…' : '설정 저장'}</button></div>
     </fieldset>}
-  </main>;
+  </div>;
   return embedded ? content : <ReservationLayout title="시즌방 설정" onBack={leave}>{content}</ReservationLayout>;
 }

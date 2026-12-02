@@ -965,7 +965,7 @@ function App() {
             managementActive={getDesktopDestination() === 'operations_center'} onManage={canManage ? () => setCurrentView('operations_center') : undefined}
             notificationRefreshKey={notificationRefreshKey} onNotifications={() => { setNotificationReturnView(currentView); setCurrentView('notifications'); }} />}
         {invalidStayEntry && <p role="alert" className="bg-amber-50 px-4 py-2 text-sm text-amber-900">숙박일을 확인할 수 없어 기본 날짜를 표시합니다. <button onClick={() => setInvalidStayEntry(false)}>닫기</button></p>}
-        <div className="min-h-0 flex-1 flex flex-col">
+        {/* One main landmark per screen; screens render their content in a plain [data-page-main] block (#96). */}
         {usesDesktopShell ? (
           <DesktopShell
             activeDestination={getDesktopDestination()}
@@ -984,8 +984,7 @@ function App() {
           >
             <PageBoundary key={currentView} onBack={() => setCurrentView('home')}>{currentContent}</PageBoundary>
           </DesktopShell>
-        ) : <PageBoundary key={currentView} onBack={() => setCurrentView('home')}>{currentContent}</PageBoundary>}
-        </div>
+        ) : <main id="main-content" tabIndex={-1} className="min-h-0 flex-1 flex flex-col focus:outline-none"><PageBoundary key={currentView} onBack={() => setCurrentView('home')}>{currentContent}</PageBoundary></main>}
 
         {showBottomNav && !isDesktop && (
           <LowerMenuBar

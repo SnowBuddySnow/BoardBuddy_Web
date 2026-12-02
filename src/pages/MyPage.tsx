@@ -104,7 +104,7 @@ export default function MyPage({
       onBack={onBack}
       className="is-page !bg-[#FAF8F3]"
     >
-      <main className="reservation-content space-y-4 !bg-[#FAF8F3]">
+      <div data-page-main className="reservation-content space-y-4 !bg-[#FAF8F3]">
         {loading ? (
           <div className="space-y-4">
             <SkeletonCard label="내 정보를 불러오고 있어요" lines={1} />
@@ -246,7 +246,7 @@ export default function MyPage({
             </button>
           </>
         )}
-      </main>
+      </div>
     </ReservationLayout>
   );
 }

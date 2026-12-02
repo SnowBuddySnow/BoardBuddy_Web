@@ -638,7 +638,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
         </div>
       </header>
 
-      <main className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5">
+      <div data-page-main className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5">
         {error && (
           <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700">
             {error} <button onClick={() => void loadMatrix(false)}>실패 구간 재시도</button>
@@ -1097,7 +1097,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
             </table>
           </div>
         ) : null}
-      </main>
+      </div>
 
       {/* Cell Management Dialog (1.2 cutoff lock + 1.3 actual usage fee + 1.5 guest approval) */}
       <dialog

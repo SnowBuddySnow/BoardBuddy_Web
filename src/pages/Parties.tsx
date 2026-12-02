@@ -128,7 +128,7 @@ export default function Parties({ onBack, onEventClick, onCreateClick, canCreate
             </div>
 
             {/* List */}
-            <main className="flex-1 overflow-y-auto px-4 pb-[110px]">
+            <div data-page-main className="flex-1 overflow-y-auto px-4 pb-[110px]">
                 {loading ? (
                     <LoadingState label="이벤트 정보를 불러오는 중" className="py-6" />
                 ) : loadError ? (
@@ -244,7 +244,7 @@ export default function Parties({ onBack, onEventClick, onCreateClick, canCreate
                         })}
                     </div>
                 )}
-            </main>
+            </div>
         </div>
     );
 }

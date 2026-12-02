@@ -275,7 +275,7 @@ export default function CrewMember({ onBack, management = false, embedded = fals
                 )
             }
 
-            <main className="flex-1 overflow-y-auto px-6 py-6 pb-28">
+            <div data-page-main className="flex-1 overflow-y-auto px-6 py-6 pb-28">
                 {loadError && <ErrorState message="크루 멤버를 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요." onRetry={() => void refreshData()} className="mb-6" />}
 
                 {/* MEMBER LIST VIEW */}
@@ -437,7 +437,7 @@ export default function CrewMember({ onBack, management = false, embedded = fals
                     </div>
                 )}
 
-            </main>
+            </div>
         </div >
     );
 }

@@ -220,7 +220,7 @@ export default function DashboardEventNew({ hostCrew, onBack, onSuccess }: Dashb
             </header>
 
             {/* Form */}
-            <main className="flex-1 overflow-y-auto p-6 max-w-3xl w-full mx-auto">
+            <div data-page-main className="flex-1 overflow-y-auto p-6 max-w-3xl w-full mx-auto">
                 {saveError && (
                     <div role="alert" className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
                         <p>{saveError}</p>
@@ -599,7 +599,7 @@ export default function DashboardEventNew({ hostCrew, onBack, onSuccess }: Dashb
                         </fieldset>
                     </form>
                 )}
-            </main>
+            </div>
         </div>
     );
 }

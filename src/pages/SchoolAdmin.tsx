@@ -289,7 +289,7 @@ export default function SchoolAdmin({ onBack }: SchoolAdminProps) {
                 </div>
             </header>
 
-            <main className="min-h-0 flex-1 overflow-y-auto">
+            <div data-page-main className="min-h-0 flex-1 overflow-y-auto">
                 <div className="mx-auto max-w-6xl space-y-5 p-4 pb-28 lg:p-8">
                     <section className="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
                         <p className="font-black">안전한 2단계 등록</p>
@@ -542,7 +542,7 @@ export default function SchoolAdmin({ onBack }: SchoolAdminProps) {
                         </section>
                     )}
                 </div>
-            </main>
+            </div>
 
             <footer className="shrink-0 border-t border-zinc-200 bg-white/95 px-4 py-3 backdrop-blur lg:px-8">
                 <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">

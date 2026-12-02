@@ -94,7 +94,7 @@ export default function CrewDetail({ onBack, onCalendarClick, onMemberClick, onO
                 <div className="w-10" /> {/* Spacer for centering */}
             </header>
 
-            <main className="flex-1 overflow-y-auto px-5 pt-6 pb-[120px] sm:px-8 sm:pt-8">
+            <div data-page-main className="flex-1 overflow-y-auto px-5 pt-6 pb-[120px] sm:px-8 sm:pt-8">
                 <div className="mx-auto w-full max-w-3xl">
 
                     {/* Main Card */}
@@ -167,7 +167,7 @@ export default function CrewDetail({ onBack, onCalendarClick, onMemberClick, onO
                     )}
 
                 </div>
-            </main>
+            </div>
 
         </div >
     );

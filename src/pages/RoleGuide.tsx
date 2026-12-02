@@ -104,7 +104,7 @@ export default function RoleGuide({ onBack }: RoleGuideProps) {
         </div>
       </header>
 
-      <main className="flex-1 overflow-y-auto px-5 py-7 sm:px-8 sm:py-9">
+      <div data-page-main className="flex-1 overflow-y-auto px-5 py-7 sm:px-8 sm:py-9">
         <section className="mx-auto max-w-5xl" aria-label="역할별 권한 구조">
           <article className="relative z-10 mx-auto max-w-3xl rounded-2xl border border-l-4 border-amber-300 bg-white p-5 shadow-sm sm:p-6">
             <div className="flex items-start justify-between gap-3">
@@ -170,7 +170,7 @@ export default function RoleGuide({ onBack }: RoleGuideProps) {
             </div>
           </article>
         </section>
-      </main>
+      </div>
     </div>
   );
 }

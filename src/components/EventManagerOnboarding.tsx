@@ -121,7 +121,7 @@ const clampStep = (index: number) => Number.isFinite(index) ? Math.min(Math.max(
 export default function EventManagerOnboarding({ open, canCreateEvents, initialStep = 0, onClose, onComplete, onNavigate }: EventManagerOnboardingProps) {
   const [stepIndex, setStepIndex] = useState(() => clampStep(initialStep));
   const dialogRef = useRef<HTMLElement>(null);
-  const contentRef = useRef<HTMLElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const step = steps[stepIndex];
   const StepIcon = step.icon;
@@ -192,7 +192,7 @@ export default function EventManagerOnboarding({ open, canCreateEvents, initialS
             </ol>
             <p className="mt-6 rounded-2xl bg-indigo-50 p-4 text-xs leading-6 text-indigo-900">내 정보와 운영 센터에서<br />언제든 다시 열 수 있어요.</p>
           </aside>
-          <main ref={contentRef} className="min-w-0 flex-1 overflow-y-auto px-5 py-5 sm:px-8">
+          <div ref={contentRef} className="min-w-0 flex-1 overflow-y-auto px-5 py-5 sm:px-8">
             <div className="mx-auto max-w-3xl">
               <div className="flex items-center justify-between gap-3 text-xs font-bold"><span className="rounded-full bg-indigo-50 px-3 py-1.5 text-indigo-900">{step.label}</span><span aria-live="polite" className="text-zinc-500">{stepIndex + 1} / {steps.length}</span></div>
               <div className="mt-4 flex items-start gap-3"><StepIcon className="mt-1 h-7 w-7 shrink-0 text-[#162660]" /><h2 className="text-2xl font-black leading-tight text-zinc-950 sm:text-3xl">{step.title}</h2></div>
@@ -207,7 +207,7 @@ export default function EventManagerOnboarding({ open, canCreateEvents, initialS
                  <button type="button" onClick={() => onNavigate(action.destination, stepIndex)} className="flex min-h-11 items-center gap-2 text-sm font-black text-[#162660]">{action.label}<ArrowRight className="h-4 w-4" /></button>
               </div>}
             </div>
-          </main>
+          </div>
         </div>
         <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-zinc-200 bg-white px-5 py-4 sm:px-7">
           <button type="button" onClick={onClose} className="hidden text-xs font-bold text-zinc-500 hover:text-zinc-800 sm:block">나중에 보기</button>

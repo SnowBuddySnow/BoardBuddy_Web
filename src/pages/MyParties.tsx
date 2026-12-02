@@ -54,7 +54,7 @@ export default function MyParties({ onBack, onEventClick }: MyPartiesProps) {
             </header>
 
             {/* List */}
-            <main className="flex-1 overflow-y-auto px-4 pb-[110px] pt-4">
+            <div data-page-main className="flex-1 overflow-y-auto px-4 pb-[110px] pt-4">
                 {loading ? (
                     <LoadingState label="내 이벤트를 불러오는 중" className="py-6" />
                 ) : loadError ? (
@@ -145,7 +145,7 @@ export default function MyParties({ onBack, onEventClick }: MyPartiesProps) {
                         })}
                     </div>
                 )}
-            </main>
+            </div>
         </div>
     );
 }
