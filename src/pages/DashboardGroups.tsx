@@ -106,7 +106,9 @@ export default function DashboardGroups({
                     )}
                     <h1 className="text-lg font-black text-zinc-900 whitespace-nowrap">호스트 그룹</h1>
                 </div>
-                    <nav aria-label="이벤트 운영 메뉴" className="order-last flex w-fit gap-1 bg-zinc-100 p-1 rounded-full text-xs font-bold shrink-0 basis-full sm:order-none sm:basis-auto">
+                    {/* The wrapper takes the full row on phones so the tab toggle itself stays as wide as its two tabs. */}
+                    <div className="order-last basis-full sm:order-none sm:basis-auto">
+                    <nav aria-label="이벤트 운영 메뉴" className="flex w-fit gap-1 bg-zinc-100 p-1 rounded-full text-xs font-bold">
                         <button
                             type="button"
                             onClick={onPartiesClick}
@@ -122,6 +124,7 @@ export default function DashboardGroups({
                             <Users aria-hidden="true" className="w-3.5 h-3.5 inline mr-1" /> 그룹 관리
                         </button>
                     </nav>
+                    </div>
                 <div className="ml-auto flex items-center gap-2">
                     {canCreate && (
                         <Button

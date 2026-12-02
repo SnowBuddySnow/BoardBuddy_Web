@@ -134,7 +134,9 @@ export default function DashboardParties({
                     )}
                     <h1 className="text-lg font-black text-zinc-900 whitespace-nowrap">이벤트 관리</h1>
                 </div>
-                    <nav aria-label="이벤트 운영 메뉴" className="order-last flex w-fit gap-1 bg-zinc-100 p-1 rounded-full text-xs font-bold shrink-0 basis-full sm:order-none sm:basis-auto">
+                    {/* The wrapper takes the full row on phones so the tab toggle itself stays as wide as its two tabs. */}
+                    <div className="order-last basis-full sm:order-none sm:basis-auto">
+                    <nav aria-label="이벤트 운영 메뉴" className="flex w-fit gap-1 bg-zinc-100 p-1 rounded-full text-xs font-bold">
                         <button
                             type="button"
                             aria-current="page"
@@ -151,6 +153,7 @@ export default function DashboardParties({
                             </button>
                         )}
                     </nav>
+                    </div>
                 <div className="ml-auto flex items-center gap-2">
                     <Button
                         variant="primary"

@@ -119,6 +119,44 @@ a:hover {
   padding-inline: max(var(--page-gutter), calc((100% - 72rem) / 2));
 }
 
+/*
+ * Back buttons in page headers are a plain chevron (no box) everywhere. On phones the title sits in
+ * the middle of the header row; from 1024px it sits right after the chevron. Only headers whose
+ * title is a direct sibling of the back button are centred, so headers with a badge or a
+ * description under the title keep their layout.
+ */
+#main-content > [data-page-transition] > * > header :is(button[aria-label="뒤로 가기"], button[aria-label="운영 센터로 돌아가기"], button[aria-label="이전 화면으로 돌아가기"]) {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+@media (max-width: 1023.98px) {
+  #main-content > [data-page-transition] > * > header:has(:is(button[aria-label="뒤로 가기"], button[aria-label="운영 센터로 돌아가기"], button[aria-label="이전 화면으로 돌아가기"]) ~ h1) {
+    position: relative;
+  }
+  #main-content > [data-page-transition] > * > header :is(button[aria-label="뒤로 가기"], button[aria-label="운영 센터로 돌아가기"], button[aria-label="이전 화면으로 돌아가기"]) ~ h1 {
+    position: absolute;
+    top: calc(var(--page-header-h) / 2);
+    left: 50%;
+    max-width: calc(100% - 11rem);
+    margin: 0;
+    overflow: hidden;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* Event create/edit form: one type scale. Field labels 13px bold, body 14px, inputs 16px on phones (no iOS zoom) and 14px on PC. */
+.event-form { font-size: 0.875rem; line-height: 1.5; }
+.event-form :is(label, legend):not(:has(input:is([type="checkbox"], [type="radio"]))) { font-size: 0.8125rem; font-weight: 700; color: #3f3f46; }
+.event-form :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { font-size: 1rem; font-weight: 400; }
+.event-form h2 { font-size: 1rem; font-weight: 800; }
+@media (min-width: 1024px) {
+  .event-form :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { font-size: 0.875rem; }
+}
+
 @media (min-width: 1024px) {
   #main-content > [data-page-transition] > * > header {
     padding-block: 1rem;
