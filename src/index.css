@@ -120,10 +120,9 @@ a:hover {
 }
 
 /*
- * Back buttons in page headers are a plain chevron (no box) everywhere. On phones the title sits in
- * the middle of the header row; from 1024px it sits right after the chevron. Only headers whose
- * title is a direct sibling of the back button are centred, so headers with a badge or a
- * description under the title keep their layout (a title alone in a wrapper div still counts).
+ * Back buttons in page headers are a plain chevron (no box) everywhere. On phones the title, with
+ * its subtitle if it has one, sits in the middle of the first header row; from 1024px it sits right
+ * after the chevron. Headers with a badge beside the title (the season-house matrix) keep their layout.
  */
 #main-content > [data-page-transition] > * > header :is(button[aria-label="뒤로 가기"], button[aria-label="운영 센터로 돌아가기"], button[aria-label="이전 화면으로 돌아가기"]) {
   border: 0;
@@ -131,21 +130,25 @@ a:hover {
   box-shadow: none;
 }
 @media (max-width: 1023.98px) {
-  #main-content > [data-page-transition] > * > header:has(:is(button[aria-label="뒤로 가기"], button[aria-label="운영 센터로 돌아가기"], button[aria-label="이전 화면으로 돌아가기"]) ~ :is(h1, div:has(> h1:only-child))) {
+  #main-content > [data-page-transition] > * > header:has(:is(button[aria-label="뒤로 가기"], button[aria-label="운영 센터로 돌아가기"], button[aria-label="이전 화면으로 돌아가기"]) ~ :is(h1, div:has(> h1:first-child))) {
     position: relative;
   }
-  #main-content > [data-page-transition] > * > header :is(button[aria-label="뒤로 가기"], button[aria-label="운영 센터로 돌아가기"], button[aria-label="이전 화면으로 돌아가기"]) ~ h1,
-  #main-content > [data-page-transition] > * > header :is(button[aria-label="뒤로 가기"], button[aria-label="운영 센터로 돌아가기"], button[aria-label="이전 화면으로 돌아가기"]) ~ div > h1:only-child {
+  /* The title, or a title with its one-line subtitle, centred in the first header row. */
+  #main-content > [data-page-transition] > * > header :is(button[aria-label="뒤로 가기"], button[aria-label="운영 센터로 돌아가기"], button[aria-label="이전 화면으로 돌아가기"]) ~ :is(h1, div:has(> h1:first-child)) {
     position: absolute;
     top: calc(var(--page-header-h) / 2);
     left: 50%;
     max-width: calc(100% - 11rem);
     margin: 0;
-    overflow: hidden;
     text-align: center;
+    translate: none;
+    transform: translate(-50%, -50%);
+  }
+  #main-content > [data-page-transition] > * > header :is(button[aria-label="뒤로 가기"], button[aria-label="운영 센터로 돌아가기"], button[aria-label="이전 화면으로 돌아가기"]) ~ :is(h1, div:has(> h1:first-child)) :is(h1, p),
+  #main-content > [data-page-transition] > * > header :is(button[aria-label="뒤로 가기"], button[aria-label="운영 센터로 돌아가기"], button[aria-label="이전 화면으로 돌아가기"]) ~ h1 {
+    overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    transform: translate(-50%, -50%);
   }
 }
 
