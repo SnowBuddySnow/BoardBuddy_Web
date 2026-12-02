@@ -217,6 +217,23 @@ describe('SeasonHouseMatrix', () => {
     expect(text).toContain('벌1');
     expect(text).toContain('잔여 9/10');
   });
+  it('waits for the crew instead of requesting crew 0, then loads without an error banner (#93)', async () => {
+    await act(async () => root.render(<SeasonHouseMatrix crewId={null} crewResolved={false} onBack={() => {}} />));
+    expect(matrixApi.getSeasonHouseMatrix).not.toHaveBeenCalled();
+    expect(container.querySelector('[role="status"]')?.textContent).toContain('크루 정보를 불러오는 중이에요');
+
+    await act(async () => root.render(<SeasonHouseMatrix crewId={10} crewResolved onBack={() => {}} />));
+    expect(vi.mocked(matrixApi.getSeasonHouseMatrix).mock.calls.every(([crewId]) => crewId === 10)).toBe(true);
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('explains a missing crew once the lookup has finished', async () => {
+    const back = vi.fn();
+    await act(async () => root.render(<SeasonHouseMatrix crewId={null} crewResolved onBack={back} />));
+    expect(matrixApi.getSeasonHouseMatrix).not.toHaveBeenCalled();
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('운영 중인 크루를 찾지 못했어요');
+  });
+
   it('offers one canonical settings action', async () => {
     const open = vi.fn();
     await act(async () => root.render(<SeasonHouseMatrix crewId={10} onBack={() => {}} onOpenSettings={open} />));
