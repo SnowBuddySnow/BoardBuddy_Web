@@ -4,7 +4,7 @@ import { Button } from '../components/Button';
 import { IncomingEventCrewInvitations } from '../components/event/IncomingEventCrewInvitations';
 import { listDashboardParties, updateEvent, deleteEvent } from '../services/event';
 import { Event } from '../types/api';
-import { Plus, Edit2, Play, Power, Trash2, Users, ShieldAlert } from 'lucide-react';
+import { Plus, Edit2, Home, Play, Power, Trash2, Users, ShieldAlert } from 'lucide-react';
 import { getApiErrorStatus } from '../lib/apiError';
 import { PlanningModeBadge } from '../components/event/PlanningModeBadge';
 import boardBuddyLogo from '../assets/boardbuddy-logo.png';
@@ -120,11 +120,12 @@ export default function DashboardParties({
     return (
         <div className="flex-1 flex flex-col h-full bg-[#FAF8F3] overflow-hidden">
             {/* Top Desktop Navigation */}
-            <header className="bg-white border-b border-zinc-100 px-4 py-4 flex flex-wrap items-center justify-between gap-3 sm:px-6">
-                <div className="flex min-w-0 flex-wrap items-center gap-3 sm:gap-6">
+            <header className="bg-white border-b border-zinc-100 px-4 py-3 flex flex-wrap items-center gap-3 sm:px-6 sm:py-4">
+                <div className="flex min-w-0 items-center gap-3 sm:gap-6">
                     {!inDesktopShell && <><img src={boardBuddyLogo} alt="BoardBuddy" className="h-8 w-32 object-cover object-center" /><span aria-hidden="true" className="h-4 w-px bg-zinc-200"></span></>}
-                    <h1 className="text-lg font-black text-zinc-900">이벤트 관리</h1>
-                    <nav aria-label="이벤트 운영 메뉴" className="flex gap-1 bg-zinc-100 p-1 rounded-full text-xs font-bold shrink-0">
+                    <h1 className="text-lg font-black text-zinc-900 whitespace-nowrap">이벤트 관리</h1>
+                </div>
+                    <nav aria-label="이벤트 운영 메뉴" className="order-last flex w-fit gap-1 bg-zinc-100 p-1 rounded-full text-xs font-bold shrink-0 basis-full sm:order-none sm:basis-auto">
                         <button
                             type="button"
                             aria-current="page"
@@ -141,29 +142,32 @@ export default function DashboardParties({
                             </button>
                         )}
                     </nav>
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="ml-auto flex items-center gap-2">
                     {!inDesktopShell && <Button
                         variant="outline"
                         onClick={onBackToHomeClick}
-                        className="rounded-full border-zinc-200 text-zinc-600 hover:bg-zinc-50 font-medium h-10 py-0"
+                        aria-label="홈으로"
+                        title="홈으로"
+                        className="h-10 w-10 min-h-0 rounded-full border-zinc-200 p-0 text-zinc-600 hover:bg-zinc-50"
                     >
-                        홈으로
+                        <Home aria-hidden="true" className="w-5 h-5" />
                     </Button>}
                     <Button
                         variant="primary"
                         onClick={onCreateEventClick}
                         disabled={!canCreate}
-                        className="bg-[#162660] hover:bg-[#1e3a8a] text-white border-none rounded-full h-10 py-0 font-bold flex items-center gap-1.5 shadow-sm"
+                        aria-label="새 이벤트 만들기"
+                        title="새 이벤트 만들기"
+                        className="h-10 w-10 min-h-0 p-0 bg-[#162660] hover:bg-[#1e3a8a] text-white border-none rounded-full font-bold flex items-center gap-1.5 shadow-sm sm:w-auto sm:px-4"
                     >
-                        <Plus className="w-4 h-4" />
-                        새 이벤트 만들기
+                        <Plus aria-hidden="true" className="w-5 h-5 sm:w-4 sm:h-4" />
+                        <span className="hidden sm:inline">새 이벤트 만들기</span>
                     </Button>
                 </div>
             </header>
 
             {/* Main Content Area */}
-            <div data-page-main className="flex-1 overflow-y-auto p-6 max-w-7xl w-full mx-auto">
+            <div data-page-main className="flex-1 overflow-y-auto p-4 sm:p-6 max-w-7xl w-full mx-auto">
                 <IncomingEventCrewInvitations onAccept={onViewDetailClick} />
                 {loading ? (
                     <LoadingState label="이벤트 관리 데이터를 가져오는 중" className="py-6" />
@@ -184,7 +188,7 @@ export default function DashboardParties({
                         </Button>
                     </div>
                 ) : (
-                    <div className="bg-white border border-zinc-100 rounded-3xl shadow-sm overflow-hidden">
+                    <div className="md:bg-white md:border md:border-zinc-100 md:rounded-3xl md:shadow-sm md:overflow-hidden">
                         {/* Table layout for Desktop */}
                         <div className="overflow-x-auto">
                             <table className="participant-table w-full text-left border-collapse">
@@ -205,8 +209,9 @@ export default function DashboardParties({
                                         const isDisabled = actionLoadingId === event.id;
 
                                         return (
-                                            <tr key={event.id} className="hover:bg-zinc-50/50 transition-colors">
-                                                <td data-label="이벤트 / 주최" className="px-6 py-4.5">
+                                            <tr key={event.id} className="bg-white hover:bg-zinc-50/50 transition-colors md:bg-transparent">
+                                                <td data-label="이벤트 / 주최" className="py-1.5 md:px-6 md:py-4.5">
+                                                    <div>
                                                     <div className="font-bold text-zinc-900 hover:text-[#162660] cursor-pointer" onClick={() => onViewDetailClick(event.id)}>
                                                         {event.title}
                                                     </div>
@@ -217,7 +222,7 @@ export default function DashboardParties({
                                                                 : event.hostCrewName)}
                                                     </div>
                                                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                                                        <PlanningModeBadge mode={event.planningMode} />
+                                                        <PlanningModeBadge mode={event.planningMode} compact />
                                                         {event.coHostCrewName && (
                                                             <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-xs font-bold text-[#162660]">
                                                                 공동 운영
@@ -229,27 +234,30 @@ export default function DashboardParties({
                                                             </span>
                                                         )}
                                                     </div>
+                                                    </div>
                                                 </td>
-                                                <td data-label="상태" className="px-6 py-4.5">
-                                                    <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs border ${getStatusStyle(event.status)}`}>
+                                                <td data-label="상태" className="py-1.5 md:px-6 md:py-4.5">
+                                                    <span className={`inline-flex w-fit items-center px-2.5 py-0.5 rounded-full text-xs border ${getStatusStyle(event.status)}`}>
                                                         {eventStatusLabel[event.status]}
                                                     </span>
                                                 </td>
-                                                <td data-label="일정" className="px-6 py-4.5 font-medium text-zinc-500">
+                                                <td data-label="일정" className="py-1.5 md:px-6 md:py-4.5 font-medium text-zinc-500">
                                                     {formatDate(event.startsAt)}
                                                 </td>
-                                                <td data-label="공개 / 신청" className="px-6 py-4.5">
-                                                    <div className="font-semibold text-zinc-800">{visibilityTypeLabel[event.visibilityType]}</div>
-                                                    <div className="text-xs text-zinc-500 font-medium mt-0.5">{joinPolicyLabel[event.joinPolicy]}</div>
+                                                <td data-label="공개 / 신청" className="py-1.5 md:px-6 md:py-4.5">
+                                                    <div>
+                                                        <div className="font-semibold text-zinc-800">{visibilityTypeLabel[event.visibilityType]}</div>
+                                                        <div className="text-xs text-zinc-500 font-medium mt-0.5">{joinPolicyLabel[event.joinPolicy]}</div>
+                                                    </div>
                                                 </td>
-                                                <td data-label="참가 인원" className="px-6 py-4.5">
+                                                <td data-label="참가 인원" className="py-1.5 md:px-6 md:py-4.5">
                                                     <div className="flex items-center gap-2 font-bold text-zinc-800">
                                                         <Users className="w-4 h-4 text-zinc-400" />
                                                         <span>{event.joinedCount || 0} / {event.capacityLimited === false ? '제한 없음' : event.capacity} 명</span>
                                                     </div>
                                                 </td>
-                                                <td data-label="관리" className="px-6 py-4.5 text-right">
-                                                    <div className="flex flex-wrap items-center justify-end gap-2">
+                                                <td data-label="관리" className="py-1.5 md:px-6 md:py-4.5 md:text-right">
+                                                    <div className="flex flex-wrap items-center justify-start gap-1.5 md:justify-end">
                                                         {/* Quick status transitions */}
                                                         {isDraft && (
                                                             <Button
@@ -257,9 +265,9 @@ export default function DashboardParties({
                                                                 size="small"
                                                                 onClick={() => handleOpenRegistration(event.id)}
                                                                 disabled={isDisabled}
-                                                                className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 rounded-full font-bold text-xs"
+                                                                className="h-8 min-h-0 px-3 border-emerald-200 text-emerald-700 hover:bg-emerald-50 rounded-full font-bold text-xs"
                                                             >
-                                                                <Play className="w-3.5 h-3.5 inline mr-1" /> 오픈
+                                                                <Play aria-hidden="true" className="w-3.5 h-3.5" />오픈
                                                             </Button>
                                                         )}
                                                         {isOpen && (
@@ -268,9 +276,9 @@ export default function DashboardParties({
                                                                 size="small"
                                                                 onClick={() => handleCloseRegistration(event.id)}
                                                                 disabled={isDisabled}
-                                                                className="border-zinc-200 text-zinc-500 hover:bg-zinc-100 rounded-full font-semibold text-xs"
+                                                                className="h-8 min-h-0 px-3 border-zinc-200 text-zinc-500 hover:bg-zinc-100 rounded-full font-semibold text-xs"
                                                             >
-                                                                <Power className="w-3.5 h-3.5 inline mr-1" /> 마감
+                                                                <Power aria-hidden="true" className="w-3.5 h-3.5" />마감
                                                             </Button>
                                                         )}
 
@@ -278,7 +286,7 @@ export default function DashboardParties({
                                                             variant="outline"
                                                             size="small"
                                                             onClick={() => onViewDetailClick(event.id)}
-                                                            className="border-zinc-200 text-zinc-700 hover:bg-zinc-100 rounded-full font-semibold text-xs"
+                                                            className="h-8 min-h-0 px-3 border-zinc-200 text-zinc-700 hover:bg-zinc-100 rounded-full font-semibold text-xs"
                                                         >
                                                             상세
                                                         </Button>
@@ -289,9 +297,9 @@ export default function DashboardParties({
                                                             onClick={() => onEditEventClick(event.id)}
                                                             disabled={isDisabled}
                                                             aria-label="이벤트 수정"
-                                                            className="border-zinc-200 text-zinc-700 hover:bg-zinc-100 rounded-full font-semibold text-xs"
+                                                            className="h-8 w-8 min-h-0 p-0 border-zinc-200 text-zinc-700 hover:bg-zinc-100 rounded-full"
                                                         >
-                                                            <Edit2 className="w-3.5 h-3.5" />
+                                                            <Edit2 aria-hidden="true" className="w-3.5 h-3.5" />
                                                         </Button>
 
                                                         <Button
@@ -300,9 +308,9 @@ export default function DashboardParties({
                                                             onClick={() => handleDelete(event.id)}
                                                             aria-label="이벤트 삭제"
                                                             disabled={isDisabled}
-                                                            className="text-red-500 hover:bg-red-50 hover:text-red-700 rounded-full p-2"
+                                                            className="h-8 w-8 min-h-0 p-0 text-red-500 hover:bg-red-50 hover:text-red-700 rounded-full"
                                                         >
-                                                            <Trash2 className="w-4 h-4" />
+                                                            <Trash2 aria-hidden="true" className="w-4 h-4" />
                                                         </Button>
                                                     </div>
                                                 </td>
