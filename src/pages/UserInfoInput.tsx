@@ -86,7 +86,7 @@ export default function UserInfoInput({
   const [phoneNumber, setPhoneNumber] = useState(() => {
     let digits = (getSignupPrefill().phoneNumber || "").replace(/\D/g, "");
     if (digits.startsWith("82")) digits = "0" + digits.slice(2);
-    return /^010\d{8}$/.test(digits)
+    return /^0[17]0\d{8}$/.test(digits)
       ? `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`
       : "";
   });
@@ -158,7 +158,7 @@ export default function UserInfoInput({
         }
         let digits = (prefill.phoneNumber || "").replace(/\D/g, "");
         if (digits.startsWith("82")) digits = "0" + digits.slice(2);
-        const formatted = /^010\d{8}$/.test(digits)
+        const formatted = /^0[17]0\d{8}$/.test(digits)
           ? `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`
           : prefill.phoneNumber;
         if (!phoneEdited.current && formatted) {
@@ -214,7 +214,7 @@ export default function UserInfoInput({
           return;
         let digits = status.verifiedPhoneNumber.replace(/\D/g, "");
         if (digits.startsWith("82")) digits = "0" + digits.slice(2);
-        if (!/^010\d{8}$/.test(digits)) return;
+        if (!/^0[17]0\d{8}$/.test(digits)) return;
         setPhoneNumber(
           `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`,
         );
@@ -323,8 +323,10 @@ export default function UserInfoInput({
     return "";
   };
   const phoneError = () =>
-    !/^010-\d{4}-\d{4}$/.test(phoneNumber)
-      ? "휴대전화번호를 확인해 주세요. (010-1234-5678)"
+    !/^0[17]0-\d{4}-\d{4}$/.test(phoneNumber)
+      ? "전화번호를 확인해 주세요. (010 또는 070으로 시작하는 11자리)"
+      : phoneNumber.startsWith("070-") && !signupPolicy?.phone070Enabled
+        ? "현재 070 번호로 신규 가입할 수 없습니다. 010 번호를 사용해 주세요."
       : !phoneVerified
         ? "전화번호 인증을 완료해 주세요."
         : "";
@@ -334,8 +336,8 @@ export default function UserInfoInput({
   };
   const sendCode = async () => {
     if (phoneBusy || phoneRetryAfter > 0) return;
-    if (!/^010-\d{4}-\d{4}$/.test(phoneNumber)) {
-      setError("휴대전화번호를 확인해 주세요. (010-1234-5678)");
+    if (!/^0[17]0-\d{4}-\d{4}$/.test(phoneNumber)) {
+      setError("전화번호를 확인해 주세요. (010 또는 070으로 시작하는 11자리)");
       return;
     }
     setPhoneBusy(true);
@@ -805,7 +807,7 @@ export default function UserInfoInput({
                       let digits = value.phoneNumber.replace(/\D/g, "");
                       if (digits.startsWith("82"))
                         digits = "0" + digits.slice(2);
-                      if (/^010\d{8}$/.test(digits))
+                      if (/^0[17]0\d{8}$/.test(digits))
                         setPhoneNumber(
                           `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`,
                         );
@@ -987,6 +989,9 @@ export default function UserInfoInput({
                   <p className="mt-1 text-xs leading-5 text-zinc-500">
                     한 번호당 하나의 계정만 유지됩니다. 같은 번호의 기존 계정이
                     있으면 두 로그인 수단이 하나로 연결돼요.
+                    {signupPolicy.phone070Enabled
+                      ? " 010 또는 070으로 시작하는 11자리 번호를 사용할 수 있어요."
+                      : " 신규 가입은 010으로 시작하는 11자리 번호를 사용해 주세요."}
                   </p>
                   <div className="mt-2 flex gap-2">
                     <input
@@ -1120,7 +1125,7 @@ export default function UserInfoInput({
                     <button
                       type="button"
                       onClick={() => {
-                        if (/^010-\d{4}-\d{4}$/.test(phoneNumber)) {
+                        if (/^0[17]0-\d{4}-\d{4}$/.test(phoneNumber)) {
                           setPhoneVerified(true);
                           setPhoneVerificationSkipped(true);
                         } else

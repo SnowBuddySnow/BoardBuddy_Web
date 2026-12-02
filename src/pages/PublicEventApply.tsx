@@ -34,6 +34,7 @@ import {
     type PublicConsentItem,
     type PublicEventPreview,
 } from '../services/nonMemberEvent';
+import { getSignupPolicy } from '../services/signupPolicy';
 import { getSchools, type SchoolOption } from '../services/schools';
 
 interface PublicEventApplyProps {
@@ -137,13 +138,17 @@ export default function PublicEventApply({
 
     async function handleSendOtp() {
         if (pending || (challengeId && Date.now() < retryAt)) return;
-        if (!/^010-\d{4}-\d{4}$/.test(phone)) {
-            setError('휴대전화 번호를 정확히 입력해 주세요. (010-1234-5678)');
+        if (!/^0[17]0-\d{4}-\d{4}$/.test(phone)) {
+            setError('전화번호를 정확히 입력해 주세요. (010 또는 070으로 시작하는 11자리)');
             return;
         }
         setPending(true);
         setError('');
         try {
+            if (phone.startsWith('070-') && !(await getSignupPolicy()).phone070Enabled) {
+                setError('현재 070 번호로 신규 신청할 수 없습니다. 010 번호를 사용해 주세요.');
+                return;
+            }
             const started = await startNonMemberApplyPhone(eventCode, phone);
             const sentAt = Date.now();
             setNow(sentAt);
