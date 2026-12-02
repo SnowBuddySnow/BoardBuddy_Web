@@ -152,6 +152,24 @@ a:hover {
   }
 }
 
+/* PC: the title (and subtitle) start right after the chevron, even in headers built to centre it. */
+@media (min-width: 1024px) {
+  #main-content > [data-page-transition] > * > header:has(:is(button[aria-label="뒤로 가기"], button[aria-label="운영 센터로 돌아가기"], button[aria-label="이전 화면으로 돌아가기"]) ~ :is(h1, div:has(> h1:first-child))) {
+    justify-content: flex-start;
+    column-gap: 0.75rem;
+  }
+  #main-content > [data-page-transition] > * > header.reservation-header:has(:is(button[aria-label="뒤로 가기"], button[aria-label="운영 센터로 돌아가기"], button[aria-label="이전 화면으로 돌아가기"])) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  #main-content > [data-page-transition] > * > header :is(button[aria-label="뒤로 가기"], button[aria-label="운영 센터로 돌아가기"], button[aria-label="이전 화면으로 돌아가기"]) ~ :is(h1, div:has(> h1:first-child)) {
+    position: static;
+    margin-right: auto;
+    text-align: left;
+    translate: none;
+    transform: none;
+  }
+}
+
 /* Event create/edit form: one type scale. Field labels 13px bold, body 14px, inputs 16px on phones (no iOS zoom) and 14px on PC. */
 .event-form { font-size: 0.875rem; line-height: 1.5; }
 .event-form :is(label, legend):not(:has(input:is([type="checkbox"], [type="radio"]))) { font-size: 0.8125rem; font-weight: 700; color: #3f3f46; }
