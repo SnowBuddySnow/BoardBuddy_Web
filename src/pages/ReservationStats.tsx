@@ -642,9 +642,11 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                                 return (
                                                 <div key={member.reservationId} className="reservation-member-row">
                                                     {!readOnly && shownDetail?.canManageReservations && !isPartnerCrew && (
-                                                        <input type="checkbox" aria-label={`${displayName} 선택`} className="h-6 w-6 shrink-0 accent-[#28384e]"
-                                                            checked={checkedIds.includes(member.reservationId)}
-                                                            onChange={event => setCheckedIds(ids => event.target.checked ? [...ids, member.reservationId] : ids.filter(id => id !== member.reservationId))} />
+                                                        <label className="flex h-8 w-6 shrink-0 cursor-pointer items-center justify-center">
+                                                            <input type="checkbox" aria-label={`${displayName} 선택`} className="h-[18px] w-[18px] shrink-0 accent-[#28384e]"
+                                                                checked={checkedIds.includes(member.reservationId)}
+                                                                onChange={event => setCheckedIds(ids => event.target.checked ? [...ids, member.reservationId] : ids.filter(id => id !== member.reservationId))} />
+                                                        </label>
                                                     )}
                                                     {/* The reservation API has no profile photo yet, so show the name's initial. */}
                                                     <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-navy/10 text-xs font-black text-brand-navy">

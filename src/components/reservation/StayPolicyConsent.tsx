@@ -42,7 +42,7 @@ export default function StayPolicyConsent({
           checked={checked}
           onChange={(event) => onChange(event.target.checked)}
           disabled={disabled}
-          className="h-6 w-6 shrink-0 accent-[#162660]"
+          className="h-[18px] w-[18px] shrink-0 accent-[#162660]"
         />
         <span>숙박일 기준을 확인하고 동의합니다. *</span>
       </label>

@@ -765,12 +765,12 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
               </select>
             </label>
 
-            <label className="inline-flex items-center gap-1.5 text-xs text-zinc-700 cursor-pointer">
+            <label className="inline-flex min-h-6 items-center gap-1.5 text-xs text-zinc-700 cursor-pointer">
               <input
                 type="checkbox"
                 checked={showEvents}
                 onChange={(e) => setShowEvents(e.target.checked)}
-                className="h-6 w-6 accent-[#162660]"
+                className="h-[18px] w-[18px] accent-[#162660]"
               />
               <span>내부 일정 표시</span>
             </label>

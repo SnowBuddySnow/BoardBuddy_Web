@@ -309,7 +309,7 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
                   event.target.checked ? rows.map((row) => row.accountId) : [],
                 )
               }
-              className="h-6 w-6 shrink-0 accent-[#162660]"
+              className="h-[18px] w-[18px] shrink-0 accent-[#162660]"
             />
             현재 목록 전체 선택
           </label>
@@ -362,7 +362,7 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
       ) : (
         <>
           <div aria-hidden="true" className="mb-1 flex items-center gap-2 px-3 text-xs sm:px-4 font-semibold text-slate-500">
-            <span className="w-4 shrink-0" />
+            <span className="w-6 shrink-0" />
             <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(3rem,.65fr)] items-center gap-2">
               <span>이름</span><span>학번</span><span>이용권</span><span className="text-center">잔여</span>
             </div>
@@ -370,6 +370,7 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
           <ul aria-label="부원 이용권 목록" className="overflow-hidden rounded-xl border border-slate-200 bg-white divide-y divide-slate-100">
             {rows.map((row) => (
               <li key={row.accountId} className="flex min-w-0 items-center gap-2 px-3 hover:bg-slate-50 sm:px-4">
+                <label className="flex h-11 w-6 shrink-0 cursor-pointer items-center justify-center">
                 <input
                   type="checkbox"
                   aria-label={`${row.name} 선택`}
@@ -382,8 +383,9 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
                         : current.filter((id) => id !== row.accountId),
                     )
                   }
-                  className="h-6 w-6 shrink-0 accent-[#162660]"
+                  className="h-[18px] w-[18px] shrink-0 accent-[#162660]"
                 />
+                </label>
                 <button
                   type="button"
                   aria-label={`${row.name} 이력·수정`}
