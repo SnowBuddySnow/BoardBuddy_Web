@@ -130,7 +130,7 @@ a:hover {
   box-shadow: none;
 }
 @media (max-width: 1023.98px) {
-  #main-content > [data-page-transition] > * > header:has(:is(button[aria-label="뒤로 가기"], button[aria-label="운영 센터로 돌아가기"], button[aria-label="이전 화면으로 돌아가기"]) ~ :is(h1, div:has(> h1:first-child))) {
+  #main-content > [data-page-transition] > * > header:has(:is(button[aria-label="뒤로 가기"], button[aria-label="운영 센터로 돌아가기"], button[aria-label="이전 화면으로 돌아가기"]) ~ h1, :is(button[aria-label="뒤로 가기"], button[aria-label="운영 센터로 돌아가기"], button[aria-label="이전 화면으로 돌아가기"]) ~ div > h1:first-child) {
     position: relative;
   }
   /* The title, or a title with its one-line subtitle, centred in the first header row. */
@@ -154,7 +154,7 @@ a:hover {
 
 /* PC: the title (and subtitle) start right after the chevron, even in headers built to centre it. */
 @media (min-width: 1024px) {
-  #main-content > [data-page-transition] > * > header:has(:is(button[aria-label="뒤로 가기"], button[aria-label="운영 센터로 돌아가기"], button[aria-label="이전 화면으로 돌아가기"]) ~ :is(h1, div:has(> h1:first-child))) {
+  #main-content > [data-page-transition] > * > header:has(:is(button[aria-label="뒤로 가기"], button[aria-label="운영 센터로 돌아가기"], button[aria-label="이전 화면으로 돌아가기"]) ~ h1, :is(button[aria-label="뒤로 가기"], button[aria-label="운영 센터로 돌아가기"], button[aria-label="이전 화면으로 돌아가기"]) ~ div > h1:first-child) {
     justify-content: flex-start;
     column-gap: 0.75rem;
   }
