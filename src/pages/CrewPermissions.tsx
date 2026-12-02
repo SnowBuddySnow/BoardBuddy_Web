@@ -234,19 +234,24 @@ export default function CrewPermissions({
             {visibleMembers.length === 0 && (
               <p role="status" className="px-5 py-6 text-center text-sm text-zinc-600">조건에 맞는 멤버가 없어요.</p>
             )}
-            {visibleMembers.map((member) => (
+            {visibleMembers.map((member) => {
+              const name = member.displayName || `User ${member.accountId}`;
+              const canRemove = member.accountId !== actorId && member.crewRole !== 'CREW_CAPTAIN' && (captain || member.crewRole === 'CREW_MEMBER');
+              const canToggleRole = canAssignRoles && member.crewRole !== "CREW_CAPTAIN";
+              const roleAction = member.crewRole === "CREW_MANAGER" ? "매니저 해제" : "매니저 지정";
+              return (
               <div
                 key={member.accountId}
-                className="flex flex-col gap-4 border-b border-zinc-100 px-5 py-4 last:border-b-0 sm:flex-row sm:items-center sm:justify-between"
+                className="flex items-center justify-between gap-3 border-b border-zinc-100 px-4 py-3 last:border-b-0 sm:px-5"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <UserRound className="h-4 w-4 shrink-0 text-zinc-400" />
+                    <UserRound aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" />
                     <p className="truncate text-sm font-bold text-zinc-900">
-                      {member.displayName || `User ${member.accountId}`}
+                      {name}
                     </p>
                   </div>
-                  <span className={`mt-1.5 inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                  <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${
                     member.crewRole === "CREW_CAPTAIN"
                       ? "bg-[#162660] text-white"
                       : member.crewRole === "CREW_MANAGER"
@@ -256,26 +261,29 @@ export default function CrewPermissions({
                     {crewRoleLabel[member.crewRole]}
                   </span>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {member.accountId !== actorId && member.crewRole !== 'CREW_CAPTAIN' && (captain || member.crewRole === 'CREW_MEMBER') && <button type="button" disabled={!member.membershipId || changingRole || removing} onClick={() => void inspectRemoval(member)} className="min-h-10 rounded-lg border border-red-200 px-3 text-xs font-bold text-red-700">크루에서 내보내기</button>}
-                  {canAssignRoles && member.crewRole !== "CREW_CAPTAIN" && (
+                {(canRemove || canToggleRole) && (
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {canRemove && <button type="button" aria-label={`${name} 크루에서 내보내기`} disabled={!member.membershipId || changingRole || removing} onClick={() => void inspectRemoval(member)} className="h-8 whitespace-nowrap rounded-lg border border-red-200 px-2.5 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50">내보내기</button>}
+                  {canToggleRole && (
                     <button
                       type="button"
                       disabled={changingRole}
                       onClick={() => void toggleCrewManager(member)}
-                      aria-label={`${member.displayName || `User ${member.accountId}`} ${member.crewRole === "CREW_MANAGER" ? "매니저 해제" : "매니저로 지정"}`}
-                      className={`min-h-10 rounded-lg border px-3 text-xs font-bold transition-colors disabled:opacity-50 ${
+                      aria-label={`${name} ${roleAction}`}
+                      className={`h-8 whitespace-nowrap rounded-lg border px-2.5 text-xs font-bold transition-colors disabled:opacity-50 ${
                         member.crewRole === "CREW_MANAGER"
                           ? "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50"
                           : "border-[#162660] bg-[#162660] text-white hover:bg-[#233d88]"
                       }`}
                     >
-                      {member.crewRole === "CREW_MANAGER" ? "매니저 해제" : "매니저로 지정"}
+                      {roleAction}
                     </button>
                   )}
                 </div>
+                )}
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
         {removal && <div role="dialog" aria-modal="true" aria-labelledby="member-removal-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"><section className="max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5"><h2 id="member-removal-title" className="text-lg font-bold">{removal.displayName || '이 멤버'}님을 크루에서 내보낼까요?</h2><p className="mt-2 text-sm text-slate-600">{crewName}의 소속만 종료합니다. 계정과 과거 기록은 삭제되지 않습니다. 이벤트 참가는 자동 취소되지 않으며, 기존 이용권은 새 소속으로 자동 이전되지 않습니다.</p>{impact ? <div className="my-3 rounded-xl bg-slate-50 p-3 text-sm"><p>보존할 이용권 {impact.retainedPassCount}개 · 미입금 정산 {impact.unpaidChargeCount}건</p>{impact.futureReservationCount > 0 ? <p role="alert" className="mt-2 font-bold text-red-700">미래 숙박 예약·대기 {impact.futureReservationCount}건을 먼저 정리해 주세요: {impact.futureReservationDates.join(', ')}</p> : <p className="mt-2">미래 숙박 예약·대기가 없어 소속을 종료할 수 있습니다.</p>}</div> : !removalError && <p role="status" className="my-3">예약·이용권 영향을 확인하고 있어요…</p>}<label className="mt-3 block text-sm font-bold">내보내기 사유<textarea aria-label="내보내기 사유" value={reason} onChange={e => setReason(e.target.value)} disabled={removing} maxLength={300} rows={3} className="reservation-input mt-1 w-full" /></label>{removalError && <p role="alert" className="mt-3 text-sm text-red-700">{removalError}</p>}<div className="mt-4 flex gap-3"><button disabled={removing} onClick={() => setRemoval(undefined)} className="reservation-secondary flex-1 py-3">취소</button>{removalError && <button disabled={removing} onClick={() => void inspectRemoval(removal, true)} className="reservation-secondary flex-1">다시 확인</button>}<button disabled={removing || !impact || impact.futureReservationCount > 0 || !reason.trim()} onClick={() => void confirmRemoval()} className="flex-1 rounded-xl bg-red-700 py-3 font-bold text-white disabled:opacity-40">{removing ? '처리 중…' : '내보내기'}</button></div></section></div>}
