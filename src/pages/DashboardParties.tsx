@@ -18,6 +18,8 @@ interface DashboardPartiesProps {
     onBackToHomeClick: () => void;
     onGroupsClick: () => void;
     canCreate?: boolean;
+    /** On PC the app sidebar already provides the logo and the way home. */
+    inDesktopShell?: boolean;
 }
 
 export default function DashboardParties({
@@ -25,6 +27,7 @@ export default function DashboardParties({
     onEditEventClick,
     onViewDetailClick,
     onBackToHomeClick,
+    inDesktopShell = false,
     onGroupsClick,
     canCreate = true
 }: DashboardPartiesProps) {
@@ -119,10 +122,12 @@ export default function DashboardParties({
             {/* Top Desktop Navigation */}
             <header className="bg-white border-b border-zinc-100 px-4 py-4 flex flex-wrap items-center justify-between gap-3 sm:px-6">
                 <div className="flex min-w-0 flex-wrap items-center gap-3 sm:gap-6">
-                    <div className="flex h-8 items-center gap-2"><img src={boardBuddyLogo} alt="BoardBuddy" className="h-8 w-32 object-cover object-center" /><span className="text-sm font-black text-[#162660]">운영</span></div>
-                    <span className="h-4 w-px bg-zinc-200"></span>
-                    <div className="flex gap-1 bg-zinc-100 p-1 rounded-full text-xs font-bold shrink-0">
+                    {!inDesktopShell && <><img src={boardBuddyLogo} alt="BoardBuddy" className="h-8 w-32 object-cover object-center" /><span aria-hidden="true" className="h-4 w-px bg-zinc-200"></span></>}
+                    <h1 className="text-lg font-black text-zinc-900">이벤트 관리</h1>
+                    <nav aria-label="이벤트 운영 메뉴" className="flex gap-1 bg-zinc-100 p-1 rounded-full text-xs font-bold shrink-0">
                         <button
+                            type="button"
+                            aria-current="page"
                             className="px-4 py-1.5 rounded-full bg-[#162660] text-white border-none shadow-sm cursor-default"
                         >
                             이벤트 관리
@@ -135,16 +140,16 @@ export default function DashboardParties({
                                 그룹 관리
                             </button>
                         )}
-                    </div>
+                    </nav>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                    <Button
+                    {!inDesktopShell && <Button
                         variant="outline"
                         onClick={onBackToHomeClick}
                         className="rounded-full border-zinc-200 text-zinc-600 hover:bg-zinc-50 font-medium h-10 py-0"
                     >
                         홈으로
-                    </Button>
+                    </Button>}
                     <Button
                         variant="primary"
                         onClick={onCreateEventClick}

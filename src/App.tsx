@@ -384,6 +384,8 @@ function App() {
   }, [canManage, currentView, isDesktop, managementAccessResolved]);
 
   const isDashboardView = currentView.startsWith('dashboard_');
+  // Event management and host groups are 운영 센터 work: on PC they keep the same sidebar layout (#95, A01·A18).
+  const desktopShellDashboardViews: View[] = ['dashboard_parties', 'dashboard_groups'];
   const isManagementView = isDashboardView || ['operations_center', 'crew_permissions', 'crew_settings', 'season_house_matrix', 'season_house_settings', 'season_passes'].includes(currentView);
   const isPublicGuestFlow = !getAccessToken() && (
     currentView === 'guest_access'
@@ -399,7 +401,7 @@ function App() {
     if (currentView === 'school_admin') return 'school_admin';
     if (currentView === 'user_admin') return 'user_admin';
     if (currentView === 'signup_audit') return 'signup_audit';
-    if (['operations_center', 'crew_permissions', 'crew_settings', 'season_house_matrix', 'season_house_settings', 'season_passes'].includes(currentView)) return 'operations_center';
+    if (['operations_center', 'crew_permissions', 'crew_settings', 'season_house_matrix', 'season_house_settings', 'season_passes', ...desktopShellDashboardViews].includes(currentView)) return 'operations_center';
     if (currentView === 'parties' || currentView === 'event_detail') return 'parties';
     if (currentView === 'my_parties') return 'my_parties';
     if (currentView === 'my_reservations') return 'my_reservations';
@@ -865,6 +867,7 @@ function App() {
             onViewDetailClick={(id) => openEventDetail(id, 'dashboard_event_detail')}
             onBackToHomeClick={() => setCurrentView('home')}
             onGroupsClick={() => setCurrentView('dashboard_groups')}
+            inDesktopShell={usesDesktopShell}
           />
         );
       case 'dashboard_event_new':
@@ -896,6 +899,7 @@ function App() {
         return (
           <DashboardGroups
             canCreate={operationPermissions.includes('EVENT_GROUPS_CREATE')}
+            inDesktopShell={usesDesktopShell}
             onBackToHomeClick={() => setCurrentView('home')}
             onPartiesClick={() => setCurrentView('dashboard_parties')}
             onViewGroupDetailClick={(id) => {
@@ -938,7 +942,7 @@ function App() {
   };
 
   const usesDesktopShell = isDesktop
-    && !isDashboardView
+    && (!isDashboardView || desktopShellDashboardViews.includes(currentView))
     && !isPublicGuestFlow
     && !['login', 'user_info', 'profile_type_confirmation', 'student_verification', 'organizer_invite', 'crew_invite', 'season_house_invite', 'onboarding', 'public_event', 'non_member_lookup'].includes(currentView);
 
