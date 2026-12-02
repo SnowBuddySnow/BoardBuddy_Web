@@ -143,8 +143,10 @@ apiClient.interceptors.request.use(async (config: SessionRequest) => {
             session = await getRefreshedSession(session);
         } catch (error) {
             if (axios.isCancel(error)) throw error;
-            // Offline or a timed-out refresh: send with the current token and let the 401 path decide.
-            session = currentSession();
+            // Transient failures may fall back only to the original session, never another login.
+        }
+        if (!sameSession(session, currentSession())) {
+            throw new axios.CanceledError('Authentication session changed');
         }
     }
     if (config._authRetry && (config._authSessionRevision !== session.revision
