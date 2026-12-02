@@ -2,7 +2,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { ParticipantGenderToggle, useShowParticipantGender } from "./participantGender";
+import { ParticipantGenderToggle } from "./participantGender";
+import { useShowParticipantGender } from "./useShowParticipantGender";
 
 let root: ReturnType<typeof createRoot>, container: HTMLDivElement;
 beforeEach(() => {

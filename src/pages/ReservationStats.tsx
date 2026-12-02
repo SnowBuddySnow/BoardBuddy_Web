@@ -1,4 +1,5 @@
-import { ParticipantGenderMark, ParticipantGenderToggle, useShowParticipantGender } from '../components/reservation/participantGender';
+import { ParticipantGenderMark, ParticipantGenderToggle } from '../components/reservation/participantGender';
+import { useShowParticipantGender } from '../components/reservation/useShowParticipantGender';
 import { canConfirmUnpaid } from '../lib/settlement';
 import { upsertStayCharge, type StayChargeView } from '../services/seasonHouseMatrix';
 import { parseStayDate, validStayKey, stayKey } from '../lib/stayDate';

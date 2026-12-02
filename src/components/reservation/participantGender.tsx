@@ -1,9 +1,6 @@
-import { useCallback, useState } from 'react';
 import type { ReservationBookingResponse } from '../../types/api';
 
 type ParticipantGender = ReservationBookingResponse['participantGender'];
-
-const SHOW_GENDER_KEY = 'boardbuddy_show_participant_gender';
 
 /**
  * Gender is a small dot after the participant's name; names keep their usual colour and there is
@@ -24,28 +21,6 @@ export function ParticipantGenderMark({ gender, visible = true }: { gender: Part
             <span className="sr-only">, {male ? '남성' : '여성'}</span>
         </>
     );
-}
-
-const readShowGender = (): boolean => {
-    try {
-        return localStorage.getItem(SHOW_GENDER_KEY) !== 'off';
-    } catch {
-        return true;
-    }
-};
-
-/** Whether gender dots are shown; on by default and remembered on this device. */
-export function useShowParticipantGender(): [boolean, (next: boolean) => void] {
-    const [show, setShow] = useState(readShowGender);
-    const update = useCallback((next: boolean) => {
-        setShow(next);
-        try {
-            localStorage.setItem(SHOW_GENDER_KEY, next ? 'on' : 'off');
-        } catch {
-            // Storage can be unavailable (private mode); the choice then lasts for this visit.
-        }
-    }, []);
-    return [show, update];
 }
 
 /** The 성별 표시 switch, styled like the calendar's 내 일정 switch. */
