@@ -642,9 +642,11 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                                 return (
                                                 <div key={member.reservationId} className="reservation-member-row">
                                                     {!readOnly && shownDetail?.canManageReservations && !isPartnerCrew && (
-                                                        <input type="checkbox" aria-label={`${displayName} 선택`} className="h-4 w-4 shrink-0 accent-[#28384e]"
-                                                            checked={checkedIds.includes(member.reservationId)}
-                                                            onChange={event => setCheckedIds(ids => event.target.checked ? [...ids, member.reservationId] : ids.filter(id => id !== member.reservationId))} />
+                                                        <label className="flex h-8 w-6 shrink-0 cursor-pointer items-center justify-center">
+                                                            <input type="checkbox" aria-label={`${displayName} 선택`} className="h-[18px] w-[18px] shrink-0 accent-[#28384e]"
+                                                                checked={checkedIds.includes(member.reservationId)}
+                                                                onChange={event => setCheckedIds(ids => event.target.checked ? [...ids, member.reservationId] : ids.filter(id => id !== member.reservationId))} />
+                                                        </label>
                                                     )}
                                                     {/* The reservation API has no profile photo yet, so show the name's initial. */}
                                                     <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-navy/10 text-xs font-black text-brand-navy">
@@ -712,11 +714,11 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
 
                                 {!readOnly && <>
                                 {/* Change Link */}
-                                {onReservationClick && <div className="w-full flex justify-end mb-3 pr-2">
+                                {onReservationClick && <div className="-mt-1 -mb-1 flex w-full justify-end">
                                     <button
                                         disabled={!onReservationClick}
                                         onClick={() => onReservationClick?.(selectedDay ? formatDate(selectedDay) : undefined)}
-                                        className="text-xs font-medium text-zinc-600 dark:text-zinc-400 flex items-center gap-1 hover:text-zinc-800 dark:hover:text-zinc-300 transition-colors"
+                                        className="min-h-6 px-1 text-xs font-medium text-zinc-600 dark:text-zinc-400 flex items-center gap-1 hover:text-zinc-800 dark:hover:text-zinc-300 transition-colors"
                                     >
                                         예약 변경하러 가기 <ChevronRightIcon className="w-3 h-3" />
                                     </button>
