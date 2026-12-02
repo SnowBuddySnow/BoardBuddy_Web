@@ -93,7 +93,7 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
             if(method==='POST'){if(state.removalFutureCount)return respond(null,400,'미래 숙박 예약·대기를 먼저 정리해 주세요.');state.removedMemberships.push(102);state.writes.push({path,body:request.postDataJSON()});impact.alreadyRemoved=true;}
             return respond(impact);
         }
-        if (path === '/admin/crews' && method === 'POST') { const item = { id: 17, name: request.postDataJSON().name, approvalStatus: 'PENDING', status: 'INACTIVE', createdAt: '2026-11-13T00:00:00' }; state.requests.push(item); return respond(item, 201); }
+        if (path === '/admin/crews' && method === 'POST') { const item = { id: 17, name: request.postDataJSON().name, approvalStatus: 'APPROVED', status: 'ACTIVE', createdAt: '2026-11-13T00:00:00' }; state.requests.push(item); state.approved = true; state.role = 'CREW_CAPTAIN'; return respond(item, 201); }
         if (path === '/admin/crews') return respond({ crews: state.requests, schools: [], developerAccess: false });
         if (path === '/notifications/unread-count') return respond({ count: 0 });
         if (path === '/notifications') return respond({ items: state.notifications, unreadCount: state.notifications.filter(item=>!item.read).length });

@@ -72,7 +72,13 @@ describe('member and president onboarding', () => {
         mocks.preview.mockRejectedValue({ isAxiosError: true, response: { status: 404 } }); await render(true);
         expect(container.textContent).toContain('이 초대를 사용할 수 없어요'); expect(mocks.user).not.toHaveBeenCalled(); expect(mocks.accept).not.toHaveBeenCalled();
     });
-    it('shows requester progress while leaving invitation and event tools unavailable', async () => {
+    it('offers immediate creation for new crews', async () => {
+        await render();
+        expect(container.textContent).toContain('새 크루 만들기');
+        expect(container.textContent).toContain('바로 회장으로 연결되어');
+        expect(container.textContent).not.toContain('관리자 승인 후');
+    });
+    it('shows legacy requester progress while leaving invitation and event tools unavailable', async () => {
         mocks.requests.mockResolvedValue({ crews: [{ id: 17, name: '가상 크루', approvalStatus: 'PENDING' }], developerAccess: false });
         await render(); expect(container.textContent).toContain('관리자 검토 중'); expect(container.textContent).toContain('회장 계정 자동 연결');
         expect(container.querySelector('[aria-label="Operator invitation tools"]')).toBeNull(); expect(mocks.groups).not.toHaveBeenCalled();
