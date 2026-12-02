@@ -302,6 +302,7 @@ export default function Home({
                                 </button>
                             </section>
                         )}
+                        {operatingFeatures.offSeason && (
                         <section>
                             <button type="button" onClick={onMyPlansClick} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-white p-4 text-left transition-colors hover:bg-zinc-50">
                                 <span className="flex min-w-0 items-center gap-3">
@@ -314,6 +315,7 @@ export default function Home({
                                 <ChevronRight className="h-5 w-5 shrink-0 text-zinc-300" />
                             </button>
                         </section>
+                        )}
 
                         {operatingFeatures.offSeason && <section className="space-y-2.5">
                             <div className="flex items-end justify-between gap-3">
@@ -434,6 +436,8 @@ export default function Home({
                                 );
                             })()}
                         </section>
+                        {/* Both shortcuts lead to events, which stay hidden until launch. */}
+                        {operatingFeatures.offSeason && (
                         <section>
                             <div className="rounded-3xl bg-brand-navy p-5 text-white sm:p-6">
                                 <div className="flex items-center justify-between gap-3">
@@ -446,6 +450,7 @@ export default function Home({
                                 </div>
                             </div>
                         </section>
+                        )}
 
 
                     </>

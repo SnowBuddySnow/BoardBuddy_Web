@@ -44,6 +44,7 @@ export default defineConfig({
         env: {
             VITE_API_BASE_URL: `${origin}/__scenario_api`,
             VITE_OPERATING_MODE_OVERRIDE: 'OFF_SEASON',
+            VITE_EVENTS_ENABLED: 'true',
             VITE_KAKAO_JAVASCRIPT_KEY: '',
             VITE_GLITCHTIP_DSN: '',
         },
