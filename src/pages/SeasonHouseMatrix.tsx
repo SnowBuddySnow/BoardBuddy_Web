@@ -770,7 +770,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
                 type="checkbox"
                 checked={showEvents}
                 onChange={(e) => setShowEvents(e.target.checked)}
-                className="accent-[#162660]"
+                className="h-6 w-6 accent-[#162660]"
               />
               <span>내부 일정 표시</span>
             </label>
@@ -903,7 +903,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
                         <button
                           type="button"
                           onClick={() => void openMemberModal(member)}
-                          className="flex w-full items-center justify-between gap-1 text-left hover:opacity-80 cursor-pointer"
+                          className="flex min-h-8 w-full items-center justify-between gap-1 text-left hover:opacity-80 cursor-pointer"
                           title="클릭하여 이용권 입금 및 운영진 비공개 메모 관리"
                         >
                           <span className="truncate text-xs font-bold text-zinc-900">

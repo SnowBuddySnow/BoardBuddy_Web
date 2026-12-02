@@ -309,7 +309,7 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
                   event.target.checked ? rows.map((row) => row.accountId) : [],
                 )
               }
-              className="h-4 w-4 accent-[#162660]"
+              className="h-6 w-6 shrink-0 accent-[#162660]"
             />
             현재 목록 전체 선택
           </label>
@@ -382,7 +382,7 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
                         : current.filter((id) => id !== row.accountId),
                     )
                   }
-                  className="h-4 w-4 shrink-0 accent-[#162660]"
+                  className="h-6 w-6 shrink-0 accent-[#162660]"
                 />
                 <button
                   type="button"

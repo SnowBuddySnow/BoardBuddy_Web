@@ -334,7 +334,7 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
                                 type="checkbox"
                                 checked={formData.verifiedSchoolAutoJoinEnabled ?? false}
                                 onChange={(event) => handleChange('verifiedSchoolAutoJoinEnabled', event.target.checked)}
-                                className="mt-2 h-5 w-5 rounded border-zinc-300 text-[#162660] focus:ring-[#162660]"
+                                className="mt-2 h-6 w-6 shrink-0 rounded border-zinc-300 text-[#162660] focus:ring-[#162660]"
                             />
                         </label>
                     </section>
@@ -358,7 +358,7 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
                                 checked={verificationEnforced && formData.schoolVerificationRequired}
                                 disabled={!verificationEnforced || formData.verifiedSchoolAutoJoinEnabled}
                                 onChange={(event) => handleChange('schoolVerificationRequired', event.target.checked)}
-                                className="mt-2 h-5 w-5 rounded border-zinc-300 text-[#162660] focus:ring-[#162660]"
+                                className="mt-2 h-6 w-6 shrink-0 rounded border-zinc-300 text-[#162660] focus:ring-[#162660]"
                             />
                         </label>
                     </section>
@@ -379,7 +379,7 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
                                 aria-describedby="crew-invite-auto-join-description"
                                 checked={formData.inviteLinkAutoJoinEnabled === true}
                                 onChange={(event) => handleChange('inviteLinkAutoJoinEnabled', event.target.checked)}
-                                className="mt-1 h-5 w-5 rounded border-zinc-300 text-red-700 focus:ring-red-700"
+                                className="mt-1 h-6 w-6 shrink-0 rounded border-zinc-300 text-red-700 focus:ring-red-700"
                             />
                         </label>
                     </section>
