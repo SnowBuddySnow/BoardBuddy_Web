@@ -79,22 +79,46 @@ a:hover {
   }
 }
 
+/*
+ * One page frame for every screen (mobile and PC): the same header height, title size and side
+ * margins wherever a screen is opened. Screens render header + [data-page-main] inside #main-content;
+ * the id keeps these rules above per-screen utility and .reservation-header styles.
+ *   gutter   16px phone · 24px tablet · 32px PC
+ *   header   56px tall (72px PC), title 18px/800 (20px PC)
+ *   section titles in the page body use --page-section-title: 16px (18px PC)
+ */
+:root {
+  --page-gutter: 1rem;
+  --page-header-h: 3.5rem;
+  --page-title: 1.125rem;
+  --page-section-title: 1rem;
+}
+@media (min-width: 640px) {
+  :root { --page-gutter: 1.5rem; }
+}
 @media (min-width: 1024px) {
-  :is([data-desktop-page], [data-desktop-page] > [data-page-transition]) > div > header {
-    min-height: 72px;
-    padding: 1.125rem 2rem;
+  :root { --page-gutter: 2rem; --page-header-h: 4.5rem; --page-title: 1.25rem; --page-section-title: 1.125rem; }
+}
+
+#main-content > [data-page-transition] > * > header {
+  min-height: var(--page-header-h);
+  padding-block: 0.5rem;
+  padding-inline: var(--page-gutter);
+}
+#main-content > [data-page-transition] > * > header h1 {
+  font-size: var(--page-title);
+  font-weight: 800;
+  line-height: 1.3;
+}
+#main-content > [data-page-transition] > * > [data-page-main] {
+  padding-top: min(var(--page-gutter), 1.5rem);
+  padding-inline: max(var(--page-gutter), calc((100% - 72rem) / 2));
+}
+
+@media (min-width: 1024px) {
+  #main-content > [data-page-transition] > * > header {
+    padding-block: 1rem;
     border-bottom: 1px solid #e4e4e7;
-  }
-
-  :is([data-desktop-page], [data-desktop-page] > [data-page-transition]) > div > header h1 {
-    font-size: 1.25rem;
-  }
-
-  :is([data-desktop-page], [data-desktop-page] > [data-page-transition]) > div > [data-page-main],
-  :is([data-desktop-page], [data-desktop-page] > [data-page-transition]) > [data-page-main] > section {
-    padding-right: 2rem;
-    padding-left: 2rem;
-    padding-bottom: 2rem;
   }
 
   [data-desktop-page] button {

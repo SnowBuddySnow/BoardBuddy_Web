@@ -168,7 +168,7 @@ export default function DashboardParties({
                 {loading ? (
                     <LoadingState label="이벤트 관리 데이터를 가져오는 중" className="py-6" />
                 ) : parties.length === 0 ? (
-                    <div className="bg-white border border-zinc-100 rounded-3xl p-6 sm:p-16 text-center text-zinc-500 shadow-sm flex flex-col items-center justify-center max-w-2xl mx-auto mt-12">
+                    <div className="bg-white border border-zinc-100 rounded-3xl p-6 sm:p-10 text-center text-zinc-500 shadow-sm flex flex-col items-center justify-center max-w-2xl mx-auto mt-6">
                         <ShieldAlert className="w-16 h-16 stroke-[1.2] mb-3 text-zinc-300" />
                         <h2 className="text-xl font-bold text-zinc-900 mb-1">관리 중인 이벤트가 없습니다</h2>
                         <p className="text-sm max-w-md mt-1 mb-6">

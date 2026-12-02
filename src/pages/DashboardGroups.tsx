@@ -171,7 +171,7 @@ export default function DashboardGroups({
                         </section>
                     )}
                     <div>
-                        <h2 className="text-2xl font-black text-zinc-950">호스트 그룹 설정</h2>
+                        <h2 className="text-lg font-black text-zinc-950 lg:text-xl">호스트 그룹 설정</h2>
                         <p className="text-sm text-zinc-500 mt-1">접근 가능한 호스트 그룹입니다. 내 역할은 각 그룹의 멤버 목록에서 확인하세요.</p>
                     </div>
 
@@ -180,7 +180,7 @@ export default function DashboardGroups({
                     ) : loadError ? (
                         <ErrorState message="호스트 그룹을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요." onRetry={() => void fetchGroups()} className="mx-auto mt-12 max-w-2xl" />
                     ) : groups.length === 0 ? (
-                        <div className="bg-white border border-zinc-100 rounded-3xl p-6 sm:p-16 text-center text-zinc-600 shadow-sm flex flex-col items-center justify-center max-w-2xl mx-auto mt-12">
+                        <div className="bg-white border border-zinc-100 rounded-3xl p-6 sm:p-10 text-center text-zinc-600 shadow-sm flex flex-col items-center justify-center max-w-2xl mx-auto mt-6">
                             <ShieldAlert className="w-16 h-16 stroke-[1.2] mb-3 text-zinc-300" />
                             <h2 className="text-xl font-bold text-zinc-900 mb-1">가입된 그룹이 없습니다</h2>
                             <p className="text-sm max-w-md mt-1 mb-6">
