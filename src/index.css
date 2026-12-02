@@ -123,7 +123,7 @@ a:hover {
  * Back buttons in page headers are a plain chevron (no box) everywhere. On phones the title sits in
  * the middle of the header row; from 1024px it sits right after the chevron. Only headers whose
  * title is a direct sibling of the back button are centred, so headers with a badge or a
- * description under the title keep their layout.
+ * description under the title keep their layout (a title alone in a wrapper div still counts).
  */
 #main-content > [data-page-transition] > * > header :is(button[aria-label="뒤로 가기"], button[aria-label="운영 센터로 돌아가기"], button[aria-label="이전 화면으로 돌아가기"]) {
   border: 0;
@@ -131,10 +131,11 @@ a:hover {
   box-shadow: none;
 }
 @media (max-width: 1023.98px) {
-  #main-content > [data-page-transition] > * > header:has(:is(button[aria-label="뒤로 가기"], button[aria-label="운영 센터로 돌아가기"], button[aria-label="이전 화면으로 돌아가기"]) ~ h1) {
+  #main-content > [data-page-transition] > * > header:has(:is(button[aria-label="뒤로 가기"], button[aria-label="운영 센터로 돌아가기"], button[aria-label="이전 화면으로 돌아가기"]) ~ :is(h1, div:has(> h1:only-child))) {
     position: relative;
   }
-  #main-content > [data-page-transition] > * > header :is(button[aria-label="뒤로 가기"], button[aria-label="운영 센터로 돌아가기"], button[aria-label="이전 화면으로 돌아가기"]) ~ h1 {
+  #main-content > [data-page-transition] > * > header :is(button[aria-label="뒤로 가기"], button[aria-label="운영 센터로 돌아가기"], button[aria-label="이전 화면으로 돌아가기"]) ~ h1,
+  #main-content > [data-page-transition] > * > header :is(button[aria-label="뒤로 가기"], button[aria-label="운영 센터로 돌아가기"], button[aria-label="이전 화면으로 돌아가기"]) ~ div > h1:only-child {
     position: absolute;
     top: calc(var(--page-header-h) / 2);
     left: 50%;
