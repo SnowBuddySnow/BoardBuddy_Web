@@ -3,7 +3,7 @@ import { addStayDays, parseStayDate, stayKey, weekStartKey, validStayKey } from 
 import { matrixChunks, mergeSeasonMatrices } from '../lib/seasonMatrixTimeline';
 import { getReservationSeason } from '../lib/reservationSeason';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight, Download, Lock, Settings2 } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Download, Lock, Settings2, SlidersHorizontal } from 'lucide-react';
 import {
   addMemberManagerNote,
   deleteMemberManagerNote,
@@ -109,6 +109,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
   const [scope, setScope] = useState<'all' | 'crew' | 'guest' | 'unpaid'>('all');
   const [showEvents, setShowEvents] = useState(true);
   const [search, setSearch] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const [matrix, setMatrix] = useState<SeasonHouseMatrixView | null>(null);
   const [loading, setLoading] = useState(true);
@@ -609,7 +610,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
                 </span>
               )}
             </div>
-            <p className="text-xs text-zinc-500">
+            <p className="hidden text-xs text-zinc-500 sm:block">
               좌상단 기준 · 가로: 일자(주차별 음영) · 세로: 가나다순 크루원 및 번호인증 외부 게스트
             </p>
           </div>
@@ -676,8 +677,14 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
           </section>
         )}
 
-        {/* KPI Strip */}
-        <section aria-label="조회한 표의 이용 요약" className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+        {/* KPI Strip: one line on phones so the table starts on the first screen (#97) */}
+        <section aria-label="조회한 표의 이용 요약" className="sh-kpi-line flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-600 tabular-nums lg:hidden">
+          <span>확정 <strong className="font-black text-[#162660]">{kpis.totalNights}박</strong> (게스트 {kpis.guestNights})</span>
+          <span>미입금 <strong className="font-black text-rose-600">{kpis.unpaidCharges}건</strong></span>
+          <span>내부 일정 <strong className="font-black text-zinc-900">{matrix?.internalEvents.length ?? 0}건</strong></span>
+          <span>메모·벌점 <strong className="font-black text-zinc-900">{kpis.noteMembers}명</strong></span>
+        </section>
+        <section aria-label="조회한 표의 이용 요약" className="hidden grid-cols-4 gap-2.5 lg:grid">
           <div className="rounded-xl border border-zinc-200 bg-white px-4 py-3">
             <div className="text-xs text-zinc-500">조회 구간 확정 숙박 (게스트 포함)</div>
             <div className="mt-1 flex items-baseline gap-2">
@@ -718,6 +725,17 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
             </div>
 
             <button type="button" onClick={() => jumpTo(stayKey(today))} className="rounded-lg border px-2 py-1 text-xs">오늘</button>
+            <button
+              type="button"
+              onClick={() => setFiltersOpen(open => !open)}
+              aria-expanded={filtersOpen}
+              aria-controls="season-house-matrix-filters"
+              className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-semibold lg:hidden"
+            >
+              <SlidersHorizontal aria-hidden="true" className="h-3.5 w-3.5" />
+              {filtersOpen ? '필터 접기' : `필터${scope !== 'all' || !showEvents || weekStart !== 1 ? ' (적용됨)' : ''}`}
+            </button>
+            <div id="season-house-matrix-filters" className={`${filtersOpen ? 'flex' : 'hidden'} w-full flex-wrap items-center gap-2 lg:flex lg:w-auto`}>
             <button type="button" onClick={() => setShowSummary(v => !v)} className="rounded-lg border px-2 py-1 text-xs">{showSummary ? '이용표 보기' : '기간별 이용 요약'}</button>
             {onOpenCalendar && <button type="button" onClick={onOpenCalendar} className="rounded-lg border px-2 py-1 text-xs">크루 달력 보기</button>}
             <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-50 p-0.5 text-xs">
@@ -756,6 +774,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
               />
               <span>내부 일정 표시</span>
             </label>
+            </div>
           </div>
 
           <input
@@ -764,7 +783,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
             onChange={(e) => setSearch(e.target.value)}
             placeholder="이름 / 학번 / 초대자 검색"
             aria-label="크루원 또는 게스트 검색"
-            className="w-48 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs text-zinc-900 placeholder:text-zinc-500"
+            className="w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs text-zinc-900 placeholder:text-zinc-500 sm:w-48"
           />
         </section>
 
