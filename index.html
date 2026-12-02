@@ -3,13 +3,16 @@
 
 <head>
   <meta charset="UTF-8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" />
   <link rel="icon" type="image/png" href="/src/assets/boardbuddy-logo.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <title>Board Buddy</title>
   <style>
     /* Boot loader: visible until React's first render replaces #root's content. */
-    #boot-loader { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: #faf8f3; color: #162660; font: 700 14px/1.5 system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif; animation: boot-fade 0.3s ease-out 0.15s both; }
+    #boot-loader { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: #faf8f3; color: #162660; font: 700 14px/1.5 "IBM Plex Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif; animation: boot-fade 0.3s ease-out 0.15s both; }
     #boot-loader img { width: 132px; height: auto; animation: boot-float 1.8s ease-in-out infinite; }
     @keyframes boot-fade { from { opacity: 0; } to { opacity: 1; } }
     @keyframes boot-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }

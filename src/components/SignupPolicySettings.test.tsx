@@ -9,7 +9,7 @@ import SignupPolicySettings from './SignupPolicySettings';
 describe('developer signup controls', () => {
     let root: Root;
     let container: HTMLDivElement;
-    const defaults = { regularEnabled: false, studentEnabled: true, version: null };
+    const defaults = { regularEnabled: false, studentEnabled: true, phone070Enabled: false, version: null };
     beforeEach(async () => {
         vi.resetAllMocks();
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -42,6 +42,21 @@ describe('developer signup controls', () => {
         expect(api.updateSignupPolicy).toHaveBeenCalledWith('KUSBF', false, null);
         expect(container.textContent).toContain('학생 신규 가입을 중단했습니다.');
         expect(container.textContent).toContain('일반회원 가입 재개');
+    });
+
+    it('enables and disables 070 independently using the latest shared version', async () => {
+        api.updateSignupPolicy.mockResolvedValue({ ...defaults, phone070Enabled: true, version: 0 });
+        await click('070 번호 허용');
+        expect(api.updateSignupPolicy).not.toHaveBeenCalled();
+        await click('설정 변경 확인');
+        expect(api.updateSignupPolicy).toHaveBeenLastCalledWith('PHONE_070', true, null);
+        expect(container.textContent).toContain('070 번호의 신규 인증·가입·신청을 허용했습니다.');
+        expect(container.textContent).toContain('일반회원 가입 재개');
+        expect(container.textContent).toContain('학생 가입 중단');
+        api.updateSignupPolicy.mockResolvedValue({ ...defaults, version: 1 });
+        await click('070 번호 차단'); await click('설정 변경 확인');
+        expect(api.updateSignupPolicy).toHaveBeenLastCalledWith('PHONE_070', false, 0);
+        expect(container.textContent).toContain('070 번호의 신규 인증·가입·신청을 차단했습니다.');
     });
 
     it('does not claim success or change the visible policy after a failed write', async () => {
