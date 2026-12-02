@@ -15,6 +15,7 @@ import PageBoundary from './components/PageBoundary';
 import DevPanel from './components/DevPanel';
 import CaptainOnboarding, { CaptainOnboardingReturnButton, type CaptainOnboardingDestination } from './components/CaptainOnboarding';
 import { getAccessToken } from './lib/session';
+import { useDocumentTitle } from './navigation/viewTitles';
 import { getInitialView, viewTabs, tabViews, viewsWithoutBottomNav, seasonMemberViews, offSeasonViews, eventGuideEntryViews, type View } from './navigation/routes';
 import { readNavigation, useBrowserNavigation } from './navigation/useBrowserNavigation';
 import { claimCaptainOnboarding, completeCaptainOnboarding, dismissCaptainOnboarding } from './lib/captainOnboarding';
@@ -105,6 +106,7 @@ function App() {
   const openStay = (view: View, date?: string) => { if (date) setSelectedStayDate(date); setCurrentView(view); };
 
   const [currentView, setCurrentView] = useState<View>(() => getInitialView());
+  useDocumentTitle(currentView);
   const [crewInviteRevision, setCrewInviteRevision] = useState(0);
   const [seasonHouseInviteRevision, setSeasonHouseInviteRevision] = useState(0);
   useEffect(() => {
