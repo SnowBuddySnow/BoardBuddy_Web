@@ -10,7 +10,7 @@ import { ReservationLayout } from '../components/reservation/ReservationLayout';
 import { useRef, useState, useEffect, useCallback } from 'react';
 import { Button } from '../components/Button';
 import { Calendar } from '../components/Calendar';
-import { createReservation, cancelReservation, getCrewInfo, getMyCrewCalendar } from '../services/crew';
+import { createReservation, cancelReservation, getCrewInfo, getMyCrewCalendar, getReservationDetail } from '../services/crew';
 import { getUserInfo } from '../services/user';
 import { reservationState } from '../lib/personalCalendar';
 import ConfirmDialog from '../components/ConfirmDialog';
@@ -249,6 +249,11 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
                 const reservation = myReservations.find(r => r.date.slice(0, 10) === dateStr);
                 if (!reservation) {
                     alert("예약 정보를 찾을 수 없습니다.");
+                    return;
+                }
+                const detail = await getReservationDetail(crewId, dateStr);
+                if (detail.cancellable === false) {
+                    toast({ message: '취소 가능 기간이 아니에요. 운영진에게 문의해 주세요.', tone: 'error' });
                     return;
                 }
                 await cancelReservation(crewId, reservation.reservation_id);

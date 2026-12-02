@@ -154,6 +154,7 @@ export interface ReservationBookingResponse {
 
 export interface ReservationDayResponse {
     bookable?: boolean;
+    cancellable?: boolean | null;
     opensAt?: string | null;
     unavailableReason?: string | null;
     reservationDayId: number | null;
