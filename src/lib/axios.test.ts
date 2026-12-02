@@ -312,4 +312,47 @@ describe('session recovery (synthetic adapters only; no network or real credenti
         })).resolves.toMatchObject({ status: 200 });
         expect(refresh).toHaveBeenCalledOnce();
     });
+    describe('refresh before sending an already expired token (#102)', () => {
+        const jwt = (exp: number) => `synthetic.${btoa(JSON.stringify({ exp })).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_')}.signature`;
+        const nowSeconds = () => Math.floor(Date.now() / 1000);
+
+        it('refreshes once and sends every first-screen request with the new token, with no 401s', async () => {
+            session.saveAuthTokens(jwt(nowSeconds() - 60), 'synthetic-old-refresh');
+            refresh.mockResolvedValue(tokens());
+            const seen: string[] = [];
+            install(async config => { seen.push(String(config.headers.Authorization)); return success(config); });
+            await expect(Promise.all(['/users/me', '/events', '/notifications', '/operations/context'].map(url => client.get(url))))
+                .resolves.toHaveLength(4);
+            expect(refresh).toHaveBeenCalledOnce();
+            expect(seen).toEqual(Array(4).fill('Bearer synthetic-new-access'));
+        });
+
+        it('sends a token with plenty of life left without refreshing', async () => {
+            const fresh = jwt(nowSeconds() + 3600);
+            session.saveAuthTokens(fresh, 'synthetic-old-refresh');
+            const seen: string[] = [];
+            install(async config => { seen.push(String(config.headers.Authorization)); return success(config); });
+            await client.get('/events');
+            expect(refresh).not.toHaveBeenCalled();
+            expect(seen).toEqual([`Bearer ${fresh}`]);
+        });
+
+        it('falls back to the current token when the early refresh fails in transit', async () => {
+            const expired = jwt(nowSeconds() - 60);
+            session.saveAuthTokens(expired, 'synthetic-old-refresh');
+            refresh.mockRejectedValue(new axios.AxiosError('offline', 'ERR_NETWORK'));
+            const seen: string[] = [];
+            install(async config => { seen.push(String(config.headers.Authorization)); return success(config); });
+            await expect(client.get('/events')).resolves.toMatchObject({ status: 200 });
+            expect(seen).toEqual([`Bearer ${expired}`]);
+            expect(session.getRefreshToken()).toBe('synthetic-old-refresh');
+        });
+
+        it('does not refresh for explicit provider credentials', async () => {
+            session.saveAuthTokens(jwt(nowSeconds() - 60), 'synthetic-old-refresh');
+            install(async config => success(config));
+            await client.get('/auth/kakao', { headers: { Authorization: 'Bearer synthetic-provider' } });
+            expect(refresh).not.toHaveBeenCalled();
+        });
+    });
 });
