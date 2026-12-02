@@ -13,6 +13,7 @@ import {
 } from "../../services/seasonStays";
 import { getApiErrorMessage } from "../../lib/apiError";
 import SeasonPassEditor from "./SeasonPassEditor";
+import { CREW_MANAGER_LABEL, PASS_PERMISSION_NOTE } from "../../constants/crewRole";
 
 function ManagementDialog({
   title,
@@ -280,7 +281,7 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
     <section aria-label="부원 이용권 관리">
       <h2 className="text-base font-bold text-[#162660]">부원 이용권 관리</h2>
       <p className="mt-1 text-xs leading-5 text-slate-500">
-        이용권 할당·변경은 크루장과 임원진만 할 수 있어요.
+        {PASS_PERMISSION_NOTE}
       </p>
       <SearchField className="mt-4"
           aria-label="부원 검색"
@@ -435,7 +436,7 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
         <ManagementDialog title={person.name} onClose={() => setPerson(null)}>
           <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-slate-500">
             <span>{person.studentNumber || "학번 미등록"}</span>
-            {person.role !== "CREW_MEMBER" && <span className="rounded bg-blue-50 px-1.5 py-0.5 text-xs text-blue-700">{person.role === "CREW_CAPTAIN" ? "크루장" : "임원진"}</span>}
+            {person.role !== "CREW_MEMBER" && <span className="rounded bg-blue-50 px-1.5 py-0.5 text-xs text-blue-700">{person.role === "CREW_CAPTAIN" ? "크루장" : CREW_MANAGER_LABEL}</span>}
             <span>누적 이용 완료 {person.completedNights}박</span>
           </div>
           <SeasonPassEditor

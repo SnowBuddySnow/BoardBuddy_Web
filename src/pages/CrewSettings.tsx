@@ -5,7 +5,7 @@ import { getCrewInfo, resetCrewPin, updateCrew } from '../services/crew';
 import { getUserInfo } from '../services/user';
 import { getSchools, type SchoolOption } from '../services/schools';
 import { CrewInfoUpdateRequest } from '../types/api';
-import { isCrewCaptainRole, isCrewManagerRole } from '../constants/crewRole';
+import { isCrewCaptainRole, isCrewManagerRole, MANAGEMENT_TEAM_LABEL } from '../constants/crewRole';
 import { CrewInvitationPanel } from '../components/onboarding/CrewInvitationPanel';
 import { LoadingState } from '../components/LoadState';
 
@@ -194,7 +194,7 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
 
     if (loading) return <div className="flex-1 overflow-y-auto bg-[#FAF8F3] px-4 py-6"><LoadingState label="크루 설정을 불러오는 중" /></div>;
 
-    if (!canConfigure || loadFailed) return <ReservationLayout title="크루 설정" onBack={onBack}><main className="reservation-content"><p role="alert" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-600">{loadFailed ? '크루 설정을 불러오지 못했습니다. 잠시 후 다시 들어와 주세요.' : '크루장과 임원진만 설정을 관리할 수 있어요.'}</p></main></ReservationLayout>;
+    if (!canConfigure || loadFailed) return <ReservationLayout title="크루 설정" onBack={onBack}><main className="reservation-content"><p role="alert" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-600">{loadFailed ? '크루 설정을 불러오지 못했습니다. 잠시 후 다시 들어와 주세요.' : `${MANAGEMENT_TEAM_LABEL}만 설정을 관리할 수 있어요.`}</p></main></ReservationLayout>;
 
     return (
         <ReservationLayout title="크루 설정" onBack={onBack}>
