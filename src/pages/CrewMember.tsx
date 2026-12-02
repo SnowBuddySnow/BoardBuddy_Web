@@ -1,4 +1,3 @@
-import { Button } from '../components/Button';
 import { BadgeCheckIcon, ChevronLeftIcon, CheckIcon, ShieldAlertIcon, XIcon, UserIcon } from 'lucide-react';
 import { useState, useEffect, useCallback } from 'react';
 import { getUserInfo } from '../services/user';
@@ -227,11 +226,16 @@ export default function CrewMember({ onBack, management = false, embedded = fals
     return (
         <div className="flex-1 flex flex-col h-full overflow-hidden bg-white dark:bg-zinc-950">
             {/* Header */}
-            {!embedded && <header className="px-4 pt-2 pb-2 flex items-center justify-between relative bg-white dark:bg-zinc-950 z-10">
-                <Button variant="ghost" onClick={onBack} className="-ml-2 text-zinc-900 dark:text-zinc-100" aria-label="뒤로 가기">
-                    <ChevronLeftIcon className="w-6 h-6" />
-                </Button>
-                <h1 className=" flex-1 text-center text-lg font-bold text-zinc-900">크루 멤버</h1>
+            {!embedded && <header className="relative z-10 flex items-center gap-3 border-b border-zinc-200 bg-white px-6 py-4 dark:bg-zinc-950">
+                <button
+                    type="button"
+                    onClick={onBack}
+                    className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
+                    aria-label="뒤로 가기"
+                >
+                    <ChevronLeftIcon aria-hidden="true" className="h-5 w-5" />
+                </button>
+                <h1 className="text-lg font-black text-zinc-900 dark:text-zinc-100">크루 멤버</h1>
 
                 {/* Role Toggler for Demo */}
                 {/* <button

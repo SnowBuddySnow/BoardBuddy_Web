@@ -61,7 +61,7 @@ try {
       await page.getByRole('button',{name:'기간별 이용 요약',exact:true}).click();await page.getByRole('region',{name:'기간별 이용 요약',exact:true}).waitFor();
       await page.getByText(/집계 기간:/).waitFor();await fits();
       await page.goto(`${origin}/?view=crew_permissions`);await page.getByRole('heading',{name:'멤버·권한 관리',exact:true}).waitFor();
-      await page.getByRole('button',{name:'크루에서 내보내기',exact:true}).first().click();
+      await page.getByRole('button',{name:/ 크루에서 내보내기$/}).first().click();
       await page.getByRole('dialog').getByText(/미래 숙박 예약·대기가 없어/).waitFor();
       await page.getByRole('textbox',{name:'내보내기 사유'}).fill('가상 테스트 소속 종료');
       await page.getByRole('button',{name:'내보내기',exact:true}).click();await page.getByRole('dialog').waitFor({state:'detached'});
