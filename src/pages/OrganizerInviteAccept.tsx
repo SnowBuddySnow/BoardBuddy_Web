@@ -80,7 +80,7 @@ export default function OrganizerInviteAccept({
             <header className="flex items-center justify-center border-b border-zinc-100 bg-white px-5 py-4">
                 <img src={boardBuddyLogo} alt="BoardBuddy" className="h-8 w-32 object-cover object-center" />
             </header>
-            <main className="flex flex-1 items-center justify-center p-4 sm:p-8">
+            <div data-page-main className="flex flex-1 items-center justify-center p-4 sm:p-8">
                 <section className="w-full max-w-lg rounded-3xl border border-zinc-100 bg-white p-6 shadow-sm sm:p-8">
                     {loading ? (
                         <div className="flex flex-col items-center py-12 text-zinc-500">
@@ -168,7 +168,7 @@ export default function OrganizerInviteAccept({
                         </>
                     )}
                 </section>
-            </main>
+            </div>
         </div>
     );
 }

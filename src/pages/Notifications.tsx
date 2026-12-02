@@ -55,7 +55,7 @@ export default function Notifications({ onBack, onChanged, onOnboarding, onMyRes
     }, [feed, unreadOnly]);
 
     return (
-        <main className="flex h-full min-h-0 flex-col bg-[#FAF8F3] dark:bg-zinc-950">
+        <div data-page-main className="flex h-full min-h-0 flex-col bg-[#FAF8F3] dark:bg-zinc-950">
             <header className="flex items-center gap-3 border-b border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800">
                 <button onClick={onBack} aria-label="뒤로 가기" className="rounded-full p-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"><ArrowLeft className="h-5 w-5" /></button>
                 <div className="min-w-0 flex-1"><h1 className="text-lg font-black">알림</h1><p className="text-xs text-zinc-500">읽지 않은 알림 {feed?.unreadCount ?? 0}개</p></div>
@@ -110,6 +110,6 @@ export default function Notifications({ onBack, onChanged, onOnboarding, onMyRes
                     ))}
                 </div>
             </section>
-        </main>
+        </div>
     );
 }

@@ -63,7 +63,7 @@ export default function MemberStats({ crewId, onBack }: MemberStatsProps) {
     return (
         <ReservationLayout title="시즌방 이용 기록" onBack={onBack}>
 
-            <main className="reservation-content">
+            <div data-page-main className="reservation-content">
                 <ReservationSummary title="시즌방 이용 기록" description={`${stats.length}명의 이용 내역`} value={<KpiStat value={totalNights} suffix="박" label="누적 이용" valueClassName="text-2xl font-black text-brand-navy" labelClassName="text-xs font-semibold text-zinc-500" className="items-end text-right" />} />
                 {/* Sort and Control Header */}
                 <div className="mb-4 flex justify-end">
@@ -127,7 +127,7 @@ export default function MemberStats({ crewId, onBack }: MemberStatsProps) {
                         )}
                     </div>
                 )}
-            </main>
+            </div>
         </ReservationLayout>
     );
 }

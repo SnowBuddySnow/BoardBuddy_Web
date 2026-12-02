@@ -527,7 +527,7 @@ export default function UserInfoInput({
   if (linkedExistingAccount)
     return (
       <div className="flex h-full flex-1 items-center justify-center bg-[#FAF8F3] p-6">
-        <main className="w-full max-w-md rounded-3xl bg-white p-6 text-center shadow-sm">
+        <div data-page-main className="w-full max-w-md rounded-3xl bg-white p-6 text-center shadow-sm">
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
             <ShieldCheck className="h-6 w-6" />
           </span>
@@ -554,7 +554,7 @@ export default function UserInfoInput({
           >
             기존 계정으로 계속하기
           </Button>
-        </main>
+        </div>
       </div>
     );
 
@@ -564,7 +564,7 @@ export default function UserInfoInput({
   )
     return (
       <div className="flex h-full flex-1 items-center justify-center overflow-y-auto bg-[#FAF8F3] p-6">
-        <main className="w-full max-w-md rounded-3xl bg-white p-6 text-center shadow-sm">
+        <div data-page-main className="w-full max-w-md rounded-3xl bg-white p-6 text-center shadow-sm">
           <h1 className="text-xl font-bold text-[#162660]">회원가입 안내</h1>
           <p
             role={policyError ? "alert" : "status"}
@@ -697,7 +697,7 @@ export default function UserInfoInput({
           >
             로그인으로 돌아가기
           </Button>
-        </main>
+        </div>
       </div>
     );
   return (
@@ -738,7 +738,7 @@ export default function UserInfoInput({
           </ol>
           <div className="mt-6 hidden lg:block"><BuddyMascot size={144} /></div>
         </aside>
-        <main className="min-w-0 rounded-3xl bg-white p-4 shadow-sm sm:p-6">
+        <div data-page-main className="min-w-0 rounded-3xl bg-white p-4 shadow-sm sm:p-6">
           <button
             type="button"
             disabled={busy}
@@ -1248,7 +1248,7 @@ export default function UserInfoInput({
                   : "동의 단계로"}
             </Button>
           </form>
-        </main>
+        </div>
       </div>
       <TermsModal
         isOpen={activeModal !== null}

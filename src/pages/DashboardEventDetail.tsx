@@ -335,7 +335,7 @@ export default function DashboardEventDetail({ eventId, onBack, onEditClick, onO
                 </div>
             </header>
 
-            <main className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 max-w-6xl w-full mx-auto grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6">
+            <div data-page-main className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 max-w-6xl w-full mx-auto grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6">
                 {/* Column 1 & 2: Small gathering details & participants */}
                 <div className="min-w-0 lg:col-span-2 space-y-6">
                     {event.organizerGroupId == null && event.hostCrewId != null && event.parentEventId == null && (
@@ -746,7 +746,7 @@ export default function DashboardEventDetail({ eventId, onBack, onEditClick, onO
                 <div className="min-w-0 lg:col-span-3">
                     <ManagerConsentResponseSheet eventId={eventId} />
                 </div>
-            </main>
+            </div>
         </div>
     );
 }

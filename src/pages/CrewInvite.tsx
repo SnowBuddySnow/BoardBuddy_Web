@@ -82,7 +82,7 @@ export default function CrewInvite({ onLogin, onSignup, onDone, onExit, onEvents
         finally { accepting.current = false; setBusy(false); }
     };
     const finish = () => { const target = getCrewInvitationIntent()?.eventId; clearCrewInvitationIntent(); onDone(target); };
-    return <main className="min-h-0 flex-1 overflow-y-auto bg-[#FAF8F3] px-4 py-6 text-[#162660] sm:px-8 lg:py-12">
+    return <div data-page-main className="min-h-0 flex-1 overflow-y-auto bg-[#FAF8F3] px-4 py-6 text-[#162660] sm:px-8 lg:py-12">
         <div className="mx-auto max-w-3xl">
             <button type="button" onClick={() => { clearCrewInvitationIntent(); onExit(); }} className="mb-6 flex min-h-11 items-center gap-2 text-sm font-bold"><ArrowLeft className="h-4 w-4" />초대 나가기</button>
             <p className="text-sm font-black">BoardBuddy · 크루 초대</p>
@@ -114,5 +114,5 @@ export default function CrewInvite({ onLogin, onSignup, onDone, onExit, onEvents
                 </>}
             </section>
         </div>
-    </main>;
+    </div>;
 }

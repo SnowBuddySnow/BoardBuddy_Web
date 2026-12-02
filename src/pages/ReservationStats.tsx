@@ -468,7 +468,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                     <p className="mt-2 text-sm leading-6 text-slate-600"><span className="block">서버의 응답을 기다리고 있어요.</span><span className="block">다시 누르지 않아도 결과를 알려드려요.</span></p>
                 </div>
             </div>}
-            <main className="reservation-content" aria-busy={submitting}>
+            <div data-page-main className="reservation-content" aria-busy={submitting}>
 
                 {readOnly && <p className="mb-4 text-xs leading-6 text-zinc-600"><span className="block">현재는 이용 현황만 조회할 수 있어요.</span></p>}
                 {loadError && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{loadError}</p>}
@@ -782,7 +782,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                     </aside>
                 </div>
             {!readOnly && crewId && selectedDay > 0 && currentDetail?.canManageReservations && <StayAnnouncementPanel key={`${crewId}-${formatDate(selectedDay)}`} crewId={crewId} date={formatDate(selectedDay)} confirmedCount={Number(currentDetail.confirmedCount)} shared={currentDetail.shared} />}
-            </main>
+            </div>
 
             {selectedMember && crewId && <ReservationMemberDetail key={selectedMember.reservationId} crewId={crewId} date={formatDate(selectedDay)} member={selectedMember}
                 canManage={!readOnly && currentDetail?.canManageReservations === true && !(currentDetail?.shared && selectedMember.crewId != null && selectedMember.crewId !== crewId)}

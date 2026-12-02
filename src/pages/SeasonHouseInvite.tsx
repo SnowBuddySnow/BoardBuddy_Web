@@ -208,7 +208,7 @@ export default function SeasonHouseInvite({ token, onLogin, onAccepted, onExit }
   };
 
   return (
-    <main className="min-h-0 flex-1 overflow-y-auto bg-[#FAF8F3] px-4 py-6 text-[#162660] sm:px-8 lg:py-12">
+    <div data-page-main className="min-h-0 flex-1 overflow-y-auto bg-[#FAF8F3] px-4 py-6 text-[#162660] sm:px-8 lg:py-12">
       <div className="mx-auto max-w-2xl">
         <button
           type="button"
@@ -449,6 +449,6 @@ export default function SeasonHouseInvite({ token, onLogin, onAccepted, onExit }
           )}
         </section>
       </div>
-    </main>
+    </div>
   );
 }

@@ -367,7 +367,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
         <ReservationLayout className="crew-calendar-screen reservation-picker" title="예약하기" onBack={onBack} action={isGuest && guestDetail ? <span className="reservation-chip px-3 py-2">{guestDetail.name} · 게스트</span> : undefined}>
 
             {/* Content */}
-            <main className="reservation-content">
+            <div data-page-main className="reservation-content">
 
                 <div className="mb-3 flex items-center justify-between gap-3">
                     <p className="text-xs leading-5 text-slate-500">{isGuest ? '게스트로 이용할 날짜를 선택하세요.' : '예약 가능한 날짜를 여러 개 선택할 수 있어요.'}</p>
@@ -486,7 +486,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
                         </Button>
                     </div>
                 </div>
-            </main>
+            </div>
 
             {/* Mobile consent step, opened from the sticky bar. */}
             <AnimatePresence>{consentSheetOpen && (

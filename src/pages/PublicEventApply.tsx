@@ -361,18 +361,18 @@ export default function PublicEventApply({
 
     if (loading) {
         return (
-            <main className="flex min-h-0 flex-1 items-center justify-center bg-[#FAF8F3] p-6">
+            <div data-page-main className="flex min-h-0 flex-1 items-center justify-center bg-[#FAF8F3] p-6">
                 <div className="text-center text-sm text-zinc-500">
                     <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-b-2 border-[#162660]" />
                     이벤트 정보를 불러오는 중이에요...
                 </div>
-            </main>
+            </div>
         );
     }
 
     if (loadError || !preview) {
         return (
-            <main className="flex min-h-0 flex-1 items-center justify-center bg-[#FAF8F3] p-6">
+            <div data-page-main className="flex min-h-0 flex-1 items-center justify-center bg-[#FAF8F3] p-6">
                 <div className="w-full max-w-md rounded-3xl border border-zinc-200 bg-white p-7 text-center shadow-sm">
                     <img src={boardBuddyLogo} alt="BoardBuddy" className="mx-auto mb-4 h-8 w-36 object-cover object-center" />
                     <p role="alert" className="text-base font-bold text-zinc-900">{loadError || '이벤트를 찾을 수 없어요.'}</p>
@@ -381,14 +381,14 @@ export default function PublicEventApply({
                         <Button type="button" variant="outline" onClick={onLoginClick}>BoardBuddy 로그인</Button>
                     </div>
                 </div>
-            </main>
+            </div>
         );
     }
 
     const stepIndex = step === 'otp' ? 1 : step === 'form' ? 2 : step === 'receipt' ? 3 : 0;
 
     return (
-        <main className="min-h-0 flex-1 overflow-y-auto bg-[#FAF8F3]">
+        <div data-page-main className="min-h-0 flex-1 overflow-y-auto bg-[#FAF8F3]">
             <div className="mx-auto flex min-h-full w-full max-w-md flex-col bg-[#FAF8F3] sm:py-6">
                 {step === 'landing' && (
                     <article className="flex flex-1 flex-col overflow-hidden bg-[#FAF8F3] sm:rounded-3xl sm:border sm:border-zinc-200 sm:shadow-sm">
@@ -880,6 +880,6 @@ export default function PublicEventApply({
                     </article>
                 )}
             </div>
-        </main>
+        </div>
     );
 }

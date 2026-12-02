@@ -287,7 +287,7 @@ export default function LoginLanding({
     };
 
     return (
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-brand-cream text-brand-navy">
+        <div data-page-main className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-brand-cream text-brand-navy">
             <div ref={heroRef} className="mx-auto grid w-full max-w-5xl gap-6 px-4 py-6 sm:px-8 sm:py-10 lg:min-h-full lg:grid-cols-[1fr_minmax(0,26rem)] lg:items-center lg:gap-16 lg:py-12">
                 <aside className="min-w-0">
                     <div data-hero-item className="flex items-center gap-2.5">
@@ -358,6 +358,6 @@ export default function LoginLanding({
                     <footer className="mt-5 border-t border-zinc-100 pt-4 text-center text-xs leading-5 text-zinc-500"><p>{APP_VERSION}</p><p>{COPYRIGHT_TEXT}</p></footer>
                 </section>
             </div>
-        </main>
+        </div>
     );
 }

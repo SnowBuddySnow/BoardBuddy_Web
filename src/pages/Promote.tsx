@@ -88,7 +88,7 @@ export default function Promote({ crewId, onBack }: PromoteProps) {
                 <div className="w-10" />
             </header>
 
-            <main className="flex-1 overflow-y-auto px-6 py-6 pb-28 space-y-8">
+            <div data-page-main className="flex-1 overflow-y-auto px-6 py-6 pb-28 space-y-8">
                 {/* Managers Section */}
                 <section>
                     <h2 className="text-sm font-bold text-zinc-500 dark:text-zinc-400 mb-4">운영진</h2>
@@ -159,7 +159,7 @@ export default function Promote({ crewId, onBack }: PromoteProps) {
                         {filteredMembers.length === 0 && <p className="text-sm text-zinc-500 text-center py-4">검색 결과가 없습니다.</p>}
                     </div>
                 </section>
-            </main>
+            </div>
         </div>
     );
 }

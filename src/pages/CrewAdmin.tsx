@@ -237,7 +237,7 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onCreated
                     </div>
                 </header>
 
-                <main className="min-h-0 flex-1 overflow-y-auto">
+                <div data-page-main className="min-h-0 flex-1 overflow-y-auto">
                     <div className="mx-auto max-w-7xl space-y-5 p-4 lg:p-8">
                         {error && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</div>}
 
@@ -403,7 +403,7 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onCreated
                             )}
                         </section>
                     </div>
-                </main>
+                </div>
 
                 <AnimatePresence>{reviewTarget && (
                     <m.div {...overlayMotion} className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/45 p-4 backdrop-blur-sm">
@@ -469,7 +469,7 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onCreated
                 <h1 className="ml-2 text-lg font-bold">크루 만들기</h1>
             </header>
 
-            <main className="flex-1 overflow-y-auto p-4">
+            <div data-page-main className="flex-1 overflow-y-auto p-4">
                 <div className="mx-auto w-full max-w-5xl space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
                     <section className="rounded-2xl bg-[#FAF8F3] p-5 text-sm leading-7 text-[#162660]">
                         <h2 className="font-black">이미 등록된 크루가 있나요?</h2>
@@ -518,7 +518,7 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onCreated
                         </section>
                     )}
                 </div>
-            </main>
+            </div>
         </div>
     );
 }

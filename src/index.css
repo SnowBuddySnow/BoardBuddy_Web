@@ -80,18 +80,18 @@ a:hover {
 }
 
 @media (min-width: 1024px) {
-  :is([data-desktop-page], [data-desktop-page] > [data-page-transition]) > :is(div, main) > header {
+  :is([data-desktop-page], [data-desktop-page] > [data-page-transition]) > div > header {
     min-height: 72px;
     padding: 1.125rem 2rem;
     border-bottom: 1px solid #e4e4e7;
   }
 
-  :is([data-desktop-page], [data-desktop-page] > [data-page-transition]) > :is(div, main) > header h1 {
+  :is([data-desktop-page], [data-desktop-page] > [data-page-transition]) > div > header h1 {
     font-size: 1.25rem;
   }
 
-  :is([data-desktop-page], [data-desktop-page] > [data-page-transition]) > :is(div, main) > main,
-  :is([data-desktop-page], [data-desktop-page] > [data-page-transition]) > main > section {
+  :is([data-desktop-page], [data-desktop-page] > [data-page-transition]) > div > [data-page-main],
+  :is([data-desktop-page], [data-desktop-page] > [data-page-transition]) > [data-page-main] > section {
     padding-right: 2rem;
     padding-left: 2rem;
     padding-bottom: 2rem;

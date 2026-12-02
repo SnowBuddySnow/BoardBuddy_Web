@@ -134,7 +134,7 @@ export default function DashboardGroups({
             </header>
 
             {/* Main Content Area */}
-            <main className="flex-1 overflow-y-auto p-6 max-w-7xl w-full mx-auto">
+            <div data-page-main className="flex-1 overflow-y-auto p-6 max-w-7xl w-full mx-auto">
                 <div className="flex flex-col gap-6">
                     {invitations.length > 0 && (
                         <section className="border-y border-zinc-200 bg-white px-5 py-4 space-y-3">
@@ -230,7 +230,7 @@ export default function DashboardGroups({
                         </div>
                     )}
                 </div>
-            </main>
+            </div>
 
             <AnimatePresence>{canCreate && isCreateOpen && (
                 <m.div {...overlayMotion} className="fixed inset-0 bg-black/30 z-[9999] flex items-center justify-center p-4">

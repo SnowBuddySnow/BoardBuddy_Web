@@ -194,12 +194,12 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
 
     if (loading) return <div className="flex-1 overflow-y-auto bg-[#FAF8F3] px-4 py-6"><LoadingState label="크루 설정을 불러오는 중" /></div>;
 
-    if (!canConfigure || loadFailed) return <ReservationLayout title="크루 설정" onBack={onBack}><main className="reservation-content"><p role="alert" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-600">{loadFailed ? '크루 설정을 불러오지 못했습니다. 잠시 후 다시 들어와 주세요.' : `${MANAGEMENT_TEAM_LABEL}만 설정을 관리할 수 있어요.`}</p></main></ReservationLayout>;
+    if (!canConfigure || loadFailed) return <ReservationLayout title="크루 설정" onBack={onBack}><div data-page-main className="reservation-content"><p role="alert" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-600">{loadFailed ? '크루 설정을 불러오지 못했습니다. 잠시 후 다시 들어와 주세요.' : `${MANAGEMENT_TEAM_LABEL}만 설정을 관리할 수 있어요.`}</p></div></ReservationLayout>;
 
     return (
         <ReservationLayout title="크루 설정" onBack={onBack}>
 
-            <main className="reservation-content reservation-settings-content">
+            <div data-page-main className="reservation-content reservation-settings-content">
                 <div className="space-y-6">
                     {isCaptain && crewId !== null && <CrewInvitationPanel crewId={crewId} />}
                     {/* Crew Name */}
@@ -393,7 +393,7 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
 
                     <div className="h-10" />
                 </div>
-            </main>
+            </div>
         </ReservationLayout>
     );
 }

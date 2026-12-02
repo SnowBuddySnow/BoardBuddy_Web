@@ -173,7 +173,7 @@ export default function Home({
     return (
         <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#FAF8F3] relative">
             {/* Content Area */}
-            <main className="mx-auto w-full max-w-6xl flex-1 overflow-y-auto px-4 pt-5 pb-6 space-y-5 sm:px-6 lg:px-8 lg:pt-6">
+            <div data-page-main className="mx-auto w-full max-w-6xl flex-1 overflow-y-auto px-4 pt-5 pb-6 space-y-5 sm:px-6 lg:px-8 lg:pt-6">
                 {userInfoFailed && <ErrorState message="내 정보와 크루 상태를 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요." onRetry={() => setUserInfoRetry(count => count + 1)} />}
 
                         {operatingFeatures.season && (
@@ -450,7 +450,7 @@ export default function Home({
 
                     </>
                 )}
-            </main>
+            </div>
         </div>
     );
 }

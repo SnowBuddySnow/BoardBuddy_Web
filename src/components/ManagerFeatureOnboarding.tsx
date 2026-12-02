@@ -879,7 +879,7 @@ export default function ManagerFeatureOnboarding({
 }: ManagerFeatureOnboardingProps) {
   const [stepIndex, setStepIndex] = useState(0);
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const contentRef = useRef<HTMLElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const closingRef = useRef(false);
 
@@ -1034,7 +1034,7 @@ export default function ManagerFeatureOnboarding({
     >
       <div className="flex h-full w-full flex-col overflow-hidden rounded-t-[2rem] bg-[#FAF8F3] text-zinc-900 shadow-2xl sm:rounded-[2rem]">
         {/* Header */}
-        <header className="shrink-0 border-b border-zinc-200 bg-white px-5 py-4 sm:px-7 sm:py-5">
+        <div className="shrink-0 border-b border-zinc-200 bg-white px-5 py-4 sm:px-7 sm:py-5">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -1073,7 +1073,7 @@ export default function ManagerFeatureOnboarding({
               style={{ width: `${((stepIndex + 1) / STEPS.length) * 100}%` }}
             />
           </div>
-        </header>
+        </div>
 
         {/* Body */}
         <div className="flex min-h-0 flex-1">
@@ -1107,7 +1107,7 @@ export default function ManagerFeatureOnboarding({
           </aside>
 
           {/* Step Content */}
-          <main ref={contentRef} className="min-w-0 flex-1 overflow-y-auto px-5 py-5 sm:px-8">
+          <div ref={contentRef} className="min-w-0 flex-1 overflow-y-auto px-5 py-5 sm:px-8">
             <div className="mx-auto max-w-3xl space-y-4">
               <div className="flex items-center justify-between gap-2 text-xs font-bold">
                 <span className="rounded-full bg-[#162660]/10 px-3 py-1 text-[#162660]">{step.badge}</span>
@@ -1139,7 +1139,7 @@ export default function ManagerFeatureOnboarding({
                 ))}
               </ul>
             </div>
-          </main>
+          </div>
         </div>
 
         {/* Footer */}

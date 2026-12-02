@@ -163,7 +163,7 @@ export default function DashboardParties({
             </header>
 
             {/* Main Content Area */}
-            <main className="flex-1 overflow-y-auto p-6 max-w-7xl w-full mx-auto">
+            <div data-page-main className="flex-1 overflow-y-auto p-6 max-w-7xl w-full mx-auto">
                 <IncomingEventCrewInvitations onAccept={onViewDetailClick} />
                 {loading ? (
                     <LoadingState label="이벤트 관리 데이터를 가져오는 중" className="py-6" />
@@ -314,7 +314,7 @@ export default function DashboardParties({
                         </div>
                     </div>
                 )}
-            </main>
+            </div>
         </div>
     );
 }

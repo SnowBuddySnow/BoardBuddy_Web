@@ -70,7 +70,7 @@ export default function DesktopShell({
 }: DesktopShellProps) {
   return (
     <div className="flex h-full min-h-0 w-full bg-[#F5F4F0]">
-      <aside className="flex min-h-0 w-64 shrink-0 flex-col overflow-y-auto border-r border-zinc-200 bg-white px-4 py-6">
+      <aside aria-label="사이드바" className="flex min-h-0 w-64 shrink-0 flex-col overflow-y-auto border-r border-zinc-200 bg-white px-4 py-6">
         <button
           type="button"
           onClick={() => onNavigate('home')}
@@ -189,14 +189,15 @@ export default function DesktopShell({
         )}
       </aside>
 
-      <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <AccountToolbar onHome={() => onNavigate('home')} onProfile={() => onNavigate('my_page')} onNotifications={onNotificationsClick} notificationRefreshKey={notificationRefreshKey} />
-        <div data-desktop-page className={`mx-auto flex flex-1 min-h-0 w-full flex-col overflow-hidden bg-[#FAF8F3] shadow-[0_0_40px_rgba(24,24,27,0.06)] ${
+        {/* The one main landmark: the account toolbar above stays the only banner and the sidebar the only navigation (#96). */}
+        <main id="main-content" tabIndex={-1} data-desktop-page className={`mx-auto flex flex-1 min-h-0 w-full flex-col overflow-hidden bg-[#FAF8F3] shadow-[0_0_40px_rgba(24,24,27,0.06)] ${
           ['crew_admin', 'school_admin', 'user_admin', 'signup_audit'].includes(activeDestination) ? 'max-w-none' : 'max-w-6xl'
         }`}>
           {children}
-        </div>
-      </main>
+        </main>
+      </div>
     </div>
   );
 }
