@@ -12,7 +12,7 @@ import {
   type CrewMemberAccess,
 } from "../services/crewPermissions";
 import { crewRoleLabel } from "../constants/displayLabels";
-import { isCrewManagerRole } from "../constants/crewRole";
+import { isCrewManagerRole, PASS_PERMISSION_NOTE } from "../constants/crewRole";
 import "../components/reservation/reservation.css";
 
 interface CrewPermissionsProps {
@@ -197,7 +197,7 @@ export default function CrewPermissions({
           <div className="overflow-hidden rounded-lg border border-zinc-200 bg-white">
             {!canAssignRoles && canManageCrew && (
               <p className="border-b border-slate-100 px-5 py-3 text-xs text-slate-500">
-                역할 변경은 크루장만 할 수 있어요. 크루 매니저도 이용권을 관리할 수 있어요.
+                역할 변경은 크루장만 할 수 있어요. {PASS_PERMISSION_NOTE}
               </p>
             )}
             {members.map((member) => (

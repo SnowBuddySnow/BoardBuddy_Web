@@ -95,7 +95,7 @@ export default function MyPage({
       getOperatingFeatures(getOperatingMode()).season);
   const role = !userInfo?.crew
     ? "크루 미가입"
-    : { CREW_CAPTAIN: "크루장", CREW_MANAGER: "임원진", CREW_MEMBER: "부원" }[
+    : { CREW_CAPTAIN: "크루장", CREW_MANAGER: "크루 매니저", CREW_MEMBER: "부원" }[
         normalizeCrewRole(userInfo.role)
       ];
   return (
