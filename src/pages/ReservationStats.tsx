@@ -213,7 +213,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
     };
 
     const handleCancelReservation = async () => {
-        if (readOnly || mutationBusy.current) return;
+        if (readOnly || mutationBusy.current || currentDetail?.cancellable === false) return;
         if (!crewId) return;
 
         const dateStr = formatDate(selectedDay);
@@ -733,11 +733,11 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                 {confirmedDays.includes(selectedDay) || pendingDays.includes(selectedDay) ? (
                                     <Button
                                         variant="outline"
-                                        disabled={submitting}
+                                        disabled={submitting || currentDetail?.cancellable === false}
                                         onClick={() => setConfirmCancel(true)}
                                         className="reservation-secondary w-full h-12 text-sm"
                                     >
-                                        예약 취소하기
+                                        {currentDetail?.cancellable === false ? '취소 불가' : '예약 취소하기'}
                                     </Button>
                                 ) : (
                                     <Button
@@ -745,7 +745,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                         onClick={handleCreateReservation}
                                         className="reservation-primary w-full h-14 text-base"
                                     >
-                                        {submitting ? '신청 중…' : !crewOpen ? '크루 예약 접수 전' : currentDetail?.bookable !== true ? '예약 오픈 전' : '예약하기'}
+                                        {submitting ? '신청 중…' : !crewOpen ? '크루 예약 접수 전' : currentDetail?.unavailableReason === 'BOOKING_CLOSED' ? '신청 마감' : currentDetail?.bookable !== true ? '예약 오픈 전' : '예약하기'}
                                     </Button>
                                 )}
                                 </>}

@@ -605,7 +605,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
                   {matrix.policy.openDayOfWeek && matrix.policy.openTimeKst
                     ? `매주 ${DAY_OF_WEEK_KO[matrix.policy.openDayOfWeek]} ${matrix.policy.openTimeKst.slice(0, 5)} 오픈`
                     : '상시 오픈'}
-                  {' · '}취소마감 {matrix.policy.cancelCutoffMode === 'PREVIOUS_WEEK' ? `숙박 주 전주 ${DAY_OF_WEEK_KO[matrix.policy.cancelCutoffDayOfWeek ?? 'FRIDAY']} ` : ''}{matrix.policy.cancelCutoffTimeKst.slice(0, 5)}
+                  {' · '}{matrix?.policy.cancelCutoffMode === 'BOOKING_PERIOD' ? '신청·취소 마감' : '취소마감'} {matrix.policy.cancelCutoffMode !== 'STAY_DATE' && matrix.policy.cancelCutoffMode != null ? `숙박 주 전주 ${DAY_OF_WEEK_KO[matrix.policy.cancelCutoffDayOfWeek ?? 'FRIDAY']} ` : ''}{matrix.policy.cancelCutoffTimeKst.slice(0, 5)}
                 </span>
               )}
             </div>
@@ -826,7 +826,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
                       className={`sh-day-col py-1 ${d.isWeekStart ? 'sh-week-start' : ''} ${
                         d.weekIdx % 2 === 1 ? 'sh-week-head-even' : 'sh-week-head-odd'
                       }`}
-                      title={`${d.date} (${d.weekday})${Number(d.date.slice(5, 7)) >= 4 && Number(d.date.slice(5, 7)) <= 9 ? ' · 예약 시즌 밖 · 신규 예약 불가' : ''}${d.pastCutoff ? ' · 취소 마감 경과' : ''}`}
+                      title={`${d.date} (${d.weekday})${Number(d.date.slice(5, 7)) >= 4 && Number(d.date.slice(5, 7)) <= 9 ? ' · 예약 시즌 밖 · 신규 예약 불가' : ''}${d.pastCutoff ? matrix?.policy.cancelCutoffMode === 'BOOKING_PERIOD' ? ' · 신청·취소 기간 밖' : ' · 취소 마감 경과' : ''}`}
                     >
                       <div className="text-xs font-bold text-zinc-900">{d.dayNum}</div>{Number(d.date.slice(5, 7)) >= 4 && Number(d.date.slice(5, 7)) <= 9 && <span className="block text-[11px] text-slate-500">시즌 밖</span>}
                       <div
@@ -1125,8 +1125,8 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
 
             {selectedCell.day.pastCutoff && (
               <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900">
-                <div className="font-bold">🔒 취소 마감 경과 (어뷰징 방지)</div>
-                <p className="mt-1">마감 시각({selectedCell.day.cancelCutoffAtKst.replace('T', ' ').slice(0, 16)}) 이후 일반 취소는 차단됩니다.</p>
+                <div className="font-bold">🔒 {matrix?.policy.cancelCutoffMode === 'BOOKING_PERIOD' ? '신청·취소 기간 밖' : '취소 마감 경과 (어뷰징 방지)'}</div>
+                <p className="mt-1">{matrix?.policy.cancelCutoffMode === 'BOOKING_PERIOD' ? '신청 가능한 기간에만 취소할 수 있습니다. 신청·취소 마감: ' : '마감 시각('}{selectedCell.day.cancelCutoffAtKst.replace('T', ' ').slice(0, 16)}{matrix?.policy.cancelCutoffMode === 'BOOKING_PERIOD' ? '' : ') 이후 일반 취소는 차단됩니다.'}</p>
               </div>
             )}
 

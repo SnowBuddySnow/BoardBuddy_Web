@@ -2,7 +2,7 @@ import apiClient from '../lib/axios';
 import type { ApiResponse } from '../types/api';
 
 export type DayOfWeek = 'SUNDAY' | 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY';
-export type CancelCutoffMode = 'STAY_DATE' | 'PREVIOUS_WEEK';
+export type CancelCutoffMode = 'STAY_DATE' | 'PREVIOUS_WEEK' | 'BOOKING_PERIOD';
 export type GuestApprovalMode = 'INVITE_REQUIRED' | 'INVITE_WITH_MANAGER_APPROVAL' | 'OPEN_LINK';
 export type StayChargeKind = 'PASS_FEE' | 'STAY_USAGE_FEE';
 export type StayChargeStatus = 'UNPAID' | 'PAID' | 'WAIVED' | 'REFUNDED';
