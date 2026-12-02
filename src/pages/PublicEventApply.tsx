@@ -11,7 +11,7 @@ import {
     Sparkles,
     Users,
 } from 'lucide-react';
-import boardBuddyLogo from '../assets/boardbuddy-logo.png';
+import boardBuddyLogo from '../assets/boardbuddy-logo.svg';
 import buddySoft from '../assets/buddy-soft.png';
 import { Button } from '../components/Button';
 import { PlanningModeBadge } from '../components/event/PlanningModeBadge';
@@ -374,7 +374,7 @@ export default function PublicEventApply({
         return (
             <div data-page-main className="flex min-h-0 flex-1 items-center justify-center bg-[#FAF8F3] p-6">
                 <div className="w-full max-w-md rounded-3xl border border-zinc-200 bg-white p-7 text-center shadow-sm">
-                    <img src={boardBuddyLogo} alt="BoardBuddy" className="mx-auto mb-4 h-8 w-36 object-cover object-center" />
+                    <img src={boardBuddyLogo} alt="BoardBuddy" className="mx-auto mb-4 h-8 w-44 object-contain" />
                     <p role="alert" className="text-base font-bold text-zinc-900">{loadError || '이벤트를 찾을 수 없어요.'}</p>
                     <div className="mt-5 flex flex-col gap-2">
                         <Button type="button" onClick={() => onLookupClick()}>비회원 신청 조회</Button>
@@ -395,7 +395,7 @@ export default function PublicEventApply({
                         <div className="relative bg-gradient-to-br from-[#162660] via-[#1e3a8a] to-[#2563eb] px-5 pb-6 pt-5 text-white">
                             <div className="mb-5 flex items-center justify-between gap-2">
                                 <span className="inline-flex items-center rounded-full bg-white px-2.5 py-1 shadow-sm">
-                                    <img src={boardBuddyLogo} alt="BoardBuddy" className="h-5 w-24 object-cover object-center" />
+                                    <img src={boardBuddyLogo} alt="BoardBuddy" className="h-5 w-28 object-contain" />
                                 </span>
                                 {preview.allowNonMemberApplications && preview.registrationState === 'OPEN' && (
                                     <span className="rounded-full bg-[#FCCA59] px-3 py-1 text-xs font-black text-[#162660]">

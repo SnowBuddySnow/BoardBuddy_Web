@@ -11,7 +11,7 @@ import type {
     OrganizerGroupInviteLinkPreview,
 } from '../types/api';
 import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
-import boardBuddyLogo from '../assets/boardbuddy-logo.png';
+import boardBuddyLogo from '../assets/boardbuddy-logo.svg';
 import { eventGroupRoleLabel } from '../constants/displayLabels';
 
 interface OrganizerInviteAcceptProps {
@@ -78,7 +78,7 @@ export default function OrganizerInviteAccept({
     return (
         <div className="flex min-h-full flex-1 flex-col bg-[#FAF8F3]">
             <header className="flex items-center justify-center border-b border-zinc-100 bg-white px-5 py-4">
-                <img src={boardBuddyLogo} alt="BoardBuddy" className="h-8 w-32 object-cover object-center" />
+                <img src={boardBuddyLogo} alt="BoardBuddy" className="h-8 w-44 object-contain" />
             </header>
             <div data-page-main className="flex flex-1 items-center justify-center p-4 sm:p-8">
                 <section className="w-full max-w-lg rounded-3xl border border-zinc-100 bg-white p-6 shadow-sm sm:p-8">
