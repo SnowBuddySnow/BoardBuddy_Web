@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { Button } from '../components/Button';
 import { acceptOrganizerGroupInvitation, createOrganizerGroup, declineOrganizerGroupInvitation, listMyOrganizerGroupInvitations, listOrganizerGroups } from '../services/organizerGroup';
 import { OrganizerGroup, OrganizerGroupInvitation } from '../types/api';
-import { Users, ArrowRight, ShieldAlert, Award, Check, Mail, Plus, X } from 'lucide-react';
+import { Users, ArrowRight, ShieldAlert, Award, Check, Home, Mail, Plus, X } from 'lucide-react';
 import boardBuddyLogo from '../assets/boardbuddy-logo.png';
 import { eventGroupRoleLabel } from '../constants/displayLabels';
 import { ErrorState, LoadingState } from '../components/LoadState';
@@ -92,11 +92,12 @@ export default function DashboardGroups({
     return (
         <div className="flex-1 flex flex-col h-full bg-[#FAF8F3] overflow-hidden">
             {/* Top Desktop Navigation */}
-            <header className="bg-white border-b border-zinc-100 px-4 py-4 flex flex-wrap items-center justify-between gap-3 sm:px-6">
-                <div className="flex min-w-0 flex-wrap items-center gap-3 sm:gap-6">
+            <header className="bg-white border-b border-zinc-100 px-4 py-3 flex flex-wrap items-center gap-3 sm:px-6 sm:py-4">
+                <div className="flex min-w-0 items-center gap-3 sm:gap-6">
                     {!inDesktopShell && <><img src={boardBuddyLogo} alt="BoardBuddy" className="h-8 w-32 object-cover object-center" /><span aria-hidden="true" className="h-4 w-px bg-zinc-200"></span></>}
-                    <h1 className="text-lg font-black text-zinc-900">호스트 그룹</h1>
-                    <nav aria-label="이벤트 운영 메뉴" className="flex gap-1 bg-zinc-100 p-1 rounded-full text-xs font-bold shrink-0">
+                    <h1 className="text-lg font-black text-zinc-900 whitespace-nowrap">호스트 그룹</h1>
+                </div>
+                    <nav aria-label="이벤트 운영 메뉴" className="order-last flex w-fit gap-1 bg-zinc-100 p-1 rounded-full text-xs font-bold shrink-0 basis-full sm:order-none sm:basis-auto">
                         <button
                             type="button"
                             onClick={onPartiesClick}
@@ -112,29 +113,33 @@ export default function DashboardGroups({
                             <Users aria-hidden="true" className="w-3.5 h-3.5 inline mr-1" /> 그룹 관리
                         </button>
                     </nav>
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="ml-auto flex items-center gap-2">
+                    {!inDesktopShell && <Button
+                        variant="outline"
+                        onClick={onBackToHomeClick}
+                        aria-label="홈으로"
+                        title="홈으로"
+                        className="h-10 w-10 min-h-0 rounded-full border-zinc-200 p-0 text-zinc-600 hover:bg-zinc-50"
+                    >
+                        <Home aria-hidden="true" className="w-5 h-5" />
+                    </Button>}
                     {canCreate && (
                         <Button
                             variant="primary"
                             onClick={() => setIsCreateOpen(true)}
-                            className="bg-[#162660] text-white border-none rounded-full h-10 py-0 font-bold flex items-center gap-1.5"
+                            aria-label="그룹 만들기"
+                            title="그룹 만들기"
+                            className="h-10 w-10 min-h-0 p-0 bg-[#162660] hover:bg-[#1e3a8a] text-white border-none rounded-full font-bold flex items-center gap-1.5 shadow-sm sm:w-auto sm:px-4"
                         >
-                            <Plus className="w-4 h-4" /> 그룹 만들기
+                            <Plus aria-hidden="true" className="w-5 h-5 sm:w-4 sm:h-4" />
+                            <span className="hidden sm:inline">그룹 만들기</span>
                         </Button>
                     )}
-                    {!inDesktopShell && <Button
-                        variant="outline"
-                        onClick={onBackToHomeClick}
-                        className="rounded-full border-zinc-200 text-zinc-600 hover:bg-zinc-50 font-medium h-10 py-0"
-                    >
-                        홈으로
-                    </Button>}
                 </div>
             </header>
 
             {/* Main Content Area */}
-            <div data-page-main className="flex-1 overflow-y-auto p-6 max-w-7xl w-full mx-auto">
+            <div data-page-main className="flex-1 overflow-y-auto p-4 sm:p-6 max-w-7xl w-full mx-auto">
                 <div className="flex flex-col gap-6">
                     {invitations.length > 0 && (
                         <section className="border-y border-zinc-200 bg-white px-5 py-4 space-y-3">
