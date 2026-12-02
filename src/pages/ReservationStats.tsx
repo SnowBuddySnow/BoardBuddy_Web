@@ -714,11 +714,11 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
 
                                 {!readOnly && <>
                                 {/* Change Link */}
-                                {onReservationClick && <div className="w-full flex justify-end mb-3 pr-2">
+                                {onReservationClick && <div className="w-full flex justify-end mb-2">
                                     <button
                                         disabled={!onReservationClick}
                                         onClick={() => onReservationClick?.(selectedDay ? formatDate(selectedDay) : undefined)}
-                                        className="min-h-11 px-2 text-xs font-medium text-zinc-600 dark:text-zinc-400 flex items-center gap-1 hover:text-zinc-800 dark:hover:text-zinc-300 transition-colors"
+                                        className="min-h-8 px-1 text-xs font-medium text-zinc-600 dark:text-zinc-400 flex items-center gap-1 hover:text-zinc-800 dark:hover:text-zinc-300 transition-colors"
                                     >
                                         예약 변경하러 가기 <ChevronRightIcon className="w-3 h-3" />
                                     </button>
