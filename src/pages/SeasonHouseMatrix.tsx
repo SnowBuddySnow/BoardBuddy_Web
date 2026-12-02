@@ -605,7 +605,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
                   {matrix.policy.openDayOfWeek && matrix.policy.openTimeKst
                     ? `매주 ${DAY_OF_WEEK_KO[matrix.policy.openDayOfWeek]} ${matrix.policy.openTimeKst.slice(0, 5)} 오픈`
                     : '상시 오픈'}
-                  {' · '}취소마감 {matrix.policy.cancelCutoffTimeKst.slice(0, 5)}
+                  {' · '}취소마감 {matrix.policy.cancelCutoffMode === 'PREVIOUS_WEEK' ? `숙박 주 전주 ${DAY_OF_WEEK_KO[matrix.policy.cancelCutoffDayOfWeek ?? 'FRIDAY']} ` : ''}{matrix.policy.cancelCutoffTimeKst.slice(0, 5)}
                 </span>
               )}
             </div>

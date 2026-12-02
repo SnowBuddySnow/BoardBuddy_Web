@@ -1,6 +1,6 @@
 import apiClient from '../lib/axios';
 import type { ApiResponse } from '../types/api';
-import type { DayOfWeek, GuestApprovalMode } from './seasonHouseMatrix';
+import type { CancelCutoffMode, DayOfWeek, GuestApprovalMode } from './seasonHouseMatrix';
 
 export type SeasonHouseCrewRole = 'OWNER' | 'CO_HOST';
 export type SeasonHouseBadgeColor = 'BLUE' | 'EMERALD' | 'AMBER' | 'VIOLET' | 'ROSE' | 'SLATE';
@@ -40,6 +40,8 @@ export interface SeasonHouseDetailView {
   openTimeKst: string | null;
   openOffsetDays: number;
   bookingWindowDays: number;
+  cancelCutoffMode?: CancelCutoffMode;
+  cancelCutoffDayOfWeek?: DayOfWeek;
   cancelCutoffDayOffset: number;
   cancelCutoffTimeKst: string;
   guestDailyCapacity: number | null;
@@ -186,6 +188,8 @@ export async function updateSeasonHousePolicy(
     openTimeKst?: string | null;
     openOffsetDays?: number;
     bookingWindowDays?: number;
+    cancelCutoffMode?: CancelCutoffMode;
+    cancelCutoffDayOfWeek?: DayOfWeek;
     cancelCutoffDayOffset?: number;
     cancelCutoffTimeKst?: string;
     guestDailyCapacity?: number | null;
