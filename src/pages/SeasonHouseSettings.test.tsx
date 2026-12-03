@@ -379,4 +379,35 @@ describe('SeasonHouseSettings', () => {
     expect(container.textContent).toContain('새 시즌방을 생성했습니다.');
   });
 
+  it('allows clearing 0 and strips leading zeros on guest fee and quota inputs', async () => {
+    const zeroFeeHouse: SeasonHouseDetailView = {
+      ...sharedHouseSample,
+      crews: sharedHouseSample.crews.map(c => c.crewId === 10 ? { ...c, guaranteedCapacity: 0, guestPerNightFeeKrw: 0 } : c),
+    };
+    mocks.getSeasonHouseForCrew.mockResolvedValueOnce(zeroFeeHouse);
+    await act(async () => root.render(<SeasonHouseSettings onBack={vi.fn()} />));
+
+    const feeInput = container.querySelector<HTMLInputElement>('[aria-label="게스트 기본 1박 이용금 (원)"]')!;
+    expect(feeInput.value).toBe('0');
+
+    await edit('게스트 기본 1박 이용금 (원)', '');
+    expect(feeInput.value).toBe('');
+
+    await edit('게스트 기본 1박 이용금 (원)', '020000');
+    expect(feeInput.value).toBe('20000');
+
+    const quotaInput = container.querySelector<HTMLInputElement>('[aria-label="연세대학교 스노보드 동아리 보장석"]')!;
+    await edit('연세대학교 스노보드 동아리 보장석', '');
+    expect(quotaInput.value).toBe('');
+    await edit('연세대학교 스노보드 동아리 보장석', '05');
+    expect(quotaInput.value).toBe('5');
+
+    const saveOwnBtn = Array.from(container.querySelectorAll('button')).find(b => b.textContent?.includes('이 크루 저장'))!;
+    await act(async () => saveOwnBtn.click());
+    expect(mocks.updateSeasonHouseCrewLink).toHaveBeenLastCalledWith(50, 10, expect.objectContaining({
+      guaranteedCapacity: 5,
+      guestPerNightFeeKrw: 20000,
+    }));
+  });
+
 });
