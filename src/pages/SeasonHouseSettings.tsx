@@ -50,6 +50,9 @@ const GUEST_MODES: { value: GuestApprovalMode; label: string }[] = [
   { value: 'OPEN_LINK', label: '링크로 자유롭게 신청' },
 ];
 
+const sanitizeUnsignedInt = (raw: string) => raw.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+const parseUnsignedInt = (raw: string, fallback = 0) => (raw === '' ? fallback : Number(raw));
+
 export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSettingsProps) {
   const [loading, setLoading] = useState(true);
   const [crewId, setCrewId] = useState<number | null>(null);
@@ -83,12 +86,12 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
 
   // Create house form (when crew has no active season house)
   const [defaultHouseName, setDefaultHouseName] = useState('시즌방');
-  const [newHouseCapacity, setNewHouseCapacity] = useState(12);
+  const [newHouseCapacity, setNewHouseCapacity] = useState('12');
   const [creatingHouse, setCreatingHouse] = useState(false);
 
   // Invitation form
-  const [proposedQuota, setProposedQuota] = useState(0);
-  const [inviteHours, setInviteHours] = useState(72);
+  const [proposedQuota, setProposedQuota] = useState('0');
+  const [inviteHours, setInviteHours] = useState('72');
   const [issuedUrl, setIssuedUrl] = useState('');
   const [copied, setCopied] = useState(false);
   const [creatingInvite, setCreatingInvite] = useState(false);
@@ -153,7 +156,10 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
   };
 
   const totalDraftGuaranteed = house
-    ? house.crews.reduce((sum, c) => sum + (crewDrafts[c.crewId]?.guaranteedCapacity ?? c.guaranteedCapacity), 0)
+    ? house.crews.reduce((sum, c) => {
+        const draftValue = crewDrafts[c.crewId]?.guaranteedCapacity;
+        return sum + (draftValue == null ? c.guaranteedCapacity : parseUnsignedInt(draftValue, 0));
+      }, 0)
     : 0;
   const dailyCapacity = house?.dailyCapacity ?? 12;
   const remainingSharedPool = Math.max(0, dailyCapacity - totalDraftGuaranteed);
@@ -203,7 +209,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
       const isOwnCrew = crew.crewId === house.myCrewId;
       const updated = await updateSeasonHouseCrewLink(house.seasonHouseId, crew.crewId, {
         expectedVersion,
-        guaranteedCapacity: draft.guaranteedCapacity,
+        guaranteedCapacity: Math.max(0, parseUnsignedInt(draft.guaranteedCapacity, 0)),
         displayLabel: draft.displayLabel.trim(),
         clearDisplayLabel: draft.displayLabel.trim() === '',
         badgeColor: draft.badgeColor,
@@ -212,7 +218,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
               teachingEnabled: draft.teachingEnabled ?? undefined,
               guestEnabled: draft.guestEnabled ?? undefined,
               guestApprovalMode: draft.guestApprovalMode ?? undefined,
-              guestPerNightFeeKrw: draft.guestPerNightFeeKrw ?? undefined,
+              guestPerNightFeeKrw: draft.guestPerNightFeeKrw == null ? undefined : Math.max(0, parseUnsignedInt(draft.guestPerNightFeeKrw, 0)),
             }
           : {}),
       });
@@ -234,9 +240,10 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
     setCreatingHouse(true);
     setError('');
     try {
+      const capacity = Math.max(1, parseUnsignedInt(newHouseCapacity, 12));
       const created = await createSeasonHouseForCrew(crewId, {
         name: defaultHouseName.trim() || '시즌방',
-        dailyCapacity: newHouseCapacity,
+        dailyCapacity: capacity,
         capacityLimited: true,
       });
       hydrate(created, undefined, true);
@@ -257,8 +264,8 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
     setIssuedUrl('');
     try {
       const created = await createSeasonHouseInvitation(house.seasonHouseId, {
-        proposedGuaranteedCapacity: proposedQuota,
-        expiresInHours: inviteHours,
+        proposedGuaranteedCapacity: Math.max(0, parseUnsignedInt(proposedQuota, 0)),
+        expiresInHours: Math.min(168, Math.max(1, parseUnsignedInt(inviteHours, 72))),
       });
       setIssuedUrl(buildSeasonHouseInviteUrl(created.token));
       setInvitations((prev) => [created.invitation, ...prev]);
@@ -350,10 +357,11 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                 일일 총 정원
                 <input
                   aria-label="일일 총 정원"
-                  type="number"
-                  min={1}
+                  type="text"
+                  inputMode="numeric"
                   value={newHouseCapacity}
-                  onChange={(e) => setNewHouseCapacity(Math.max(1, Number(e.target.value) || 1))}
+                  onChange={(e) => setNewHouseCapacity(sanitizeUnsignedInt(e.target.value))}
+                  onBlur={() => setNewHouseCapacity((prev) => String(Math.max(1, parseUnsignedInt(prev, 1))))}
                   className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm"
                 />
               </label>
@@ -499,16 +507,24 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                           일일 보장석 (명)
                           <input
                             aria-label={`${crew.crewName} 보장석`}
-                            type="number"
-                            min={0}
-                            max={dailyCapacity}
+                            type="text"
+                            inputMode="numeric"
                             value={draft.guaranteedCapacity}
                             onChange={(e) =>
                               setCrewDrafts((prev) => ({
                                 ...prev,
                                 [crew.crewId]: {
                                   ...draft,
-                                  guaranteedCapacity: Math.max(0, Number(e.target.value) || 0),
+                                  guaranteedCapacity: sanitizeUnsignedInt(e.target.value),
+                                },
+                              }))
+                            }
+                            onBlur={() =>
+                              setCrewDrafts((prev) => ({
+                                ...prev,
+                                [crew.crewId]: {
+                                  ...draft,
+                                  guaranteedCapacity: String(Math.max(0, parseUnsignedInt(draft.guaranteedCapacity, 0))),
                                 },
                               }))
                             }
@@ -599,15 +615,25 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                             <label className="text-xs font-semibold text-zinc-700">
                               게스트 기본 1박 이용금 (원)
                               <input
-                                type="number"
-                                min={0}
-                                value={draft.guestPerNightFeeKrw ?? 0}
+                                aria-label="게스트 기본 1박 이용금 (원)"
+                                type="text"
+                                inputMode="numeric"
+                                value={draft.guestPerNightFeeKrw ?? '0'}
                                 onChange={(e) =>
                                   setCrewDrafts((prev) => ({
                                     ...prev,
                                     [crew.crewId]: {
                                       ...draft,
-                                      guestPerNightFeeKrw: Math.max(0, Number(e.target.value) || 0),
+                                      guestPerNightFeeKrw: sanitizeUnsignedInt(e.target.value),
+                                    },
+                                  }))
+                                }
+                                onBlur={() =>
+                                  setCrewDrafts((prev) => ({
+                                    ...prev,
+                                    [crew.crewId]: {
+                                      ...draft,
+                                      guestPerNightFeeKrw: String(Math.max(0, parseUnsignedInt(draft.guestPerNightFeeKrw ?? '', 0))),
                                     },
                                   }))
                                 }
@@ -689,22 +715,23 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                   제안 보장석 (최대 {remainingSharedPool}석)
                   <input
                     aria-label="제안 보장석"
-                    type="number"
-                    min={0}
-                    max={remainingSharedPool}
+                    type="text"
+                    inputMode="numeric"
                     value={proposedQuota}
-                    onChange={(e) => setProposedQuota(Math.max(0, Number(e.target.value) || 0))}
+                    onChange={(e) => setProposedQuota(sanitizeUnsignedInt(e.target.value))}
+                    onBlur={() => setProposedQuota((prev) => String(Math.max(0, parseUnsignedInt(prev, 0))))}
                     className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm font-normal"
                   />
                 </label>
                 <label className="text-xs font-bold text-zinc-700">
                   유효 시간 (시간)
                   <input
-                    type="number"
-                    min={1}
-                    max={168}
+                    aria-label="유효 시간 (시간)"
+                    type="text"
+                    inputMode="numeric"
                     value={inviteHours}
-                    onChange={(e) => setInviteHours(Math.min(168, Math.max(1, Number(e.target.value) || 72)))}
+                    onChange={(e) => setInviteHours(sanitizeUnsignedInt(e.target.value))}
+                    onBlur={() => setInviteHours((prev) => String(Math.min(168, Math.max(1, parseUnsignedInt(prev, 72)))))}
                     className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm font-normal"
                   />
                 </label>

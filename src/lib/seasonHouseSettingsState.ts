@@ -1,6 +1,10 @@
 import type { ConnectedCrewView, SeasonHouseDetailView } from '../services/seasonHouse';
 
-export type CrewDraft = Pick<ConnectedCrewView, 'guaranteedCapacity' | 'badgeColor' | 'teachingEnabled' | 'guestEnabled' | 'guestApprovalMode' | 'guestPerNightFeeKrw'> & { displayLabel: string };
+export type CrewDraft = Pick<ConnectedCrewView, 'badgeColor' | 'teachingEnabled' | 'guestEnabled' | 'guestApprovalMode'> & {
+  guaranteedCapacity: string;
+  displayLabel: string;
+  guestPerNightFeeKrw: string | null;
+};
 export type CrewDrafts = Record<number, CrewDraft>;
 interface Draft<T> { base: T; value: T; version: number }
 export interface HouseEditor {
@@ -10,7 +14,15 @@ export interface HouseEditor {
 }
 export interface SelfWrite { fromVersion: number; toVersion: number; reset?: 'name' | number }
 export interface PolicyVersionAdvance { fromVersion: number; toVersion: number }
-const crewDraft = (c: ConnectedCrewView): CrewDraft => ({ guaranteedCapacity: c.guaranteedCapacity, displayLabel: c.displayLabel ?? '', badgeColor: c.badgeColor, teachingEnabled: c.teachingEnabled, guestEnabled: c.guestEnabled, guestApprovalMode: c.guestApprovalMode, guestPerNightFeeKrw: c.guestPerNightFeeKrw });
+const crewDraft = (c: ConnectedCrewView): CrewDraft => ({
+  guaranteedCapacity: String(c.guaranteedCapacity),
+  displayLabel: c.displayLabel ?? '',
+  badgeColor: c.badgeColor,
+  teachingEnabled: c.teachingEnabled,
+  guestEnabled: c.guestEnabled,
+  guestApprovalMode: c.guestApprovalMode,
+  guestPerNightFeeKrw: c.guestPerNightFeeKrw == null ? null : String(c.guestPerNightFeeKrw),
+});
 const draft = <T>(value: T, version: number): Draft<T> => ({ base: value, value, version });
 export const draftDirty = <T>(d: Draft<T>): boolean => JSON.stringify(d.base) !== JSON.stringify(d.value);
 export const editorDirty = (editor: HouseEditor | null): boolean => Boolean(editor && (draftDirty(editor.name) || Object.values(editor.crews).some(draftDirty)));
