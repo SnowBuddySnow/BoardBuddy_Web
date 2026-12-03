@@ -50,7 +50,7 @@ const primaryItems = [
   { id: 'season_calendar', label: '크루 달력', icon: CalendarDays },
   { id: 'my_reservations', label: '나의 달력', icon: CalendarDays },
   { id: 'reservation', label: '예약하기', icon: ClipboardPenLine },
-  { id: 'crew_detail', label: '내 크루', icon: UsersRound },
+  { id: 'crew_detail', label: '나의 크루', icon: UsersRound },
   { id: 'parties', label: '크루 이벤트', icon: Sparkles },
   { id: 'my_parties', label: '내 이벤트', icon: CalendarDays },
 ] as const;

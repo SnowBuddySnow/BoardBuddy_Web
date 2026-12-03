@@ -430,7 +430,7 @@ export default function Home({
                                 )}
                                 <button type="button" onClick={onTeamClick} className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border border-zinc-200 bg-white px-2 py-3 text-xs font-black text-zinc-700 transition-colors hover:bg-zinc-50">
                                     <Users className="h-5 w-5 text-[#162660]" />
-                                    <span>내 크루</span>
+                                    <span>나의 크루</span>
                                 </button>
                             </div>
                                 );

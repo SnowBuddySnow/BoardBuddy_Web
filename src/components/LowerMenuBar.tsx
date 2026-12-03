@@ -18,7 +18,7 @@ export function LowerMenuBar({ className, activeTab = 'home', availableEventCoun
         { id: 'home', label: '홈', icon: Home, visible: true },
         { id: 'season', label: '시즌방', icon: CalendarDays, visible: hasCrew },
         { id: 'events', label: '이벤트', icon: Sparkles, visible: offSeasonAvailable },
-        { id: 'heart', label: '내 크루', icon: UsersRound, visible: hasCrew },
+        { id: 'heart', label: '나의 크루', icon: UsersRound, visible: hasCrew },
     ] as const;
     return <nav aria-label="하단 메뉴" className={cn('relative z-50 mx-3 mt-2 mb-[max(0.75rem,env(safe-area-inset-bottom))] flex h-16 shrink-0 items-stretch rounded-[22px] border border-zinc-200/80 bg-white px-1.5 py-1.5 shadow-lg', className)}>
         {items.filter(item => item.visible).map(({ id, label, icon: Icon }) => {
