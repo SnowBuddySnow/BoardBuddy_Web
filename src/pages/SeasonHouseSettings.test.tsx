@@ -333,4 +333,50 @@ describe('SeasonHouseSettings', () => {
     expect(unload.defaultPrevented).toBe(true);
   });
 
+  it('shows a retryable error state instead of the empty create form when loading fails', async () => {
+    mocks.getSeasonHouseForCrew.mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { status: 404, data: { message: '시즌방 설정 API를 찾을 수 없습니다.' } },
+    });
+    await act(async () => root.render(<SeasonHouseSettings onBack={vi.fn()} />));
+
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('시즌방 설정 API를 찾을 수 없습니다.');
+    expect(container.textContent).not.toContain('연결된 시즌방이 없습니다');
+    expect(container.textContent).not.toContain('새 시즌방 만들기');
+
+    mocks.getSeasonHouseForCrew.mockResolvedValueOnce(sharedHouseSample);
+    await click('다시 시도');
+    expect(container.textContent).toContain('2개 크루가 공동으로 사용하는 시즌방입니다');
+  });
+
+  it('hides the season house name input for standalone houses and shows creation errors visibly', async () => {
+    const standaloneHouse: SeasonHouseDetailView = {
+      ...sharedHouseSample,
+      shared: false,
+      name: '연세대학교 스노보드 동아리 시즌방',
+      crews: [sharedHouseSample.crews[0]],
+    };
+    mocks.getSeasonHouseForCrew.mockResolvedValueOnce(null);
+    mocks.createSeasonHouseForCrew
+      .mockRejectedValueOnce({ isAxiosError: true, response: { status: 409, data: { message: '이미 연결된 활성 시즌방이 있습니다.' } } })
+      .mockResolvedValueOnce(standaloneHouse);
+
+    await act(async () => root.render(<SeasonHouseSettings onBack={vi.fn()} />));
+
+    expect(container.textContent).toContain('연결된 시즌방이 없습니다');
+    expect(container.querySelector('[aria-label="시즌방 이름"]')).toBeNull();
+
+    await click('새 시즌방 만들기');
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('이미 연결된 활성 시즌방이 있습니다.');
+
+    await click('새 시즌방 만들기');
+    expect(mocks.createSeasonHouseForCrew).toHaveBeenLastCalledWith(10, {
+      name: '연세대학교 스노보드 동아리 시즌방',
+      dailyCapacity: 12,
+      capacityLimited: true,
+    });
+    expect(container.querySelector('[aria-label="시즌방 이름"]')).toBeNull();
+    expect(container.textContent).toContain('새 시즌방을 생성했습니다.');
+  });
+
 });

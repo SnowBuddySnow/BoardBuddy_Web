@@ -259,7 +259,7 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
     } catch (err) {
       setError(
         getApiErrorMessage(err) ||
-          "할당하지 못했습니다. 확정 박수와 권한을 확인해 주세요.",
+          "할당하지 못했습니다. 권한과 연결 상태를 확인해 주세요.",
       );
     } finally {
       lock.current = false;
@@ -440,7 +440,7 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
           <p className="mt-2 text-xs leading-5 text-slate-500">
             선택한 부원의 이용권을 등록하거나 변경해요.
             <br />
-            확정된 박수보다 적으면 전체 할당을 취소해요.
+            이미 확정된 박수가 새 이용권보다 많아도 그대로 적용되며, 잔여 박수는 0박으로 표시돼요.
           </p>
           <p className="my-3 text-xs">
             {rows
