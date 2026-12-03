@@ -179,7 +179,7 @@ try {
                 assert((await page.getByRole('button',{name:'PIN 재발급',exact:true}).count()>0)===(role==='CREW_CAPTAIN'),'Manager gained captain-only controls');
                 await page.getByRole('button',{name:'뒤로 가기',exact:true}).click();
                 await page.getByRole('heading',{name:'운영 센터',exact:true}).waitFor();
-                await page.getByRole('navigation',{name:width>=1024?'주요 메뉴':'하단 메뉴',exact:true}).getByRole('button',{name:'내 크루',exact:true}).click();
+                await page.getByRole('navigation',{name:width>=1024?'주요 메뉴':'하단 메뉴',exact:true}).getByRole('button',{name:'나의 크루',exact:true}).click();
                 await page.getByRole('button',{name:'운영 센터로 이동',exact:true}).click();
                 await page.getByRole('button',{name:'크루 설정',exact:true}).click();
                 await page.getByRole('heading',{name:'크루 설정',exact:true}).waitFor();

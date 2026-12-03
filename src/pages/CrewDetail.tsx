@@ -86,12 +86,13 @@ export default function CrewDetail({ onBack, onCalendarClick, onMemberClick, onO
     return (
         <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#FAF8F3] dark:bg-zinc-950">
             {/* Header */}
-            <header className="px-4 py-3 flex items-center justify-between relative border-b border-zinc-100 bg-white dark:border-zinc-800 dark:bg-zinc-950">
-                <Button variant="ghost" onClick={onBack} aria-label="뒤로 가기" className="-ml-2 text-zinc-900 dark:text-zinc-100">
+            {/* Equal side columns centre the title without transforms or :has(), so older phone browsers centre it too. */}
+            <header className="relative grid grid-cols-[3rem_minmax(0,1fr)_3rem] items-center border-b border-zinc-100 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-950">
+                <Button variant="ghost" onClick={onBack} aria-label="뒤로 가기" className="-ml-2 justify-self-start text-zinc-900 dark:text-zinc-100">
                     <ChevronLeftIcon className="w-6 h-6" />
                 </Button>
-                <h1 className="text-lg font-black text-zinc-900 dark:text-zinc-100 absolute left-1/2 -translate-x-1/2">내 크루</h1>
-                <div className="w-10" /> {/* Spacer for centering */}
+                <h1 className="truncate text-center text-lg font-black text-zinc-900 dark:text-zinc-100">나의 크루</h1>
+                <span aria-hidden="true" />
             </header>
 
             <div data-page-main className="flex-1 overflow-y-auto px-5 pt-6 pb-[120px] sm:px-8 sm:pt-8">
