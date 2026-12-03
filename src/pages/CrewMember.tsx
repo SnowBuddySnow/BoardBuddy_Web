@@ -1,16 +1,20 @@
-import { Button } from '../components/Button';
 import { BadgeCheckIcon, ChevronLeftIcon, CheckIcon, ShieldAlertIcon, XIcon, UserIcon } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { getUserInfo } from '../services/user';
 import { getCrewInfo, getCrewManagers, getCrewMembers, getApplicants, manageApplicant } from '../services/crew';
 import { CrewApplicant } from '../types/api';
-import { type CrewRole, normalizeCrewRole } from '../constants/crewRole';
+import { type CrewRole, normalizeCrewRole, isCrewManagerRole } from '../constants/crewRole';
 import { getApiErrorMessage } from '../lib/apiError';
 import { isCrewSchoolVerificationRequired } from '../lib/crewSchoolVerification';
+import { ErrorState, EmptyState, LoadingState } from '../components/LoadState';
 import type { UniversityVerificationStatus } from '../types/api';
 
 interface CrewMemberProps {
     onBack: () => void;
+    management?: boolean;
+    embedded?: boolean;
+    initialTab?: 'members' | 'applicants';
+    onPendingCountChange?: (count: number) => void;
 }
 
 interface Member {
@@ -31,21 +35,25 @@ interface Applicant {
     userId: number; // Keep track of user ID for adding to member list locally if needed
 }
 
-export default function CrewMember({ onBack }: CrewMemberProps) {
+export default function CrewMember({ onBack, management = false, embedded = false, initialTab = 'members', onPendingCountChange }: CrewMemberProps) {
     const [currentUserRole, setCurrentUserRole] = useState<'CREW_MANAGER' | 'CREW_MEMBER'>('CREW_MEMBER');
 
-    const [activeTab, setActiveTab] = useState<'members' | 'applicants'>('members');
+    const [activeTab, setActiveTab] = useState<'members' | 'applicants'>(initialTab);
     const [members, setMembers] = useState<Member[]>([]);
     const [applicants, setApplicants] = useState<Applicant[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
+    const [applicantsError, setApplicantsError] = useState(false);
+    useEffect(() => { if (management && !loading) onPendingCountChange?.(applicants.length); }, [applicants.length, management, onPendingCountChange, loading]);
     const [crewId, setCrewId] = useState<number | null>(null);
     const [schoolVerificationRequired, setSchoolVerificationRequired] = useState(false);
 
-    const refreshData = async () => {
+    const refreshData = useCallback(async () => {
         setLoading(true);
+        setLoadError(false);
+        setApplicantsError(false);
         try {
             const userData = await getUserInfo();
-            const currentUserId = userData.userId;
 
             if (userData.crew) {
                 const cId = userData.crew.crewId;
@@ -58,27 +66,9 @@ export default function CrewMember({ onBack }: CrewMemberProps) {
                     getCrewMembers(cId)
                 ]);
 
-                console.log("DEBUG: UserData", userData);
-                console.log("DEBUG: CrewInfo", crewInfo);
-                console.log("DEBUG: Managers", managers);
-                console.log("DEBUG: RegularMembers", regularMembers);
                 setSchoolVerificationRequired(isCrewSchoolVerificationRequired(crewInfo));
 
-                // Determine Role
-                let isAdmin = false;
-                if (Array.isArray(managers)) {
-                    // Check if current user is in the managers list
-                    if (managers.some(m => m.user_id === currentUserId)) {
-                        isAdmin = true;
-                    }
-                }
-                // Fallback check for president by name if not in managers list (though they should be)
-                if (crewInfo && crewInfo.president_name === userData.name) {
-                    isAdmin = true;
-                }
-
-                console.log("DEBUG: Is Admin?", isAdmin);
-
+                const isAdmin = management && isCrewManagerRole(userData.role);
                 setCurrentUserRole(isAdmin ? 'CREW_MANAGER' : 'CREW_MEMBER');
 
                 // Conditionally fetch applicants if Admin
@@ -86,10 +76,10 @@ export default function CrewMember({ onBack }: CrewMemberProps) {
                 if (isAdmin) {
                     try {
                         apiApplicants = await getApplicants(cId);
-                        console.log("DEBUG: Applicants", apiApplicants);
                     } catch (err) {
                         console.error("Failed to fetch applicants", err);
-                        // Don't crash overall if just applicants fail
+                        // Keep the member list, but don't let a failed applicant load read as "no applicants".
+                        setApplicantsError(true);
                     }
                 }
 
@@ -103,7 +93,7 @@ export default function CrewMember({ onBack }: CrewMemberProps) {
                     managers.forEach(m => {
                         if (!m.user_id) return;
 
-                        if (m.name === presidentName) {
+                        if (normalizeCrewRole(m.role) === 'CREW_CAPTAIN') {
                             combinedMembers.push({
                                 id: m.user_id.toString(),
                                 name: m.name,
@@ -149,7 +139,6 @@ export default function CrewMember({ onBack }: CrewMemberProps) {
                         }
                     });
                 }
-                console.log("DEBUG: Combined Members", combinedMembers);
                 setMembers(combinedMembers);
 
                 // Process Applicants
@@ -174,14 +163,15 @@ export default function CrewMember({ onBack }: CrewMemberProps) {
             }
         } catch (err) {
             console.error("Failed to fetch crew data", err);
+            setLoadError(true);
         } finally {
             setLoading(false);
         }
-    };
+    }, [management]);
 
     useEffect(() => {
         refreshData();
-    }, []);
+    }, [refreshData]);
 
     const handleAcceptApplicant = async (appId: string) => {
         if (!crewId) return;
@@ -230,17 +220,22 @@ export default function CrewMember({ onBack }: CrewMemberProps) {
     };
 
     if (loading) {
-        return <div className="flex-1 flex items-center justify-center bg-white dark:bg-zinc-950">Loading...</div>;
+        return <div className="flex-1 bg-white px-6 py-6"><LoadingState label="크루 멤버를 불러오는 중이에요" /></div>;
     }
 
     return (
         <div className="flex-1 flex flex-col h-full overflow-hidden bg-white dark:bg-zinc-950">
             {/* Header */}
-            <header className="px-4 pt-2 pb-2 flex items-center justify-between relative bg-white dark:bg-zinc-950 z-10">
-                <Button variant="ghost" onClick={onBack} className="-ml-2 text-zinc-900 dark:text-zinc-100">
-                    <ChevronLeftIcon className="w-6 h-6" />
-                </Button>
-                <h1 className=" flex-1 text-center text-lg font-bold text-zinc-900">크루 멤버</h1>
+            {!embedded && <header className="relative z-10 flex items-center gap-3 border-b border-zinc-200 bg-white px-6 py-4 dark:bg-zinc-950">
+                <button
+                    type="button"
+                    onClick={onBack}
+                    className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
+                    aria-label="뒤로 가기"
+                >
+                    <ChevronLeftIcon aria-hidden="true" className="h-5 w-5" />
+                </button>
+                <h1 className="text-lg font-black text-zinc-900 dark:text-zinc-100">크루 멤버</h1>
 
                 {/* Role Toggler for Demo */}
                 {/* <button
@@ -249,15 +244,15 @@ export default function CrewMember({ onBack }: CrewMemberProps) {
                 >
                     {currentUserRole} View
                 </button> */}
-            </header>
+            </header>}
 
             {/* Tabs (Admin Only) */}
             {
-                currentUserRole === 'CREW_MANAGER' && (
+                !embedded && currentUserRole === 'CREW_MANAGER' && (
                     <div className="px-6 flex gap-4 border-b border-zinc-100">
                         <button
                             onClick={() => setActiveTab('members')}
-                            className={`pb-3 text-sm font-bold transition-colors relative ${activeTab === 'members' ? 'text-zinc-900' : 'text-zinc-900/40'
+                            className={`pb-3 text-sm font-bold transition-colors relative ${activeTab === 'members' ? 'text-zinc-900' : 'text-zinc-500'
                                 }`}
                         >
                             전체 부원
@@ -267,12 +262,12 @@ export default function CrewMember({ onBack }: CrewMemberProps) {
                         </button>
                         <button
                             onClick={() => setActiveTab('applicants')}
-                            className={`pb-3 text-sm font-bold transition-colors relative ${activeTab === 'applicants' ? 'text-zinc-900' : 'text-zinc-900/40'
+                            className={`pb-3 text-sm font-bold transition-colors relative ${activeTab === 'applicants' ? 'text-zinc-900' : 'text-zinc-500'
                                 }`}
                         >
                             승인 대기
                             {applicants.length > 0 && (
-                                <span className="ml-1.5 px-1.5 py-0.5 bg-red-500 text-white text-[10px] rounded-full">
+                                <span className="ml-1.5 px-1.5 py-0.5 bg-red-600 text-white text-[11px] rounded-full">
                                     {applicants.length}
                                 </span>
                             )}
@@ -284,14 +279,15 @@ export default function CrewMember({ onBack }: CrewMemberProps) {
                 )
             }
 
-            <main className="flex-1 overflow-y-auto px-6 py-6 pb-28">
+            <div data-page-main className="flex-1 overflow-y-auto px-6 py-6 pb-28">
+                {loadError && <ErrorState message="크루 멤버를 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요." onRetry={() => void refreshData()} className="mb-6" />}
 
                 {/* MEMBER LIST VIEW */}
-                {(currentUserRole === 'CREW_MEMBER' || activeTab === 'members') && (
+                {!loadError && (currentUserRole === 'CREW_MEMBER' || activeTab === 'members') && (
                     <div className="space-y-6">
                         {/* CAPTAIN badge section */}
                         <section>
-                            <h3 className="text-sm font-bold text-zinc-400 mb-3">크루장</h3>
+                            <h3 className="text-sm font-bold text-zinc-500 mb-3">크루장</h3>
                             <div className="space-y-3">
                                 {members.filter(m => m.role === 'CREW_CAPTAIN').map(member => (
                                     <div key={member.id} className="flex items-center justify-between">
@@ -302,7 +298,7 @@ export default function CrewMember({ onBack }: CrewMemberProps) {
                                             <div>
                                                 <div className="flex items-center gap-2">
                                                     <p className="font-bold text-zinc-900">{member.name}</p>
-                                                    <span className="text-[10px] px-1.5 py-0.5 bg-yellow-100 text-yellow-700 rounded-full font-bold">CAPTAIN</span>
+                                                    <span className="text-xs px-1.5 py-0.5 bg-yellow-100 text-yellow-700 rounded-full font-bold">CAPTAIN</span>
                                                 </div>
                                                 {currentUserRole === 'CREW_MANAGER' && (
                                                     <p className="text-xs text-zinc-500">{member.studentId}</p>
@@ -316,7 +312,7 @@ export default function CrewMember({ onBack }: CrewMemberProps) {
 
                         {/* Admin (Staff) Section */}
                         <section>
-                            <h3 className="text-sm font-bold text-zinc-400 mb-3">운영진</h3>
+                            <h3 className="text-sm font-bold text-zinc-500 mb-3">운영진</h3>
                             <div className="space-y-3">
                                 {members.filter(m => m.role === 'CREW_MANAGER').map(member => (
                                     <div key={member.id} className="flex items-center justify-between">
@@ -327,7 +323,7 @@ export default function CrewMember({ onBack }: CrewMemberProps) {
                                             <div>
                                                 <div className="flex items-center gap-2">
                                                     <p className="font-bold text-zinc-900">{member.name}</p>
-                                                    <span className="text-[10px] px-1.5 py-0.5 bg-blue-100 text-blue-600 rounded-full font-bold">크루 매니저</span>
+                                                    <span className="text-xs px-1.5 py-0.5 bg-blue-100 text-blue-600 rounded-full font-bold">크루 매니저</span>
                                                 </div>
                                                 {currentUserRole === 'CREW_MANAGER' && (
                                                     <p className="text-xs text-zinc-500">{member.studentId}</p>
@@ -341,7 +337,7 @@ export default function CrewMember({ onBack }: CrewMemberProps) {
 
                         {/* General Member Section */}
                         <section>
-                            <h3 className="text-sm font-bold text-zinc-400 mb-3">부원 ({members.filter(m => m.role === 'CREW_MEMBER').length})</h3>
+                            <h3 className="text-sm font-bold text-zinc-500 mb-3">부원 ({members.filter(m => m.role === 'CREW_MEMBER').length})</h3>
                             <div className="space-y-3">
                                 {members.filter(m => m.role === 'CREW_MEMBER').map(member => (
                                     <div key={member.id} className="flex items-center justify-between">
@@ -364,7 +360,7 @@ export default function CrewMember({ onBack }: CrewMemberProps) {
                 )}
 
                 {/* APPLICANT LIST VIEW (Admin Only) */}
-                {currentUserRole === 'CREW_MANAGER' && activeTab === 'applicants' && (
+                {!loadError && currentUserRole === 'CREW_MANAGER' && activeTab === 'applicants' && (
                     <div className="space-y-6">
                         {applicants.length > 0 ? (
                             <>
@@ -376,7 +372,7 @@ export default function CrewMember({ onBack }: CrewMemberProps) {
                                 )}
                                 <div className="flex items-center justify-between mb-2">
                                     <span className="text-sm text-zinc-500">총 {applicants.length}명의 신청이 있습니다.</span>
-                                    <span className="text-xs font-semibold text-zinc-400">명단 대조 후 개별 승인</span>
+                                    <span className="text-xs font-semibold text-zinc-500">명단 대조 후 개별 승인</span>
                                 </div>
                                 <div className="space-y-3">
                                     {applicants.map(applicant => (
@@ -389,7 +385,7 @@ export default function CrewMember({ onBack }: CrewMemberProps) {
                                                     <div>
                                                         <div className="flex items-center gap-2">
                                                             <p className="font-bold text-zinc-900">{applicant.name}</p>
-                                                            <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
+                                                            <span className={`text-xs px-1.5 py-0.5 rounded-full font-bold ${
                                                                 applicant.userType === 'KUSBF'
                                                                     ? 'bg-blue-100 text-blue-700'
                                                                     : 'bg-zinc-100 text-zinc-600'
@@ -397,11 +393,11 @@ export default function CrewMember({ onBack }: CrewMemberProps) {
                                                                 {applicant.userType === 'KUSBF' ? '학생' : '일반'}
                                                             </span>
                                                             {applicant.universityVerificationStatus === 'VERIFIED' ? (
-                                                                <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-[#162660]">
+                                                                <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-1.5 py-0.5 text-xs font-bold text-[#162660]">
                                                                     <BadgeCheckIcon className="h-3 w-3" /> 학교 인증
                                                                 </span>
                                                             ) : (
-                                                                <span className="rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">학교 미인증</span>
+                                                                <span className="rounded-full bg-amber-50 px-1.5 py-0.5 text-xs font-bold text-amber-700">학교 미인증</span>
                                                             )}
                                                         </div>
                                                         {applicant.userType === 'KUSBF' ? (
@@ -413,7 +409,7 @@ export default function CrewMember({ onBack }: CrewMemberProps) {
                                                         )}
                                                     </div>
                                                 </div>
-                                                <span className="text-[10px] text-zinc-400">{applicant.requestDate}</span>
+                                                <span className="text-xs text-zinc-500">{applicant.requestDate}</span>
                                             </div>
                                             <div className="flex gap-2">
                                                 <button
@@ -438,14 +434,14 @@ export default function CrewMember({ onBack }: CrewMemberProps) {
                                 </div>
                             </>
                         ) : (
-                            <div className="flex flex-col items-center justify-center py-20 text-zinc-400">
-                                <p>대기 중인 신청이 없습니다.</p>
-                            </div>
+                            applicantsError
+                                ? <ErrorState message="가입 신청 목록을 불러오지 못했어요." onRetry={() => void refreshData()} className="my-10" />
+                                : <EmptyState title="대기 중인 신청이 없습니다." description="새 가입 신청이 들어오면 여기에 표시돼요." className="py-20" />
                         )}
                     </div>
                 )}
 
-            </main>
+            </div>
         </div >
     );
 }

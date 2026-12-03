@@ -52,7 +52,7 @@ function MenuRow({
         {icon}
       </span>
       <span className="min-w-0 flex-1 break-keep">{title}</span>
-      <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+      <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" />
     </button>
   );
 }
@@ -95,7 +95,7 @@ export default function MyPage({
       getOperatingFeatures(getOperatingMode()).season);
   const role = !userInfo?.crew
     ? "크루 미가입"
-    : { CREW_CAPTAIN: "크루장", CREW_MANAGER: "임원진", CREW_MEMBER: "부원" }[
+    : { CREW_CAPTAIN: "크루장", CREW_MANAGER: "크루 매니저", CREW_MEMBER: "부원" }[
         normalizeCrewRole(userInfo.role)
       ];
   return (
@@ -104,7 +104,7 @@ export default function MyPage({
       onBack={onBack}
       className="is-page !bg-[#FAF8F3]"
     >
-      <main className="reservation-content space-y-4 !bg-[#FAF8F3]">
+      <div data-page-main className="reservation-content space-y-4 !bg-[#FAF8F3]">
         {loading ? (
           <div className="space-y-4">
             <SkeletonCard label="내 정보를 불러오고 있어요" lines={1} />
@@ -145,11 +145,11 @@ export default function MyPage({
                     <h2 className="break-words text-lg font-bold text-[#162660]">
                       {userInfo.name}
                     </h2>
-                    <span className="rounded-md bg-blue-50 px-2 py-1 text-[11px] font-semibold text-[#162660]">
+                    <span className="rounded-md bg-blue-50 px-2 py-1 text-xs font-semibold text-[#162660]">
                       {role}
                     </span>
                     {onEventManagerOnboardingClick && (
-                      <span className="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-600">
+                      <span className="rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600">
                         이벤트 운영
                       </span>
                     )}
@@ -178,9 +178,9 @@ export default function MyPage({
                   <MenuRow
                     title="나의 달력"
                     icon={<CalendarDays className="h-4 w-4" />}
-                    onClick={() => setShowCalendar((value) => !value)}
+                    onClick={onCalendarClick ?? (() => setShowCalendar((value) => !value))}
                   />
-                  {showCalendar && (
+                  {showCalendar && !onCalendarClick && (
                     <div className="pb-3">
                       <PersonalCalendarPreview
                         crewId={userInfo.crew.crewId}
@@ -239,14 +239,14 @@ export default function MyPage({
                   setSigningOut(false);
                 }
               }}
-              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold text-slate-500 hover:bg-slate-100 disabled:opacity-50"
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
             >
               <LogOut className="h-4 w-4" />
               {signingOut ? "로그아웃 중…" : "로그아웃"}
             </button>
           </>
         )}
-      </main>
+      </div>
     </ReservationLayout>
   );
 }

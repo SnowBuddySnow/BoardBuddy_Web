@@ -312,4 +312,98 @@ describe('session recovery (synthetic adapters only; no network or real credenti
         })).resolves.toMatchObject({ status: 200 });
         expect(refresh).toHaveBeenCalledOnce();
     });
+    describe('refresh before sending an already expired token (#102)', () => {
+        const jwt = (exp: number) => `synthetic.${btoa(JSON.stringify({ exp })).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_')}.signature`;
+        const nowSeconds = () => Math.floor(Date.now() / 1000);
+
+        it('refreshes once and sends every first-screen request with the new token, with no 401s', async () => {
+            session.saveAuthTokens(jwt(nowSeconds() - 60), 'synthetic-old-refresh');
+            refresh.mockResolvedValue(tokens());
+            const seen: string[] = [];
+            install(async config => { seen.push(String(config.headers.Authorization)); return success(config); });
+            await expect(Promise.all(['/users/me', '/events', '/notifications', '/operations/context'].map(url => client.get(url))))
+                .resolves.toHaveLength(4);
+            expect(refresh).toHaveBeenCalledOnce();
+            expect(seen).toEqual(Array(4).fill('Bearer synthetic-new-access'));
+        });
+
+        it('sends a token with plenty of life left without refreshing', async () => {
+            const fresh = jwt(nowSeconds() + 3600);
+            session.saveAuthTokens(fresh, 'synthetic-old-refresh');
+            const seen: string[] = [];
+            install(async config => { seen.push(String(config.headers.Authorization)); return success(config); });
+            await client.get('/events');
+            expect(refresh).not.toHaveBeenCalled();
+            expect(seen).toEqual([`Bearer ${fresh}`]);
+        });
+
+        it('falls back to the current token when the early refresh fails in transit', async () => {
+            const expired = jwt(nowSeconds() - 60);
+            session.saveAuthTokens(expired, 'synthetic-old-refresh');
+            refresh.mockRejectedValue(new axios.AxiosError('offline', 'ERR_NETWORK'));
+            const seen: string[] = [];
+            install(async config => { seen.push(String(config.headers.Authorization)); return success(config); });
+            await expect(client.get('/events')).resolves.toMatchObject({ status: 200 });
+            expect(seen).toEqual([`Bearer ${expired}`]);
+            expect(session.getRefreshToken()).toBe('synthetic-old-refresh');
+        });
+
+        it.each([
+            ['ERR_NETWORK', 'another login'],
+            ['ECONNABORTED', 'another login'],
+            [401, 'another login'],
+            ['ERR_NETWORK', 'logout'],
+            ['ERR_NETWORK', 'same-token login'],
+            [401, 'unchanged'],
+        ] as const)('cancels queued writes after refresh failure %s and session transition %s', async (failure, transition) => {
+            const expired = jwt(nowSeconds() - 60);
+            session.saveAuthTokens(expired, 'synthetic-old-refresh');
+            const gate = deferred<ReturnType<typeof tokens>>();
+            refresh.mockReturnValue(gate.promise);
+            const send = vi.fn(async (config: InternalAxiosRequestConfig) => success(config));
+            install(send);
+            const results = Promise.all(['/events/1/consents', '/events/2/consents'].map(url =>
+                client.post(url, { synthetic: 'old-session-write' }).catch(error => error)));
+            await vi.waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+
+            if (transition !== 'unchanged') session.clearAuthSession();
+            if (transition === 'another login') session.saveAuthTokens('synthetic-other-access', 'synthetic-other-refresh');
+            if (transition === 'same-token login') session.saveAuthTokens(expired, 'synthetic-old-refresh');
+            const expectedAccess = transition === 'unchanged' ? null : session.getAccessToken();
+            const expectedRefresh = transition === 'unchanged' ? null : session.getRefreshToken();
+            gate.reject(typeof failure === 'number'
+                ? httpError({ headers: new axios.AxiosHeaders() } as InternalAxiosRequestConfig, failure)
+                : new axios.AxiosError('Synthetic interrupted refresh', failure));
+
+            expect((await results).every(error => axios.isCancel(error))).toBe(true);
+            expect(send).not.toHaveBeenCalled();
+            expect(session.getAccessToken()).toBe(expectedAccess);
+            expect(session.getRefreshToken()).toBe(expectedRefresh);
+            expect(refresh).toHaveBeenCalledOnce();
+        });
+
+        it('cancels a queued write when the old refresh succeeds after another login', async () => {
+            session.saveAuthTokens(jwt(nowSeconds() - 60), 'synthetic-old-refresh');
+            const gate = deferred<ReturnType<typeof tokens>>();
+            refresh.mockReturnValue(gate.promise);
+            const send = vi.fn(async (config: InternalAxiosRequestConfig) => success(config));
+            install(send);
+            const result = client.post('/events/1/consents', { synthetic: true }).catch(error => error);
+            await vi.waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+            session.clearAuthSession();
+            session.saveAuthTokens('synthetic-other-access', 'synthetic-other-refresh');
+            gate.resolve(tokens());
+            expect(axios.isCancel(await result)).toBe(true);
+            expect(send).not.toHaveBeenCalled();
+            expect(session.getAccessToken()).toBe('synthetic-other-access');
+            expect(session.getRefreshToken()).toBe('synthetic-other-refresh');
+        });
+
+        it('does not refresh for explicit provider credentials', async () => {
+            session.saveAuthTokens(jwt(nowSeconds() - 60), 'synthetic-old-refresh');
+            install(async config => success(config));
+            await client.get('/auth/kakao', { headers: { Authorization: 'Bearer synthetic-provider' } });
+            expect(refresh).not.toHaveBeenCalled();
+        });
+    });
 });

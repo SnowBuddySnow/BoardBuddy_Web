@@ -23,7 +23,7 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
     beforeEach(() => {
         vi.resetAllMocks(); vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); vi.stubGlobal('alert', vi.fn());
         vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-02-19T09:00:00Z'));
-        localStorage.clear();
+        localStorage.clear(); sessionStorage.clear();
         dayData = { bookable: true, date: '2026-02-19', confirmedCount: 0, reservations: [] };
         http.get.mockImplementation(async (path: string) => {
             if (path.endsWith('/season-stays/pass')) return result({ registered: false });
@@ -162,6 +162,28 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
         const button = Array.from(container.querySelectorAll('button')).find(node => node.textContent?.trim() === '예약 오픈 전') as HTMLButtonElement;
         expect(button.disabled).toBe(true);
         await act(async()=>button.click()); expect(http.post).not.toHaveBeenCalled();
+    });
+
+    it('labels a closed booking period as closed and prevents another application', async () => {
+        dayData = { bookable: false, cancellable: false, unavailableReason: 'BOOKING_CLOSED', confirmedCount: 0, reservations: [] };
+        await act(async () => root.render(<ReservationStats onBack={vi.fn()} />));
+        expect(container.textContent).toContain('신청·취소가 마감되었어요.');
+        const button = Array.from(container.querySelectorAll('button')).find(node => node.textContent?.trim() === '신청 마감') as HTMLButtonElement;
+        expect(button.disabled).toBe(true);
+        await act(async () => button.click()); expect(http.post).not.toHaveBeenCalled();
+    });
+
+    it('disables cancellation of an existing reservation when the server closes cancellation', async () => {
+        dayData = { bookable: false, cancellable: false, unavailableReason: 'BOOKING_CLOSED', confirmedCount: 1, reservations: [] };
+        const get = http.get.getMockImplementation()!;
+        http.get.mockImplementation(async (path: string) => path.includes('/calendar?')
+            ? result({ calendar: [], my_reservations: [{ date: '2026-02-19', status: 'confirmed', reservation_id: 19 }] })
+            : get(path));
+        await act(async () => root.render(<ReservationStats onBack={vi.fn()} />));
+        const button = Array.from(container.querySelectorAll('button')).find(node => node.textContent?.trim() === '취소 불가') as HTMLButtonElement;
+        expect(button.disabled).toBe(true);
+        await act(async () => button.click());
+        expect(container.textContent).not.toContain('예약을 취소할까요?');
     });
 
 });

@@ -6,7 +6,7 @@ import {
   Plus,
   UserRound,
 } from 'lucide-react';
-import { SEASON_HOUSE_RESERVATIONS_ENABLED } from '../constants/operatingSeason';
+import { SEASON_HOUSE_RESERVATIONS_ENABLED, eventsEnabled } from '../constants/operatingSeason';
 
 interface RoleGuideProps {
   onBack: () => void;
@@ -15,7 +15,7 @@ interface RoleGuideProps {
 const basePermissions = [
   '크루 정보·멤버 확인',
   ...(SEASON_HOUSE_RESERVATIONS_ENABLED ? ['예약 신청·취소'] : []),
-  '모임 조회·참가',
+  ...(eventsEnabled() ? ['모임 조회·참가'] : []),
   SEASON_HOUSE_RESERVATIONS_ENABLED ? '내 달력·활동 확인' : '내 이벤트 활동 확인',
 ] as const;
 
@@ -27,10 +27,7 @@ const crewManagerPermissions = [
     '예약 일정·정원 설정',
     '크루 이용 통계 확인',
   ] : []),
-  '호스트 그룹 생성·참여',
-  '담당 호스트 그룹 운영',
-  '이벤트 생성·수정',
-  '이벤트 참가자·결제 관리',
+  ...(eventsEnabled() ? ['호스트 그룹 생성·참여', '담당 호스트 그룹 운영', '이벤트 생성·수정', '이벤트 참가자·결제 관리'] : []),
 ] as const;
 
 const captainPermissions = [
@@ -77,7 +74,7 @@ function ManagerNode({
           </div>
           <h3 className="text-base font-black text-zinc-950">{title}</h3>
         </div>
-        <span className="shrink-0 rounded-full bg-zinc-100 px-2.5 py-1 text-[11px] font-black text-zinc-500">담당 업무</span>
+        <span className="shrink-0 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-black text-zinc-600">담당 업무</span>
       </div>
       <div className="mt-4">
         <PermissionChips permissions={permissions} />
@@ -104,7 +101,7 @@ export default function RoleGuide({ onBack }: RoleGuideProps) {
         </div>
       </header>
 
-      <main className="flex-1 overflow-y-auto px-5 py-7 sm:px-8 sm:py-9">
+      <div data-page-main className="flex-1 overflow-y-auto px-5 py-7 sm:px-8 sm:py-9">
         <section className="mx-auto max-w-5xl" aria-label="역할별 권한 구조">
           <article className="relative z-10 mx-auto max-w-3xl rounded-2xl border border-l-4 border-amber-300 bg-white p-5 shadow-sm sm:p-6">
             <div className="flex items-start justify-between gap-3">
@@ -117,7 +114,7 @@ export default function RoleGuide({ onBack }: RoleGuideProps) {
                   <p className="mt-0.5 text-xs font-bold text-zinc-500">크루 매니저 권한을 갖고 크루를 대표해요</p>
                 </div>
               </div>
-              <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-black text-amber-800">CAPTAIN</span>
+              <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-black text-amber-800">CAPTAIN</span>
             </div>
 
             <div className="mt-5 flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 p-3 text-xs font-black text-amber-900">
@@ -127,7 +124,7 @@ export default function RoleGuide({ onBack }: RoleGuideProps) {
             </div>
 
             <div className="mt-5">
-              <p className="mb-2 text-[11px] font-black text-amber-800">크루장이 할 수 있는 일</p>
+              <p className="mb-2 text-xs font-black text-amber-800">크루장이 할 수 있는 일</p>
               <PermissionChips permissions={captainPermissions} />
             </div>
           </article>
@@ -147,7 +144,7 @@ export default function RoleGuide({ onBack }: RoleGuideProps) {
 
           <div className="relative mx-auto h-16 max-w-5xl" aria-hidden="true">
             <div className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-zinc-300" />
-            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-[11px] font-black text-zinc-500 shadow-sm">
+            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-xs font-black text-zinc-500 shadow-sm">
               모두 기본 활동부터 시작해요
             </div>
           </div>
@@ -163,14 +160,14 @@ export default function RoleGuide({ onBack }: RoleGuideProps) {
                   <p className="mt-0.5 text-xs font-bold text-zinc-500">역할과 관계없이 누구나 할 수 있어요</p>
                 </div>
               </div>
-              <span className="shrink-0 rounded-full bg-zinc-100 px-2.5 py-1 text-[11px] font-black text-zinc-500">기본 활동</span>
+              <span className="shrink-0 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-black text-zinc-600">기본 활동</span>
             </div>
             <div className="mt-4">
               <PermissionChips permissions={basePermissions} />
             </div>
           </article>
         </section>
-      </main>
+      </div>
     </div>
   );
 }

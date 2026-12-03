@@ -5,10 +5,9 @@ import { getCrewInfo, resetCrewPin, updateCrew } from '../services/crew';
 import { getUserInfo } from '../services/user';
 import { getSchools, type SchoolOption } from '../services/schools';
 import { CrewInfoUpdateRequest } from '../types/api';
-import { isCrewCaptainRole, isCrewManagerRole } from '../constants/crewRole';
-import Promote from './Promote';
-import { SEASON_HOUSE_RESERVATIONS_ENABLED } from '../constants/operatingSeason';
+import { isCrewCaptainRole, isCrewManagerRole, MANAGEMENT_TEAM_LABEL } from '../constants/crewRole';
 import { CrewInvitationPanel } from '../components/onboarding/CrewInvitationPanel';
+import { LoadingState } from '../components/LoadState';
 
 interface CrewSettingsProps {
     onBack: () => void;
@@ -17,19 +16,8 @@ interface CrewSettingsProps {
 }
 
 export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: CrewSettingsProps) {
-    const DAY_TO_KR: { [key: string]: string } = {
-        'MONDAY': '월요일',
-        'TUESDAY': '화요일',
-        'WEDNESDAY': '수요일',
-        'THURSDAY': '목요일',
-        'FRIDAY': '금요일',
-        'SATURDAY': '토요일',
-        'SUNDAY': '일요일'
-    };
-
     const [loading, setLoading] = useState(true);
     const [crewId, setCrewId] = useState<number | null>(null);
-    const [showPromote, setShowPromote] = useState(false);
     const [isCaptain, setIsCaptain] = useState(false);
     const [canConfigure, setCanConfigure] = useState(false);
     const [loadFailed, setLoadFailed] = useState(false);
@@ -56,16 +44,6 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
     const [crewPin, setCrewPin] = useState('');
     const [resettingPin, setResettingPin] = useState(false);
     const [pinCopied, setPinCopied] = useState(false);
-
-    // Temp New Scheme State
-    // const [targetDay, setTargetDay] = useState('MONDAY');
-    // const [daysBefore, setDaysBefore] = useState(3);
-    const [isAlwaysOpen, setIsAlwaysOpen] = useState(false);
-    // const [targetTime, setTargetTime] = useState('18:00');
-
-    const calculateOpenDay = () => {
-        return formData.reservationOpenDay;
-    };
 
     useEffect(() => {
         const fetchData = async () => {
@@ -106,7 +84,6 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
                         verifiedSchoolAutoJoinEnabled: info.verifiedSchoolAutoJoinEnabled ?? false,
                         inviteLinkAutoJoinEnabled: info.inviteLinkAutoJoinEnabled ?? false,
                     });
-                    setIsAlwaysOpen(!info.reservationOpenDay || !info.reservationOpenTime);
                     setCrewPin(info.crewPin || '');
                 }
             } catch (error) {
@@ -131,18 +108,17 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
         const payload: Partial<CrewInfoUpdateRequest> & { id: number; name?: string } = {
             ...formData,
             id: crewId,
-            reservationAlwaysOpen: isAlwaysOpen,
-            reservationWindowDays: isAlwaysOpen ? 0 : (formData.reservationWindowDays ?? 8),
         };
-        if (isAlwaysOpen) { delete payload.reservationOpenDay; delete payload.reservationOpenTime; }
-        if (!SEASON_HOUSE_RESERVATIONS_ENABLED) {
-            delete payload.reservationOpenDay;
-            delete payload.reservationOpenTime;
-            delete payload.reservationOpenOffsetDays;
-            delete payload.reservationPeriodLimitDays;
-            delete payload.dailyCapacity;
-            delete payload.isCapacityLimited;
-        }
+        delete payload.reservationOpenDay;
+        delete payload.reservationOpenTime;
+        delete payload.reservationOpenOffsetDays;
+        delete payload.reservationPeriodLimitDays;
+        delete payload.reservationWindowDays;
+        delete payload.reservationAlwaysOpen;
+        delete payload.dailyCapacity;
+        delete payload.isCapacityLimited;
+        delete payload.seasonHouseGuestEnabled;
+        delete payload.teachingEnabled;
 
         if (!isCaptain) {
             delete payload.crewName;
@@ -216,18 +192,14 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
         }
     };
 
-    if (loading) return <div className="flex-1 flex items-center justify-center">로딩 중...</div>;
+    if (loading) return <div className="flex-1 overflow-y-auto bg-[#FAF8F3] px-4 py-6"><LoadingState label="크루 설정을 불러오는 중" /></div>;
 
-    if (!canConfigure || loadFailed) return <ReservationLayout title="크루 설정" onBack={onBack}><main className="reservation-content"><p role="alert" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-600">{loadFailed ? '크루 설정을 불러오지 못했습니다. 잠시 후 다시 들어와 주세요.' : '크루장과 임원진만 설정을 관리할 수 있어요.'}</p></main></ReservationLayout>;
-
-    if (showPromote && crewId) {
-        return <Promote crewId={crewId} onBack={() => setShowPromote(false)} />;
-    }
+    if (!canConfigure || loadFailed) return <ReservationLayout title="크루 설정" onBack={onBack}><div data-page-main className="reservation-content"><p role="alert" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-600">{loadFailed ? '크루 설정을 불러오지 못했습니다. 잠시 후 다시 들어와 주세요.' : `${MANAGEMENT_TEAM_LABEL}만 설정을 관리할 수 있어요.`}</p></div></ReservationLayout>;
 
     return (
         <ReservationLayout title="크루 설정" onBack={onBack}>
 
-            <main className="reservation-content reservation-settings-content">
+            <div data-page-main className="reservation-content reservation-settings-content">
                 <div className="space-y-6">
                     {isCaptain && crewId !== null && <CrewInvitationPanel crewId={crewId} />}
                     {/* Crew Name */}
@@ -239,7 +211,7 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
                             value={formData.crewName}
                             onChange={(e) => handleChange('crewName', e.target.value)}
                             disabled={!isCaptain}
-                            className={`w-full px-4 py-3 rounded-xl border-none focus:ring-2 focus:ring-blue-500/20 ${!isCaptain ? 'bg-zinc-100 text-zinc-500 cursor-not-allowed' : 'bg-zinc-50'
+                            className={`w-full px-4 py-3 rounded-xl border-none focus:ring-2 focus:ring-blue-500/20 ${!isCaptain ? 'bg-zinc-100 text-zinc-600 cursor-not-allowed' : 'bg-zinc-50'
                                 }`}
                         />
                     </div>
@@ -294,7 +266,7 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
                                 <div className="flex items-center justify-between gap-2">
                                     <h2 className="text-sm font-bold text-zinc-900">소속 학교 연동</h2>
                                     {affiliatedSchoolName && (
-                                        <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-700">
+                                        <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-700">
                                             <CheckCircle2Icon className="h-3.5 w-3.5" /> 승인 완료
                                         </span>
                                     )}
@@ -334,10 +306,10 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
                                     {requestCopied ? <CheckCircle2Icon className="h-4 w-4 text-emerald-600" /> : <CopyIcon className="h-4 w-4" />}
                                     {requestCopied ? '요청 문구가 복사되었습니다' : '승인 요청 문구 복사'}
                                 </button>
-                                <p className="text-[11px] leading-4 text-zinc-400">복사한 요청 내용을 개발자 또는 서비스 관리자에게 전달해 주세요.</p>
+                                <p className="text-xs leading-4 text-zinc-500">복사한 요청 내용을 개발자 또는 서비스 관리자에게 전달해 주세요.</p>
                             </div>
                         ) : (
-                            <p className="rounded-lg bg-zinc-50 px-3 py-3 text-xs leading-5 text-zinc-500">
+                            <p className="rounded-lg bg-zinc-50 px-3 py-3 text-xs leading-5 text-zinc-600">
                                 학교 연동 요청은 크루장만 진행할 수 있습니다.
                             </p>
                         )}
@@ -362,7 +334,7 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
                                 type="checkbox"
                                 checked={formData.verifiedSchoolAutoJoinEnabled ?? false}
                                 onChange={(event) => handleChange('verifiedSchoolAutoJoinEnabled', event.target.checked)}
-                                className="mt-2 h-5 w-5 rounded border-zinc-300 text-[#162660] focus:ring-[#162660]"
+                                className="mt-2 h-5 w-5 shrink-0 rounded border-zinc-300 text-[#162660] focus:ring-[#162660]"
                             />
                         </label>
                     </section>
@@ -386,135 +358,11 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
                                 checked={verificationEnforced && formData.schoolVerificationRequired}
                                 disabled={!verificationEnforced || formData.verifiedSchoolAutoJoinEnabled}
                                 onChange={(event) => handleChange('schoolVerificationRequired', event.target.checked)}
-                                className="mt-2 h-5 w-5 rounded border-zinc-300 text-[#162660] focus:ring-[#162660]"
+                                className="mt-2 h-5 w-5 shrink-0 rounded border-zinc-300 text-[#162660] focus:ring-[#162660]"
                             />
                         </label>
                     </section>
 
-                    {/* Updated Reservation Scheme */}
-                    {SEASON_HOUSE_RESERVATIONS_ENABLED && <>
-                    <div className="reservation-panel space-y-4">
-                        <div className="flex items-center gap-2 mb-2">
-                            <h3 className="text-sm font-bold text-zinc-900">예약 오픈 설정</h3>
-                        </div>
-
-                        {/* Always Open Checkbox - UI Helper */}
-                        <div className="flex items-center gap-2">
-                            <input
-                                type="checkbox"
-                                id="isAlwaysOpen"
-                                checked={isAlwaysOpen}
-                                onChange={(e) => {
-                                    setIsAlwaysOpen(e.target.checked);
-                                    // Should we reset offset? For now, we keep it as is or default
-                                }}
-                                className="rounded border-zinc-300 text-blue-700 focus:ring-blue-500"
-                            />
-                            <label htmlFor="isAlwaysOpen" className="text-sm font-bold text-zinc-900 cursor-pointer">
-                                예약 상시 오픈 (날짜 제한 없음)
-                            </label>
-                        </div>
-
-                        <div className={`space-y-4 ${isAlwaysOpen ? 'opacity-50 pointer-events-none' : ''}`}>
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <label className="text-xs font-bold text-zinc-500">오픈 시간</label>
-                                    <input
-                                        type="time"
-                                        value={formData.reservationOpenTime}
-                                        onChange={(e) => handleChange('reservationOpenTime', e.target.value)}
-                                        disabled={isAlwaysOpen}
-                                        className="w-full px-3 py-2 rounded-xl bg-blue-50/50 border border-blue-100 focus:ring-2 focus:ring-blue-500/20 text-sm"
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <label className="text-xs font-bold text-zinc-500">매주 오픈 요일</label>
-                                    <select
-                                        value={formData.reservationOpenDay}
-                                        onChange={(e) => handleChange('reservationOpenDay', e.target.value)}
-                                        disabled={isAlwaysOpen}
-                                        className="w-full px-3 py-2 rounded-xl bg-blue-50/50 border border-blue-100 focus:ring-2 focus:ring-blue-500/20 text-sm"
-                                    >
-                                        {['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'].map(day => (
-                                            <option key={day} value={day}>{DAY_TO_KR[day]}</option>
-                                        ))}
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div className="space-y-2">
-                                <div className="flex justify-between">
-                                    <label className="text-xs font-bold text-zinc-500">오픈일부터 숙박 시작일까지</label>
-                                    <span className="text-xs text-zinc-400">오픈 후 {formData.reservationOpenOffsetDays}일부터 예약</span>
-                                </div>
-                                <input
-                                    type="number"
-                                    min="0"
-                                    max="50"
-                                    value={formData.reservationOpenOffsetDays}
-                                    onChange={(e) => handleChange('reservationOpenOffsetDays', parseInt(e.target.value) || 0)}
-                                    disabled={isAlwaysOpen}
-                                    className="w-full px-4 py-3 rounded-xl bg-blue-50/50 border border-blue-100 focus:ring-2 focus:ring-blue-500/20 text-sm"
-                                />
-                            </div>
-
-                            <label className="block text-xs font-bold text-zinc-500">한 번에 오픈할 숙박 일수 (0은 제한 없음)
-                                <input aria-label="한 번에 오픈할 숙박 일수" type="number" min="0" max="366" value={formData.reservationWindowDays ?? 8} onChange={event => handleChange('reservationWindowDays', Math.max(0,Math.min(366,Number(event.target.value))))} className="mt-2 w-full rounded-xl border border-blue-100 bg-blue-50/50 px-3 py-2 text-sm" />
-                            </label>
-                        </div>
-
-                        <div className="pt-2 border-t border-zinc-200 mt-2">
-                            <div className="flex justify-between items-center">
-                                <span className="text-xs text-zinc-500">예약 오픈 요일:</span>
-                                <span className="text-lg font-bold text-[#162660]">
-                                    {isAlwaysOpen ? '상시 오픈' : (DAY_TO_KR[calculateOpenDay()] || calculateOpenDay())}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Daily Capacity */}
-                    <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                            <label className="text-sm font-bold text-zinc-900">일일 정원</label>
-                            <label className="flex items-center gap-2 text-sm text-zinc-500">
-                                <input
-                                    type="checkbox"
-                                    checked={formData.isCapacityLimited}
-                                    onChange={(e) => handleChange('isCapacityLimited', e.target.checked)}
-                                    className="rounded border-zinc-300 text-blue-700 focus:ring-blue-500"
-                                />
-                                정원 제한
-                            </label>
-                        </div>
-                        <input
-                            type="number"
-                            value={formData.dailyCapacity}
-                            onChange={(e) => handleChange('dailyCapacity', parseInt(e.target.value) || 0)}
-                            disabled={!formData.isCapacityLimited}
-                            className={`w-full px-4 py-3 rounded-xl bg-blue-50/50 border border-blue-100 focus:ring-2 focus:ring-blue-500/20 ${!formData.isCapacityLimited ? 'opacity-50' : ''
-                                }`}
-                        />
-                    </div>
-
-                    <section className="reservation-panel">
-                        <label className="flex cursor-pointer items-start justify-between gap-3">
-                            <span className="min-w-0 flex-1">
-                                <span className="block text-sm font-bold text-zinc-900">시즌방 게스트 예약 사용</span>
-                                <span className="mt-1 block text-xs leading-5 text-zinc-500">
-                                    켜면 크루 부원이 시즌방 게스트 예약을 대신 접수할 수 있어요. 기본값은 켜짐입니다.
-                                </span>
-                            </span>
-                            <input
-                                type="checkbox"
-                                checked={formData.seasonHouseGuestEnabled !== false}
-                                onChange={(event) => handleChange('seasonHouseGuestEnabled', event.target.checked)}
-                                className="mt-1 h-5 w-5 rounded border-zinc-300 text-[#162660] focus:ring-[#162660]"
-                            />
-                        </label>
-                    </section>
-
-                    </>}
                     <section aria-labelledby="crew-danger-zone" className="space-y-3 rounded-3xl border border-red-200 bg-red-50 p-4">
                         <h2 id="crew-danger-zone" className="text-sm font-bold text-red-800">Danger Zone</h2>
                         <label className="flex cursor-pointer items-start justify-between gap-3">
@@ -531,7 +379,7 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
                                 aria-describedby="crew-invite-auto-join-description"
                                 checked={formData.inviteLinkAutoJoinEnabled === true}
                                 onChange={(event) => handleChange('inviteLinkAutoJoinEnabled', event.target.checked)}
-                                className="mt-1 h-5 w-5 rounded border-zinc-300 text-red-700 focus:ring-red-700"
+                                className="mt-1 h-5 w-5 shrink-0 rounded border-zinc-300 text-red-700 focus:ring-red-700"
                             />
                         </label>
                     </section>
@@ -543,19 +391,9 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
                         저장하기
                     </button>
 
-                    {/* Manage Managers Button */}
-                    {isCaptain && (
-                        <button
-                            onClick={() => setShowPromote(true)}
-                            className="reservation-secondary w-full py-4 text-sm"
-                        >
-                            운영진 관리
-                        </button>
-                    )}
-
                     <div className="h-10" />
                 </div>
-            <label className="mx-4 mb-4 flex items-center justify-between rounded-xl border border-slate-200 p-4 text-sm font-bold"><span>시즌방 강습 신청 사용<small className="mt-1 block text-xs font-normal text-slate-500">켜면 확정 예약한 부원이 강습을 신청할 수 있어요.</small></span><input type="checkbox" checked={formData.teachingEnabled === true} onChange={event => handleChange('teachingEnabled', event.target.checked)} /></label></main>
+            </div>
         </ReservationLayout>
     );
 }

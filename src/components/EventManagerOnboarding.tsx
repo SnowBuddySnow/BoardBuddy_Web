@@ -105,7 +105,7 @@ export function EventManagerOnboardingReturnButton({ onReturn, onDismiss }: { on
         <Sparkles className="h-5 w-5 shrink-0" />
         <span>
           <span className="block text-xs font-black">이벤트 가이드로 돌아가기</span>
-          <span className="mt-0.5 block text-[11px] text-indigo-800">보던 단계에서 계속하기</span>
+          <span className="mt-0.5 block text-xs text-indigo-800">보던 단계에서 계속하기</span>
         </span>
         <ChevronRight className="h-4 w-4 shrink-0" />
       </button>
@@ -121,7 +121,7 @@ const clampStep = (index: number) => Number.isFinite(index) ? Math.min(Math.max(
 export default function EventManagerOnboarding({ open, canCreateEvents, initialStep = 0, onClose, onComplete, onNavigate }: EventManagerOnboardingProps) {
   const [stepIndex, setStepIndex] = useState(() => clampStep(initialStep));
   const dialogRef = useRef<HTMLElement>(null);
-  const contentRef = useRef<HTMLElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const step = steps[stepIndex];
   const StepIcon = step.icon;
@@ -172,7 +172,7 @@ export default function EventManagerOnboarding({ open, canCreateEvents, initialS
         <header className="shrink-0 border-b border-zinc-200 bg-white px-5 py-5 sm:px-7">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="flex items-center gap-2 text-[11px] font-black text-indigo-700"><Sparkles className="h-4 w-4 shrink-0" /> 이벤트 운영 시작 가이드</p>
+              <p className="flex items-center gap-2 text-xs font-black text-indigo-700"><Sparkles className="h-4 w-4 shrink-0" /> 이벤트 운영 시작 가이드</p>
               <h1 id="event-manager-onboarding-title" className="mt-1 text-xl font-black text-zinc-950 sm:text-2xl">이벤트 운영 시작하기</h1>
             </div>
             <button ref={closeRef} type="button" onClick={onClose} aria-label="이벤트 운영 시작 가이드 나중에 보기" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-zinc-200 text-zinc-500 hover:bg-zinc-100"><X className="h-5 w-5" /></button>
@@ -183,7 +183,7 @@ export default function EventManagerOnboarding({ open, canCreateEvents, initialS
         </header>
         <div className="flex min-h-0 flex-1">
           <aside className="hidden w-60 shrink-0 border-r border-zinc-200 bg-white p-5 md:block">
-            <p className="mb-3 text-[11px] font-black text-zinc-400">전체 순서</p>
+            <p className="mb-3 text-xs font-black text-zinc-500">전체 순서</p>
             <ol className="space-y-1.5">
               {steps.map((item, index) => {
                 const Icon = index < stepIndex ? Check : item.icon;
@@ -192,9 +192,9 @@ export default function EventManagerOnboarding({ open, canCreateEvents, initialS
             </ol>
             <p className="mt-6 rounded-2xl bg-indigo-50 p-4 text-xs leading-6 text-indigo-900">내 정보와 운영 센터에서<br />언제든 다시 열 수 있어요.</p>
           </aside>
-          <main ref={contentRef} className="min-w-0 flex-1 overflow-y-auto px-5 py-5 sm:px-8">
+          <div ref={contentRef} className="min-w-0 flex-1 overflow-y-auto px-5 py-5 sm:px-8">
             <div className="mx-auto max-w-3xl">
-              <div className="flex items-center justify-between gap-3 text-xs font-bold"><span className="rounded-full bg-indigo-50 px-3 py-1.5 text-indigo-900">{step.label}</span><span aria-live="polite" className="text-zinc-400">{stepIndex + 1} / {steps.length}</span></div>
+              <div className="flex items-center justify-between gap-3 text-xs font-bold"><span className="rounded-full bg-indigo-50 px-3 py-1.5 text-indigo-900">{step.label}</span><span aria-live="polite" className="text-zinc-500">{stepIndex + 1} / {steps.length}</span></div>
               <div className="mt-4 flex items-start gap-3"><StepIcon className="mt-1 h-7 w-7 shrink-0 text-[#162660]" /><h2 className="text-2xl font-black leading-tight text-zinc-950 sm:text-3xl">{step.title}</h2></div>
               <p className="mt-2 text-sm leading-6 text-zinc-600">{step.description}</p>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -207,7 +207,7 @@ export default function EventManagerOnboarding({ open, canCreateEvents, initialS
                  <button type="button" onClick={() => onNavigate(action.destination, stepIndex)} className="flex min-h-11 items-center gap-2 text-sm font-black text-[#162660]">{action.label}<ArrowRight className="h-4 w-4" /></button>
               </div>}
             </div>
-          </main>
+          </div>
         </div>
         <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-zinc-200 bg-white px-5 py-4 sm:px-7">
           <button type="button" onClick={onClose} className="hidden text-xs font-bold text-zinc-500 hover:text-zinc-800 sm:block">나중에 보기</button>

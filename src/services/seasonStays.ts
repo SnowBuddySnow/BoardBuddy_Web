@@ -71,9 +71,12 @@ export async function assignSeasonPasses(
     )
   ).data.data;
 }
+export type StayAnnouncementScope = "HOUSE" | "CREW";
+
 export interface StayAnnouncement {
   id: number;
   stayDate: string;
+  scope?: StayAnnouncementScope;
   title: string;
   body: string;
   sentAt: string;
@@ -130,7 +133,7 @@ export async function getStayAnnouncements(
 }
 export async function sendStayAnnouncement(
   crewId: number,
-  input: { date: string; requestKey: string; title: string; body: string },
+  input: { date: string; requestKey: string; title: string; body: string; scope?: StayAnnouncementScope },
 ): Promise<StayAnnouncement> {
   return (
     await apiClient.post<ApiResponse<StayAnnouncement>>(

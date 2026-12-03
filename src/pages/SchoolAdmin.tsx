@@ -269,7 +269,7 @@ export default function SchoolAdmin({ onBack }: SchoolAdminProps) {
         <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-[#F5F4F0] text-zinc-900">
             <header className="shrink-0 border-b border-zinc-200 bg-white px-5 py-4 lg:px-8">
                 <div className="mx-auto flex max-w-6xl items-center gap-4">
-                    <Button variant="ghost" onClick={onBack} className="-ml-2 shrink-0 text-zinc-700 hover:bg-zinc-100">
+                    <Button variant="ghost" onClick={onBack} className="-ml-2 shrink-0 text-zinc-700 hover:bg-zinc-100" aria-label="뒤로 가기">
                         <ChevronLeftIcon className="h-6 w-6" />
                     </Button>
                     <div className="min-w-0 flex-1">
@@ -289,7 +289,7 @@ export default function SchoolAdmin({ onBack }: SchoolAdminProps) {
                 </div>
             </header>
 
-            <main className="min-h-0 flex-1 overflow-y-auto">
+            <div data-page-main className="min-h-0 flex-1 overflow-y-auto">
                 <div className="mx-auto max-w-6xl space-y-5 p-4 pb-28 lg:p-8">
                     <section className="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
                         <p className="font-black">안전한 2단계 등록</p>
@@ -331,7 +331,7 @@ export default function SchoolAdmin({ onBack }: SchoolAdminProps) {
                         {catalogLoading && catalog.length === 0 ? (
                             <div className="flex justify-center py-12"><LoaderCircle className="h-6 w-6 animate-spin text-[#162660]" /></div>
                         ) : filteredCatalog.length === 0 ? (
-                            <p className="py-12 text-center text-sm font-semibold text-zinc-400">표시할 학교가 없습니다.</p>
+                            <p className="py-12 text-center text-sm font-semibold text-zinc-500">표시할 학교가 없습니다.</p>
                         ) : (
                             <div className="max-h-96 divide-y divide-zinc-100 overflow-y-auto">
                                 {filteredCatalog.map(school => (
@@ -340,11 +340,11 @@ export default function SchoolAdmin({ onBack }: SchoolAdminProps) {
                                         <div className="min-w-0 flex-1">
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <p className="font-bold">{school.name}</p>
-                                                <span className={`rounded-full px-2 py-0.5 text-[10px] font-black ${school.active ? 'bg-emerald-50 text-emerald-700' : 'bg-zinc-100 text-zinc-500'}`}>
+                                                <span className={`rounded-full px-2 py-0.5 text-xs font-black ${school.active ? 'bg-emerald-50 text-emerald-700' : 'bg-zinc-100 text-zinc-600'}`}>
                                                     {school.active ? '활성' : '비활성'}
                                                 </span>
                                             </div>
-                                            <p className="mt-1 truncate font-mono text-xs text-zinc-400">
+                                            <p className="mt-1 truncate font-mono text-xs text-zinc-500">
                                                 {school.schoolCode}{school.emailDomains.length ? ` · ${school.emailDomains.join(', ')}` : ''}
                                             </p>
                                         </div>
@@ -413,7 +413,7 @@ export default function SchoolAdmin({ onBack }: SchoolAdminProps) {
                                         </span>
                                         <span className="min-w-0 flex-1">
                                             <span className="block truncate font-black">{draft.name || '새 학교'}</span>
-                                            <span className="block truncate text-xs text-zinc-400">
+                                            <span className="block truncate text-xs text-zinc-500">
                                                 {draft.schoolCode || '코드는 생성 시 자동 발급'}
                                             </span>
                                         </span>
@@ -422,7 +422,7 @@ export default function SchoolAdmin({ onBack }: SchoolAdminProps) {
                                     <button
                                         type="button"
                                         onClick={() => duplicateDraft(draft)}
-                                        className="rounded-lg p-2 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+                                        className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700"
                                         title="입력 형식 복제"
                                     >
                                         <Copy className="h-4 w-4" />
@@ -430,7 +430,7 @@ export default function SchoolAdmin({ onBack }: SchoolAdminProps) {
                                     <button
                                         type="button"
                                         onClick={() => removeDraft(draft.key)}
-                                        className="rounded-lg p-2 text-zinc-400 hover:bg-red-50 hover:text-red-600"
+                                        className="rounded-lg p-2 text-zinc-500 hover:bg-red-50 hover:text-red-600"
                                         title="학교 행 삭제"
                                     >
                                         <Trash2 className="h-4 w-4" />
@@ -461,7 +461,7 @@ export default function SchoolAdmin({ onBack }: SchoolAdminProps) {
                                         </label>
                                         <label>
                                             <span className="text-xs font-black text-zinc-600">검색 별칭</span>
-                                            <span className="ml-2 text-[11px] text-zinc-400">줄바꿈 또는 쉼표로 구분</span>
+                                            <span className="ml-2 text-xs text-zinc-500">줄바꿈 또는 쉼표로 구분</span>
                                             <textarea
                                                 value={draft.aliases}
                                                 onChange={event => updateDraft(draft.key, { aliases: event.target.value })}
@@ -472,7 +472,7 @@ export default function SchoolAdmin({ onBack }: SchoolAdminProps) {
                                         </label>
                                         <label>
                                             <span className="text-xs font-black text-zinc-600">허용 이메일 도메인</span>
-                                            <span className="ml-2 text-[11px] text-zinc-400">줄바꿈 또는 쉼표로 구분</span>
+                                            <span className="ml-2 text-xs text-zinc-500">줄바꿈 또는 쉼표로 구분</span>
                                             <textarea
                                                 value={draft.emailDomains}
                                                 onChange={event => updateDraft(draft.key, { emailDomains: event.target.value })}
@@ -483,7 +483,7 @@ export default function SchoolAdmin({ onBack }: SchoolAdminProps) {
                                         </label>
                                         <label className="lg:col-span-2">
                                             <span className="text-xs font-black text-zinc-600">외부 식별자</span>
-                                            <span className="ml-2 text-[11px] text-zinc-400">선택 · 한 줄에 AUTHORITY=value</span>
+                                            <span className="ml-2 text-xs text-zinc-500">선택 · 한 줄에 AUTHORITY=value</span>
                                             <textarea
                                                 value={draft.externalIdentifiers}
                                                 onChange={event => updateDraft(draft.key, { externalIdentifiers: event.target.value })}
@@ -530,7 +530,7 @@ export default function SchoolAdmin({ onBack }: SchoolAdminProps) {
                                         <div key={`${school.name}-${index}`} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center">
                                             <div className="min-w-0 flex-1">
                                                 <p className="font-bold">{school.name}</p>
-                                                <p className="mt-0.5 font-mono text-xs text-zinc-400">{school.schoolCode || '반영 시 코드 생성'}</p>
+                                                <p className="mt-0.5 font-mono text-xs text-zinc-500">{school.schoolCode || '반영 시 코드 생성'}</p>
                                             </div>
                                             <span className={`w-fit rounded-full px-2.5 py-1 text-xs font-black ring-1 ring-inset ${style.className}`}>
                                                 {style.label}
@@ -542,7 +542,7 @@ export default function SchoolAdmin({ onBack }: SchoolAdminProps) {
                         </section>
                     )}
                 </div>
-            </main>
+            </div>
 
             <footer className="shrink-0 border-t border-zinc-200 bg-white/95 px-4 py-3 backdrop-blur lg:px-8">
                 <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">

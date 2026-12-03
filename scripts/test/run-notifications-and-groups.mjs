@@ -31,6 +31,7 @@ try {
         ...process.env,
         BOARDBUDDY_VITE_CACHE_DIR: "node_modules/.vite-notif-groups-test",
         VITE_API_BASE_URL: `${origin}/__scenario_api`,
+        VITE_EVENTS_ENABLED: "true",
         VITE_KAKAO_JAVASCRIPT_KEY: "",
       },
     },

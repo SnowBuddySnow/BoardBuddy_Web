@@ -80,7 +80,7 @@ describe('temporary school-verification requirement pause', () => {
         api.getCrewMembers.mockResolvedValue([]);
         api.getApplicants.mockResolvedValue([{ applicationId: 22, userId: 2, userName: 'Applicant', status: 'PENDING',
             universityVerificationStatus: 'NOT_VERIFIED', userType: 'KUSBF', schoolName: 'School', studentId: '1234' }]);
-        await act(async () => root.render(<CrewMember onBack={vi.fn()} />));
+        await act(async () => root.render(<CrewMember management onBack={vi.fn()} />));
         const tab = Array.from(container.querySelectorAll('button')).find(node => node.textContent?.includes('승인 대기'))!;
         await act(async () => tab.click());
         const approve = Array.from(container.querySelectorAll('button')).find(node => node.textContent?.trim() === '수락')!;

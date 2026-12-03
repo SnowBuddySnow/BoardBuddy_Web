@@ -76,13 +76,13 @@ export function EventConsentPreview({ items, consentWindowMinutes, open, onClose
                         </span>
                         <div>
                             <h2 id="event-consent-preview-title" className="text-sm font-black text-zinc-900">참가자 화면 미리보기</h2>
-                            <p className="text-[10px] font-semibold text-zinc-400">입력 내용은 저장되지 않습니다</p>
+                            <p className="text-xs font-semibold text-zinc-500">입력 내용은 저장되지 않습니다</p>
                         </div>
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
-                        className="min-h-11 min-w-11 rounded-full p-2 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+                        className="min-h-11 min-w-11 rounded-full p-2 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700"
                         aria-label="미리보기 닫기"
                     >
                         <X className="h-5 w-5" />
@@ -99,7 +99,7 @@ export function EventConsentPreview({ items, consentWindowMinutes, open, onClose
                                 <div className="min-w-0 flex-1">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <h3 className="text-base font-black text-zinc-900">참가자 응답 시트</h3>
-                                        <span className="rounded-full bg-white/80 px-2.5 py-1 text-[11px] font-black text-amber-700">
+                                        <span className="rounded-full bg-white/80 px-2.5 py-1 text-xs font-black text-amber-700">
                                             필수 {completedRequiredItems}/{requiredItemEntries.length}
                                         </span>
                                     </div>
@@ -120,7 +120,7 @@ export function EventConsentPreview({ items, consentWindowMinutes, open, onClose
                             <div className="p-10 text-center">
                                 <Info className="mx-auto h-8 w-8 text-zinc-300" />
                                 <p className="mt-3 text-sm font-bold text-zinc-500">아직 응답 항목이 없습니다</p>
-                                <p className="mt-1 text-xs text-zinc-400">미리보기를 닫고 템플릿이나 맞춤 항목을 추가해 주세요.</p>
+                                <p className="mt-1 text-xs text-zinc-500">미리보기를 닫고 템플릿이나 맞춤 항목을 추가해 주세요.</p>
                             </div>
                         ) : (
                             <div className="space-y-3 p-4 sm:p-5">
@@ -136,19 +136,19 @@ export function EventConsentPreview({ items, consentWindowMinutes, open, onClose
                                         >
                                             <div className="flex items-start gap-3">
                                                 <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-black ${
-                                                    isInformation ? 'bg-blue-100 text-[#162660]' : 'bg-zinc-100 text-zinc-500'
+                                                    isInformation ? 'bg-blue-100 text-[#162660]' : 'bg-zinc-100 text-zinc-600'
                                                 }`}>
                                                     {isInformation ? <Info className="h-3.5 w-3.5" /> : index + 1}
                                                 </span>
                                                 <div className="min-w-0 flex-1">
                                                     <div className="flex flex-wrap items-center gap-2">
                                                         <h4 className="text-sm font-black text-zinc-900">{item.title || '제목 없는 항목'}</h4>
-                                                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-black ${
+                                                        <span className={`rounded-full px-2 py-0.5 text-xs font-black ${
                                                             isInformation
                                                                 ? 'bg-blue-100 text-[#162660]'
                                                                 : item.required
                                                                     ? 'bg-red-50 text-red-600'
-                                                                    : 'bg-zinc-100 text-zinc-500'
+                                                                    : 'bg-zinc-100 text-zinc-600'
                                                         }`}>
                                                             {isInformation ? '안내' : item.required ? '필수' : '선택'}
                                                         </span>

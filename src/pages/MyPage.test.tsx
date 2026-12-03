@@ -20,7 +20,7 @@ afterEach(async () => {
 });
 it.each([
   ["CREW_CAPTAIN", "크루장"],
-  ["CREW_MANAGER", "임원진"],
+  ["CREW_MANAGER", "크루 매니저"],
   ["CREW_MEMBER", "부원"],
 ])("shows the server crew role %s as %s", async (role, label) => {
   user.get.mockResolvedValue({

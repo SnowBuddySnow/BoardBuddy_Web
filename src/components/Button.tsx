@@ -17,9 +17,9 @@ const buttonVariants = cva(
         outline:
           'bg-white text-brand-navy border-zinc-300 hover:border-brand-navy hover:bg-brand-navy/5 focus-visible:ring-brand-navy',
         ghost:
-          'bg-transparent text-zinc-700 border-transparent hover:bg-zinc-100 focus-visible:ring-zinc-300',
+          'bg-transparent text-zinc-700 border-transparent hover:bg-zinc-100 focus-visible:ring-brand-navy',
         danger:
-          'bg-[#ef4444] text-white border-[#ef4444] hover:bg-[#dc2626] hover:border-[#dc2626] focus-visible:ring-[#ef4444]',
+          'bg-red-600 text-white border-red-600 hover:bg-red-700 hover:border-red-700 focus-visible:ring-red-600',
       },
       size: {
         small: 'min-h-9 px-3 py-1.5 text-sm',

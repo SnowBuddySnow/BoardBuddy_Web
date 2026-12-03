@@ -150,7 +150,7 @@ export default function ProfileTypeConfirmation({ onSuccess }: ProfileTypeConfir
 
     return (
         <div className="flex h-full flex-1 overflow-y-auto bg-[#F5F4F0] px-5 py-8 sm:px-8">
-            <main className="m-auto w-full max-w-2xl rounded-[2rem] border border-zinc-200 bg-white p-6 shadow-xl sm:p-10">
+            <div data-page-main className="m-auto w-full max-w-2xl rounded-[2rem] border border-zinc-200 bg-white p-6 shadow-xl sm:p-10">
                 <p className="text-sm font-black text-[#162660]">프로필 확인</p>
                 <h1 className="mt-2 text-2xl font-black text-zinc-950">어떤 프로필을 사용하시나요?</h1>
                 <p className="mt-3 text-sm leading-6 text-zinc-500">
@@ -290,7 +290,7 @@ export default function ProfileTypeConfirmation({ onSuccess }: ProfileTypeConfir
                 >
                     {submitting ? '저장 중...' : '확인하고 계속하기'}
                 </Button>
-            </main>
+            </div>
         </div>
     );
 }

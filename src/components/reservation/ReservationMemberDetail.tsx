@@ -1,3 +1,6 @@
+import { effectiveSettlement, settlementLabel } from '../../lib/settlement';
+import { upsertStayCharge, type StayChargeStatus } from '../../services/seasonHouseMatrix';
+import { getApiErrorMessage } from '../../lib/apiError';
 import { overlayMotion, dialogMotion } from '../../lib/motion';
 import { m } from 'motion/react';
 import { useEffect, useRef, useState } from "react";
@@ -23,13 +26,16 @@ export default function ReservationMemberDetail({
   onSaved: (value: {
     paymentStatus?: PaymentStatus | null;
     managerMemo?: string | null;
+    settlementStatus?: StayChargeStatus | null;
+    settlementUpdatedAt?: string | null;
   }) => void;
   onClose: () => void;
   onDelete: () => Promise<void>;
 }) {
-  const [payment, setPayment] = useState<PaymentStatus | "">(
-    member.paymentStatus ?? "",
+  const [payment, setPayment] = useState<StayChargeStatus | "">(
+    effectiveSettlement(member) ?? "",
   );
+  const settlementSnapshot = useRef({ status: member.settlementStatus, updatedAt: member.settlementUpdatedAt });
   const [memo, setMemo] = useState(member.managerMemo ?? "");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -48,18 +54,17 @@ export default function ReservationMemberDetail({
     setBusy(true);
     setMessage("");
     try {
-      const updated = await updateReservationManagement(
-        crewId,
-        member.reservationId,
-        guest ? payment || null : (member.paymentStatus ?? null),
-        memo.trim() || null,
-      );
-      onSaved(updated);
+      if (guest && payment && payment !== settlementSnapshot.current.status) {
+        if (member.settlementStatus === undefined) throw Error('정산 정보를 새로 조회한 뒤 다시 시도해 주세요.');
+        const charge = await upsertStayCharge(crewId, { chargeKind: 'STAY_USAGE_FEE', reservationId: member.reservationId, paymentStatus: payment, preserveDetails: true, checkExpectedPaymentStatus: true, expectedPaymentStatus: settlementSnapshot.current.status ?? null, expectedUpdatedAt: settlementSnapshot.current.updatedAt ?? null });
+        settlementSnapshot.current = { status: charge.paymentStatus, updatedAt: charge.updatedAt };
+        onSaved({ settlementStatus: charge.paymentStatus, settlementUpdatedAt: charge.updatedAt, paymentStatus: charge.paymentStatus === 'PAID' || charge.paymentStatus === 'UNPAID' ? charge.paymentStatus : null });
+      }
+      const updated = await updateReservationManagement(crewId, member.reservationId, null, memo.trim() || null);
+      onSaved({ ...updated, settlementStatus: settlementSnapshot.current.status, settlementUpdatedAt: settlementSnapshot.current.updatedAt });
       setMessage("관리 정보를 저장했습니다.");
-    } catch {
-      setMessage(
-        "저장하지 못했습니다. 입력 내용을 확인하고 다시 시도해 주세요.",
-      );
+    } catch (e) {
+      setMessage(getApiErrorMessage(e) || (e instanceof Error ? e.message : "저장하지 못했습니다. 입력은 유지됩니다."));
     } finally {
       lock.current = false;
       setBusy(false);
@@ -141,14 +146,13 @@ export default function ReservationMemberDetail({
                   value={payment}
                   disabled={busy}
                   onChange={(event) => {
-                    setPayment(event.target.value as PaymentStatus | "");
+                    setPayment(event.target.value as StayChargeStatus | "");
                     setMessage("");
                   }}
                   className="reservation-input mt-1 w-full"
                 >
-                  <option value="">미확인</option>
-                  <option value="UNPAID">미입금</option>
-                  <option value="PAID">입금 완료</option>
+                  <option value="" disabled={effectiveSettlement(member) != null}>정산 기록 없음</option>
+                  {(Object.keys(settlementLabel) as StayChargeStatus[]).map(status => <option key={status} value={status}>{settlementLabel[status]}</option>)}
                 </select>
               </label>
             )}

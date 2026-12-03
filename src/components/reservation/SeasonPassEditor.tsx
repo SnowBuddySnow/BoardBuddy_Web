@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { getApiErrorMessage } from "../../lib/apiError";
 import {
   getSeasonPass,
   saveSeasonPass,
@@ -79,9 +80,10 @@ export default function SeasonPassEditor({
       setEditing(false);
       setMessage("이용권을 저장했습니다.");
       onSaved();
-    } catch {
+    } catch (err) {
       setMessage(
-        "저장하지 못했습니다. 이미 확정된 박수와 권한을 확인해 주세요.",
+        getApiErrorMessage(err) ||
+          "저장하지 못했습니다. 입력값과 권한을 확인해 주세요.",
       );
     } finally {
       lock.current = false;
@@ -124,7 +126,7 @@ export default function SeasonPassEditor({
                     ],
                   ].map(([label, value]) => (
                     <div key={label}>
-                      <dt className="text-[11px] text-slate-500">{label}</dt>
+                      <dt className="text-xs text-slate-500">{label}</dt>
                       <dd className="mt-1 text-sm font-bold">{value}</dd>
                     </div>
                   ))}

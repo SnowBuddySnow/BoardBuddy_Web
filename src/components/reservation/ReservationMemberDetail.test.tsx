@@ -2,10 +2,11 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
-const api = vi.hoisted(() => ({ update: vi.fn() }));
+const api = vi.hoisted(() => ({ update: vi.fn(), charge: vi.fn() }));
 vi.mock("../../services/crew", () => ({
   updateReservationManagement: api.update,
 }));
+vi.mock("../../services/seasonHouseMatrix", () => ({ upsertStayCharge: api.charge }));
 import ReservationMemberDetail from "./ReservationMemberDetail";
 let root: ReturnType<typeof createRoot>, container: HTMLDivElement;
 beforeEach(() => {
@@ -26,6 +27,8 @@ const member = {
   participantAccountId: 2,
   status: "CONFIRMED",
   paymentStatus: "UNPAID" as const,
+  settlementStatus: "UNPAID" as const,
+  settlementUpdatedAt: "2026-11-15T00:00:00",
   managerMemo: null,
 };
 const render = async (guest: boolean, canManage = true) => {
@@ -59,9 +62,8 @@ it("shows payment controls only for managed guests", async () => {
 });
 it("keeps a guest payment draft after failure and saves only on explicit retry", async () => {
   const saved = await render(true);
-  api.update
-    .mockRejectedValueOnce(new Error("offline"))
-    .mockResolvedValueOnce({ paymentStatus: "PAID", managerMemo: null });
+  api.charge.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({ paymentStatus: "PAID", updatedAt: "2026-11-15T01:00:00" });
+  api.update.mockResolvedValue({ paymentStatus: "PAID", managerMemo: null });
   const field = container.querySelector("select")!;
   await act(async () => {
     field.value = "PAID";
@@ -75,9 +77,7 @@ it("keeps a guest payment draft after failure and saves only on explicit retry",
   expect(field.value).toBe("PAID");
   expect(saved).not.toHaveBeenCalled();
   await act(async () => save().click());
-  expect(api.update).toHaveBeenLastCalledWith(17, 77, "PAID", null);
-  expect(saved).toHaveBeenCalledWith({
-    paymentStatus: "PAID",
-    managerMemo: null,
-  });
+  expect(api.charge).toHaveBeenLastCalledWith(17, expect.objectContaining({ reservationId: 77, paymentStatus: "PAID", checkExpectedPaymentStatus: true, expectedPaymentStatus: "UNPAID", expectedUpdatedAt: "2026-11-15T00:00:00", preserveDetails: true }));
+  expect(api.update).toHaveBeenLastCalledWith(17, 77, null, null);
+  expect(saved).toHaveBeenCalledWith(expect.objectContaining({ paymentStatus: "PAID", managerMemo: null, settlementStatus: "PAID", settlementUpdatedAt: "2026-11-15T01:00:00" }));
 });

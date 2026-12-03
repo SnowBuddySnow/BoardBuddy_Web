@@ -8,7 +8,7 @@ const origin = 'http://127.0.0.1:5189';
 const assert = (condition, message) => { if (!condition) throw Error(message); };
 let server; const completed = [];
 try {
-    server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', '5189', '--strictPort'], { cwd: root, stdio: 'ignore', env: { ...process.env, BOARDBUDDY_VITE_CACHE_DIR: 'node_modules/.vite-management-test', VITE_API_BASE_URL: `${origin}/__scenario_api`, VITE_KAKAO_JAVASCRIPT_KEY: '' } });
+    server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', '5189', '--strictPort'], { cwd: root, stdio: 'ignore', env: { ...process.env, BOARDBUDDY_VITE_CACHE_DIR: 'node_modules/.vite-management-test', VITE_API_BASE_URL: `${origin}/__scenario_api`, VITE_EVENTS_ENABLED: 'true', VITE_KAKAO_JAVASCRIPT_KEY: '' } });
     let ready = false;
     for (let i = 0; i < 100; i++) { if (server.exitCode != null) throw Error('Mobile fixture server exited'); try { if ((await fetch(origin)).ok) { ready = true; break; } } catch { /* startup */ } await new Promise(resolve => setTimeout(resolve, 100)); }
     assert(ready, 'Server not ready'); mkdirSync(`${root}/output/playwright`, { recursive: true });
@@ -172,13 +172,15 @@ try {
                 }
                 await page.getByRole('heading',{name:'가상 크루와 함께하는 오늘',exact:true}).waitFor();
                 if(role==='CREW_CAPTAIN') await page.screenshot({path:`${root}/output/playwright/home-crew-settings-${name}-${width}.png`});
+                await page.getByRole('button',{name:'운영 센터',exact:true}).click();
                 await page.getByRole('button',{name:'크루 설정',exact:true}).click();
                 await page.getByRole('heading',{name:'크루 설정',exact:true}).waitFor(); await fits();
                 await page.screenshot({path:`${root}/output/playwright/crew-settings-${role}-${name}-${width}.png`});
                 assert((await page.getByRole('button',{name:'PIN 재발급',exact:true}).count()>0)===(role==='CREW_CAPTAIN'),'Manager gained captain-only controls');
                 await page.getByRole('button',{name:'뒤로 가기',exact:true}).click();
-                await page.getByRole('heading',{name:'가상 크루와 함께하는 오늘',exact:true}).waitFor();
-                await page.getByRole('navigation',{name:width>=1024?'주요 메뉴':'하단 메뉴',exact:true}).getByRole('button',{name:'내 크루',exact:true}).click();
+                await page.getByRole('heading',{name:'운영 센터',exact:true}).waitFor();
+                await page.getByRole('navigation',{name:width>=1024?'주요 메뉴':'하단 메뉴',exact:true}).getByRole('button',{name:'나의 크루',exact:true}).click();
+                await page.getByRole('button',{name:'운영 센터로 이동',exact:true}).click();
                 await page.getByRole('button',{name:'크루 설정',exact:true}).click();
                 await page.getByRole('heading',{name:'크루 설정',exact:true}).waitFor();
                 assert(!state.traffic.some(item=>item.path==='/crews/17/managers'),'Crew detail required a separate manager-list request');
@@ -190,7 +192,7 @@ try {
             }
             state.role='CREW_MEMBER';
             await page.goto(`${origin}/?view=crew_settings`);
-            await page.getByRole('alert').getByText('크루장과 임원진만 설정을 관리할 수 있어요.',{exact:true}).waitFor();
+            await page.getByRole('alert').getByText('크루장·매니저 또는 해당 이벤트의 운영 권한이 필요합니다.',{exact:true}).waitFor();
             assert(await page.getByRole('button',{name:'저장하기',exact:true}).count()===0,'Member direct entry exposes the settings form');
             completed.push(`${name}-${width}-participant-save-approve-event-edit-home-calendar`); await context.close();
         } } finally { await browser.close(); }

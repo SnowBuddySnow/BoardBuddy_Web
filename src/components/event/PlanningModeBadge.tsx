@@ -5,9 +5,11 @@ import { PLANNING_MODE_COPY } from './planningModeCopy';
 
 interface PlanningModeBadgeProps {
     mode: EventPlanningMode;
+    /** 28px tall for dense lists; still clears the 24px target minimum. */
+    compact?: boolean;
 }
 
-export function PlanningModeBadge({ mode }: PlanningModeBadgeProps) {
+export function PlanningModeBadge({ mode, compact = false }: PlanningModeBadgeProps) {
     const [isOpen, setIsOpen] = useState(false);
     const memberPlanned = mode === 'MEMBER_PLANNED';
     const copy = PLANNING_MODE_COPY[mode];
@@ -21,7 +23,7 @@ export function PlanningModeBadge({ mode }: PlanningModeBadgeProps) {
                 event.stopPropagation();
                 setIsOpen(current => !current);
             }}
-            className={`relative inline-flex min-h-11 items-center gap-2 whitespace-normal px-3 py-2 text-xs font-bold border rounded-full focus:outline-none focus:ring-2 focus:ring-current/30 ${memberPlanned
+            className={`relative inline-flex ${compact ? 'min-h-7 gap-1 px-2.5 py-1' : 'min-h-11 gap-2 px-3 py-2'} items-center whitespace-nowrap text-xs font-bold border rounded-full focus:outline-none focus:ring-2 focus:ring-current/30 ${memberPlanned
             ? 'border-amber-200 bg-amber-50 text-amber-900'
             : 'border-[#162660]/10 bg-[#162660]/5 text-[#162660]'}`}
         >

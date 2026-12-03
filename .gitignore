@@ -32,3 +32,4 @@ output/design/
 *.njsproj
 *.sln
 *.sw?
+output/a11y/

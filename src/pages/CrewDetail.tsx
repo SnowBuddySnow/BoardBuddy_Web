@@ -1,34 +1,38 @@
 import { Button } from '../components/Button';
-import { ChevronLeftIcon, ChevronRightIcon, Crown, GraduationCap, UsersRound, SettingsIcon, Sparkles, Ticket } from 'lucide-react';
+import { CalendarDays, ChevronLeftIcon, ChevronRightIcon, Crown, GraduationCap, LayoutDashboard, UsersRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { getCrewInfo } from '../services/crew';
 import { getUserInfo } from '../services/user';
 import { CrewDetail as CrewDetailType } from '../types/api';
 import { isCrewManagerRole } from '../constants/crewRole';
-import MemberStats from './MemberStats';
-import { GuestInviteShareCard } from '../components/guest/GuestInviteShareCard';
-import ManagerFeatureOnboarding from '../components/ManagerFeatureOnboarding';
+import { ErrorState, LoadingState } from '../components/LoadState';
 
 
 interface CrewDetailProps {
     onBack: () => void;
     onCalendarClick: () => void;
     onMemberClick: () => void;
-    onSettingsClick: () => void;
+    onSettingsClick?: () => void;
+    onOpenOperations?: () => void;
     onPassesClick?: () => void;
     onSeasonMatrixClick?: () => void;
     seasonAvailable: boolean;
 }
 
-export default function CrewDetail({ onBack, onCalendarClick, onMemberClick, onSettingsClick, onPassesClick, onSeasonMatrixClick, seasonAvailable }: CrewDetailProps) {
+// Navigation panels on this screen share one look so each reads as a tappable row.
+const crewNavPanel = 'mt-4 flex min-h-16 w-full items-center justify-between gap-3 rounded-2xl border bg-white px-5 py-4 text-left transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#162660] dark:bg-zinc-900 dark:hover:bg-zinc-800';
+
+export default function CrewDetail({ onBack, onCalendarClick, onMemberClick, onOpenOperations }: CrewDetailProps) {
     const [crewInfo, setCrewInfo] = useState<CrewDetailType | null>(null);
     const [loading, setLoading] = useState(true);
     const [isManager, setIsManager] = useState(false);
-    const [showStats, setShowStats] = useState(false);
-    const [showFeatureOnboarding, setShowFeatureOnboarding] = useState(false);
+    const [loadError, setLoadError] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0);
 
     useEffect(() => {
         const fetchData = async () => {
+            setLoading(true);
+            setLoadError(false);
             try {
                 // 1. Get User Info
                 const userData = await getUserInfo();
@@ -45,23 +49,33 @@ export default function CrewDetail({ onBack, onCalendarClick, onMemberClick, onS
                 }
             } catch (err: unknown) {
                 console.error('Failed to fetch data:', err);
+                setLoadError(true);
             } finally {
                 setLoading(false);
             }
         };
 
         fetchData();
-    }, []);
+    }, [reloadKey]);
 
     if (loading) {
-        return <div className="flex-1 flex items-center justify-center h-full bg-[#FAF8F3] text-sm text-zinc-500 dark:bg-zinc-950">크루 정보를 불러오는 중...</div>;
+        return <div className="flex-1 h-full bg-[#FAF8F3] px-4 py-6"><LoadingState label="크루 정보를 불러오는 중" cards={2} /></div>;
+    }
+
+    if (loadError) {
+        return (
+            <div className="flex-1 flex flex-col items-center justify-center gap-4 h-full bg-[#FAF8F3] px-6">
+                <ErrorState message="크루 정보를 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요." onRetry={() => setReloadKey(key => key + 1)} className="w-full max-w-sm" />
+                <Button variant="ghost" onClick={onBack}>돌아가기</Button>
+            </div>
+        );
     }
 
     if (!crewInfo) {
         // Fallback if no crew info found (e.g. user not in crew)
         return (
             <div className="flex-1 flex flex-col items-center justify-center h-full bg-white dark:bg-zinc-950">
-                <p className="text-zinc-500">크루 정보를 찾을 수 없습니다.</p>
+                <p className="text-zinc-600">크루 정보를 찾을 수 없습니다.</p>
                 <Button variant="ghost" onClick={onBack} className="mt-4">
                     돌아가기
                 </Button>
@@ -69,22 +83,19 @@ export default function CrewDetail({ onBack, onCalendarClick, onMemberClick, onS
         );
     }
 
-    if (showStats) {
-        return <MemberStats crewId={crewInfo.crew_id} onBack={() => setShowStats(false)} />;
-    }
-
     return (
         <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#FAF8F3] dark:bg-zinc-950">
             {/* Header */}
-            <header className="px-4 py-3 flex items-center justify-between relative border-b border-zinc-100 bg-white dark:border-zinc-800 dark:bg-zinc-950">
-                <Button variant="ghost" onClick={onBack} aria-label="뒤로 가기" className="-ml-2 text-zinc-900 dark:text-zinc-100">
+            {/* Equal side columns centre the title without transforms or :has(), so older phone browsers centre it too. */}
+            <header className="relative grid grid-cols-[3rem_minmax(0,1fr)_3rem] items-center border-b border-zinc-100 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-950">
+                <Button variant="ghost" onClick={onBack} aria-label="뒤로 가기" className="-ml-2 justify-self-start text-zinc-900 dark:text-zinc-100">
                     <ChevronLeftIcon className="w-6 h-6" />
                 </Button>
-                <h1 className="text-lg font-black text-zinc-900 dark:text-zinc-100 absolute left-1/2 -translate-x-1/2">내 크루</h1>
-                <div className="w-10" /> {/* Spacer for centering */}
+                <h1 className="truncate text-center text-lg font-black text-zinc-900 dark:text-zinc-100">나의 크루</h1>
+                <span aria-hidden="true" />
             </header>
 
-            <main className="flex-1 overflow-y-auto px-5 pt-6 pb-[120px] sm:px-8 sm:pt-8">
+            <div data-page-main className="flex-1 overflow-y-auto px-5 pt-6 pb-[120px] sm:px-8 sm:pt-8">
                 <div className="mx-auto w-full max-w-3xl">
 
                     {/* Main Card */}
@@ -103,7 +114,7 @@ export default function CrewDetail({ onBack, onCalendarClick, onMemberClick, onS
                                     <GraduationCap className="mt-0.5 h-4 w-4 shrink-0" />
                                     <span className="break-keep [overflow-wrap:anywhere]">{crewInfo.univ}</span>
                                 </p>}
-                                <h2 id="crew-name" className="break-keep text-2xl font-black leading-tight tracking-tight text-white [overflow-wrap:anywhere] sm:text-3xl">{crewInfo.name}</h2>
+                                <h2 id="crew-name" className="break-keep text-xl font-black leading-tight tracking-tight text-white [overflow-wrap:anywhere] sm:text-2xl">{crewInfo.name}</h2>
                             </div>
                         </div>
 
@@ -128,95 +139,37 @@ export default function CrewDetail({ onBack, onCalendarClick, onMemberClick, onS
                         </div>
                     </section>
 
-                    {/* Manager Feature Onboarding Demo Button */}
-                    {isManager && (
-                        <button
-                            type="button"
-                            onClick={() => setShowFeatureOnboarding(true)}
-                            className="mt-4 flex w-full items-center justify-between gap-3 rounded-2xl border border-[#162660]/20 bg-[#162660] px-5 py-4 text-left text-white shadow-sm transition-colors hover:bg-[#0f1b48] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#162660]"
-                        >
-                            <span className="flex min-w-0 items-start gap-3">
-                                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15">
-                                    <Sparkles className="h-5 w-5 text-amber-200" />
-                                </span>
-                                <span className="min-w-0">
-                                    <span className="flex flex-wrap items-center gap-2">
-                                        <span className="text-sm font-black">운영진 기능 온보딩 체험하기</span>
-                                        <span className="rounded-full bg-amber-300/20 px-2 py-0.5 text-[10px] font-black text-amber-200">
-                                            체험
-                                        </span>
-                                    </span>
-                                    <span className="mt-1 block text-xs leading-5 text-blue-100">
-                                        시즌방 이용 매트릭스 · 자동 오픈 · 취소 잠금 · 이중 정산 · 게스트 · 비공개 메모
-                                    </span>
-                                </span>
+                    {isManager && onOpenOperations && (
+                        <button type="button" onClick={onOpenOperations} className={`${crewNavPanel} border-[#162660]/20`}>
+                            <span className="flex min-w-0 items-center gap-3">
+                                <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#162660] text-white"><LayoutDashboard className="h-5 w-5" /></span>
+                                <span className="font-bold text-[#162660] dark:text-blue-200">운영 센터로 이동</span>
                             </span>
-                            <ChevronRightIcon className="h-5 w-5 shrink-0 text-blue-200" />
-                        </button>
-                    )}
-
-                    {/* Manager Settings Button */}
-                    {isManager && onPassesClick && <button type="button" onClick={onPassesClick} className="mt-4 flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-white px-5 py-3 text-left text-sm font-bold text-[#162660]"><span className="flex items-center gap-3"><Ticket className="h-5 w-5" />이용권 관리</span><ChevronRightIcon className="h-4 w-4 text-zinc-400" /></button>}
-                    {isManager && (
-                        <button
-                            type="button"
-                            onClick={onSettingsClick}
-                            className="mt-4 flex w-full items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-white px-5 py-4 text-left transition-colors hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800"
-                        >
-                            <span className="flex items-center gap-3"><SettingsIcon className="h-5 w-5 text-zinc-500 dark:text-zinc-400" /><span className="text-sm font-bold text-zinc-800 dark:text-zinc-100">크루 설정</span></span>
-                            <ChevronRightIcon className="h-4 w-4 text-zinc-400" />
+                            <ChevronRightIcon aria-hidden="true" className="h-5 w-5 shrink-0 text-[#162660] dark:text-blue-200" />
                         </button>
                     )}
 
                     {/* Calendar remains readable while new reservations are held. */}
                     {(
                         <>
-                            <button
-                                onClick={onCalendarClick}
-                                className="mt-4 w-full bg-white border border-zinc-200 dark:border-zinc-800 dark:bg-zinc-900 rounded-2xl p-5 flex items-center justify-between hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors mb-4"
-                            >
-                                <span className="font-bold text-zinc-600 dark:text-zinc-300">크루 달력</span>
-                                <div className="flex items-center gap-1 text-zinc-500 dark:text-zinc-400">
+                            <button type="button" onClick={onCalendarClick} className={`${crewNavPanel} mb-4 border-zinc-200 dark:border-zinc-800`}>
+                                <span className="flex min-w-0 items-center gap-3">
+                                    <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"><CalendarDays className="h-5 w-5" /></span>
+                                    <span className="font-bold text-zinc-800 dark:text-zinc-100">크루 달력</span>
+                                </span>
+                                <span className="flex items-center gap-1 text-zinc-600 dark:text-zinc-400">
                                     <span className="text-sm font-medium">확인하기</span>
-                                    <ChevronRightIcon className="w-5 h-5" />
-                                </div>
+                                    <ChevronRightIcon aria-hidden="true" className="h-5 w-5" />
+                                </span>
                             </button>
 
-                            {seasonAvailable && <button
-                                onClick={() => setShowStats(true)}
-                                className="w-full bg-white border border-zinc-200 dark:border-zinc-800 dark:bg-zinc-900 rounded-2xl p-5 flex items-center justify-between hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors"
-                            >
-                                <span className="font-bold text-zinc-600 dark:text-zinc-300">시즌방 사용 기록</span>
-                                <div className="flex items-center gap-1 text-zinc-500 dark:text-zinc-400">
-                                    <span className="text-sm font-medium">확인하기</span>
-                                    <ChevronRightIcon className="w-5 h-5" />
-                                </div>
-                            </button>}
 
-                            {seasonAvailable && crewInfo.seasonHouseGuestEnabled !== false && (
-                                <GuestInviteShareCard
-                                    className="mt-4"
-                                    destination={{ type: 'SEASON', id: crewInfo.crew_id }}
-                                    title="시즌방 게스트 초대 링크"
-                                    description="링크를 보내거나 QR을 보여주면 게스트 예약 화면으로 바로 연결돼요."
-                                    shareTitle={`${crewInfo.name} 시즌방 게스트 초대`}
-                                    shareText={`${crewInfo.name} 시즌방 게스트 초대 링크입니다.`}
-                                />
-                            )}
                         </>
                     )}
 
                 </div>
-            </main>
+            </div>
 
-            {isManager && (
-                <ManagerFeatureOnboarding
-                    open={showFeatureOnboarding}
-                    crewName={crewInfo.name}
-                    onClose={() => setShowFeatureOnboarding(false)}
-                    onOpenMatrix={onSeasonMatrixClick}
-                />
-            )}
         </div >
     );
 }

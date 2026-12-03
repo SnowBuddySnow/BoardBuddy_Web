@@ -41,6 +41,7 @@ import { getEventActivityLabel } from '../constants/eventActivity';
 import { formatEventDateTime, getEventRegistrationLabel, getEventRegistrationState, isEventRegistrationAvailable, parseEventDateTime } from '../lib/eventDateTime';
 import { getConsentPendingCopy, getConsentSubmissionMessage } from '../lib/eventRegistration';
 import { ConsentResponseField } from '../components/event/ConsentResponseField';
+import { LoadingState } from '../components/LoadState';
 import {
     getConsentResponseError,
     isConsentItemComplete,
@@ -416,9 +417,8 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
 
     if (loading) {
         return (
-            <div className="flex-1 flex flex-col h-full bg-[#FAF8F3] items-center justify-center text-zinc-500">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#162660] mb-3"></div>
-                <p className="text-sm font-medium">로딩 중...</p>
+            <div className="flex-1 h-full overflow-y-auto bg-[#FAF8F3] px-4 py-6">
+                <LoadingState label="이벤트 정보를 불러오는 중" />
             </div>
         );
     }
@@ -471,9 +471,9 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                 <div className="w-full min-h-52 bg-gradient-to-br from-[#162660] via-[#1e3a8a] to-[#2563eb] relative flex items-end px-5 pb-5 pt-16">
                     <div className="absolute inset-0 bg-black/10"></div>
                     <div className="z-10 flex w-full min-w-0 flex-col items-start gap-1.5">
-                        {isGuestApplication && <span className="w-max rounded-full bg-amber-300 px-2.5 py-1 text-[10px] font-black text-[#162660]">게스트 초대</span>}
+                        {isGuestApplication && <span className="w-max rounded-full bg-amber-300 px-2.5 py-1 text-xs font-black text-[#162660]">게스트 초대</span>}
                         <PlanningModeBadge mode={event.planningMode} />
-                        <span className="text-[10px] uppercase font-black text-blue-200 tracking-widest px-3 py-1 bg-white/10 backdrop-blur-md rounded-full w-max">
+                        <span className="text-xs uppercase font-black text-blue-200 tracking-widest px-3 py-1 bg-white/10 backdrop-blur-md rounded-full w-max">
                             {getEventActivityLabel(event.activityType)}
                         </span>
                         <h1 className="text-xl font-bold text-white leading-tight [overflow-wrap:anywhere]">
@@ -500,7 +500,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                         <div className="flex items-start gap-3.5">
                             <Calendar className="w-5 h-5 text-[#162660] shrink-0 mt-0.5" />
                             <div>
-                                <h3 className="text-xs text-zinc-400 font-bold uppercase tracking-wider">언제 하나요</h3>
+                                <h3 className="text-xs text-zinc-500 font-bold uppercase tracking-wider">언제 하나요</h3>
                                 <p className="text-sm font-bold text-zinc-800 mt-1">{formatDate(event.startsAt)}</p>
                                 {event.endsAt && (
                                     <p className="text-xs text-zinc-500 mt-0.5">~ {formatDate(event.endsAt)}</p>
@@ -512,7 +512,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                             <div className="flex items-start gap-3.5 border-t border-zinc-50 pt-4">
                                 <Clock3 className="w-5 h-5 text-[#162660] shrink-0 mt-0.5" />
                                 <div>
-                                    <h3 className="text-xs text-zinc-400 font-bold uppercase tracking-wider">신청 시작</h3>
+                                    <h3 className="text-xs text-zinc-500 font-bold uppercase tracking-wider">신청 시작</h3>
                                     <p className="text-sm font-bold text-zinc-800 mt-1">{formatDate(event.applicationStartsAt)}</p>
                                 </div>
                             </div>
@@ -521,7 +521,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                         <div className="flex items-start gap-3.5 border-t border-zinc-50 pt-4">
                             <MapPin className="w-5 h-5 text-[#162660] shrink-0 mt-0.5" />
                             <div>
-                                <h3 className="text-xs text-zinc-400 font-bold uppercase tracking-wider">어디서 만나나요</h3>
+                                <h3 className="text-xs text-zinc-500 font-bold uppercase tracking-wider">어디서 만나나요</h3>
                                 <p className="text-sm font-bold text-zinc-800 mt-1">{event.locationName || '참가 멤버와 추후 협의'}</p>
                                 <p className="text-xs text-zinc-500 mt-0.5">{event.locationAddress}</p>
                             </div>
@@ -530,7 +530,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                         <div className="flex items-start gap-3.5 border-t border-zinc-50 pt-4">
                             <Users className="w-5 h-5 text-[#162660] shrink-0 mt-0.5" />
                             <div>
-                                <h3 className="text-xs text-zinc-400 font-bold uppercase tracking-wider">모집 인원</h3>
+                                <h3 className="text-xs text-zinc-500 font-bold uppercase tracking-wider">모집 인원</h3>
                                 <p className="text-sm font-bold text-zinc-800 mt-1">
                                     {event.joinedCount || 0} / {event.capacityLimited === false ? '제한 없음' : event.capacity} 명 참여 중
                                 </p>
@@ -642,7 +642,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                                     <div className="min-w-0 flex-1">
                                         <div className="flex flex-wrap items-center justify-between gap-2">
                                             <h3 className="text-base font-black text-zinc-900">참가자 응답 시트</h3>
-                                            <span className="rounded-full bg-white/80 px-2.5 py-1 text-[11px] font-black text-amber-700">
+                                            <span className="rounded-full bg-white/80 px-2.5 py-1 text-xs font-black text-amber-700">
                                                 필수 {completedRequiredItems}/{requiredConsentItems.length}
                                             </span>
                                         </div>
@@ -676,19 +676,19 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                                                 <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-black ${
                                                     isInformation
                                                         ? 'bg-blue-100 text-[#162660]'
-                                                        : 'bg-zinc-100 text-zinc-500'
+                                                        : 'bg-zinc-100 text-zinc-600'
                                                 }`}>
                                                     {isInformation ? <Info className="h-3.5 w-3.5" /> : index + 1}
                                                 </span>
                                                 <div className="min-w-0 flex-1">
                                                     <div className="flex flex-wrap items-center gap-2">
                                                         <h4 className="text-sm font-black text-zinc-900">{item.title}</h4>
-                                                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-black ${
+                                                        <span className={`rounded-full px-2 py-0.5 text-xs font-black ${
                                                             isInformation
                                                                 ? 'bg-blue-100 text-[#162660]'
                                                                 : item.required
                                                                     ? 'bg-red-50 text-red-600'
-                                                                    : 'bg-zinc-100 text-zinc-500'
+                                                                    : 'bg-zinc-100 text-zinc-600'
                                                         }`}>
                                                             {isInformation ? '안내' : item.required ? '필수' : '선택'}
                                                         </span>
@@ -713,7 +713,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                             </div>
 
                             <div className="border-t border-zinc-100 bg-zinc-50 p-4 sm:p-5">
-                                <div className={`mb-3 flex items-center gap-2 rounded-xl border px-3 py-2 text-[11px] font-bold ${
+                                <div className={`mb-3 flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold ${
                                     draftSaveState === 'error'
                                         ? 'border-red-100 bg-red-50 text-red-600'
                                         : 'border-emerald-100 bg-emerald-50 text-emerald-700'
@@ -733,7 +733,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                                 </div>
                                 <div className="mb-3 flex items-center justify-between gap-3 text-xs">
                                     <span className="text-zinc-500">{consentState.items.length}개 항목을 한 번에 안전하게 제출합니다.</span>
-                                    <strong className={completedRequiredItems === requiredConsentItems.length ? 'text-emerald-600' : 'text-amber-700'}>
+                                    <strong className={completedRequiredItems === requiredConsentItems.length ? 'text-emerald-700' : 'text-amber-700'}>
                                         {completedRequiredItems === requiredConsentItems.length ? '필수 작성 완료' : '필수 항목 확인 필요'}
                                     </strong>
                                 </div>
@@ -768,7 +768,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                                     <Banknote className="h-5 w-5 text-emerald-600" />
                                     <h3 className="text-sm font-bold text-zinc-900">입금 안내</h3>
                                 </div>
-                                <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-black text-amber-700">
+                                <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-black text-amber-700">
                                     입금 정보
                                 </span>
                             </div>
@@ -788,13 +788,13 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                             </div>
                             <div className="grid grid-cols-2 gap-3 text-xs">
                                 <div>
-                                    <span className="font-semibold text-zinc-400">입금 금액</span>
+                                    <span className="font-semibold text-zinc-500">입금 금액</span>
                                     <p className="mt-1 font-black text-zinc-900">
                                         {formatMoney(paymentInfo.participationFee, paymentInfo.paymentCurrency)}
                                     </p>
                                 </div>
                                 <div>
-                                    <span className="font-semibold text-zinc-400">입금 기한</span>
+                                    <span className="font-semibold text-zinc-500">입금 기한</span>
                                     <p className="mt-1 font-black text-zinc-900">
                                         {paymentInfo.paymentDeadlineAt ? formatDate(paymentInfo.paymentDeadlineAt) : '호스트 문의'}
                                     </p>
@@ -854,7 +854,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                     </Button>
                 ) : hasJoined ? (
                     <div className="flex flex-col gap-2">
-                        <div className="flex items-center justify-center gap-1.5 text-xs text-emerald-600 font-bold bg-emerald-50 py-2 border border-emerald-100 rounded-2xl">
+                        <div className="flex items-center justify-center gap-1.5 text-xs text-emerald-700 font-bold bg-emerald-50 py-2 border border-emerald-100 rounded-2xl">
                             <CheckCircle className="w-4 h-4 shrink-0" />
                             <span>이 이벤트에 참여하고 있습니다.</span>
                         </div>
@@ -884,7 +884,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                     </div>
                 ) : isPending ? (
                     <div className="flex flex-col gap-2">
-                        <div className="flex items-center justify-center gap-1.5 text-xs text-amber-600 font-bold bg-amber-50 py-2 border border-amber-100 rounded-2xl">
+                        <div className="flex items-center justify-center gap-1.5 text-xs text-amber-700 font-bold bg-amber-50 py-2 border border-amber-100 rounded-2xl">
                             <Info className="w-4 h-4 shrink-0" />
                             <span>승인 대기 중입니다.</span>
                         </div>
@@ -898,7 +898,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                         </Button>
                     </div>
                 ) : registrationState !== 'AVAILABLE' ? (
-                    <Button disabled className="w-full h-12 bg-zinc-100 border-zinc-200 text-zinc-500 rounded-full font-bold">
+                    <Button disabled className="w-full h-12 bg-zinc-100 border-zinc-200 text-zinc-600 rounded-full font-bold">
                         {registrationState === 'NOT_OPEN'
                             ? `${formatDate(event.applicationStartsAt!)} 신청 시작`
                             : getEventRegistrationLabel(registrationState)}
@@ -926,7 +926,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                         <p id="phone-sharing-consent-description" className="text-sm text-zinc-600 dark:text-zinc-400 mb-6 text-center leading-relaxed">
                             예약 확인, 안내 및 안전 연락 등 원활한 이벤트 운영을 위해 호스트에게 본인의 전화번호를 제공하시겠습니까?
                             <br />
-                            <span className="text-xs text-zinc-400 dark:text-zinc-500 block mt-2.5 leading-normal">
+                            <span className="text-xs text-zinc-500 dark:text-zinc-500 block mt-2.5 leading-normal">
                                 * '항상 동의' 선택 시 마이페이지 계정 관리에서 설정을 변경하기 전까지 더 이상 동의 여부를 묻지 않습니다.
                             </span>
                         </p>
@@ -948,7 +948,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                             </Button>
                             <button
                                 onClick={() => setShowPhoneConsentModal(false)}
-                                className="w-full h-10 text-xs text-zinc-400 hover:text-zinc-600 font-semibold"
+                                className="w-full h-10 text-xs text-zinc-500 hover:text-zinc-600 font-semibold"
                             >
                                 취소
                             </button>

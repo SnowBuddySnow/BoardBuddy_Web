@@ -1,3 +1,4 @@
+import { parseStayDate, validStayKey, stayKey } from '../lib/stayDate';
 import '../components/reservation/crew-calendar.css';
 import { overlayMotion, dialogMotion } from '../lib/motion';
 import { m, AnimatePresence } from 'motion/react';
@@ -9,7 +10,7 @@ import { ReservationLayout } from '../components/reservation/ReservationLayout';
 import { useRef, useState, useEffect, useCallback } from 'react';
 import { Button } from '../components/Button';
 import { Calendar } from '../components/Calendar';
-import { createReservation, cancelReservation, getCrewInfo, getMyCrewCalendar } from '../services/crew';
+import { createReservation, cancelReservation, getCrewInfo, getMyCrewCalendar, getReservationDetail } from '../services/crew';
 import { getUserInfo } from '../services/user';
 import { reservationState } from '../lib/personalCalendar';
 import ConfirmDialog from '../components/ConfirmDialog';
@@ -20,6 +21,8 @@ import { CrewDetail, MyReservation } from '../types/api';
 
 interface ReservationProps {
     onBack: () => void;
+    initialDate?: string | null;
+    onDateChange?: (date: string) => void;
     isGuest?: boolean;
     guestCrewId?: number;
 }
@@ -30,11 +33,11 @@ const CheckIcon = ({ className }: { className?: string }) => (
     </svg>
 );
 
-export default function Reservation({ onBack, isGuest = false, guestCrewId }: ReservationProps) {
+export default function Reservation({ onBack, isGuest = false, guestCrewId, initialDate, onDateChange }: ReservationProps) {
     const todayDate = new Date();
 
     // Dynamic View Date State
-    const [viewDate, setViewDate] = useState(() => getReservationSeason().initialDate);
+    const [viewDate, setViewDate] = useState(() => validStayKey(initialDate) ? parseStayDate(initialDate) : getReservationSeason().initialDate);
     const currentYear = viewDate.getFullYear();
     const currentMonthIndex = viewDate.getMonth(); // 0-11
 
@@ -42,6 +45,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId }: Re
     const isCurrentMonthView = todayDate.getFullYear() === currentYear && todayDate.getMonth() === currentMonthIndex;
     const todayDay = todayDate.getDate();
 
+    const outsideSeason = currentMonthIndex >= 3 && currentMonthIndex <= 8;
     const currentMonthName = `${currentMonthIndex + 1}월`;
 
     // Calculate days in current month
@@ -51,7 +55,9 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId }: Re
     const firstDayOfMonth = new Date(currentYear, currentMonthIndex, 1).getDay();
 
     // Selected days for NEW reservation
-    const [selectedDays, setSelectedDays] = useState<number[]>([]);
+    const [selectedDays, setSelectedDays] = useState<number[]>(() => validStayKey(initialDate) ? [parseStayDate(initialDate).getDate()] : []);
+    const externalDate = useRef(initialDate);
+    useEffect(() => { if (initialDate === externalDate.current) return; externalDate.current = initialDate; if (validStayKey(initialDate)) { const date = parseStayDate(initialDate); if (date.getFullYear() !== currentYear || date.getMonth() !== currentMonthIndex || !selectedDays.includes(date.getDate())) { setViewDate(date); setSelectedDays([date.getDate()]); } } }, [initialDate, currentYear, currentMonthIndex, selectedDays]);
     const [policyDates, setPolicyDates] = useState('');
     const selectionKey = `${currentYear}-${currentMonthIndex}-${[...selectedDays].sort((a,b)=>a-b).join(',')}`;
     const [submittingStay, setSubmittingStay] = useState(false);
@@ -227,6 +233,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId }: Re
         // Selection logic for NEW reservation
         if (!isDayAvailable(day)) return;
 
+        onDateChange?.(stayKey(new Date(currentYear, currentMonthIndex, day)));
         setSelectedDays(prev =>
             prev.includes(day)
                 ? prev.filter(d => d !== day)
@@ -242,6 +249,11 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId }: Re
                 const reservation = myReservations.find(r => r.date.slice(0, 10) === dateStr);
                 if (!reservation) {
                     alert("예약 정보를 찾을 수 없습니다.");
+                    return;
+                }
+                const detail = await getReservationDetail(crewId, dateStr);
+                if (detail.cancellable === false) {
+                    toast({ message: '취소 가능 기간이 아니에요. 운영진에게 문의해 주세요.', tone: 'error' });
                     return;
                 }
                 await cancelReservation(crewId, reservation.reservation_id);
@@ -284,7 +296,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId }: Re
 
     // Submit Reservation
     const handleSubmit = async () => {
-        if (selectedDays.length === 0 || policyDates !== selectionKey || stayLock.current) return;
+        if (outsideSeason || selectedDays.length === 0 || policyDates !== selectionKey || stayLock.current) return;
 
         if (!crewId) {
             alert("크루 정보를 불러오는 중입니다. 잠시 후 다시 시도해주세요.");
@@ -360,7 +372,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId }: Re
         <ReservationLayout className="crew-calendar-screen reservation-picker" title="예약하기" onBack={onBack} action={isGuest && guestDetail ? <span className="reservation-chip px-3 py-2">{guestDetail.name} · 게스트</span> : undefined}>
 
             {/* Content */}
-            <main className="reservation-content">
+            <div data-page-main className="reservation-content">
 
                 <div className="mb-3 flex items-center justify-between gap-3">
                     <p className="text-xs leading-5 text-slate-500">{isGuest ? '게스트로 이용할 날짜를 선택하세요.' : '예약 가능한 날짜를 여러 개 선택할 수 있어요.'}</p>
@@ -369,7 +381,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId }: Re
                 {!isGuest && crewId && <SeasonPassCard crewId={crewId} refreshKey={passRevision} compact />}
                 {nextOpening && (
                     <div className="mb-3">
-                        <p className="mb-1 px-1 text-[11px] font-black text-brand-navy">{currentMonthIndex + 1}월 {nextOpening.day}일부터 다음 예약 오픈</p>
+                        <p className="mb-1 px-1 text-xs font-black text-brand-navy">{currentMonthIndex + 1}월 {nextOpening.day}일부터 다음 예약 오픈</p>
                         <ReservationWindowNotice key={nextOpening.opensAt} value={{ bookable: false, opensAt: nextOpening.opensAt }} stayDate={nextOpening.stayDate} crewName={crew?.name} onOpened={() => setOpenTick(value => value + 1)} />
                     </div>
                 )}
@@ -447,10 +459,11 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId }: Re
                             ) : <p className="mt-1.5 text-xs text-slate-500">달력에서 예약할 날짜를 골라 주세요.</p>}
                         </section>
                         <div className="hidden lg:block">
+                        {outsideSeason && <p role="alert" className="text-sm text-amber-800">시즌방 신규 예약은 10월부터 3월까지 가능합니다.</p>}
                         <StayPolicyConsent dates={selectedDays.map(day => `${currentYear}-${String(currentMonthIndex+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`)} checked={policyDates === selectionKey} onChange={checked => setPolicyDates(checked ? selectionKey : '')} disabled={submittingStay} />
                         <div className="w-full flex justify-center">
                             <Button
-                                disabled={submittingStay || policyDates !== selectionKey || selectedDays.length === 0 || (isGuest && (!guestName || !guestPhone))}
+                                disabled={outsideSeason || submittingStay || policyDates !== selectionKey || selectedDays.length === 0 || (isGuest && (!guestName || !guestPhone))}
                                 onClick={handleSubmit}
                                 className="reservation-primary w-full h-14 text-base"
                             >
@@ -470,7 +483,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId }: Re
                             <p className="truncate text-xs text-zinc-500">{selectedDays.length ? [...selectedDays].sort((a, b) => a - b).map(day => `${currentMonthIndex + 1}/${day}`).join(', ') : '예약 가능한 날짜를 눌러 고를 수 있어요'}</p>
                         </div>
                         <Button
-                            disabled={submittingStay || selectedDays.length === 0 || (isGuest && (!guestName || !guestPhone))}
+                            disabled={outsideSeason || submittingStay || selectedDays.length === 0 || (isGuest && (!guestName || !guestPhone))}
                             onClick={() => { if (policyDates === selectionKey) void handleSubmit(); else setConsentSheetOpen(true); }}
                             className="reservation-primary h-12 shrink-0 px-5 text-sm"
                         >
@@ -478,7 +491,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId }: Re
                         </Button>
                     </div>
                 </div>
-            </main>
+            </div>
 
             {/* Mobile consent step, opened from the sticky bar. */}
             <AnimatePresence>{consentSheetOpen && (
@@ -488,7 +501,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId }: Re
                         <StayPolicyConsent dates={selectedDays.map(day => `${monthKey}-${String(day).padStart(2,'0')}`)} checked={policyDates === selectionKey} onChange={checked => setPolicyDates(checked ? selectionKey : '')} disabled={submittingStay} />
                         <div className="mt-3 flex gap-2">
                             <button type="button" onClick={() => setConsentSheetOpen(false)} className="min-h-12 flex-1 rounded-xl border border-zinc-200 text-sm font-bold text-zinc-700">닫기</button>
-                            <button type="button" disabled={submittingStay || policyDates !== selectionKey} onClick={() => { setConsentSheetOpen(false); void handleSubmit(); }}
+                            <button type="button" disabled={outsideSeason || submittingStay || policyDates !== selectionKey} onClick={() => { setConsentSheetOpen(false); void handleSubmit(); }}
                                 className="min-h-12 flex-[2] rounded-xl bg-brand-navy text-sm font-bold text-white disabled:opacity-50">동의하고 {selectedDays.length}일 예약 신청</button>
                         </div>
                     </m.div>
@@ -518,7 +531,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId }: Re
                         onClick={(e) => e.stopPropagation()}
                     >
                         <h3 className="text-xl font-bold text-[#1E3A8A] mb-1">게스트 정보</h3>
-                        <p className="text-[11px] text-zinc-500 mb-6 text-center leading-tight">
+                        <p className="text-xs text-zinc-500 mb-6 text-center leading-tight">
                             게스트로 이용할 사용자의 정보를 입력해주세요.
                         </p>
 
@@ -578,7 +591,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId }: Re
                         <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-6 text-center leading-relaxed">
                             예약 확인, 안내 및 안전 연락 등 원활한 모임 운영을 위해 시즌방 운영진에게 본인의 전화번호를 제공하시겠습니까?
                             <br />
-                            <span className="text-xs text-zinc-400 dark:text-zinc-500 block mt-2.5 leading-normal">
+                            <span className="text-xs text-zinc-500 dark:text-zinc-500 block mt-2.5 leading-normal">
                                 * '항상 동의' 선택 시 마이페이지 계정 관리에서 설정을 변경하기 전까지 더 이상 동의 여부를 묻지 않습니다.
                             </span>
                         </p>
@@ -598,7 +611,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId }: Re
                             </Button>
                             <button
                                 onClick={() => setShowPhoneConsentModal(false)}
-                                className="w-full h-10 text-xs text-zinc-400 hover:text-zinc-600 font-semibold"
+                                className="w-full h-10 text-xs text-zinc-500 hover:text-zinc-600 font-semibold"
                             >
                                 취소
                             </button>

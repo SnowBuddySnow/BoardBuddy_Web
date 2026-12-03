@@ -54,12 +54,12 @@ export default function PersonalCalendarPreview({
   return (
     <section
       aria-label="나의 2주 달력"
-      className="rounded-[20px] bg-[#f3f4f6] p-3"
+      className="rounded-[20px] bg-brand-navy-tint p-3"
     >
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-sm font-bold text-[#162660]">
           나의 달력{" "}
-          <span className="ml-1 text-xs font-normal text-slate-400">
+          <span className="ml-1 text-xs font-normal text-slate-600">
             {[...new Set(days.map((date) => date.getMonth() + 1))].join("·")}월
           </span>
         </h2>
@@ -81,7 +81,7 @@ export default function PersonalCalendarPreview({
             {["일", "월", "화", "수", "목", "금", "토"].map((day) => (
               <span
                 key={day}
-                className="pb-1 text-center text-[10px] text-slate-400"
+                className="pb-1 text-center text-xs text-slate-500"
               >
                 {day}
               </span>
@@ -105,7 +105,7 @@ export default function PersonalCalendarPreview({
               );
             })}
           </div>
-          <div className="mt-3 flex justify-end gap-3 text-[10px] text-slate-500">
+          <div className="mt-3 flex justify-end gap-3 text-xs text-slate-600">
             <span className="flex items-center gap-1">
               <i
                 aria-hidden="true"

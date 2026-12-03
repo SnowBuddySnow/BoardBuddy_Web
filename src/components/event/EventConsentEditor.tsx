@@ -281,14 +281,14 @@ export function EventConsentEditor({ value, onChange }: EventConsentEditorProps)
                         <h2 className="text-sm font-black text-zinc-900">참가자 응답 시트</h2>
                         <div className="flex items-center gap-2">
                             {value.items.length > 0 && (
-                                <span className="rounded-full bg-blue-100 px-2.5 py-1 text-[11px] font-black text-[#162660]">
+                                <span className="rounded-full bg-blue-100 px-2.5 py-1 text-xs font-black text-[#162660]">
                                     {value.items.length}개 항목
                                 </span>
                             )}
                             <button
                                 type="button"
                                 onClick={() => setPreviewOpen(true)}
-                                className="flex items-center gap-1.5 rounded-xl border border-blue-200 bg-white px-2.5 py-1.5 text-[11px] font-black text-[#162660] shadow-sm hover:bg-blue-50"
+                                className="flex items-center gap-1.5 rounded-xl border border-blue-200 bg-white px-2.5 py-1.5 text-xs font-black text-[#162660] shadow-sm hover:bg-blue-50"
                             >
                                 <Eye className="h-3.5 w-3.5" />
                                 미리보기
@@ -304,7 +304,7 @@ export function EventConsentEditor({ value, onChange }: EventConsentEditorProps)
             <div>
                 <div className="mb-2 flex items-center justify-between gap-3">
                     <p className="text-xs font-black text-zinc-700">빠른 템플릿</p>
-                    <p className="text-[11px] text-zinc-400">여러 개 선택 가능</p>
+                    <p className="text-xs text-zinc-500">여러 개 선택 가능</p>
                 </div>
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                     {templateGroups.map(group => {
@@ -316,8 +316,8 @@ export function EventConsentEditor({ value, onChange }: EventConsentEditorProps)
                                         <GroupIcon className="h-3.5 w-3.5" />
                                     </span>
                                     <div>
-                                        <p className="text-[11px] font-black text-zinc-700">{group.label}</p>
-                                        <p className="text-[10px] text-zinc-400">{group.description}</p>
+                                        <p className="text-xs font-black text-zinc-700">{group.label}</p>
+                                        <p className="text-xs text-zinc-500">{group.description}</p>
                                     </div>
                                 </div>
                                 <div className="space-y-1.5">
@@ -339,7 +339,7 @@ export function EventConsentEditor({ value, onChange }: EventConsentEditorProps)
                                                 <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-blue-200' : 'text-[#162660]'}`} />
                                                 <span className="min-w-0 pr-4">
                                                     <span className="block text-xs font-black">{template.label}</span>
-                                                    <span className={`mt-0.5 block text-[10px] leading-snug ${active ? 'text-blue-100' : 'text-zinc-400'}`}>
+                                                    <span className={`mt-0.5 block text-xs leading-snug ${active ? 'text-blue-100' : 'text-zinc-500'}`}>
                                                         {template.description}
                                                     </span>
                                                 </span>
@@ -373,7 +373,7 @@ export function EventConsentEditor({ value, onChange }: EventConsentEditorProps)
                             </span>
                             <span className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-2">
                                 <span className="block text-xs font-black">{template.label}</span>
-                                <span className={`block text-[10px] sm:before:mr-2 sm:before:content-['·'] ${active ? 'text-blue-100' : 'text-zinc-400'}`}>
+                                <span className={`block text-xs sm:before:mr-2 sm:before:content-['·'] ${active ? 'text-blue-100' : 'text-zinc-500'}`}>
                                     {template.description}
                                 </span>
                             </span>
@@ -386,7 +386,7 @@ export function EventConsentEditor({ value, onChange }: EventConsentEditorProps)
             {value.items.length > 0 && (
                 <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-zinc-200 bg-white p-3">
                     <label className="block space-y-1.5">
-                        <span className="text-[11px] font-black text-zinc-600">작성 제한시간</span>
+                        <span className="text-xs font-black text-zinc-600">작성 제한시간</span>
                         <div className="flex items-center gap-2">
                             <input
                                 type="number"
@@ -402,7 +402,7 @@ export function EventConsentEditor({ value, onChange }: EventConsentEditorProps)
                             <span className="text-xs text-zinc-500">분</span>
                         </div>
                     </label>
-                    <p className="pb-2 text-[11px] text-zinc-400">신청 후 이 시간 안에 필수 항목을 완료해야 합니다.</p>
+                    <p className="pb-2 text-xs text-zinc-500">신청 후 이 시간 안에 필수 항목을 완료해야 합니다.</p>
                 </div>
             )}
 
@@ -410,7 +410,7 @@ export function EventConsentEditor({ value, onChange }: EventConsentEditorProps)
                 {value.items.map((item, index) => (
                     <div key={index} className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-[0_1px_0_rgba(0,0,0,0.02)]">
                         <div className="mb-3 flex items-center gap-2">
-                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-[11px] font-black text-zinc-500">
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-xs font-black text-zinc-600">
                                 {index + 1}
                             </span>
                             <select
@@ -447,7 +447,7 @@ export function EventConsentEditor({ value, onChange }: EventConsentEditorProps)
 
                         <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
                             <label className="space-y-1">
-                                <span className="text-[11px] font-bold text-zinc-500">응답 방식</span>
+                                <span className="text-xs font-bold text-zinc-500">응답 방식</span>
                                 <select
                                     value={item.responseType}
                                     onChange={(event) => updateItem(index, { responseType: event.target.value as ConsentResponseType })}
@@ -507,7 +507,7 @@ export function EventConsentEditor({ value, onChange }: EventConsentEditorProps)
             </button>
 
             {value.items.length === 0 && (
-                <div className="flex items-center gap-2 rounded-2xl bg-zinc-50 px-4 py-3 text-xs text-zinc-500">
+                <div className="flex items-center gap-2 rounded-2xl bg-zinc-50 px-4 py-3 text-xs text-zinc-600">
                     <NotepadText className="h-4 w-4" />
                     템플릿을 선택하거나 맞춤 항목을 추가하면 참가자 응답 시트가 생성됩니다.
                 </div>

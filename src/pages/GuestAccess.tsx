@@ -13,7 +13,6 @@ import {
 } from '../lib/guestInvitation';
 import { redeemGuestInvitation } from '../services/guestInvitation';
 import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
-import { GuestInviteShareCard } from '../components/guest/GuestInviteShareCard';
 
 interface GuestAccessProps {
     onBack: () => void;
@@ -262,7 +261,7 @@ export default function GuestAccess({
     return (
         <ReservationLayout title="게스트 이용" onBack={onBack}>
 
-            <main className="reservation-content reservation-guest-content">
+            <div data-page-main className="reservation-content reservation-guest-content">
                 <ReservationSummary title="게스트 초대 확인" description="게스트 전용 코드·링크로 신청할 곳을 확인하세요." />
 
                 <section className="reservation-panel mb-5">
@@ -277,14 +276,14 @@ export default function GuestAccess({
                 </section>
 
                 <div className="lg:col-start-2">
-                    <div className="my-5 flex items-center gap-3 text-xs font-bold text-zinc-400"><span className="h-px flex-1 bg-zinc-200" />또는 코드 입력<span className="h-px flex-1 bg-zinc-200" /></div>
+                    <div className="my-5 flex items-center gap-3 text-xs font-bold text-zinc-500"><span className="h-px flex-1 bg-zinc-200" />또는 코드 입력<span className="h-px flex-1 bg-zinc-200" /></div>
                     <label htmlFor="guest-invite-code" className="block text-sm font-black text-zinc-800">초대 코드</label>
                     <div className="mt-2 flex gap-2">
                         <div className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl border border-zinc-200 bg-white px-3 focus-within:border-[#162660]"><Keyboard aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" /><input id="guest-invite-code" value={code} onChange={event => setCode(event.target.value)} onKeyDown={event => event.key === 'Enter' && void openDestination(code)} placeholder={seasonAvailable ? 'BB:SEASON:12' : 'BB:EVENT:34'} className="min-w-0 flex-1 py-3 text-sm font-semibold outline-none" /></div>
                         <button type="button" disabled={redeeming} onClick={() => void openDestination(code)} className="reservation-primary px-4 text-sm disabled:opacity-60">{redeeming ? '확인 중' : '확인'}</button>
                     </div>
                     {error && <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-bold leading-5 text-red-600">{error}</p>}
-                    <p className="mt-3 text-xs leading-5 text-zinc-400">
+                    <p className="mt-3 text-xs leading-5 text-zinc-500">
                         {seasonAvailable && <span>시즌방: <strong>BB:SEASON:크루번호</strong></span>}
                         {seasonAvailable && offSeasonAvailable && <span> · </span>}
                         {offSeasonAvailable && <span>이벤트: <strong>BB:EVENT:이벤트번호</strong></span>}
@@ -292,17 +291,9 @@ export default function GuestAccess({
                     <p className="mt-3 text-xs leading-5 text-zinc-500">확인 후 신청 화면으로 이동해요.<br />예약·참여는 신청을 마쳐야 접수돼요.</p>
                     {seasonAvailable && <p className="mt-2 text-xs leading-5 text-zinc-500">시즌방 게스트 예약은 해당 크루의 부원이<br />로그인한 뒤 대신 접수해요.</p>}
                     <p className="mt-2 text-xs leading-5 text-zinc-500">크루 가입 초대 링크는 이곳에 입력하지 않고,<br />전달받은 링크를 직접 열어 주세요.</p>
-                    {seasonAvailable && seasonBookingCrewId != null && seasonGuestEnabled && (
-                        <GuestInviteShareCard
-                            compact
-                            className="mt-5"
-                            destination={{ type: 'SEASON', id: seasonBookingCrewId }}
-                            title="내 크루 시즌방 게스트 초대 보내기"
-                            description="링크를 열면 QR 코드를 스캔한 것과 동일하게 연결돼요."
-                        />
-                    )}
+
                 </div>
-            </main>
+            </div>
         </ReservationLayout>
     );
 }

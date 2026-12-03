@@ -29,7 +29,7 @@ interface CrewAdminProps {
     onBack: () => void;
     mode?: 'create' | 'review';
     onSearch?: () => void;
-    onRequested?: () => void;
+    onCreated?: () => void;
 }
 
 type ReviewFilter = 'PENDING' | 'APPROVED' | 'REJECTED' | 'ALL';
@@ -73,7 +73,7 @@ const schoolsForCrew = (schools: AdminSchool[], crew: AdminCrew) => {
     });
 };
 
-export default function CrewAdmin({ onBack, mode = 'create', onSearch, onRequested }: CrewAdminProps) {
+export default function CrewAdmin({ onBack, mode = 'create', onSearch, onCreated }: CrewAdminProps) {
     const [data, setData] = useState<AdminCrewData | null>(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -149,7 +149,7 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onRequest
                 crews: [...current.crews, crew].sort((left, right) => left.name.localeCompare(right.name)),
             } : current);
             setName('');
-            onRequested?.();
+            onCreated?.();
         } catch (saveError) {
             setError(getErrorMessage(saveError));
         } finally {
@@ -218,7 +218,7 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onRequest
             <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-[#F5F4F0] text-zinc-900">
                 <header className="shrink-0 border-b border-zinc-200 bg-white px-5 py-4 lg:px-8">
                     <div className="mx-auto flex max-w-7xl items-center gap-4">
-                        <Button variant="ghost" onClick={onBack} className="-ml-2 shrink-0">
+                        <Button variant="ghost" onClick={onBack} className="-ml-2 shrink-0" aria-label="뒤로 가기">
                             <ChevronLeftIcon className="h-6 w-6" />
                         </Button>
                         <div className="min-w-0 flex-1">
@@ -237,7 +237,7 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onRequest
                     </div>
                 </header>
 
-                <main className="min-h-0 flex-1 overflow-y-auto">
+                <div data-page-main className="min-h-0 flex-1 overflow-y-auto">
                     <div className="mx-auto max-w-7xl space-y-5 p-4 lg:p-8">
                         {error && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</div>}
 
@@ -289,7 +289,7 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onRequest
 
                             <div className="hidden overflow-x-auto lg:block">
                                 <table className="w-full min-w-[980px] border-collapse text-left text-sm">
-                                    <thead className="bg-zinc-50 text-xs font-black uppercase tracking-wider text-zinc-500">
+                                    <thead className="bg-zinc-50 text-xs font-black uppercase tracking-wider text-zinc-600">
                                         <tr>
                                             <th className="px-5 py-3">크루</th>
                                             <th className="px-5 py-3">요청자</th>
@@ -304,14 +304,14 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onRequest
                                             <tr key={crew.id} className="align-top hover:bg-zinc-50/70">
                                                 <td className="px-5 py-4">
                                                     <p className="font-black">{crew.name}</p>
-                                                    <p className="mt-1 text-xs text-zinc-400">#{crew.id} · {formatDate(crew.createdAt)}</p>
+                                                    <p className="mt-1 text-xs text-zinc-500">#{crew.id} · {formatDate(crew.createdAt)}</p>
                                                 </td>
                                                 <td className="px-5 py-4 font-semibold text-zinc-600">
                                                     {crew.requestedByName || '이름 정보 없음'}
                                                 </td>
                                                 <td className="px-5 py-4"><ApprovalBadge status={crew.approvalStatus} /></td>
                                                 <td className="px-5 py-4">
-                                                    <span className={`text-xs font-black ${crew.seasonHouseActive ? 'text-emerald-700' : 'text-zinc-400'}`}>
+                                                    <span className={`text-xs font-black ${crew.seasonHouseActive ? 'text-emerald-700' : 'text-zinc-500'}`}>
                                                         {crew.seasonHouseActive ? '운영 중' : '비활성'}
                                                     </span>
                                                 </td>
@@ -343,7 +343,7 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onRequest
                                                                 연동
                                                             </button>
                                                         </div>
-                                                    ) : <span className="text-xs text-zinc-400">미연동</span>}
+                                                    ) : <span className="text-xs text-zinc-500">미연동</span>}
                                                 </td>
                                                 <td className="px-5 py-4">
                                                     {crew.approvalStatus === 'PENDING' && (
@@ -365,7 +365,7 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onRequest
                                         <div className="flex items-start justify-between gap-3">
                                             <div>
                                                 <h2 className="font-black">{crew.name}</h2>
-                                                <p className="mt-1 text-xs text-zinc-400">요청자 {crew.requestedByName || '이름 정보 없음'} · {formatDate(crew.createdAt)}</p>
+                                                <p className="mt-1 text-xs text-zinc-500">요청자 {crew.requestedByName || '이름 정보 없음'} · {formatDate(crew.createdAt)}</p>
                                             </div>
                                             <ApprovalBadge status={crew.approvalStatus} />
                                         </div>
@@ -399,11 +399,11 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onRequest
                             </div>
 
                             {filteredCrews.length === 0 && (
-                                <div className="px-6 py-16 text-center text-sm font-semibold text-zinc-400">조건에 맞는 크루가 없습니다.</div>
+                                <div className="px-6 py-16 text-center text-sm font-semibold text-zinc-500">조건에 맞는 크루가 없습니다.</div>
                             )}
                         </section>
                     </div>
-                </main>
+                </div>
 
                 <AnimatePresence>{reviewTarget && (
                     <m.div {...overlayMotion} className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/45 p-4 backdrop-blur-sm">
@@ -418,7 +418,7 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onRequest
                                     : '이 요청은 보관되며 요청자에게 크루 권한이 부여되지 않습니다.'}
                             </p>
                             <label className="mt-5 block text-sm font-bold text-zinc-700">
-                                검토 메모 <span className="font-normal text-zinc-400">(선택)</span>
+                                검토 메모 <span className="font-normal text-zinc-500">(선택)</span>
                                 <textarea
                                     value={reviewNote}
                                     onChange={event => setReviewNote(event.target.value)}
@@ -469,11 +469,11 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onRequest
                 <h1 className="ml-2 text-lg font-bold">크루 만들기</h1>
             </header>
 
-            <main className="flex-1 overflow-y-auto p-4">
+            <div data-page-main className="flex-1 overflow-y-auto p-4">
                 <div className="mx-auto w-full max-w-5xl space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
                     <section className="rounded-2xl bg-[#FAF8F3] p-5 text-sm leading-7 text-[#162660]">
                         <h2 className="font-black">이미 등록된 크루가 있나요?</h2>
-                        <p className="mt-2 text-zinc-600">같은 크루를 다시 만들지 않고 기존 크루에 가입할 수 있어요. 새 요청은 관리자 승인 후 회장 계정에 자동으로 연결됩니다.</p>
+                        <p className="mt-2 text-zinc-600">같은 크루를 다시 만들지 않고 기존 크루에 가입할 수 있어요. 새 크루를 만들면 바로 회장으로 연결되어 운영을 시작할 수 있어요.</p>
                         {onSearch && <button type="button" onClick={onSearch} className="mt-2 min-h-11 font-bold underline">기존 크루 먼저 찾기</button>}
                     </section>
                     {error && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 lg:col-span-2">{error}</div>}
@@ -482,8 +482,8 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onRequest
                         <div className="flex items-center gap-2">
                             <PlusIcon className="h-4 w-4" />
                             <div>
-                                <h2 className="font-black">새 크루 생성 요청</h2>
-                                <p className="mt-0.5 text-xs text-zinc-500">가입 PIN은 자동 생성되며 승인 후 크루 설정에서 확인할 수 있습니다.</p>
+                                <h2 className="font-black">새 크루 만들기</h2>
+                                <p className="mt-0.5 text-xs text-zinc-500">가입 PIN은 자동 생성되며 생성 후 크루 설정에서 확인할 수 있습니다.</p>
                             </div>
                         </div>
 
@@ -493,23 +493,23 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onRequest
                         </label>
 
                         <div className="rounded-xl bg-blue-50 px-4 py-3 text-xs font-semibold leading-5 text-blue-800">
-                            예약 오픈일과 정원은 크루 승인 후 크루 설정에서 관리합니다.
+                            생성 즉시 부원을 초대할 수 있어요. 예약 오픈일과 정원은 크루 설정에서 관리합니다.
                         </div>
 
                         <button disabled={saving || loading || data?.crews.some(crew => crew.approvalStatus === 'PENDING')} className="w-full rounded-xl bg-zinc-900 py-3 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-50">
-                            {saving ? '요청 중...' : data?.crews.some(crew => crew.approvalStatus === 'PENDING') ? '기존 요청을 검토 중입니다' : '생성 요청 보내기'}
+                            {saving ? '만드는 중...' : data?.crews.some(crew => crew.approvalStatus === 'PENDING') ? '기존 요청을 검토 중입니다' : '크루 만들기'}
                         </button>
                     </form>
 
                     {(data?.crews.length || 0) > 0 && (
                         <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm lg:col-span-2">
-                            <h2 className="mb-3 font-black">내 생성 요청</h2>
+                            <h2 className="mb-3 font-black">내가 만든 크루</h2>
                             <div className="divide-y divide-zinc-100">
                                 {data?.crews.map(crew => (
                                     <div key={crew.id} className="flex items-center justify-between gap-3 py-3">
                                         <div className="min-w-0">
                                             <p className="truncate text-sm font-bold">{crew.name}</p>
-                                            <p className="mt-1 text-xs text-zinc-400">{formatDate(crew.createdAt)}</p>
+                                            <p className="mt-1 text-xs text-zinc-500">{formatDate(crew.createdAt)}</p>
                                         </div>
                                         <ApprovalBadge status={crew.approvalStatus} />
                                     </div>
@@ -518,7 +518,7 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onRequest
                         </section>
                     )}
                 </div>
-            </main>
+            </div>
         </div>
     );
 }

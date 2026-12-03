@@ -2,6 +2,7 @@ import apiClient from '../lib/axios';
 import type { ApiResponse } from '../types/api';
 
 export type DayOfWeek = 'SUNDAY' | 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY';
+export type CancelCutoffMode = 'STAY_DATE' | 'PREVIOUS_WEEK' | 'BOOKING_PERIOD';
 export type GuestApprovalMode = 'INVITE_REQUIRED' | 'INVITE_WITH_MANAGER_APPROVAL' | 'OPEN_LINK';
 export type StayChargeKind = 'PASS_FEE' | 'STAY_USAGE_FEE';
 export type StayChargeStatus = 'UNPAID' | 'PAID' | 'WAIVED' | 'REFUNDED';
@@ -9,6 +10,7 @@ export type ManagerNoteCategory = 'PENALTY' | 'CLEANING' | 'FACILITY' | 'GENERAL
 export type MatrixReservationStatus = 'PENDING_APPROVAL' | 'CONFIRMED' | 'WAITING' | 'CANCELED' | 'REJECTED';
 
 export interface SeasonHousePolicyView {
+  version?: number;
   active: boolean;
   dailyCapacity: number;
   capacityLimited: boolean;
@@ -17,6 +19,8 @@ export interface SeasonHousePolicyView {
   openTimeKst: string | null;
   openOffsetDays: number;
   bookingWindowDays: number;
+  cancelCutoffMode?: CancelCutoffMode;
+  cancelCutoffDayOfWeek?: DayOfWeek;
   cancelCutoffDayOffset: number;
   cancelCutoffTimeKst: string;
   guestEnabled: boolean;
@@ -44,6 +48,7 @@ export interface StayChargeView {
   amountKrw: number;
   paymentStatus: StayChargeStatus;
   depositorName: string | null;
+  updatedAt?: string | null;
   paidAt: string | null;
   note: string | null;
 }
@@ -63,10 +68,13 @@ export interface PassCellSummary {
 }
 
 export interface MatrixCellView {
+  bookingCrewId?: number;
   reservationId: number;
   status: MatrixReservationStatus;
   stayCompleted: boolean;
   waitlistPosition: number | null;
+  waitlistReason?: 'CREW_QUOTA_FULL' | 'HOUSE_FULL' | 'GUEST_QUOTA_FULL' | null;
+  quotaOverridden?: boolean;
   teachingRequested: boolean;
   managerMemo: string | null;
   usageCharge: StayChargeView | null;
@@ -85,13 +93,27 @@ export interface MemberMatrixRow {
   cells: Record<string, MatrixCellView>;
 }
 
+export interface PartnerMemberMatrixRow {
+  accountId: number;
+  name: string;
+  crewId: number;
+  crewName: string;
+  crewShortName: string;
+  crewColor: string;
+  cells: Record<string, MatrixCellView>;
+}
+
 export interface GuestMatrixRow {
   guestId: number;
   guestCode: string;
   name: string;
-  maskedPhone: string;
-  phoneVerifiedAt: string;
+  maskedPhone: string | null;
+  phoneVerifiedAt: string | null;
   invitedByName: string;
+  crewId?: number | null;
+  crewName?: string | null;
+  crewShortName?: string | null;
+  crewColor?: string | null;
   cells: Record<string, MatrixCellView>;
 }
 
@@ -102,6 +124,18 @@ export interface CalendarEventBanner {
   activityType: string | null;
   startsAt: string;
   endsAt: string;
+  crewId?: number | null;
+  crewShortName?: string | null;
+  crewColor?: string | null;
+}
+
+export interface MatrixCrewSummary {
+  crewId: number;
+  crewName: string;
+  shortName: string;
+  badgeColor: string;
+  role: string;
+  guaranteedCapacity: number;
 }
 
 export interface MatrixDayColumn {
@@ -112,11 +146,18 @@ export interface MatrixDayColumn {
   confirmedGuestCount: number;
   waitingCount: number;
   pendingApprovalCount: number;
+  crewConfirmedCounts?: Record<string, number>;
+  crewWaitingCounts?: Record<string, number>;
 }
 
 export interface SeasonHouseMatrixView {
   crewId: number;
   crewName: string;
+  seasonHouseId?: number;
+  seasonHouseName?: string;
+  seasonHouseVersion?: number;
+  shared?: boolean;
+  connectedCrews?: MatrixCrewSummary[];
   from: string;
   to: string;
   serverNowKst: string;
@@ -125,6 +166,7 @@ export interface SeasonHouseMatrixView {
   days: MatrixDayColumn[];
   internalEvents: CalendarEventBanner[];
   members: MemberMatrixRow[];
+  partnerMembers?: PartnerMemberMatrixRow[];
   guests: GuestMatrixRow[];
 }
 
@@ -140,6 +182,8 @@ export interface ManagerNoteView {
 }
 
 export interface UpdatePolicyPayload {
+  expectedVersion?: number;
+  windowCountVersion?: number;
   active?: boolean;
   dailyCapacity?: number;
   capacityLimited?: boolean;
@@ -149,6 +193,8 @@ export interface UpdatePolicyPayload {
   openTimeKst?: string | null;
   openOffsetDays?: number;
   bookingWindowDays?: number;
+  cancelCutoffMode?: CancelCutoffMode;
+  cancelCutoffDayOfWeek?: DayOfWeek;
   cancelCutoffDayOffset?: number;
   cancelCutoffTimeKst?: string;
   guestEnabled?: boolean;
@@ -159,6 +205,10 @@ export interface UpdatePolicyPayload {
 }
 
 export interface UpsertChargePayload {
+  checkExpectedPaymentStatus?: boolean;
+  expectedPaymentStatus?: StayChargeStatus | null;
+  expectedUpdatedAt?: string | null;
+  preserveDetails?: boolean;
   chargeKind: StayChargeKind;
   memberSeasonPassId?: number | null;
   reservationId?: number | null;
@@ -248,4 +298,18 @@ export async function managerCancelOverride(
   await apiClient.delete(`/crews/${crewId}/season-house/reservations/${reservationId}/override`, {
     params: reason ? { reason } : undefined,
   });
+}
+
+export interface PolicyWindow { opensAt: string | null; startsOn: string; endsOn: string | null }
+export interface PolicyPreview { serverNowKst: string; active: boolean; current: PolicyWindow; next: PolicyWindow | null; exampleCancelCutoffAt: string }
+export async function getSeasonHousePolicy(crewId: number): Promise<SeasonHousePolicyView> {
+  return (await apiClient.get<ApiResponse<SeasonHousePolicyView>>(`/crews/${crewId}/season-house/policy`)).data.data;
+}
+export async function previewSeasonHousePolicy(crewId: number, payload: UpdatePolicyPayload): Promise<PolicyPreview> {
+  return (await apiClient.post<ApiResponse<PolicyPreview>>(`/crews/${crewId}/season-house/policy/preview`, payload)).data.data;
+}
+export interface UsageSummaryRow { kind: 'MEMBER' | 'GUEST'; id: number; name: string; completedNights: number; upcomingNights: number; uncompletedPastNights: number; waitingNights: number; pendingNights: number }
+export interface UsageSummary { from: string; to: string; members: UsageSummaryRow[]; guests: UsageSummaryRow[] }
+export async function getSeasonUsageSummary(crewId: number, from: string, to: string, sort: 'name' | 'completed'): Promise<UsageSummary> {
+  return (await apiClient.get<ApiResponse<UsageSummary>>(`/crews/${crewId}/season-house/usage-summary`, { params: { from, to, sort } })).data.data;
 }

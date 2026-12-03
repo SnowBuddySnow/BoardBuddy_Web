@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { getCrewUsageStatistics } from "../services/crew";
 import { CrewUsageStatistic } from "../types/api";
 import KpiStat from "../components/KpiStat";
+import { ErrorState, EmptyState, LoadingState } from "../components/LoadState";
 
 interface MemberStatsProps {
     crewId: number;
@@ -14,17 +15,21 @@ interface MemberStatsProps {
 export default function MemberStats({ crewId, onBack }: MemberStatsProps) {
     const [stats, setStats] = useState<CrewUsageStatistic[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
     const [sortBy, setSortBy] = useState<'name' | 'usageCount'>('name');
     const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
     // const [searchQuery, setSearchQuery] = useState("");
 
     const fetchData = useCallback(async () => {
         setLoading(true);
+        setLoadError(false);
         try {
             const data = await getCrewUsageStatistics(crewId, sortBy, sortOrder, ""); // Fixed search to empty
             setStats(data);
         } catch (error) {
             console.error("Failed to fetch usage stats", error);
+            setStats([]);
+            setLoadError(true);
         } finally {
             setLoading(false);
         }
@@ -58,8 +63,8 @@ export default function MemberStats({ crewId, onBack }: MemberStatsProps) {
     return (
         <ReservationLayout title="시즌방 이용 기록" onBack={onBack}>
 
-            <main className="reservation-content">
-                <ReservationSummary title="시즌방 이용 기록" description={`${stats.length}명의 이용 내역`} value={<KpiStat value={totalNights} suffix="박" label="누적 이용" valueClassName="text-2xl font-black text-brand-navy" labelClassName="text-[11px] font-semibold text-zinc-500" className="items-end text-right" />} />
+            <div data-page-main className="reservation-content">
+                <ReservationSummary title="시즌방 이용 기록" description={`${stats.length}명의 이용 내역`} value={<KpiStat value={totalNights} suffix="박" label="누적 이용" valueClassName="text-2xl font-black text-brand-navy" labelClassName="text-xs font-semibold text-zinc-500" className="items-end text-right" />} />
                 {/* Sort and Control Header */}
                 <div className="mb-4 flex justify-end">
                     <div className="relative">
@@ -84,7 +89,9 @@ export default function MemberStats({ crewId, onBack }: MemberStatsProps) {
                     </div>
                 </div>
                 {loading ? (
-                    <div className="flex items-center justify-center py-20">로딩 중...</div>
+                    <LoadingState label="이용 기록을 불러오는 중이에요" />
+                ) : loadError ? (
+                    <ErrorState message="이용 기록을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요." onRetry={() => void fetchData()} />
                 ) : (
                     <div className="reservation-panel space-y-3">
                         {stats.map(stat => (
@@ -103,7 +110,7 @@ export default function MemberStats({ crewId, onBack }: MemberStatsProps) {
                             </div>
                         ))}
                         {stats.length === 0 && (
-                            <p className="text-center text-zinc-400 py-10">기록이 없습니다.</p>
+                            <EmptyState title="기록이 없습니다." description="크루원이 시즌방을 이용하면 여기에 박수가 쌓여요." />
                         )}
 
                         {/* Download Button */}
@@ -120,7 +127,7 @@ export default function MemberStats({ crewId, onBack }: MemberStatsProps) {
                         )}
                     </div>
                 )}
-            </main>
+            </div>
         </ReservationLayout>
     );
 }

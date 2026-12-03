@@ -214,7 +214,7 @@ export function GuestInviteShareCard({
                     </h3>
                     <p className="mt-1 text-xs leading-5 text-zinc-500 dark:text-zinc-400">{description}</p>
                 </div>
-                <span className="shrink-0 rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-black text-[#162660] dark:bg-blue-950/60 dark:text-blue-200">
+                <span className="shrink-0 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-black text-[#162660] dark:bg-blue-950/60 dark:text-blue-200">
                     1회용
                 </span>
             </div>
@@ -237,7 +237,7 @@ export function GuestInviteShareCard({
 
             {created && (
                 <div className="mt-3 rounded-2xl bg-[#FAF8F3] p-3.5 dark:bg-zinc-800/80">
-                    <p className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
+                    <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400">
                         게스트 1명당 1회만 사용할 수 있어요. 여러 명을 초대하려면 위 버튼으로 링크를 새로 만들어 주세요.
                     </p>
                     <div className="mt-2">
@@ -312,7 +312,7 @@ export function GuestInviteShareCard({
                                 />
                             )}
                             {qrError && <p role="alert" className="text-xs font-semibold text-red-600">{qrError}</p>}
-                            <p className="mt-2 text-[11px] text-zinc-500 dark:text-zinc-400">
+                            <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
                                 QR을 스캔하거나 위 링크를 열면 1회 사용되며 게스트 신청 화면으로 연결돼요.
                             </p>
                         </div>
@@ -329,7 +329,7 @@ export function GuestInviteShareCard({
                         setHistoryOpen(nextOpen);
                         if (nextOpen) void loadHistory();
                     }}
-                    className="flex w-full items-center justify-between text-left text-[11px] font-bold text-zinc-500 hover:text-[#162660] dark:text-zinc-400"
+                    className="flex w-full items-center justify-between text-left text-xs font-bold text-zinc-500 hover:text-[#162660] dark:text-zinc-400"
                 >
                     <span>
                         {invitations.length > 0
@@ -340,9 +340,9 @@ export function GuestInviteShareCard({
                 </button>
                 {historyOpen && (
                     loadingHistory && invitations.length === 0 ? (
-                        <p role="status" className="mt-2 text-xs text-zinc-400">초대 링크 목록을 불러오는 중...</p>
+                        <p role="status" className="mt-2 text-xs text-zinc-500">초대 링크 목록을 불러오는 중...</p>
                     ) : invitations.length === 0 ? (
-                        <p className="mt-2 text-xs text-zinc-400">아직 만든 초대 링크가 없습니다.</p>
+                        <p className="mt-2 text-xs text-zinc-500">아직 만든 초대 링크가 없습니다.</p>
                     ) : (
                         <ul className="mt-2 space-y-1.5">
                             {invitations.slice(0, 5).map(item => (
@@ -351,10 +351,10 @@ export function GuestInviteShareCard({
                                     className="flex items-center justify-between gap-2 rounded-xl border border-zinc-100 px-3 py-2 text-xs dark:border-zinc-800"
                                 >
                                     <span className="min-w-0 truncate text-zinc-600 dark:text-zinc-300">
-                                        <strong className={item.status === 'AVAILABLE' ? 'text-[#162660] dark:text-blue-200' : 'text-zinc-400'}>
+                                        <strong className={item.status === 'AVAILABLE' ? 'text-[#162660] dark:text-blue-200' : 'text-zinc-500'}>
                                             {statusLabel[item.status]}
                                         </strong>
-                                        <span className="ml-2 text-[11px] text-zinc-400">
+                                        <span className="ml-2 text-xs text-zinc-500">
                                             만료 {formatKoreanDateTime(item.expiresAt)}
                                         </span>
                                     </span>
@@ -363,7 +363,7 @@ export function GuestInviteShareCard({
                                             type="button"
                                             disabled={busy}
                                             onClick={() => void handleRevoke(item.id)}
-                                            className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg border border-zinc-200 px-2 text-[11px] font-bold text-zinc-600 hover:bg-zinc-50 disabled:opacity-50"
+                                            className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg border border-zinc-200 px-2 text-xs font-bold text-zinc-600 hover:bg-zinc-50 disabled:opacity-50"
                                         >
                                             <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                                             <span>회수</span>
