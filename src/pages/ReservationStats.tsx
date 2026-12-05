@@ -1,4 +1,6 @@
 import { canConfirmUnpaid } from '../lib/settlement';
+import { compareRoster, hasGenderData, leadRole, MANAGER_ONLY_FILTERS, matchesGender, ROSTER_SORTS, type RosterFilter, type RosterSort } from '../lib/rosterOrder';
+import { RoleCrown } from '../components/reservation/RoleCrown';
 import { upsertStayCharge, type StayChargeView } from '../services/seasonHouseMatrix';
 import { parseStayDate, validStayKey, stayKey } from '../lib/stayDate';
 import StayPolicyConsent from '../components/reservation/StayPolicyConsent';
@@ -105,8 +107,8 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
 
     const [selectedMember, setSelectedMember] = useState<ReservationBookingResponse | null>(null);
 
-    // Default groups confirmed/waiting; earliest follows reservation IDs.
-    const [sortOrder, setSortOrder] = useState<'default' | 'earliest'>('default');
+    // Default groups confirmed/waiting; earliest follows reservation IDs; name and 운영진 먼저 (Web #136).
+    const [sortOrder, setSortOrder] = useState<RosterSort>('default');
     const [loadError, setLoadError] = useState('');
 
     const formatDate = useCallback((day: number) => {
@@ -277,7 +279,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
     };
 
     // Manager bulk handling for the selected day.
-    type MemberFilter = 'all' | 'unpaid' | 'incomplete' | 'teaching';
+    type MemberFilter = RosterFilter;
     const [memberFilter, setMemberFilter] = useState<MemberFilter>('all');
     const [checkedIds, setCheckedIds] = useState<number[]>([]);
     const [bulkBusy, setBulkBusy] = useState(false);
@@ -289,7 +291,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
         filter === 'unpaid' ? canConfirmUnpaid(member)
         : filter === 'incomplete' ? isPastSelected && member.status === 'CONFIRMED' && !member.stayCompleted
         : filter === 'teaching' ? member.teachingRequested === true
-        : true;
+        : matchesGender(member, filter);
 
     const runBulk = async (kind: 'paid' | 'complete') => {
         if (!crewId || bulkBusy) return;
@@ -447,16 +449,14 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
     const currentMemberList = [...(shownDetail?.reservations || [])]
         .filter(member => member.status !== 'CANCELED' && member.status !== 'REJECTED')
         .filter(member => crewFilter === 'ALL' || member.crewId === crewFilter)
-        .sort((a, b) => {
-        if (sortOrder === 'earliest') {
-            return a.reservationId - b.reservationId; // Ascending Order of ID
-        }
-
-        // Confirmed members first, then the server-assigned waiting order.
-        return Number(a.status === 'WAITING') - Number(b.status === 'WAITING')
-            || (a.waitlistPosition ?? 0) - (b.waitlistPosition ?? 0)
-            || a.reservationId - b.reservationId;
-    });
+        .sort(compareRoster(sortOrder));
+    const canManageRoster = !readOnly && shownDetail?.canManageReservations === true;
+    // Payment/completion/teaching filters stay with managers; 남/여 is open to everyone (Web #136).
+    const rosterFilters = ([['all', '전체'], ['unpaid', '입금 미확인'], ['incomplete', '이용 완료 전'], ['teaching', '강습 신청'], ['male', '남'], ['female', '여']] as const)
+        .filter(([key]) => (canManageRoster || !MANAGER_ONLY_FILTERS.includes(key))
+            && (key !== 'incomplete' || isPastSelected)
+            && ((key !== 'male' && key !== 'female') || hasGenderData(currentMemberList)));
+    const activeFilter: MemberFilter = rosterFilters.some(([key]) => key === memberFilter) ? memberFilter : 'all';
 
     return (
         <ReservationLayout className="crew-calendar-screen" title={title ?? "크루 달력"} onBack={onBack} action={onMyCalendarClick && <button type="button" onClick={() => onMyCalendarClick?.(selectedDay ? formatDate(selectedDay) : undefined)}>나의 달력 →</button>}>
@@ -582,10 +582,9 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                                 aria-label="예약자 정렬"
                                                 className="reservation-input reservation-sort appearance-none text-xs font-medium"
                                                 value={sortOrder}
-                                                onChange={(e) => setSortOrder(e.target.value as 'default' | 'earliest')}
+                                                onChange={(e) => setSortOrder(e.target.value as RosterSort)}
                                             >
-                                                <option value="default">기본</option>
-                                                <option value="earliest">예약순</option>
+                                                {ROSTER_SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                                             </select>
                                             <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-zinc-600 w-4 h-4" />
                                         </div>
@@ -622,20 +621,19 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                     )}
 
                                     {!readOnly && shownDetail?.canManageReservations && <p className="mb-3 text-xs text-slate-600">이름을 누르면 상세 정보를 관리할 수 있어요.</p>}
-                                    {!readOnly && shownDetail?.canManageReservations && currentMemberList.length > 0 && (
+                                    {currentMemberList.length > 0 && rosterFilters.length > 1 && (
                                         <div role="group" aria-label="명단 필터" className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
-                                            {([['all', '전체'], ['unpaid', '입금 미확인'], ['incomplete', '이용 완료 전'], ['teaching', '강습 신청']] as const).map(([key, label]) => {
+                                            {rosterFilters.map(([key, label]) => {
                                                 const count = currentMemberList.filter(member => memberMatches(member, key)).length;
-                                                if (key === 'incomplete' && !isPastSelected) return null;
-                                                return <button key={key} type="button" aria-pressed={memberFilter === key} onClick={() => { setMemberFilter(key); setCheckedIds([]); }}
-                                                    className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold ${memberFilter === key ? 'bg-[#28384e] text-white' : 'bg-white text-zinc-600'}`}>{label} {count}</button>;
+                                                return <button key={key} type="button" aria-pressed={activeFilter === key} onClick={() => { setMemberFilter(key); setCheckedIds([]); }}
+                                                    className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold ${activeFilter === key ? 'bg-[#28384e] text-white' : 'bg-white text-zinc-600'}`}>{label} {count}</button>;
                                             })}
                                         </div>
                                     )}
                                     {/* Users Grid */}
                                     <div className={`grid gap-y-3 gap-x-4 ${shownDetail?.canManageReservations ? 'grid-cols-1' : 'grid-cols-2'}`}>
                                         {currentMemberList.length > 0 ? (
-                                            currentMemberList.filter(member => readOnly || !shownDetail?.canManageReservations || memberMatches(member, memberFilter)).map((member) => {
+                                            currentMemberList.filter(member => memberMatches(member, activeFilter)).map((member) => {
                                                 const displayName = member.participantName || (member.guestId ? `게스트 #${member.guestId}` : `회원 #${member.participantAccountId}`);
                                                 const isPartnerCrew = Boolean(shownDetail?.shared && member.crewId != null && crewId != null && member.crewId !== crewId);
                                                 const crewStyle = getBadgeColorStyle(member.crewColor);
@@ -662,6 +660,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                                                 {member.crewShortName}
                                                             </span>
                                                         )}
+                                                        <RoleCrown role={leadRole(member)} />
                                                         <button type="button" onClick={() => setSelectedMember(member)} className="min-h-10 min-w-0 truncate text-left text-sm font-bold text-zinc-800 dark:text-zinc-300">
                                                             {displayName}
                                                         </button>
