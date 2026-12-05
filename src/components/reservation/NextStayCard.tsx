@@ -7,8 +7,6 @@ import { applyForTeaching, getMyCrewCalendar, withdrawFromTeaching } from '../..
 import { localDateKey, reservationState } from '../../lib/personalCalendar';
 import { useFeedback } from '../feedback/feedbackContext';
 import type { MyReservation } from '../../types/api';
-import AddToCalendar from '../AddToCalendar';
-import { stayEntry } from '../../lib/calendarReminder';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -111,7 +109,6 @@ export default function NextStayCard({ crewId, teachingEnabled, onOpenCalendar, 
                     일정 보기<ChevronRight className="h-4 w-4" />
                 </button>
             </div>
-            {!waiting && <AddToCalendar className="mt-2" entry={stayEntry({ stayDate: date })} filename={`boardbuddy-stay-${date}.ics`} />}
         </section>
     );
 }
