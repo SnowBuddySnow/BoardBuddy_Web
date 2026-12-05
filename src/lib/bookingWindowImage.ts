@@ -51,7 +51,6 @@ export async function renderBookingWindowImage(model: BookingWindowCalendarModel
     const labels = [
       c.marks.includes('open') && model.opensAt ? ['시작 ' + time(model.opensAt), OPEN] : null,
       c.marks.includes('close') && model.closesAt ? ['마감 ' + time(model.closesAt), CLOSE] : null,
-      c.marks.includes('last') ? ['마지막', CLOSE] : null,
     ].filter(Boolean) as [string, string][];
     ctx.font = font(20, 800);
     labels.slice(0, 2).forEach(([text, color], i) => { ctx.fillStyle = c.inRange ? '#ffffff' : color; ctx.fillText(text, cx + cell / 2, cy + 58 + i * 24, cell - 8); });
@@ -59,7 +58,7 @@ export async function renderBookingWindowImage(model: BookingWindowCalendarModel
 
   ctx.textAlign = 'left'; ctx.font = font(24, 500); ctx.fillStyle = '#64748b';
   const footY = headerH + 44 + model.weeks.length * (cellH + gap) + 24;
-  ctx.fillText('모든 시각은 한국 시간(KST) · 마지막 밤은 다음 날 퇴실', pad, footY);
+  ctx.fillText('모든 시각은 한국 시간(KST) · 날짜는 그날 밤 숙박 기준', pad, footY);
   ctx.fillText('보드버디 www.boardbuddy.kr', pad, footY + 36);
 
   return new Promise((resolve, reject) => canvas.toBlob(b => (b ? resolve(b) : reject(new Error('empty image'))), 'image/png'));
