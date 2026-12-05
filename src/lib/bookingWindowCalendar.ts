@@ -50,8 +50,11 @@ export function buildBookingWindowCalendar(range: PolicyWindow, rule: CutoffRule
   const closesAt = range.endsOn ? cutoffFor(range.endsOn, rule) : null;
   const closeDay = closesAt?.slice(0, 10) ?? null;
   const marked = [openDay, range.startsOn, range.endsOn, closeDay].filter((d): d is string => Boolean(d)).sort();
-  // Start at the open date when it is near enough to show alongside the first night.
-  const earliest = openDay && openDay >= addStayDays(range.startsOn, -28) ? marked[0] : range.startsOn;
+  // Start early enough to show the open date and the cutoff when either falls up to four weeks before
+  // the first night. Each is checked on its own: an always-open policy has no open date but can still
+  // close the week before (PREVIOUS_WEEK / BOOKING_PERIOD).
+  const reach = addStayDays(range.startsOn, -28);
+  const earliest = [openDay, closeDay].filter((d): d is string => Boolean(d) && d! >= reach && d! < range.startsOn).sort()[0] ?? range.startsOn;
   const start = weekStartKey(earliest);
   const latest = marked[marked.length - 1];
   const lastNeeded = range.endsOn ? latest : addStayDays(range.startsOn, 13);
@@ -76,7 +79,8 @@ export function buildBookingWindowCalendar(range: PolicyWindow, rule: CutoffRule
     closesAt,
     closesSignup: rule.mode === 'BOOKING_PERIOD',
     weeks,
-    truncated: !range.endsOn || weeksNeeded > MAX_WEEKS,
+    // Also flag an open date or cutoff left off the drawing (more than four weeks earlier).
+    truncated: !range.endsOn || weeksNeeded > MAX_WEEKS || [openDay, closeDay].some(d => d != null && d < start),
   };
 }
 

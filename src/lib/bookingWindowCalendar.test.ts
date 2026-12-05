@@ -39,6 +39,15 @@ describe('buildBookingWindowCalendar', () => {
     const model = buildBookingWindowCalendar(range, { ...stayRule, mode: 'BOOKING_PERIOD', time: '20:00' });
     expect(bookingWindowSummary(model)[3]).toContain('신청·취소 마감');
   });
+  it('draws a cutoff that falls before the first night even when booking is always open', () => {
+    for (const mode of ['PREVIOUS_WEEK', 'BOOKING_PERIOD'] as const) {
+      const model = buildBookingWindowCalendar({ opensAt: null, startsOn: '2026-12-14', endsOn: '2026-12-20' }, { ...stayRule, mode, time: '20:00' });
+      expect(model.closesAt).toBe('2026-12-11T20:00');
+      expect(model.weeks[0][0].date).toBe('2026-12-07');
+      expect(model.weeks.flat().find(c => c.date === '2026-12-11')!.marks).toEqual(['close']);
+      expect(model.truncated).toBe(false);
+    }
+  });
   it('handles always-open, unlimited windows and caps long ranges', () => {
     const open = buildBookingWindowCalendar({ opensAt: null, startsOn: '2026-12-09', endsOn: null }, stayRule);
     expect(open.closesAt).toBeNull();
