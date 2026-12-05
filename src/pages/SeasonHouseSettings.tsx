@@ -431,6 +431,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
             {crewId && (
               <SeasonHousePolicySettings
                 crewId={crewId}
+                shareTitle={house.name}
                 embedded
                 commonOnly
                 versionAdvances={versionAdvances}
