@@ -1,3 +1,5 @@
+import { useApplicationAdmission } from '../hooks/useApplicationAdmission';
+import ApplicationQueueNotice from '../components/ApplicationQueueNotice';
 import { parseStayDate, validStayKey, stayKey } from '../lib/stayDate';
 import '../components/reservation/crew-calendar.css';
 import { overlayMotion, dialogMotion } from '../lib/motion';
@@ -33,6 +35,11 @@ const CheckIcon = ({ className }: { className?: string }) => (
     </svg>
 );
 
+class ReservationDateFailed extends Error {
+    readonly results: Awaited<ReturnType<typeof createReservation>>['results'];
+    constructor(results: Awaited<ReturnType<typeof createReservation>>['results']) { super('Reservation date failed'); this.results = results; }
+}
+
 export default function Reservation({ onBack, isGuest = false, guestCrewId, initialDate, onDateChange }: ReservationProps) {
     const todayDate = new Date();
 
@@ -61,6 +68,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
     const [policyDates, setPolicyDates] = useState('');
     const selectionKey = `${currentYear}-${currentMonthIndex}-${[...selectedDays].sort((a,b)=>a-b).join(',')}`;
     const [submittingStay, setSubmittingStay] = useState(false);
+    const admission = useApplicationAdmission();
     const stayLock = useRef(false);
 
     // Guest State
@@ -335,7 +343,22 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
 
         try {
             stayLock.current = true; setSubmittingStay(true);
-            const result = await createReservation(crewId, formattedDates, guestId, 1);
+            const results: Awaited<ReturnType<typeof createReservation>>['results'] = [];
+            for (const date of formattedDates) {
+                const response = await admission.run({ path: `/crews/${crewId}/reservations/admission`, payload: { date, guestId }, label: date },
+                    async () => {
+                        const created = await createReservation(crewId, [date], guestId, 1);
+                        // The server reports a failed date inside a 201 and rolls back its queue completion,
+                        // so a failed date must reject here for the queue hook to release the turn.
+                        if (!created.results?.length || created.results.some(item => !item.success)) throw new ReservationDateFailed(created.results ?? []);
+                        return created;
+                    }).catch(error => {
+                        if (error instanceof ReservationDateFailed) return { results: error.results };
+                        throw error;
+                    });
+                results.push(...response.results);
+            }
+            const result = { results };
             const failed = result.results?.filter(item => !item.success) ?? [];
             if (!result.results?.length || failed.length) {
                 const reason = failed.find(item => item.message)?.message;
@@ -355,8 +378,10 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
             await fetchReservations();
             // Optional: onBack(); 
         } catch (error) {
+            await fetchReservations();
+            if (error instanceof Error && error.name === 'AbortError') return;
             console.error("Reservation creation failed:", error);
-            showResult({ tone: 'error', title: '예약 신청에 실패했어요', body: '연결 상태를 확인한 뒤 다시 시도해 주세요.' });
+            showResult({ tone: 'error', title: '일부 날짜의 신청을 마치지 못했어요', body: '이미 처리된 예약은 유지돼요. 크루 달력에서 결과와 연결 상태를 확인한 뒤 남은 날짜를 다시 신청해 주세요.' });
         } finally { stayLock.current = false; setSubmittingStay(false); }
     };
 
@@ -373,6 +398,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
 
             {/* Content */}
             <div data-page-main className="reservation-content">
+                <ApplicationQueueNotice view={admission.view} onCancel={admission.cancel} />
 
                 <div className="mb-3 flex items-center justify-between gap-3">
                     <p className="text-xs leading-5 text-slate-500">{isGuest ? '게스트로 이용할 날짜를 선택하세요.' : '예약 가능한 날짜를 여러 개 선택할 수 있어요.'}</p>
