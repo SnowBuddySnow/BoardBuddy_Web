@@ -631,7 +631,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                         </div>
                                     )}
                                     {/* Users Grid */}
-                                    <div className={`grid gap-y-3 gap-x-4 ${shownDetail?.canManageReservations ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                                    <div className={`grid gap-y-0.5 gap-x-4 md:gap-y-3 ${shownDetail?.canManageReservations ? 'grid-cols-1' : 'grid-cols-2'}`}>
                                         {currentMemberList.length > 0 ? (
                                             currentMemberList.filter(member => memberMatches(member, activeFilter)).map((member) => {
                                                 const displayName = member.participantName || (member.guestId ? `게스트 #${member.guestId}` : `회원 #${member.participantAccountId}`);
