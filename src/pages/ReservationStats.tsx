@@ -1,5 +1,5 @@
 import { canConfirmUnpaid } from '../lib/settlement';
-import { compareRoster, leadRole, matchesGender, ROSTER_SORTS, visibleRosterFilters, type RosterFilter, type RosterSort } from '../lib/rosterOrder';
+import { compareRoster, leadRole, matchesGender, ROSTER_SORTS, visibleRosterFilters, visibleToViewer, type RosterFilter, type RosterSort } from '../lib/rosterOrder';
 import { RoleCrown } from '../components/reservation/RoleCrown';
 import { upsertStayCharge, type StayChargeView } from '../services/seasonHouseMatrix';
 import { parseStayDate, validStayKey, stayKey } from '../lib/stayDate';
@@ -98,6 +98,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
     const [crewCapacity, setCrewCapacity] = useState<number | null>(null);
     const [crewId, setCrewId] = useState<number | null>(null);
     const [teachingEnabled, setTeachingEnabled] = useState(false);
+    const [myAccountId, setMyAccountId] = useState<number | null>(null);
 
     // Store fetched reservation details
     const [detailsCache, setDetailsCache] = useState<Record<string, ReservationDayResponse | null>>({});
@@ -107,7 +108,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
 
     const [selectedMember, setSelectedMember] = useState<ReservationBookingResponse | null>(null);
 
-    // Default groups confirmed/waiting; earliest follows reservation IDs; name and 운영진 먼저 (Web #136).
+    // 기본 groups by crew (운영진 first, 가나다, pending last), 예약순 follows booking order, 이름순 is 가나다 (Web #136).
     const [sortOrder, setSortOrder] = useState<RosterSort>('default');
     const [loadError, setLoadError] = useState('');
 
@@ -124,6 +125,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                 const crew = await getCrewInfo(user.crew.crewId);
                 if (cancelled) return;
                 setCrewId(user.crew.crewId);
+                setMyAccountId(user.userId ?? null);
                 setCrewOpen(crew.seasonHouseActive !== false);
                 setTeachingEnabled(crew.teachingEnabled === true);
                 if (crew.dailyCapacity) setCrewCapacity(crew.dailyCapacity);
@@ -445,13 +447,16 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
         }
     };
 
+    const canManageRoster = !readOnly && shownDetail?.canManageReservations === true;
+    const myReservationIds = new Set((calendarData?.my_reservations ?? []).map(r => r.reservation_id));
     // Fix: Ensure we fallback to empty array if reservations is undefined
     const currentMemberList = [...(shownDetail?.reservations || [])]
         .filter(member => member.status !== 'CANCELED' && member.status !== 'REJECTED')
         .filter(member => crewFilter === 'ALL' || member.crewId === crewFilter)
-        .sort(compareRoster(sortOrder));
-    const canManageRoster = !readOnly && shownDetail?.canManageReservations === true;
-    const rosterFilters = visibleRosterFilters({ canManage: canManageRoster, isPastDay: isPastSelected, teachingEnabled, members: currentMemberList });
+        // Members only see their own 대기/승인 대기; managers see every pending booking (Web #136).
+        .filter(member => visibleToViewer(member, { canManage: canManageRoster, myAccountId, myReservationIds }))
+        .sort(compareRoster(sortOrder, { myCrewId: crewId }));
+    const rosterFilters = visibleRosterFilters({ canManage: canManageRoster, teachingEnabled, members: currentMemberList });
     const activeFilter: MemberFilter = rosterFilters.some(([key]) => key === memberFilter) ? memberFilter : 'all';
 
     return (
@@ -666,6 +671,9 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                                         )}
                                                         {member.status === 'WAITING' && member.waitlistReason === 'HOUSE_FULL' && (
                                                             <span className="rounded bg-rose-100 px-1.5 py-0.5 text-xs font-bold text-rose-700">만석 대기</span>
+                                                        )}
+                                                        {member.status === 'PENDING_APPROVAL' && (
+                                                            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-bold text-slate-700">승인 대기</span>
                                                         )}
                                                         {member.quotaOverridden && (
                                                             <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-xs font-bold text-indigo-800">직접 승인</span>
