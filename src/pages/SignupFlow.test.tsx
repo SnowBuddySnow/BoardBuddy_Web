@@ -23,7 +23,7 @@ describe('signup school, phone and consent flow', () => {
     beforeEach(() => {
         setSignupPrefill('99101'); vi.resetAllMocks(); vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         localStorage.clear(); localStorage.setItem('tempAccessToken', 'synthetic-only'); localStorage.setItem('accountId', '99101');
-        mocks.getSignupPolicy.mockResolvedValue({ regularEnabled: true, studentEnabled: true, version: 1 });
+        mocks.getSignupPolicy.mockResolvedValue({ regularEnabled: true, studentEnabled: true, phone070Enabled: true, version: 1 });
         mocks.getSchools.mockResolvedValue(schools);
         mocks.requestSignupSchoolEmail.mockResolvedValue({challengeId:'school-proof',retryAfterSeconds:0,expiresInSeconds:900,expiresAt:new Date(Date.now()+900_000).toISOString()});
         mocks.confirmSignupSchoolEmail.mockResolvedValue({challengeId:'school-proof',verified:true,maskedEmail:'me***@campus.ac.kr'});
@@ -52,22 +52,22 @@ describe('signup school, phone and consent flow', () => {
         await fill('input[placeholder="학교에서 사용하는 학번"]', '20260001');
         await click(container.querySelector<HTMLInputElement>('input[name="gender"]')!);
     };
-    const toTerms = async () => {
+    const toTerms = async (phone = '01000000000') => {
         await personal();
-        await fill('input[type="tel"]', '01000000000');
+        await fill('input[type="tel"]', phone);
         await click(button('인증'));
         await fill('input[placeholder="6자리 인증번호"]', '123456');
         await click(button('인증번호 확인')); await click(button('동의 단계로'));
     };
-    it('prefills provider name and phone without treating either as local verification', async () => {
-        setSignupPrefill('99101', { name: '가상 실명', phoneNumber: '+82 10-0000-0000', gender:'FEMALE' });
+    it.each(['10', '70'])('prefills +82 %s provider phone without treating it as verification', async (prefix) => {
+        setSignupPrefill('99101', { name: '가상 실명', phoneNumber: `+82 ${prefix}-0000-0000`, gender:'FEMALE' });
         await render();
         const name = container.querySelector<HTMLInputElement>('input[autocomplete="name"]')!;
         expect(name.value).toBe('가상 실명'); expect(name.readOnly).toBe(true);
         expect(container.querySelector<HTMLInputElement>('input[name="gender"]')!.checked).toBe(true);
         await click(button('내 이름이 아니에요 · 수정하기')); expect(name.readOnly).toBe(false);
         await personal(); await click(button('동의 단계로'));
-        expect(container.querySelector<HTMLInputElement>('input[type="tel"]')!.value).toBe('010-0000-0000');
+        expect(container.querySelector<HTMLInputElement>('input[type="tel"]')!.value).toBe(`0${prefix}-0000-0000`);
         expect(container.textContent).not.toContain('본인 확인 완료');
         await click(button('동의 단계로')); expect(mocks.put).not.toHaveBeenCalled();
         expect(container.querySelector('[role="alert"]')!.textContent).toContain('전화번호 인증');
@@ -134,14 +134,22 @@ describe('signup school, phone and consent flow', () => {
         expect(mocks.put.mock.calls[0][1].email).toBeUndefined();
         expect(success).toHaveBeenCalledOnce();
     });
-    it('submits the selected school ID even when names are identical, with explicit required consent only', async () => {
-        await render(); await toTerms();
+    it.each(['010', '070'])('submits a verified %s number with the selected school and required consent', async (prefix) => {
+        await render(); await toTerms(`${prefix}00000000`);
+        expect(mocks.requestPhoneVerification).toHaveBeenCalledWith(`${prefix}-0000-0000`);
         expect(button('전체 동의 후 가입 완료').disabled).toBe(true);
         await click(container.querySelector<HTMLInputElement>('input[type="checkbox"]')!);
         expect(container.querySelector<HTMLInputElement>('input[name="phoneConsentPref"]:checked')!.parentElement!.textContent).toContain('제공할 때마다 확인');
         await click(button('전체 동의 후 가입 완료'));
-        expect(mocks.put.mock.calls[0][1]).toMatchObject({ schoolId: 2, displayName: '가상 회원', phoneNumber: '010-0000-0000' });
+        expect(mocks.put.mock.calls[0][1]).toMatchObject({ schoolId: 2, displayName: '가상 회원', phoneNumber: `${prefix}-0000-0000` });
         expect(success).toHaveBeenCalledOnce();
+    });
+    it('blocks new 070 signup even with a previously verified phone when the allowance is disabled', async () => {
+        mocks.getSignupPolicy.mockResolvedValue({ regularEnabled: true, studentEnabled: true, phone070Enabled: false, version: 2 });
+        mocks.getOnboardingStatus.mockResolvedValue({ verifiedPhoneNumber: '+827000000000' });
+        await render(); await personal(); await click(button('동의 단계로'));
+        expect(container.querySelector('[role="alert"]')!.textContent).toContain('현재 070 번호로 신규 가입할 수 없습니다');
+        expect(mocks.put).not.toHaveBeenCalled();
     });
     it('invalidates the chosen school on edits instead of treating a typed name as a selection', async () => {
         await render(); await personal(); await fill('[role="combobox"]', '한국대'); await fill('[role="combobox"]', '한국대학교');
@@ -199,10 +207,10 @@ describe('signup school, phone and consent flow', () => {
         expect(mocks.put).toHaveBeenCalledOnce();
         expect(success).not.toHaveBeenCalled();
     });
-    it('reuses server-verified identity without sending another SMS', async () => {
-        mocks.getOnboardingStatus.mockResolvedValue({ verifiedPhoneNumber: '+821000000000' });
+    it.each(['10', '70'])('reuses server-verified +82 %s identity without sending another SMS', async (prefix) => {
+        mocks.getOnboardingStatus.mockResolvedValue({ verifiedPhoneNumber: `+82${prefix}00000000` });
         await render(); await personal();
-        expect(container.querySelector<HTMLInputElement>('input[type="tel"]')!.value).toBe('010-0000-0000');
+        expect(container.querySelector<HTMLInputElement>('input[type="tel"]')!.value).toBe(`0${prefix}-0000-0000`);
         expect(container.textContent).toContain('본인 확인 완료');
         await click(button('동의 단계로')); expect(container.textContent).toContain('2 / 2');
         expect(mocks.requestPhoneVerification).not.toHaveBeenCalled();

@@ -7,6 +7,7 @@ export interface ReservationAvailability { bookable?: boolean; opensAt?: string 
 function availabilityCopy(value?: ReservationAvailability) {
     if (!value) return '예약 가능 여부를 확인하고 있어요.';
     if (value.bookable) return '';
+    if (value.unavailableReason === 'BOOKING_CLOSED') return '신청·취소가 마감되었어요.';
     if (value.opensAt) { const [date,time]=value.opensAt.split('T'); return `${date.replace(/-/g,'.')} ${time.slice(0,5)} 오픈 예정입니다. (한국 시간)`; }
     return value.unavailableReason==='PAST_DATE' ? '지난 날짜는 예약할 수 없어요.' : value.unavailableReason==='CREW_CLOSED' ? '크루 예약 접수가 닫혀 있어요.' : '아직 예약할 수 없는 날짜예요. 크루 오픈 일정을 확인해 주세요.';
 }
@@ -60,10 +61,10 @@ export default function ReservationWindowNotice({ value, stayDate, crewName, onO
                         {units.map(([n, unit]) => (
                             <span key={unit} className="flex items-baseline gap-0.5">
                                 <span className="rounded-md bg-white px-1.5 py-0.5 text-sm font-black tabular-nums shadow-[0_1px_0_rgba(22,38,96,0.08)]">{days > 0 || unit === '시간' ? n : pad(n as number)}</span>
-                                <span className="text-[11px] font-bold text-slate-500">{unit}</span>
+                                <span className="text-xs font-bold text-slate-500">{unit}</span>
                             </span>
                         ))}
-                        <span className="ml-1 text-[11px] font-bold text-slate-500">남음</span>
+                        <span className="ml-1 text-xs font-bold text-slate-500">남음</span>
                     </p>
                     {stayDate && (
                         <button type="button" onClick={() => downloadOpeningReminder({ opensAt, stayDate, crewName })}

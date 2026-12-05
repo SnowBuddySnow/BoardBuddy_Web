@@ -74,9 +74,9 @@ function PassUsage({ pass }: { pass: SeasonPassSummary }) {
       <div className="flex items-baseline justify-between gap-3">
         <p className="flex items-baseline gap-1 text-brand-navy">
           <CountUpNumber value={booked} suffix="박" className="text-2xl font-black leading-none" />
-          <span className="text-sm font-bold text-slate-400">/ {total == null ? "무제한" : `${total}박`}</span>
+          <span className="text-sm font-bold text-slate-500">/ {total == null ? "무제한" : `${total}박`}</span>
         </p>
-        <span className="text-[11px] font-semibold text-slate-500">확정 예약 (이용 완료 포함)</span>
+        <span className="text-xs font-semibold text-slate-500">확정 예약 (이용 완료 포함)</span>
       </div>
       {total != null && total > 0 && (
         <div
@@ -159,7 +159,7 @@ export default function SeasonPassCard({
         ) : (
           <>
             <PassUsage pass={pass} />
-            <p className="mt-2.5 text-[11px] leading-5 text-slate-500">
+            <p className="mt-2.5 text-xs leading-5 text-slate-500">
               {pass.endsOn ? `${dateLabel(pass.endsOn)}까지 사용할 수 있어요. ` : ""}대기는 차감하지 않으며, 잔여 박수가 없으면 승격이 보류돼요.
             </p>
             <PassHistory crewId={crewId} refreshKey={refreshKey} />

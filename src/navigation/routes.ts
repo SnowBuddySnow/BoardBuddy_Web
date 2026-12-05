@@ -2,6 +2,7 @@ import { rememberStayEntry } from '../lib/stayNavigationIntent';
 import { getAccessToken, getSignupToken, hasDevOverride, isAutoLoginEnabled } from '../lib/session';
 import { isSchoolEmailActivationEntry } from '../lib/schoolEmailActivation';
 import { captureCrewInvitation } from '../lib/onboardingIntent';
+import { captureSeasonHouseInvitation } from '../lib/seasonHouseInvitationIntent';
 import { readGuestInvitationEntryFromUrl } from '../lib/guestInvitation';
 
 export type Tab = 'home' | 'events' | 'calendar' | 'edit' | 'heart' | 'user' | 'season';
@@ -17,6 +18,7 @@ export type View =
   | 'season_passes'
   | 'guest_invite_send'
   | 'season_house_matrix'
+  | 'season_house_invite'
   | 'my_reservations'
   | 'crew_detail'
   | 'search_crew'
@@ -58,7 +60,7 @@ const knownViews = new Set<View>([
   'home',
   'reservation',
   'stats',
-  'season_house_matrix', 'season_house_settings', 'season_passes', 'guest_invite_send',
+  'season_house_matrix', 'season_house_settings', 'season_house_invite', 'season_passes', 'guest_invite_send',
   'my_reservations',
   'crew_detail',
   'search_crew',
@@ -94,7 +96,7 @@ const knownViews = new Set<View>([
   'non_member_lookup',
 ]);
 
-const publicEntryViews = new Set<View>(['login', 'guest_access', 'crew_invite', 'public_event', 'non_member_lookup']);
+const publicEntryViews = new Set<View>(['login', 'guest_access', 'crew_invite', 'season_house_invite', 'public_event', 'non_member_lookup']);
 const signupViews = new Set<View>(['user_info', 'profile_type_confirmation', 'student_verification']);
 export const eventGuideEntryViews = new Set<View>(['home', 'my_page', 'operations_center', 'dashboard_groups', 'dashboard_parties']);
 
@@ -136,7 +138,7 @@ export const tabViews: Record<Tab, View> = {
 };
 
 export const viewsWithoutBottomNav: View[] = [
-  'crew_invite', 'onboarding',
+  'crew_invite', 'season_house_invite', 'onboarding',
   'event_detail',
   'login',
   'user_info',
@@ -172,11 +174,13 @@ export const readPublicEventCodeFromUrl = (url = window.location.href): string =
 
 export const getInitialView = (): View => {
   captureCrewInvitation();
+  const capturedSeasonHouseInvite = captureSeasonHouseInvitation();
   const params = new URLSearchParams(window.location.search);
   let requestedView = parseView(params.get('view'));
   if (requestedView === 'crew_permissions' && params.get('section') === 'passes') requestedView = 'season_passes';
   if (!getAccessToken() && requestedView) rememberStayEntry(requestedView, params.get('date'));
   const hasOrganizerInvite = params.has('organizerInvite');
+  if (capturedSeasonHouseInvite) return 'season_house_invite';
   if (hasOrganizerInvite) return 'organizer_invite';
   if (readPublicEventCodeFromUrl(window.location.href)) return 'public_event';
   if (isSchoolEmailActivationEntry(requestedView, params.get('token'))) return 'student_verification';

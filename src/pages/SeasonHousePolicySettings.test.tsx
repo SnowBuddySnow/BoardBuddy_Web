@@ -38,3 +38,55 @@ it('saves the exact draft, revisits the persisted value and cancels subsequent e
   await input('첫 숙박일까지의 일수', '25'); await act(async () => [...container.querySelectorAll('button')].find(x => x.textContent === '변경 취소')!.click());
   expect(container.querySelector<HTMLInputElement>('[aria-label="첫 숙박일까지의 일수"]')!.value).toBe('19');
 });
+const select = async (label: string, value: string) => {
+  const field = container.querySelector<HTMLSelectElement>(`[aria-label="${label}"]`)!;
+  await act(async () => { field.value = value; field.dispatchEvent(new Event('change', { bubbles: true })); });
+};
+it('previews and saves a shared Friday cutoff then reloads and switches back without losing the daily offset', async () => {
+  api.preview.mockResolvedValue({ ...preview,
+    next: { opensAt: '2026-12-06T20:00:00', startsOn: '2026-12-14', endsOn: '2026-12-20' },
+    exampleCancelCutoffAt: '2026-12-11T23:59:00' });
+  await act(async () => root.render(<SeasonHousePolicySettings crewId={17} onBack={vi.fn()} />)); await tick();
+  expect(container.querySelector<HTMLSelectElement>('[aria-label="취소 마감 방식"]')!.value).toBe('STAY_DATE');
+  await select('취소 마감 방식', 'PREVIOUS_WEEK');
+  await input('취소 마감 시각', '23:59');
+  await tick();
+  expect(container.querySelector('[aria-label="취소 마감 기준일"]')).toBeNull();
+  expect(container.querySelector<HTMLSelectElement>('[aria-label="취소 마감 요일"]')!.value).toBe('FRIDAY');
+  expect(container.textContent).toContain('월요일~일요일');
+  expect(container.textContent).toContain('12/11(금)');
+  expect(container.textContent).toContain('23:59');
+  expect(api.preview).toHaveBeenLastCalledWith(17, expect.objectContaining({ cancelCutoffMode: 'PREVIOUS_WEEK', cancelCutoffDayOfWeek: 'FRIDAY', cancelCutoffTimeKst: '23:59' }));
+  const stored = { ...policy, cancelCutoffMode: 'PREVIOUS_WEEK', cancelCutoffDayOfWeek: 'FRIDAY', cancelCutoffTimeKst: '23:59:00' };
+  api.save.mockResolvedValue(stored);
+  await act(async () => [...container.querySelectorAll('button')].find(x => x.textContent === '설정 저장')!.click());
+  expect(api.save).toHaveBeenLastCalledWith(17, expect.objectContaining({ cancelCutoffMode: 'PREVIOUS_WEEK', cancelCutoffDayOfWeek: 'FRIDAY' }));
+  await act(async () => root.unmount()); root = createRoot(container); api.get.mockResolvedValue(stored);
+  await act(async () => root.render(<SeasonHousePolicySettings crewId={17} onBack={vi.fn()} />)); await tick();
+  expect(container.querySelector<HTMLSelectElement>('[aria-label="취소 마감 방식"]')!.value).toBe('PREVIOUS_WEEK');
+  await select('취소 마감 요일', 'SUNDAY'); await tick();
+  expect(api.preview).toHaveBeenLastCalledWith(17, expect.objectContaining({ cancelCutoffDayOfWeek: 'SUNDAY' }));
+  await select('취소 마감 방식', 'STAY_DATE');
+  expect(container.querySelector<HTMLSelectElement>('[aria-label="취소 마감 기준일"]')!.value).toBe('-7');
+  api.save.mockResolvedValue({ ...stored, cancelCutoffMode: 'STAY_DATE', cancelCutoffDayOfWeek: 'SUNDAY' });
+  await act(async () => [...container.querySelectorAll('button')].find(x => x.textContent === '설정 저장')!.click());
+  expect(api.save).toHaveBeenLastCalledWith(17, expect.objectContaining({ cancelCutoffMode: 'STAY_DATE', cancelCutoffDayOffset: -7 }));
+});
+
+it('saves and reloads matching booking and cancellation periods while keeping the original day offset', async () => {
+  api.preview.mockResolvedValue({ ...preview, exampleCancelCutoffAt: '2026-12-11T20:00:00' });
+  const stored = { ...policy, cancelCutoffMode: 'BOOKING_PERIOD', cancelCutoffDayOfWeek: 'FRIDAY' };
+  api.save.mockResolvedValue(stored);
+  await act(async () => root.render(<SeasonHousePolicySettings crewId={17} onBack={vi.fn()} />));
+  await select('취소 마감 방식', 'BOOKING_PERIOD'); await tick();
+  expect(container.textContent).toContain('별도 취소 일수 제한 없이');
+  expect(container.textContent).toContain('신규 신청과 취소가 함께 마감됩니다.');
+  expect(container.textContent).toContain('첫 숙박의 신청·취소 마감:');
+  await act(async () => [...container.querySelectorAll('button')].find(x => x.textContent === '설정 저장')!.click());
+  expect(api.save).toHaveBeenLastCalledWith(17, expect.objectContaining({ cancelCutoffMode: 'BOOKING_PERIOD', cancelCutoffDayOfWeek: 'FRIDAY', cancelCutoffDayOffset: -7 }));
+  await act(async () => root.unmount()); root = createRoot(container); api.get.mockResolvedValue(stored);
+  await act(async () => root.render(<SeasonHousePolicySettings crewId={17} onBack={vi.fn()} />));
+  expect(container.querySelector<HTMLSelectElement>('[aria-label="취소 마감 방식"]')!.value).toBe('BOOKING_PERIOD');
+  await select('취소 마감 방식', 'STAY_DATE');
+  expect(container.querySelector<HTMLSelectElement>('[aria-label="취소 마감 기준일"]')!.value).toBe('-7');
+});

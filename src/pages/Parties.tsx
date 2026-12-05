@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { formatEventDateTime, getEventRegistrationLabel, getEventRegistrationState, isEventRegistrationAvailable } from '../lib/eventDateTime';
+import { formatEventDateTime, formatEventDateTimeInput, getEventRegistrationLabel, getEventRegistrationState, isEventRegistrationAvailable } from '../lib/eventDateTime';
 import { Button } from '../components/Button';
 import { listParties } from '../services/event';
 import { Event } from '../types/api';
@@ -7,6 +7,7 @@ import { ChevronLeft, Calendar, MapPin, Users, Sparkles, AlertCircle } from 'luc
 import SearchField from '../components/SearchField';
 import { PlanningModeBadge } from '../components/event/PlanningModeBadge';
 import { getEventActivityLabel, EVENT_ACTIVITY_OPTIONS } from '../constants/eventActivity';
+import { LoadingState } from '../components/LoadState';
 
 interface PartiesProps {
     onBack: () => void;
@@ -83,14 +84,14 @@ export default function Parties({ onBack, onEventClick, onCreateClick, canCreate
                 </Button>
                 <div className="text-center">
                     <h1 className="text-lg font-bold text-zinc-900">이벤트 둘러보기</h1>
-                    <p className="text-[11px] font-bold text-zinc-500">{loading ? '이벤트 불러오는 중...' : loadError ? '이벤트 목록 확인 필요' : `현재 참가 가능 ${availableEventCount}개`}</p>
+                    <p className="text-xs font-bold text-zinc-500">{loading ? '이벤트 불러오는 중...' : loadError ? '이벤트 목록 확인 필요' : `현재 참가 가능 ${availableEventCount}개`}</p>
                 </div>
                 <div className="w-10">
                     {canCreate && onCreateClick && (
                         <button
                             onClick={onCreateClick}
                             aria-label="이벤트 만들기"
-                            className="min-h-11 min-w-11 bg-[#162660] text-white p-2 rounded-full hover:bg-blue-900 transition-colors shadow-sm"
+                            className="flex h-10 w-10 items-center justify-center rounded-full bg-[#162660] text-white shadow-sm transition-colors hover:bg-blue-900"
                         >
                             <Sparkles className="w-4 h-4" />
                         </button>
@@ -114,7 +115,7 @@ export default function Parties({ onBack, onEventClick, onCreateClick, canCreate
                         <button
                             key={tag}
                             onClick={() => setSelectedTag(tag)}
-                            className={`min-h-11 min-w-11 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 border ${
+                            className={`min-h-8 px-3 py-1 rounded-full text-xs font-bold transition-all shrink-0 border ${
                                 selectedTag === tag
                                     ? 'bg-[#162660] text-white border-[#162660] shadow-sm'
                                     : 'bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-50'
@@ -127,12 +128,9 @@ export default function Parties({ onBack, onEventClick, onCreateClick, canCreate
             </div>
 
             {/* List */}
-            <main className="flex-1 overflow-y-auto px-4 pb-[110px]">
+            <div data-page-main className="flex-1 overflow-y-auto px-4 pb-[110px]">
                 {loading ? (
-                    <div className="flex flex-col items-center justify-center py-20 text-zinc-500">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#162660] mb-3"></div>
-                        <p className="text-sm">이벤트 정보를 불러오는 중...</p>
-                    </div>
+                    <LoadingState label="이벤트 정보를 불러오는 중" className="py-6" />
                 ) : loadError ? (
                     <div role="alert" className="flex flex-col items-center gap-4 py-20 text-center">
                         <p className="text-sm font-bold text-red-700">{loadError}</p>
@@ -163,59 +161,59 @@ export default function Parties({ onBack, onEventClick, onCreateClick, canCreate
                                     }`}
                                 >
                                     <div>
-                                        {/* Activity Tag & Host Info */}
-                                        <div className="flex items-start justify-between gap-3 mb-2">
-                                            <div className="flex min-w-0 flex-wrap items-center gap-2">
-                                                <span className="text-[10px] uppercase font-extrabold px-2.5 py-1 bg-zinc-100 text-zinc-700 rounded">
-                                                    {getEventActivityLabel(event.activityType)}
-                                                </span>
-                                                <PlanningModeBadge mode={event.planningMode} />
-                                            </div>
-                                            {(event.organizerGroupName || event.hostCrewName) && (
-                                                <span className="max-w-44 truncate text-right text-xs text-zinc-500 font-semibold">
-                                                    {event.organizerGroupName
-                                                        ? `호스트 ${event.organizerGroupName}`
-                                                        : event.coHostCrewName
-                                                            ? `${event.hostCrewName} × ${event.coHostCrewName}`
-                                                            : `${event.hostCrewName}`}
-                                                </span>
-                                            )}
+                                        {/* Activity tag and planning mode share one row; the host gets its own line so neither wraps or gets cut off. */}
+                                        <div className="mb-2 flex flex-wrap items-center gap-2">
+                                            <span className="whitespace-nowrap rounded bg-zinc-100 px-2.5 py-1 text-xs font-extrabold uppercase text-zinc-700">
+                                                {getEventActivityLabel(event.activityType)}
+                                            </span>
+                                            <PlanningModeBadge mode={event.planningMode} />
                                         </div>
 
                                         {/* Title */}
-                                        <h2 className="text-lg font-bold text-zinc-900 leading-tight mb-3">
+                                        <h2 className="mb-1 text-lg font-bold leading-snug text-zinc-900 [text-wrap:balance]">
                                             {event.title}
                                         </h2>
+                                        {(event.organizerGroupName || event.hostCrewName) && (
+                                            <p className="mb-3 line-clamp-1 text-xs font-semibold text-zinc-600">
+                                                {event.organizerGroupName
+                                                    ? `호스트 · ${event.organizerGroupName}`
+                                                    : event.coHostCrewName
+                                                        ? `${event.hostCrewName} × ${event.coHostCrewName}`
+                                                        : `${event.hostCrewName}`}
+                                            </p>
+                                        )}
 
                                         {/* Date and Location */}
-                                        <div className="space-y-1.5 mb-4">
-                                            <div className="flex items-center text-xs text-zinc-500 font-medium gap-1.5">
-                                                <Calendar className="w-4 h-4 text-zinc-400 shrink-0" />
-                                                <span>{formatDate(event.startsAt)}</span>
+                                        <div className="mb-4 space-y-1.5">
+                                            <div className="flex items-center gap-1.5 text-xs font-medium text-zinc-600">
+                                                <Calendar aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" />
+                                                <span className="whitespace-nowrap">{formatDate(event.startsAt)}</span>
                                             </div>
-                                            <div className="flex items-center text-xs text-zinc-500 font-medium gap-1.5">
-                                                <MapPin className="w-4 h-4 text-zinc-400 shrink-0" />
-                                                <span className="truncate">{event.locationName || '참가 멤버와 추후 협의'}</span>
+                                            <div className="flex items-start gap-1.5 text-xs font-medium leading-5 text-zinc-600">
+                                                <MapPin aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" />
+                                                <span className="line-clamp-2">{event.locationName || '참가 멤버와 추후 협의'}</span>
                                             </div>
                                         </div>
                                     </div>
 
                                     {/* Footer Info & CTA */}
-                                    <div className="flex items-center justify-between border-t border-zinc-50 pt-4 mt-1">
-                                        <div className="flex items-center gap-1.5 text-xs font-bold text-zinc-700">
-                                            <Users className="w-4 h-4 text-zinc-400" />
+                                    <div className="mt-1 flex items-center justify-between gap-3 border-t border-zinc-50 pt-4">
+                                        <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-bold text-zinc-700">
+                                            <Users aria-hidden="true" className="h-4 w-4 text-zinc-400" />
                                             <span>
-                                                {event.joinedCount || 0}/{event.capacityLimited === false ? '제한 없음' : event.capacity}명 참여
+                                                {event.capacityLimited === false
+                                                    ? `${event.joinedCount || 0}명 참여`
+                                                    : `${event.joinedCount || 0}/${event.capacity}명 참여`}
                                             </span>
                                         </div>
 
                                         {/* CTA logic */}
                                         {isClosed ? (
-                                            <span className="text-xs font-bold text-zinc-500 px-3 py-1.5 bg-zinc-50 rounded-full border border-zinc-200/50">
+                                            <span className="text-xs font-bold text-zinc-600 px-3 py-1.5 bg-zinc-50 rounded-full border border-zinc-200/50">
                                                 {event.status === 'CANCELLED' ? '취소됨' : '마감됨'}
                                             </span>
                                         ) : hasJoined ? (
-                                            <span className="text-xs font-bold text-emerald-600 px-3 py-1.5 bg-emerald-50 rounded-full border border-emerald-100">
+                                            <span className="text-xs font-bold text-emerald-700 px-3 py-1.5 bg-emerald-50 rounded-full border border-emerald-100">
                                                 참여 중
                                             </span>
                                         ) : isConsentPending ? (
@@ -223,13 +221,13 @@ export default function Parties({ onBack, onEventClick, onCreateClick, canCreate
                                                 동의 작성 필요
                                             </span>
                                         ) : isPending ? (
-                                            <span className="text-xs font-bold text-amber-600 px-3 py-1.5 bg-amber-50 rounded-full border border-amber-100 animate-pulse">
+                                            <span className="text-xs font-bold text-amber-700 px-3 py-1.5 bg-amber-50 rounded-full border border-amber-100 animate-pulse">
                                                 승인 대기
                                             </span>
                                         ) : registrationState !== 'AVAILABLE' ? (
-                                            <span className="text-xs font-bold text-zinc-500 px-3 py-1.5 bg-zinc-100 rounded-full">
+                                            <span className="whitespace-nowrap rounded-full bg-zinc-100 px-3 py-1.5 text-xs font-bold text-zinc-600">
                                                 {registrationState === 'NOT_OPEN'
-                                                    ? `${formatDate(event.applicationStartsAt!)} 신청 시작`
+                                                    ? `${formatEventDateTimeInput(event.applicationStartsAt).slice(5).replace('-', '/').replace('T', ' ')} 신청 시작`
                                                     : getEventRegistrationLabel(registrationState)}
                                             </span>
                                         ) : (
@@ -246,7 +244,7 @@ export default function Parties({ onBack, onEventClick, onCreateClick, canCreate
                         })}
                     </div>
                 )}
-            </main>
+            </div>
         </div>
     );
 }

@@ -56,7 +56,7 @@ export function ConsentResponseField({ item, draft = {}, onChange }: ConsentResp
                     placeholder={item.required ? '필수 정보를 입력해 주세요' : '없으면 비워두어도 됩니다'}
                     className="w-full resize-y rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-3 text-sm leading-relaxed outline-none transition focus:border-[#162660] focus:bg-white focus:ring-2 focus:ring-blue-100"
                 />
-                <p className="mt-1 text-right text-[10px] text-zinc-500">
+                <p className="mt-1 text-right text-xs text-zinc-500">
                     {(draft.responseText || '').length}/5,000
                 </p>
             </div>

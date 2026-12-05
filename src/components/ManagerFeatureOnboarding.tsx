@@ -117,7 +117,7 @@ const STEPS: DemoStepMeta[] = [
     navLabel: '외부 게스트 인증',
     title: '휴대폰 본인인증된 외부 게스트도 같은 표에서 통합 관리해요',
     description:
-      '외부 게스트는 휴대폰 본인인증이 필수이며, 학교·크루별 승인 모드(초대 필수 / 초대+운영진 승인 / 오픈 링크)와 일일 게스트 상한을 적용합니다.',
+      '외부 게스트는 휴대폰 본인인증이 필수이며, 학교·크루별 승인 모드(크루원 초대 필수 / 초대+운영진 승인 / 링크로 자유롭게 신청)와 일일 게스트 상한을 적용합니다.',
     icon: UserCheck,
     highlights: [
       '인증된 휴대폰 번호와 초대한 내부 부원 정보가 매트릭스 하단 게스트 구역에 함께 표시됩니다.',
@@ -213,7 +213,7 @@ function MatrixOverviewDemo() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
           <span className="inline-flex items-center gap-1 rounded-full bg-[#162660] px-2 py-0.5 text-white">● 숙박</span>
           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-900">○ 확정</span>
           <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-amber-900">△ 대기</span>
@@ -258,7 +258,7 @@ function MatrixOverviewDemo() {
                       band % 2 === 0 ? 'bg-blue-50/90 text-[#162660]' : 'bg-zinc-50 text-zinc-700'
                     } ${weekBoundary ? 'border-l-2 border-l-blue-400' : ''}`}
                   >
-                    <div className="text-[10px] opacity-75">{d.dow}</div>
+                    <div className="text-xs opacity-75">{d.dow}</div>
                     <div>{d.day}</div>
                   </th>
                 );
@@ -271,7 +271,7 @@ function MatrixOverviewDemo() {
                 <th className="sticky left-0 z-10 border-b border-r border-zinc-200 bg-white px-3 py-2 text-left font-black text-zinc-900">
                   {row.name}
                 </th>
-                <td className="border-b border-r border-zinc-200 bg-white px-2 py-2 text-[11px] font-bold text-zinc-500">
+                <td className="border-b border-r border-zinc-200 bg-white px-2 py-2 text-xs font-bold text-zinc-500">
                   {row.pass}
                 </td>
                 {row.cells.map((cell, idx) => {
@@ -307,11 +307,11 @@ function MatrixOverviewDemo() {
           </tbody>
           <tfoot>
             <tr className="bg-zinc-50 font-black text-zinc-700">
-              <th colSpan={2} className="border-r border-zinc-200 px-3 py-2 text-left text-[11px]">
+              <th colSpan={2} className="border-r border-zinc-200 px-3 py-2 text-left text-xs">
                 일일 확정 인원 (정원 12)
               </th>
               {totals.map((count, idx) => (
-                <td key={DEMO_DAYS[idx].iso} className="border-r border-zinc-200 py-2 text-[11px]">
+                <td key={DEMO_DAYS[idx].iso} className="border-r border-zinc-200 py-2 text-xs">
                   {count}
                 </td>
               ))}
@@ -326,7 +326,7 @@ function MatrixOverviewDemo() {
             선택 셀: <strong>{picked.row}</strong> · {picked.day} →{' '}
             <strong className="underline decoration-blue-400">{CELL_TOKEN[picked.state].label}</strong>
           </span>
-          <span className="text-[11px] font-semibold text-blue-700">셀을 눌러 상태를 확인해 보세요</span>
+          <span className="text-xs font-semibold text-blue-700">셀을 눌러 상태를 확인해 보세요</span>
         </div>
       )}
     </div>
@@ -393,7 +393,7 @@ function AutoOpenDemo() {
       </div>
 
       <div className="rounded-xl border border-[#162660]/20 bg-[#162660]/5 p-3.5">
-        <p className="text-[11px] font-black tracking-wide text-[#162660]">가상 규칙 체험 · 실제 예약에는 반영되지 않음</p>
+        <p className="text-xs font-black tracking-wide text-[#162660]">가상 규칙 체험 · 실제 예약에는 반영되지 않음</p>
         <p className="mt-1 text-sm font-black text-zinc-900">
           매주 {dayLabel} {openTime} 오픈 → 오픈일에서 {leadDays}일 뒤 첫 숙박부터 {windowDays}개의 숙박 날짜
         </p>
@@ -440,7 +440,7 @@ function CancelLockDemo() {
         <div className="rounded-2xl border border-zinc-200 bg-white p-4">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-black text-zinc-800">일반 부원 화면</span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-bold text-zinc-600">
+            <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-bold text-zinc-600">
               <Lock className="h-3 w-3" /> 잠금 적용
             </span>
           </div>
@@ -450,7 +450,7 @@ function CancelLockDemo() {
           <button
             type="button"
             disabled
-            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-zinc-100 px-3 py-2.5 text-xs font-bold text-zinc-500 cursor-not-allowed"
+            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-zinc-100 px-3 py-2.5 text-xs font-bold text-zinc-600 cursor-not-allowed"
           >
             <Lock className="h-3.5 w-3.5" /> 취소 가능 시각이 지나 취소할 수 없어요
           </button>
@@ -520,8 +520,8 @@ function DualChargesDemo() {
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-black text-emerald-900">1) 이용권 예약금</span>
-            <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-black text-white">입금완료</span>
+            <span className="text-xs font-black text-emerald-900">1) 이용권 예약금</span>
+            <span className="rounded-full bg-emerald-700 px-2 py-0.5 text-xs font-black text-white">입금완료</span>
           </div>
           <p className="mt-2 text-lg font-black tabular-nums text-zinc-900">150,000원</p>
           <p className="mt-1 text-xs text-zinc-600">시즌 10박권 · 입금자 박서연 · 11/20 확인</p>
@@ -533,12 +533,12 @@ function DualChargesDemo() {
           }`}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className={`text-[11px] font-black ${stayPaid ? 'text-emerald-900' : 'text-rose-900'}`}>
+            <span className={`text-xs font-black ${stayPaid ? 'text-emerald-900' : 'text-rose-900'}`}>
               2) 12/11 숙박 실제 이용금
             </span>
             <span
-              className={`rounded-full px-2 py-0.5 text-[10px] font-black text-white ${
-                stayPaid ? 'bg-emerald-600' : 'bg-rose-600'
+              className={`rounded-full px-2 py-0.5 text-xs font-black text-white ${
+                stayPaid ? 'bg-emerald-700' : 'bg-rose-600'
               }`}
             >
               {stayPaid ? '입금완료' : '미입금'}
@@ -581,7 +581,7 @@ function UnifiedEventsDemo() {
   return (
     <div className="space-y-3">
       <div className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-3.5">
-        <p className="text-[11px] font-black text-indigo-900">매트릭스 상단 내부 일정 배너 행 미리보기</p>
+        <p className="text-xs font-black text-indigo-900">매트릭스 상단 내부 일정 배너 행 미리보기</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {visibleEvents.length > 0 ? (
             visibleEvents.map((ev) => (
@@ -614,7 +614,7 @@ function UnifiedEventsDemo() {
               aria-checked={ev.onCalendar}
               onClick={() => toggleEvent(ev.id)}
               className={`rounded-full px-3 py-1.5 text-xs font-black transition-colors ${
-                ev.onCalendar ? 'bg-[#162660] text-white' : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200'
+                ev.onCalendar ? 'bg-[#162660] text-white' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
               }`}
             >
               {ev.onCalendar ? '표에 표시 중' : '표에서 숨김'}
@@ -638,15 +638,15 @@ function GuestOtpDemo() {
       <div className="rounded-2xl border border-zinc-200 bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-black text-zinc-700">학교·크루별 게스트 정책</span>
-          <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-bold text-zinc-700">
+          <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-bold text-zinc-700">
             일일 게스트 상한: 3명 · 1박 25,000원
           </span>
         </div>
         <div className="mt-2.5 flex flex-wrap gap-1.5">
           {[
-            { id: 'INVITE_REQUIRED', label: '초대 링크 필수' },
+            { id: 'INVITE_REQUIRED', label: '크루원 초대 필수' },
             { id: 'INVITE_WITH_MANAGER_APPROVAL', label: '초대 + 운영진 승인' },
-            { id: 'OPEN_LINK', label: '오픈 링크 허용' },
+            { id: 'OPEN_LINK', label: '링크로 자유롭게 신청' },
           ].map((mode) => (
             <button
               key={mode.id}
@@ -669,7 +669,7 @@ function GuestOtpDemo() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-black text-zinc-900">최지훈 (외부 게스트)</span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
                 <BadgeCheck className="h-3.5 w-3.5" /> 휴대폰 본인인증 완료 (010-****-4821)
               </span>
             </div>
@@ -752,7 +752,7 @@ function PrivateNotesDemo() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="text-sm font-black text-zinc-900">김민수 · 비공개 운영 메모</span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-zinc-900 px-2.5 py-0.5 text-[10px] font-black text-white">
+            <span className="inline-flex items-center gap-1 rounded-full bg-zinc-900 px-2.5 py-0.5 text-xs font-black text-white">
               <EyeOff className="h-3 w-3" /> 부원 본인 비공개
             </span>
           </div>
@@ -816,9 +816,9 @@ function PrivateNotesDemo() {
           {notes.map((n) => (
             <li key={n.id} className="flex items-center justify-between gap-2 rounded-xl bg-zinc-50 px-3 py-2 text-xs">
               <span className="flex flex-wrap items-center gap-2 text-zinc-800">
-                <span className="rounded-md bg-zinc-200 px-1.5 py-0.5 text-[10px] font-black text-zinc-700">{n.category}</span>
+                <span className="rounded-md bg-zinc-200 px-1.5 py-0.5 text-xs font-black text-zinc-700">{n.category}</span>
                 {n.occurredOn && (
-                  <span className="rounded-md bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-[#162660]">
+                  <span className="rounded-md bg-blue-50 px-1.5 py-0.5 text-xs font-bold tabular-nums text-[#162660]">
                     {n.occurredOn}
                   </span>
                 )}
@@ -879,7 +879,7 @@ export default function ManagerFeatureOnboarding({
 }: ManagerFeatureOnboardingProps) {
   const [stepIndex, setStepIndex] = useState(0);
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const contentRef = useRef<HTMLElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const closingRef = useRef(false);
 
@@ -1034,11 +1034,11 @@ export default function ManagerFeatureOnboarding({
     >
       <div className="flex h-full w-full flex-col overflow-hidden rounded-t-[2rem] bg-[#FAF8F3] text-zinc-900 shadow-2xl sm:rounded-[2rem]">
         {/* Header */}
-        <header className="shrink-0 border-b border-zinc-200 bg-white px-5 py-4 sm:px-7 sm:py-5">
+        <div className="shrink-0 border-b border-zinc-200 bg-white px-5 py-4 sm:px-7 sm:py-5">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#162660] px-2.5 py-0.5 text-[10px] font-black text-white">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#162660] px-2.5 py-0.5 text-xs font-black text-white">
                   <Sparkles className="h-3 w-3" /> 기능 체험
                 </span>
                 <span className="text-xs font-bold text-zinc-500">
@@ -1073,13 +1073,13 @@ export default function ManagerFeatureOnboarding({
               style={{ width: `${((stepIndex + 1) / STEPS.length) * 100}%` }}
             />
           </div>
-        </header>
+        </div>
 
         {/* Body */}
         <div className="flex min-h-0 flex-1">
           {/* Desktop Step Rail */}
           <aside className="hidden w-60 shrink-0 overflow-y-auto border-r border-zinc-200 bg-white p-4 md:block">
-            <p className="mb-2.5 px-2 text-[11px] font-black text-zinc-500">기능 목록 ({STEPS.length})</p>
+            <p className="mb-2.5 px-2 text-xs font-black text-zinc-500">기능 목록 ({STEPS.length})</p>
             <ol className="space-y-1">
               {STEPS.map((item, idx) => {
                 const Icon = idx < stepIndex ? Check : item.icon;
@@ -1101,13 +1101,13 @@ export default function ManagerFeatureOnboarding({
                 );
               })}
             </ol>
-            <p className="mt-5 rounded-2xl bg-blue-50 p-3.5 text-[11px] leading-5 text-blue-950">
+            <p className="mt-5 rounded-2xl bg-blue-50 p-3.5 text-xs leading-5 text-blue-950">
               각 단계의 버튼과 입력창을 직접 눌러 보며 실제 운영 흐름을 시연할 수 있어요.
             </p>
           </aside>
 
           {/* Step Content */}
-          <main ref={contentRef} className="min-w-0 flex-1 overflow-y-auto px-5 py-5 sm:px-8">
+          <div ref={contentRef} className="min-w-0 flex-1 overflow-y-auto px-5 py-5 sm:px-8">
             <div className="mx-auto max-w-3xl space-y-4">
               <div className="flex items-center justify-between gap-2 text-xs font-bold">
                 <span className="rounded-full bg-[#162660]/10 px-3 py-1 text-[#162660]">{step.badge}</span>
@@ -1139,7 +1139,7 @@ export default function ManagerFeatureOnboarding({
                 ))}
               </ul>
             </div>
-          </main>
+          </div>
         </div>
 
         {/* Footer */}

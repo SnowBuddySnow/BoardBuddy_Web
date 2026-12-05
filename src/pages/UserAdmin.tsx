@@ -244,7 +244,7 @@ export default function UserAdmin({ onBack }: UserAdminProps) {
         <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-[#F5F4F0] text-zinc-900">
             <header className="shrink-0 border-b border-zinc-200 bg-white px-5 py-4 lg:px-8">
                 <div className="mx-auto flex max-w-7xl items-center gap-4">
-                    <Button variant="ghost" onClick={onBack} className="-ml-2 shrink-0">
+                    <Button variant="ghost" onClick={onBack} className="-ml-2 shrink-0" aria-label="뒤로 가기">
                         <ChevronLeftIcon className="h-6 w-6" />
                     </Button>
                     <div className="min-w-0 flex-1">
@@ -265,7 +265,7 @@ export default function UserAdmin({ onBack }: UserAdminProps) {
                 </div>
             </header>
 
-            <main className="min-h-0 flex-1 overflow-y-auto">
+            <div data-page-main className="min-h-0 flex-1 overflow-y-auto">
                 <div className="mx-auto max-w-7xl space-y-5 p-4 pb-28 lg:p-8">
                     <SignupPolicySettings />
                     <section className="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
@@ -322,7 +322,7 @@ export default function UserAdmin({ onBack }: UserAdminProps) {
                             <>
                                 <div className="hidden overflow-x-auto lg:block">
                                     <table className="w-full min-w-[1120px] border-collapse text-left text-sm">
-                                        <thead className="bg-zinc-50 text-xs font-black uppercase tracking-wider text-zinc-500">
+                                        <thead className="bg-zinc-50 text-xs font-black uppercase tracking-wider text-zinc-600">
                                             <tr>
                                                 <th className="px-5 py-3">사용자</th>
                                                 <th className="px-5 py-3">식별자</th>
@@ -370,7 +370,7 @@ export default function UserAdmin({ onBack }: UserAdminProps) {
                                                                                     aria-pressed={isCaptain}
                                                                                     disabled={busy}
                                                                                     onClick={() => handleCaptainClick(user, membership)}
-                                                                                    className={`rounded-lg border px-2 py-2 text-[11px] font-black transition disabled:opacity-50 ${isCaptain ? 'border-violet-700 bg-violet-700 text-white' : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100'}`}
+                                                                                    className={`rounded-lg border px-2 py-2 text-xs font-black transition disabled:opacity-50 ${isCaptain ? 'border-violet-700 bg-violet-700 text-white' : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100'}`}
                                                                                 >
                                                                                     크루장
                                                                                 </button>
@@ -379,7 +379,7 @@ export default function UserAdmin({ onBack }: UserAdminProps) {
                                                                                     aria-pressed={membership.crewManager}
                                                                                     disabled={busy || isCaptain}
                                                                                     onClick={() => handleCrewManagerClick(user, membership)}
-                                                                                    className={`rounded-lg border px-2 py-2 text-[11px] font-black transition disabled:opacity-50 ${membership.crewManager ? 'border-zinc-800 bg-zinc-800 text-white' : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100'}`}
+                                                                                    className={`rounded-lg border px-2 py-2 text-xs font-black transition disabled:opacity-50 ${membership.crewManager ? 'border-zinc-800 bg-zinc-800 text-white' : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100'}`}
                                                                                 >
                                                                                     크루 매니저
                                                                                 </button>
@@ -428,7 +428,7 @@ export default function UserAdmin({ onBack }: UserAdminProps) {
                                             <p className="text-xs font-semibold text-zinc-500">{verificationCopy[user.universityVerificationStatus]}</p>
                                             <AdminCrewApplications user={user} busy={changingKey !== null} onApprove={application => handleApproveClick(user, application)} />
                                             <div className="space-y-2 rounded-xl bg-zinc-50 p-3">
-                                                <p className="text-[10px] font-black uppercase tracking-wider text-zinc-500">크루 역할</p>
+                                                <p className="text-xs font-black uppercase tracking-wider text-zinc-500">크루 역할</p>
                                                 {user.crewMemberships.length === 0 ? (
                                                     <p className="text-xs text-zinc-500">가입 크루 없음</p>
                                                 ) : user.crewMemberships.map(membership => {
@@ -443,7 +443,7 @@ export default function UserAdmin({ onBack }: UserAdminProps) {
                                                                     aria-pressed={isCaptain}
                                                                     disabled={busy}
                                                                     onClick={() => handleCaptainClick(user, membership)}
-                                                                    className={`rounded-lg border px-2 py-2 text-[10px] font-black disabled:opacity-50 ${isCaptain ? 'border-violet-700 bg-violet-700 text-white' : 'border-zinc-200 bg-white text-zinc-600'}`}
+                                                                    className={`rounded-lg border px-2 py-2 text-xs font-black disabled:opacity-50 ${isCaptain ? 'border-violet-700 bg-violet-700 text-white' : 'border-zinc-200 bg-white text-zinc-600'}`}
                                                                 >
                                                                     크루장
                                                                 </button>
@@ -452,7 +452,7 @@ export default function UserAdmin({ onBack }: UserAdminProps) {
                                                                     aria-pressed={membership.crewManager}
                                                                     disabled={busy || isCaptain}
                                                                     onClick={() => handleCrewManagerClick(user, membership)}
-                                                                    className={`rounded-lg border px-2 py-2 text-[10px] font-black disabled:opacity-50 ${membership.crewManager ? 'border-zinc-800 bg-zinc-800 text-white' : 'border-zinc-200 bg-white text-zinc-600'}`}
+                                                                    className={`rounded-lg border px-2 py-2 text-xs font-black disabled:opacity-50 ${membership.crewManager ? 'border-zinc-800 bg-zinc-800 text-white' : 'border-zinc-200 bg-white text-zinc-600'}`}
                                                                 >
                                                                     크루 매니저
                                                                 </button>
@@ -480,7 +480,7 @@ export default function UserAdmin({ onBack }: UserAdminProps) {
                         )}
                     </section>
                 </div>
-            </main>
+            </div>
 
             {studentTarget && (
                 <StudentProfileDialog

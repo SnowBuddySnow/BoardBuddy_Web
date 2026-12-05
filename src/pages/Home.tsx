@@ -173,7 +173,7 @@ export default function Home({
     return (
         <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#FAF8F3] relative">
             {/* Content Area */}
-            <main className="mx-auto w-full max-w-6xl flex-1 overflow-y-auto px-4 pt-5 pb-6 space-y-5 sm:px-6 lg:px-8 lg:pt-6">
+            <div data-page-main className="mx-auto w-full max-w-6xl flex-1 overflow-y-auto px-4 pt-5 pb-6 space-y-5 sm:px-6 lg:px-8 lg:pt-6">
                 {userInfoFailed && <ErrorState message="내 정보와 크루 상태를 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요." onRetry={() => setUserInfoRetry(count => count + 1)} />}
 
                         {operatingFeatures.season && (
@@ -183,7 +183,7 @@ export default function Home({
                                         <CloudSun className="h-5 w-5 text-sky-600" />
                                         <span>
                                             <span className="block text-xs font-black text-zinc-800">휘닉스파크</span>
-                                            <span className="block text-[11px] text-zinc-600">{currentDate} · {weather?.weatherLabel || (weatherFailed ? '날씨를 불러오지 못했어요' : '날씨 확인 중')}</span>
+                                            <span className="block text-xs text-zinc-600">{currentDate} · {weather?.weatherLabel || (weatherFailed ? '날씨를 불러오지 못했어요' : '날씨 확인 중')}</span>
                                         </span>
                                     </span>
                                     <span className="text-xl font-black text-zinc-800">{weather ? Math.round(weather.temperature) : '--'}°</span>
@@ -198,10 +198,10 @@ export default function Home({
                         <div className="overflow-hidden rounded-3xl border border-blue-100 bg-white shadow-sm">
                             <div className="bg-gradient-to-br from-[#162660] to-[#273c83] px-5 py-5 text-white">
                                 <div className="mb-4 flex items-center justify-between">
-                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-black text-blue-100">
+                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-2.5 py-1 text-xs font-black text-blue-100">
                                         <Clock3 className="h-3.5 w-3.5" /> 승인 대기 중
                                     </span>
-                                    <span className="text-[11px] font-semibold text-blue-200">{formatApplicationDate(pendingApplication.created_at)} 신청</span>
+                                    <span className="text-xs font-semibold text-blue-200">{formatApplicationDate(pendingApplication.created_at)} 신청</span>
                                 </div>
                                 <p className="text-xs font-bold text-blue-200">가입을 기다리는 크루</p>
                                 <h2 className="mt-1 text-xl font-black tracking-tight">{pendingApplication.crew_name}</h2>
@@ -248,7 +248,7 @@ export default function Home({
                             <button type="button" onClick={onGuestReservationClick} className="min-h-[164px] sm:min-h-48 rounded-3xl border border-rose-100 bg-rose-50 p-5 text-left transition-colors hover:bg-rose-100 active:scale-[0.99]">
                                 <span className="mb-4 flex h-11 w-11 -rotate-3 items-center justify-center rounded-2xl border border-rose-100 bg-white text-rose-500 shadow-sm"><CalendarHeart className="h-5 w-5" /></span>
                                 <span className="block text-base font-black text-zinc-900">{operatingFeatures.season ? '게스트 예약하기' : '게스트 이벤트 참여'}</span>
-                                <span className="mt-1.5 block text-xs leading-4 font-medium text-zinc-500">{operatingFeatures.season ? '게스트 신청 방법을 확인해 보세요.' : '초대 코드로 이벤트에 참여할 수 있어요.'}</span>
+                                <span className="mt-1.5 block text-xs leading-4 font-medium text-zinc-600">{operatingFeatures.season ? '게스트 신청 방법을 확인해 보세요.' : '초대 코드로 이벤트에 참여할 수 있어요.'}</span>
                             </button>
                         </div>
                     </section>
@@ -302,6 +302,7 @@ export default function Home({
                                 </button>
                             </section>
                         )}
+                        {operatingFeatures.offSeason && (
                         <section>
                             <button type="button" onClick={onMyPlansClick} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-white p-4 text-left transition-colors hover:bg-zinc-50">
                                 <span className="flex min-w-0 items-center gap-3">
@@ -314,11 +315,12 @@ export default function Home({
                                 <ChevronRight className="h-5 w-5 shrink-0 text-zinc-300" />
                             </button>
                         </section>
+                        )}
 
                         {operatingFeatures.offSeason && <section className="space-y-2.5">
                             <div className="flex items-end justify-between gap-3">
                                 <div>
-                                    <p className="text-[11px] font-black text-[#162660]">CREW EVENTS</p>
+                                    <p className="text-xs font-black text-[#162660]">CREW EVENTS</p>
                                     <h2 className="mt-0.5 text-base font-black text-zinc-900">지금 참여할 이벤트</h2>
                                 </div>
                                 <button
@@ -342,12 +344,12 @@ export default function Home({
                                             }`}
                                         >
                                             <span className="flex w-14 shrink-0 flex-col">
-                                                <span className="text-[10px] font-black text-[#162660]">{getEventActivityLabel(event.activityType)}</span>
-                                                <span className="mt-0.5 text-[11px] font-bold text-zinc-500">{formatEventDate(event.startsAt)}</span>
+                                                <span className="text-xs font-black text-[#162660]">{getEventActivityLabel(event.activityType)}</span>
+                                                <span className="mt-0.5 text-xs font-bold text-zinc-500">{formatEventDate(event.startsAt)}</span>
                                             </span>
                                             <span className="min-w-0 flex-1">
                                                 <span className="block truncate text-sm font-black text-zinc-900">{event.title}</span>
-                                                <span className="mt-0.5 block truncate text-[11px] font-medium text-zinc-500">
+                                                <span className="mt-0.5 block truncate text-xs font-medium text-zinc-500">
                                                     {event.locationName || '참가자와 장소 협의'}
                                                 </span>
                                             </span>
@@ -363,7 +365,7 @@ export default function Home({
                                     className="flex w-full items-center justify-between rounded-2xl border border-dashed border-zinc-300 bg-white/60 px-4 py-4 text-left"
                                 >
                                     <span className="flex items-center gap-3">
-                                        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-zinc-100 text-zinc-500"><Sparkles className="h-4 w-4" /></span>
+                                        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-zinc-100 text-zinc-600"><Sparkles className="h-4 w-4" /></span>
                                         <span>
                                             <span className="block text-sm font-black text-zinc-700">현재 신청 가능한 이벤트가 없어요</span>
                                             <span className="mt-0.5 block text-xs text-zinc-500">전체 이벤트와 예정된 모집을 확인할 수 있어요.</span>
@@ -396,7 +398,7 @@ export default function Home({
                         {seasonHouseUnavailable && (
                             <section>
                                 <div className="flex items-center gap-3 rounded-2xl border border-zinc-200 bg-white px-4 py-3.5">
-                                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-500">
+                                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-600">
                                         <LockKeyhole className="h-4 w-4" />
                                     </span>
                                     <span className="min-w-0">
@@ -417,23 +419,25 @@ export default function Home({
                                 {seasonHouseAvailable && (
                                     <button type="button" onClick={onCalendarClick} className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border border-zinc-200 bg-white px-2 py-3 text-xs font-black text-zinc-700 transition-colors hover:bg-zinc-50">
                                         <CalendarIcon className="h-5 w-5 text-[#162660]" />
-                                        <span>내 예약</span>
+                                        <span>나의 달력</span>
                                     </button>
                                 )}
                                 {seasonHouseGuestAvailable && (
                                     <button type="button" onClick={onGuestReservationClick} className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border border-zinc-200 bg-white px-2 py-3 text-xs font-black text-zinc-700 transition-colors hover:bg-zinc-50">
                                         <UserPlus className="h-5 w-5 text-[#162660]" />
-                                        <span>게스트 초대 보내기</span>
+                                        <span>게스트 초대</span>
                                     </button>
                                 )}
                                 <button type="button" onClick={onTeamClick} className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border border-zinc-200 bg-white px-2 py-3 text-xs font-black text-zinc-700 transition-colors hover:bg-zinc-50">
                                     <Users className="h-5 w-5 text-[#162660]" />
-                                    <span>내 크루</span>
+                                    <span>나의 크루</span>
                                 </button>
                             </div>
                                 );
                             })()}
                         </section>
+                        {/* Both shortcuts lead to events, which stay hidden until launch. */}
+                        {operatingFeatures.offSeason && (
                         <section>
                             <div className="rounded-3xl bg-brand-navy p-5 text-white sm:p-6">
                                 <div className="flex items-center justify-between gap-3">
@@ -446,11 +450,12 @@ export default function Home({
                                 </div>
                             </div>
                         </section>
+                        )}
 
 
                     </>
                 )}
-            </main>
+            </div>
         </div>
     );
 }

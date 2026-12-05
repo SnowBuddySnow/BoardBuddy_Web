@@ -106,8 +106,49 @@ const getRefreshedSession = (session: AuthSessionSnapshot) => {
     return flight.promise;
 };
 
-apiClient.interceptors.request.use((config: SessionRequest) => {
-    const session = currentSession();
+/** Seconds of remaining access-token life below which a request waits for one refresh first. */
+const PROACTIVE_REFRESH_MARGIN_SECONDS = 30;
+
+/**
+ * Reads the JWT `exp` claim without verifying it (the server still verifies every request).
+ * Returns null for anything that is not a readable JWT, so unknown tokens keep the reactive path.
+ */
+export const accessTokenExpiry = (token: string | null): number | null => {
+    const payload = token?.split('.')[1];
+    if (!payload) return null;
+    try {
+        const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(payload.length / 4) * 4, '='));
+        const exp = (JSON.parse(json) as { exp?: unknown }).exp;
+        return typeof exp === 'number' && Number.isFinite(exp) ? exp : null;
+    } catch {
+        return null;
+    }
+};
+
+const needsRefreshBeforeSending = (session: AuthSessionSnapshot, now = Date.now()) => {
+    if (!session.accessToken || !session.refreshToken) return false;
+    // A refresh already in flight for this session: wait for it instead of sending a token it is replacing.
+    if (pendingRefresh && sameSession(pendingRefresh.session, session)) return true;
+    const exp = accessTokenExpiry(session.accessToken);
+    return exp !== null && exp * 1000 <= now + PROACTIVE_REFRESH_MARGIN_SECONDS * 1000;
+};
+
+apiClient.interceptors.request.use(async (config: SessionRequest) => {
+    let session = currentSession();
+    // On app start with an expired token, the first screen fires several requests at once. Refresh once
+    // before sending them instead of letting each fail with 401 and replay (#102). Explicit credentials
+    // (onboarding, Kakao) and replays are left alone.
+    if (!config._authRetry && !config.headers.has('Authorization') && needsRefreshBeforeSending(session)) {
+        try {
+            session = await getRefreshedSession(session);
+        } catch (error) {
+            if (axios.isCancel(error)) throw error;
+            // Transient failures may fall back only to the original session, never another login.
+        }
+        if (!sameSession(session, currentSession())) {
+            throw new axios.CanceledError('Authentication session changed');
+        }
+    }
     if (config._authRetry && (config._authSessionRevision !== session.revision
         || !session.accessToken || config.headers.get('Authorization') !== `Bearer ${session.accessToken}`)) {
         throw new axios.CanceledError('Authentication session changed');

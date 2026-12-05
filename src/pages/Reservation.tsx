@@ -10,7 +10,7 @@ import { ReservationLayout } from '../components/reservation/ReservationLayout';
 import { useRef, useState, useEffect, useCallback } from 'react';
 import { Button } from '../components/Button';
 import { Calendar } from '../components/Calendar';
-import { createReservation, cancelReservation, getCrewInfo, getMyCrewCalendar } from '../services/crew';
+import { createReservation, cancelReservation, getCrewInfo, getMyCrewCalendar, getReservationDetail } from '../services/crew';
 import { getUserInfo } from '../services/user';
 import { reservationState } from '../lib/personalCalendar';
 import ConfirmDialog from '../components/ConfirmDialog';
@@ -251,6 +251,11 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
                     alert("예약 정보를 찾을 수 없습니다.");
                     return;
                 }
+                const detail = await getReservationDetail(crewId, dateStr);
+                if (detail.cancellable === false) {
+                    toast({ message: '취소 가능 기간이 아니에요. 운영진에게 문의해 주세요.', tone: 'error' });
+                    return;
+                }
                 await cancelReservation(crewId, reservation.reservation_id);
                 setPassRevision(value => value + 1);
                 toast({ message: `${currentMonthIndex + 1}/${withdrawDay} 예약을 취소했어요.` });
@@ -367,7 +372,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
         <ReservationLayout className="crew-calendar-screen reservation-picker" title="예약하기" onBack={onBack} action={isGuest && guestDetail ? <span className="reservation-chip px-3 py-2">{guestDetail.name} · 게스트</span> : undefined}>
 
             {/* Content */}
-            <main className="reservation-content">
+            <div data-page-main className="reservation-content">
 
                 <div className="mb-3 flex items-center justify-between gap-3">
                     <p className="text-xs leading-5 text-slate-500">{isGuest ? '게스트로 이용할 날짜를 선택하세요.' : '예약 가능한 날짜를 여러 개 선택할 수 있어요.'}</p>
@@ -376,7 +381,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
                 {!isGuest && crewId && <SeasonPassCard crewId={crewId} refreshKey={passRevision} compact />}
                 {nextOpening && (
                     <div className="mb-3">
-                        <p className="mb-1 px-1 text-[11px] font-black text-brand-navy">{currentMonthIndex + 1}월 {nextOpening.day}일부터 다음 예약 오픈</p>
+                        <p className="mb-1 px-1 text-xs font-black text-brand-navy">{currentMonthIndex + 1}월 {nextOpening.day}일부터 다음 예약 오픈</p>
                         <ReservationWindowNotice key={nextOpening.opensAt} value={{ bookable: false, opensAt: nextOpening.opensAt }} stayDate={nextOpening.stayDate} crewName={crew?.name} onOpened={() => setOpenTick(value => value + 1)} />
                     </div>
                 )}
@@ -486,7 +491,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
                         </Button>
                     </div>
                 </div>
-            </main>
+            </div>
 
             {/* Mobile consent step, opened from the sticky bar. */}
             <AnimatePresence>{consentSheetOpen && (
@@ -526,7 +531,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
                         onClick={(e) => e.stopPropagation()}
                     >
                         <h3 className="text-xl font-bold text-[#1E3A8A] mb-1">게스트 정보</h3>
-                        <p className="text-[11px] text-zinc-500 mb-6 text-center leading-tight">
+                        <p className="text-xs text-zinc-500 mb-6 text-center leading-tight">
                             게스트로 이용할 사용자의 정보를 입력해주세요.
                         </p>
 

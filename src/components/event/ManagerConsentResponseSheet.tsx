@@ -199,7 +199,7 @@ export function ManagerConsentResponseSheet({ eventId }: ManagerConsentResponseS
                         <div>
                             <div className="flex flex-wrap items-center gap-2">
                                 <h2 className="text-base font-black text-zinc-900">참가자 응답 시트</h2>
-                                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-black text-emerald-700">
+                                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-black text-emerald-700">
                                     제출 {completedCount}/{sheet.participants.length}
                                 </span>
                             </div>
@@ -250,6 +250,7 @@ export function ManagerConsentResponseSheet({ eventId }: ManagerConsentResponseS
                     <label className="relative">
                         <Filter className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
                         <select
+                            aria-label="참가자 응답 상태로 거르기"
                             value={filter}
                             onChange={event => setFilter(event.target.value as ResponseFilter)}
                             className="h-10 rounded-xl border border-zinc-200 bg-white pl-9 pr-8 text-xs font-bold text-zinc-700 outline-none focus-visible:border-brand-navy focus-visible:ring-2 focus-visible:ring-brand-navy/30"
@@ -267,19 +268,19 @@ export function ManagerConsentResponseSheet({ eventId }: ManagerConsentResponseS
             ) : (
                 <div className="max-h-[520px] overflow-auto">
                     <table className="min-w-full border-separate border-spacing-0 text-left text-xs">
-                        <thead className="sticky top-0 z-20 bg-zinc-50 text-zinc-500">
+                        <thead className="sticky top-0 z-20 bg-zinc-50 text-zinc-600">
                             <tr>
                                 <th className="sticky left-0 z-30 min-w-44 border-b border-r border-zinc-200 bg-zinc-50 px-4 py-3 font-black">참가자</th>
                                 <th className="min-w-24 border-b border-zinc-200 px-3 py-3 font-black">제출</th>
                                 {responseItems.map(item => (
                                     <th key={item.id} className="min-w-44 max-w-64 border-b border-zinc-200 px-3 py-3 font-black">
                                         <span className="block leading-snug text-zinc-700">{item.title}</span>
-                                        <span className={`mt-1 inline-flex rounded-full px-1.5 py-0.5 text-[9px] ${
+                                        <span className={`mt-1 inline-flex rounded-full px-1.5 py-0.5 text-xs ${
                                             item.privacyLevel === 'SENSITIVE'
                                                 ? 'bg-red-50 text-red-600'
                                                 : item.privacyLevel === 'PERSONAL'
                                                     ? 'bg-amber-50 text-amber-700'
-                                                    : 'bg-zinc-100 text-zinc-500'
+                                                    : 'bg-zinc-100 text-zinc-600'
                                         }`}>
                                             {privacyLabel[item.privacyLevel]}
                                         </span>
@@ -297,7 +298,7 @@ export function ManagerConsentResponseSheet({ eventId }: ManagerConsentResponseS
                                             className="text-left"
                                         >
                                             <span className="block font-black text-zinc-900 hover:text-[#162660]">{participant.displayName}</span>
-                                            <span className="mt-0.5 block text-[10px] font-bold text-zinc-500">
+                                            <span className="mt-0.5 block text-xs font-bold text-zinc-500">
                                                 {participantStatusLabel[participant.status] || '상태 확인 필요'}
                                             </span>
                                         </button>
@@ -310,7 +311,7 @@ export function ManagerConsentResponseSheet({ eventId }: ManagerConsentResponseS
                                         ) : (
                                             <span className="whitespace-nowrap font-bold text-amber-700">미제출</span>
                                         )}
-                                        <span className="mt-1 block whitespace-nowrap text-[10px] text-zinc-500">
+                                        <span className="mt-1 block whitespace-nowrap text-xs text-zinc-500">
                                             {formatDateTime(participant.consentCompletedAt)}
                                         </span>
                                     </td>
@@ -359,7 +360,7 @@ export function ManagerConsentResponseSheet({ eventId }: ManagerConsentResponseS
                                     <div key={item.id} className="rounded-2xl border border-zinc-200 bg-white p-4">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <h4 className="text-xs font-black text-zinc-900">{item.title}</h4>
-                                            <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[9px] font-bold text-zinc-500">{privacyLabel[item.privacyLevel]}</span>
+                                            <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-bold text-zinc-600">{privacyLabel[item.privacyLevel]}</span>
                                         </div>
                                         <div className="mt-2 flex items-start gap-2 whitespace-pre-wrap break-words text-sm text-zinc-700">
                                             {answer?.masked && <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />}
@@ -411,7 +412,7 @@ export function ManagerConsentResponseSheet({ eventId }: ManagerConsentResponseS
                                 <CameraOff className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
                                 <span>
                                     <span className="block text-xs font-black text-red-700">화면 캡처·녹화·공유 금지 확인</span>
-                                    <span className="mt-1 block text-[10px] leading-relaxed text-red-600">참가자의 별도 동의 없이 이 화면을 캡처하거나 화면 공유하지 않겠습니다. 필요한 정보는 승인된 운영 절차로만 사용합니다.</span>
+                                    <span className="mt-1 block text-xs leading-relaxed text-red-600">참가자의 별도 동의 없이 이 화면을 캡처하거나 화면 공유하지 않겠습니다. 필요한 정보는 승인된 운영 절차로만 사용합니다.</span>
                                 </span>
                             </span>
                         </label>
@@ -420,7 +421,7 @@ export function ManagerConsentResponseSheet({ eventId }: ManagerConsentResponseS
                             <div className="mt-5 space-y-3">
                                 <div className="flex items-center justify-between">
                                     <span className="text-xs font-black text-zinc-700">내보낼 응답 항목</span>
-                                    <span className="text-[10px] font-bold text-zinc-500">{selectedItemIds.length}개 선택</span>
+                                    <span className="text-xs font-bold text-zinc-500">{selectedItemIds.length}개 선택</span>
                                 </div>
                                 <div className="max-h-48 space-y-2 overflow-y-auto rounded-2xl border border-zinc-200 p-3">
                                     {responseItems.map(item => {
@@ -445,7 +446,7 @@ export function ManagerConsentResponseSheet({ eventId }: ManagerConsentResponseS
                                                     className="mt-0.5 accent-[#162660]"
                                                 />
                                                 <span className="min-w-0 flex-1 text-xs font-bold leading-relaxed">{item.title}</span>
-                                                <span className="shrink-0 text-[9px] font-bold">{privacyLabel[item.privacyLevel]}</span>
+                                                <span className="shrink-0 text-xs font-bold">{privacyLabel[item.privacyLevel]}</span>
                                             </label>
                                         );
                                     })}
@@ -465,7 +466,7 @@ export function ManagerConsentResponseSheet({ eventId }: ManagerConsentResponseS
                                     />
                                     <span>
                                         <span className="block text-xs font-black text-red-700">건강·복용 약물 등 민감정보 포함</span>
-                                        <span className="mt-1 block text-[10px] leading-relaxed text-red-600">기본적으로 제외됩니다. 현장 안전 운영에 꼭 필요한 경우에만 포함하세요.</span>
+                                        <span className="mt-1 block text-xs leading-relaxed text-red-600">기본적으로 제외됩니다. 현장 안전 운영에 꼭 필요한 경우에만 포함하세요.</span>
                                     </span>
                                 </label>
                             </div>
@@ -481,7 +482,7 @@ export function ManagerConsentResponseSheet({ eventId }: ManagerConsentResponseS
                                 placeholder="예: 행사 당일 안전 담당자에게 긴급 연락 및 건강 유의사항 전달"
                                 className="mt-2 w-full resize-none rounded-2xl border border-zinc-200 px-3.5 py-3 text-sm outline-none focus:border-[#162660] focus:ring-2 focus:ring-blue-100"
                             />
-                            <span className="mt-1 block text-right text-[10px] text-zinc-500">{reason.trim().length}/300 · 최소 5자</span>
+                            <span className="mt-1 block text-right text-xs text-zinc-500">{reason.trim().length}/300 · 최소 5자</span>
                         </label>
 
                         {actionError && <p className="mt-3 rounded-xl bg-red-50 p-3 text-xs font-bold text-red-600">{actionError}</p>}

@@ -60,11 +60,19 @@
   }
 }
 
+/* Container queries style the container's descendants only, so set the narrow widths on the table (#97). */
 @container (width < 760px) {
-  .sh-matrix-wrap {
+  .sh-matrix-table {
     --col-name-w: 8.75rem;
     --col-pass-w: 5.25rem;
     --cell-w: 2.35rem;
+  }
+}
+
+@container (width < 480px) {
+  .sh-matrix-table {
+    --col-name-w: 6.75rem;
+    --col-pass-w: 4.5rem;
   }
 }
 

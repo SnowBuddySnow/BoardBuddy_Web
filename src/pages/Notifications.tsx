@@ -11,7 +11,7 @@ const senderLabel = (item: NotificationItem) => item.senderType === 'MANAGER' ? 
 
 /** The one thing a notification asks the member to do next, if it links somewhere. */
 const actionLabel = (item: NotificationItem) =>
-    item.actionUrl?.startsWith('?view=my_reservations') ? '내 예약 보기'
+    item.actionUrl?.startsWith('?view=my_reservations') ? '나의 달력 보기'
     : item.actionUrl === '?view=onboarding' ? '이어서 진행'
     : item.actionUrl?.startsWith('http') ? '열기'
     : null;
@@ -55,7 +55,7 @@ export default function Notifications({ onBack, onChanged, onOnboarding, onMyRes
     }, [feed, unreadOnly]);
 
     return (
-        <main className="flex h-full min-h-0 flex-col bg-[#FAF8F3] dark:bg-zinc-950">
+        <div data-page-main className="flex h-full min-h-0 flex-col bg-[#FAF8F3] dark:bg-zinc-950">
             <header className="flex items-center gap-3 border-b border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800">
                 <button onClick={onBack} aria-label="뒤로 가기" className="rounded-full p-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"><ArrowLeft className="h-5 w-5" /></button>
                 <div className="min-w-0 flex-1"><h1 className="text-lg font-black">알림</h1><p className="text-xs text-zinc-500">읽지 않은 알림 {feed?.unreadCount ?? 0}개</p></div>
@@ -90,7 +90,7 @@ export default function Notifications({ onBack, onChanged, onOnboarding, onMyRes
                                                 <div className="mb-1 flex items-center gap-2">
                                                     {!item.read && <span aria-label="읽지 않음" className="h-2 w-2 shrink-0 rounded-full bg-brand-navy" />}
                                                     <span className="text-xs font-bold text-brand-navy">{senderLabel(item)}</span>
-                                                    <time className="ml-auto text-[11px] text-zinc-500">{timeLabel(item.publishedAt)}</time>
+                                                    <time className="ml-auto text-xs text-zinc-500">{timeLabel(item.publishedAt)}</time>
                                                 </div>
                                                 <h3 className={`font-bold ${item.read ? 'text-zinc-700' : 'text-zinc-900'} dark:text-white`}>{item.title}</h3>
                                                 <p className="mt-1 whitespace-pre-wrap text-sm text-zinc-600 dark:text-zinc-300">{item.body}</p>
@@ -110,6 +110,6 @@ export default function Notifications({ onBack, onChanged, onOnboarding, onMyRes
                     ))}
                 </div>
             </section>
-        </main>
+        </div>
     );
 }

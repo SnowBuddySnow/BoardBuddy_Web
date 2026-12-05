@@ -28,6 +28,7 @@ try {
         ...process.env,
         BOARDBUDDY_VITE_CACHE_DIR: 'node_modules/.vite-stays-test',
         VITE_API_BASE_URL: `${origin}/__scenario_api`,
+        VITE_EVENTS_ENABLED: "true",
         VITE_KAKAO_JAVASCRIPT_KEY: "",
       },
     },
@@ -260,7 +261,7 @@ try {
           .filter({ hasText: "입실 후 청소 분담을 확인해 주세요." })
           .click();
         await page
-          .getByRole("heading", { name: "내 예약", exact: true })
+          .getByRole("heading", { name: "나의 달력", exact: true })
           .waitFor();
         assert(state.notifications[0].read, "Notification was not marked read");
         assert(

@@ -1,11 +1,11 @@
 import { Button } from '../components/Button';
-import { ChevronLeftIcon, ChevronRightIcon, Crown, GraduationCap, UsersRound } from 'lucide-react';
+import { CalendarDays, ChevronLeftIcon, ChevronRightIcon, Crown, GraduationCap, LayoutDashboard, UsersRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { getCrewInfo } from '../services/crew';
 import { getUserInfo } from '../services/user';
 import { CrewDetail as CrewDetailType } from '../types/api';
 import { isCrewManagerRole } from '../constants/crewRole';
-import { ErrorState } from '../components/LoadState';
+import { ErrorState, LoadingState } from '../components/LoadState';
 
 
 interface CrewDetailProps {
@@ -18,6 +18,9 @@ interface CrewDetailProps {
     onSeasonMatrixClick?: () => void;
     seasonAvailable: boolean;
 }
+
+// Navigation panels on this screen share one look so each reads as a tappable row.
+const crewNavPanel = 'mt-4 flex min-h-16 w-full items-center justify-between gap-3 rounded-2xl border bg-white px-5 py-4 text-left transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#162660] dark:bg-zinc-900 dark:hover:bg-zinc-800';
 
 export default function CrewDetail({ onBack, onCalendarClick, onMemberClick, onOpenOperations }: CrewDetailProps) {
     const [crewInfo, setCrewInfo] = useState<CrewDetailType | null>(null);
@@ -56,7 +59,7 @@ export default function CrewDetail({ onBack, onCalendarClick, onMemberClick, onO
     }, [reloadKey]);
 
     if (loading) {
-        return <div role="status" className="flex-1 flex items-center justify-center h-full bg-[#FAF8F3] text-sm text-zinc-600">크루 정보를 불러오는 중...</div>;
+        return <div className="flex-1 h-full bg-[#FAF8F3] px-4 py-6"><LoadingState label="크루 정보를 불러오는 중" cards={2} /></div>;
     }
 
     if (loadError) {
@@ -83,15 +86,16 @@ export default function CrewDetail({ onBack, onCalendarClick, onMemberClick, onO
     return (
         <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#FAF8F3] dark:bg-zinc-950">
             {/* Header */}
-            <header className="px-4 py-3 flex items-center justify-between relative border-b border-zinc-100 bg-white dark:border-zinc-800 dark:bg-zinc-950">
-                <Button variant="ghost" onClick={onBack} aria-label="뒤로 가기" className="-ml-2 text-zinc-900 dark:text-zinc-100">
+            {/* Equal side columns centre the title without transforms or :has(), so older phone browsers centre it too. */}
+            <header className="relative grid grid-cols-[3rem_minmax(0,1fr)_3rem] items-center border-b border-zinc-100 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-950">
+                <Button variant="ghost" onClick={onBack} aria-label="뒤로 가기" className="-ml-2 justify-self-start text-zinc-900 dark:text-zinc-100">
                     <ChevronLeftIcon className="w-6 h-6" />
                 </Button>
-                <h1 className="text-lg font-black text-zinc-900 dark:text-zinc-100 absolute left-1/2 -translate-x-1/2">내 크루</h1>
-                <div className="w-10" /> {/* Spacer for centering */}
+                <h1 className="truncate text-center text-lg font-black text-zinc-900 dark:text-zinc-100">나의 크루</h1>
+                <span aria-hidden="true" />
             </header>
 
-            <main className="flex-1 overflow-y-auto px-5 pt-6 pb-[120px] sm:px-8 sm:pt-8">
+            <div data-page-main className="flex-1 overflow-y-auto px-5 pt-6 pb-[120px] sm:px-8 sm:pt-8">
                 <div className="mx-auto w-full max-w-3xl">
 
                     {/* Main Card */}
@@ -110,7 +114,7 @@ export default function CrewDetail({ onBack, onCalendarClick, onMemberClick, onO
                                     <GraduationCap className="mt-0.5 h-4 w-4 shrink-0" />
                                     <span className="break-keep [overflow-wrap:anywhere]">{crewInfo.univ}</span>
                                 </p>}
-                                <h2 id="crew-name" className="break-keep text-2xl font-black leading-tight tracking-tight text-white [overflow-wrap:anywhere] sm:text-3xl">{crewInfo.name}</h2>
+                                <h2 id="crew-name" className="break-keep text-xl font-black leading-tight tracking-tight text-white [overflow-wrap:anywhere] sm:text-2xl">{crewInfo.name}</h2>
                             </div>
                         </div>
 
@@ -135,20 +139,28 @@ export default function CrewDetail({ onBack, onCalendarClick, onMemberClick, onO
                         </div>
                     </section>
 
-                    {isManager && onOpenOperations && <button type="button" onClick={onOpenOperations} className="reservation-secondary mt-4 min-h-12 w-full">운영 센터로 이동</button>}
+                    {isManager && onOpenOperations && (
+                        <button type="button" onClick={onOpenOperations} className={`${crewNavPanel} border-[#162660]/20`}>
+                            <span className="flex min-w-0 items-center gap-3">
+                                <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#162660] text-white"><LayoutDashboard className="h-5 w-5" /></span>
+                                <span className="font-bold text-[#162660] dark:text-blue-200">운영 센터로 이동</span>
+                            </span>
+                            <ChevronRightIcon aria-hidden="true" className="h-5 w-5 shrink-0 text-[#162660] dark:text-blue-200" />
+                        </button>
+                    )}
 
                     {/* Calendar remains readable while new reservations are held. */}
                     {(
                         <>
-                            <button
-                                onClick={onCalendarClick}
-                                className="mt-4 w-full bg-white border border-zinc-200 dark:border-zinc-800 dark:bg-zinc-900 rounded-2xl p-5 flex items-center justify-between hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors mb-4"
-                            >
-                                <span className="font-bold text-zinc-600 dark:text-zinc-300">크루 달력</span>
-                                <div className="flex items-center gap-1 text-zinc-500 dark:text-zinc-400">
+                            <button type="button" onClick={onCalendarClick} className={`${crewNavPanel} mb-4 border-zinc-200 dark:border-zinc-800`}>
+                                <span className="flex min-w-0 items-center gap-3">
+                                    <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"><CalendarDays className="h-5 w-5" /></span>
+                                    <span className="font-bold text-zinc-800 dark:text-zinc-100">크루 달력</span>
+                                </span>
+                                <span className="flex items-center gap-1 text-zinc-600 dark:text-zinc-400">
                                     <span className="text-sm font-medium">확인하기</span>
-                                    <ChevronRightIcon className="w-5 h-5" />
-                                </div>
+                                    <ChevronRightIcon aria-hidden="true" className="h-5 w-5" />
+                                </span>
                             </button>
 
 
@@ -156,7 +168,7 @@ export default function CrewDetail({ onBack, onCalendarClick, onMemberClick, onO
                     )}
 
                 </div>
-            </main>
+            </div>
 
         </div >
     );

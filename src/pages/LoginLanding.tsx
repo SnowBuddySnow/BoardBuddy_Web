@@ -4,7 +4,7 @@ import { setSignupPrefill, type SignupPrefill } from '../lib/signupPrefill';
 import { useEffect, useRef, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { m } from 'motion/react';
-import BrandMark, { BrandWordmark } from '../components/BrandMark';
+import boardBuddyLogo from '../assets/boardbuddy-logo.svg';
 import LegalDocuments from '../components/LegalDocuments';
 import { useHeroIntro } from '../hooks/useHeroIntro';
 import { tapPress } from '../lib/motion';
@@ -288,12 +288,11 @@ export default function LoginLanding({
     };
 
     return (
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-brand-cream text-brand-navy">
+        <div data-page-main className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-brand-cream text-brand-navy">
             <div ref={heroRef} className="mx-auto grid w-full max-w-5xl gap-6 px-4 py-6 sm:px-8 sm:py-10 lg:min-h-full lg:grid-cols-[1fr_minmax(0,26rem)] lg:items-center lg:gap-16 lg:py-12">
                 <aside className="min-w-0">
-                    <div data-hero-item className="flex items-center gap-2.5">
-                        <BrandMark size={40} />
-                        <BrandWordmark />
+                    <div data-hero-item>
+                        <img src={boardBuddyLogo} alt="BoardBuddy" width={196} height={36} className="h-9 w-auto" />
                     </div>
                     <h1 data-hero-item className="mt-6 text-[1.75rem] font-black leading-tight tracking-tight sm:text-4xl lg:mt-10 lg:text-[2.75rem]">함께할 크루,<br />여기서 시작해요.</h1>
                     <p data-hero-item className="mt-3 max-w-sm text-sm leading-6 text-zinc-600 sm:text-[15px] sm:leading-7">처음이라면 필요한 정보만 차례대로 확인해요. 이미 가입했다면 같은 계정으로 이어갈 수 있어요.</p>
@@ -343,7 +342,7 @@ export default function LoginLanding({
                             onClick={() => void handleNaverLogin()}
                             disabled={isLoggingIn}
                             whileTap={isLoggingIn ? undefined : tapPress}
-                            className="relative flex h-12 w-full items-center justify-center overflow-hidden rounded-xl bg-[#03C75A] px-12 text-[15px] font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-wait disabled:opacity-70"
+                            className="relative flex h-12 w-full items-center justify-center overflow-hidden rounded-xl bg-[#03C75A] px-12 text-[15px] font-bold text-zinc-950 transition-opacity hover:opacity-90 disabled:cursor-wait disabled:opacity-70"
                         >
                             <span aria-hidden="true" className="absolute left-4 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center">
                                 <svg viewBox="0 0 20 20" className="h-4 w-4 fill-current">
@@ -351,14 +350,14 @@ export default function LoginLanding({
                                 </svg>
                             </span>
                             <span>네이버 로그인</span>
-                            {loggingInProvider === 'naver' && <span role="status" className="absolute inset-0 flex items-center justify-center bg-[#03C75A] text-sm font-bold text-white">네이버 로그인 처리 중...</span>}
+                            {loggingInProvider === 'naver' && <span role="status" className="absolute inset-0 flex items-center justify-center bg-[#03C75A] text-sm font-bold text-zinc-950">네이버 로그인 처리 중...</span>}
                         </m.button>
                     </div>
                     <label className="mt-3 flex min-h-11 cursor-pointer items-center justify-center gap-2.5 text-sm font-semibold text-zinc-700"><input type="checkbox" checked={autoLogin} onChange={event => setAutoLogin(event.target.checked)} className="h-5 w-5 accent-brand-navy" />자동 로그인</label>
                     <p className="mt-3 flex items-start gap-2 rounded-2xl bg-brand-cream px-3 py-2.5 text-xs leading-5 text-zinc-600"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-navy" />가입만으로 크루 운영 권한이 생기지는 않아요. 크루 연결과 승인 상태를 차례대로 안내할게요.</p>
-                    <footer className="mt-5 border-t border-zinc-100 pt-4 text-center text-[10px] leading-5 text-zinc-500"><LegalDocuments compact /><p>{APP_VERSION}</p><p>{COPYRIGHT_TEXT}</p></footer>
+                    <footer className="mt-5 border-t border-zinc-100 pt-4 text-center text-xs leading-5 text-zinc-500"><LegalDocuments compact /><p>{APP_VERSION}</p><p>{COPYRIGHT_TEXT}</p></footer>
                 </section>
             </div>
-        </main>
+        </div>
     );
 }

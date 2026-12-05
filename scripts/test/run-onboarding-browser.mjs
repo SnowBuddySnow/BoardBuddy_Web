@@ -5,17 +5,18 @@ import { fileURLToPath } from 'node:url';
 import { installOnboardingBoundary } from './onboarding-browser-boundary.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const origin = 'http://127.0.0.1:5188';
+const port = process.env.BOARDBUDDY_ONBOARDING_TEST_PORT || '5188';
+const origin = `http://127.0.0.1:${port}`;
 let server; let browser;
 const completed = [];
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
 try {
-    server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', '5188', '--strictPort'], {
-        cwd: root, stdio: 'ignore', env: { ...process.env, BOARDBUDDY_VITE_CACHE_DIR: 'node_modules/.vite-onboarding-test', VITE_API_BASE_URL: `${origin}/__scenario_api`, VITE_OPERATING_MODE_OVERRIDE: 'OFF_SEASON', VITE_KAKAO_JAVASCRIPT_KEY: '' },
+    server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', port, '--strictPort'], {
+        cwd: root, stdio: 'ignore', env: { ...process.env, BOARDBUDDY_VITE_CACHE_DIR: 'node_modules/.vite-onboarding-test', VITE_API_BASE_URL: `${origin}/__scenario_api`, VITE_EVENTS_ENABLED: 'true', VITE_OPERATING_MODE_OVERRIDE: 'OFF_SEASON', VITE_KAKAO_JAVASCRIPT_KEY: '' },
     });
     let ready = false;
     for (let attempt = 0; attempt < 100; attempt++) {
-        if (server.exitCode != null) throw new Error('Isolated Vite server exited; port 5188 must be free.');
+        if (server.exitCode != null) throw new Error('Isolated Vite server exited; the selected port must be free.');
         try { if ((await fetch(origin)).ok) { ready = true; break; } } catch { /* server startup */ }
         await new Promise(resolve => setTimeout(resolve, 100));
     }
@@ -26,7 +27,7 @@ try {
     try {
         for (const [name, engine] of [['chromium', browser], ['webkit', safari]]) {
             const context = await engine.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
-            const page = await context.newPage(); const state = await installOnboardingBoundary(page); state.newUser = false;
+            const page = await context.newPage(); const state = await installOnboardingBoundary(page, { origin }); state.newUser = false;
             await page.goto(`${origin}/?view=login`);
             const before = await page.evaluate(() => history.length);
             await page.getByRole('button', { name: '카카오 로그인', exact: true }).click();
@@ -52,7 +53,7 @@ try {
     for (const width of [320, 768, 1024, 1440]) {
         const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: 'block' });
         await context.addInitScript(() => { localStorage.setItem('accessToken', 'synthetic-active'); localStorage.setItem('accountId', '99101'); });
-        const page = await context.newPage(); const state = await installOnboardingBoundary(page); state.newUser = false;
+        const page = await context.newPage(); const state = await installOnboardingBoundary(page, { origin }); state.newUser = false;
         await page.goto(`${origin}/?view=home`);
         const continuation = page.getByRole('button', { name: '가입·크루 진행 상태 이어보기', exact: true });
         await continuation.waitFor();
@@ -102,7 +103,7 @@ try {
     for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 768, height: 600 }, { width: 1440, height: 720 }, { width: 960, height: 420 }]) {
         const context = await browser.newContext({ viewport, serviceWorkers: 'block' });
         const page = await context.newPage();
-        const state = await installOnboardingBoundary(page);
+        const state = await installOnboardingBoundary(page, { origin });
         await page.goto(`${origin}/?view=login`);
         await page.getByRole('heading', { name: '반가워요, 함께 시작할까요?' }).waitFor();
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Entry screen overflows horizontally');
@@ -116,7 +117,7 @@ try {
     }
     {
         const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
-        const page = await context.newPage(); const state = await installOnboardingBoundary(page);
+        const page = await context.newPage(); const state = await installOnboardingBoundary(page, { origin });
         state.signupPrefill = { gender:'FEMALE', name: '가상 실명', phoneNumber: '+82 10-0000-0000' };
         await page.goto(`${origin}/?view=login`);
         await page.getByRole('button', { name: '카카오 로그인', exact: true }).click();
@@ -150,7 +151,7 @@ try {
         const context = await browser.newContext({ viewport, hasTouch: viewport.width < 1024, isMobile: viewport.width < 1024, serviceWorkers: 'block' });
         await context.addInitScript(() => { localStorage.setItem('tempAccessToken', 'synthetic-only'); localStorage.setItem('accountId', '99101'); });
         const page = await context.newPage();
-        const boundary = await installOnboardingBoundary(page);
+        const boundary = await installOnboardingBoundary(page, { origin });
         const { unknown, errors } = boundary;
         if (viewport.width === 390) {
             await page.goto(`${origin}/?view=crew_invite&eventId=9101#crewInvite=${boundary.token}`);
@@ -261,7 +262,7 @@ try {
     }
     {
         const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
-        const page = await context.newPage(); const state = await installOnboardingBoundary(page); state.newUser = false;
+        const page = await context.newPage(); const state = await installOnboardingBoundary(page, { origin }); state.newUser = false;
         await page.goto(`${origin}/?view=crew_invite#crewInvite=${state.token}`);
         await page.getByRole('button', { name: '로그인하고 계속하기', exact: true }).click();
         await page.getByRole('button', { name: '카카오 로그인', exact: true }).click();
@@ -282,7 +283,7 @@ try {
     {
         const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
         await context.addInitScript(() => { localStorage.setItem('accessToken', 'synthetic-active'); localStorage.setItem('accountId', '99101'); });
-        const page = await context.newPage(); const state = await installOnboardingBoundary(page);
+        const page = await context.newPage(); const state = await installOnboardingBoundary(page, { origin });
         state.requests = [{ id: 17, name: '가상 크루', approvalStatus: 'PENDING', status: 'INACTIVE' }];
         await page.goto(`${origin}/?view=onboarding`);
         await page.getByText('2. 관리자 검토 중', { exact: true }).waitFor();
@@ -302,6 +303,26 @@ try {
         await page.waitForFunction(() => new URL(location.href).searchParams.get('view') === 'dashboard_groups');
         assert(state.unknown.length === 0 && state.errors.length === 0, `Captain boundary failed: ${JSON.stringify(state.unknown)}`);
         completed.push('president-approval-invitation-qr-revoke-first-event'); await context.close();
+    }
+    for (const width of [390, 1440]) {
+        const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: 'block' });
+        await context.addInitScript(() => { localStorage.setItem('accessToken', 'synthetic-active'); localStorage.setItem('accountId', '99101'); });
+        const page = await context.newPage(); const state = await installOnboardingBoundary(page, { origin }); state.newUser = false;
+        await page.goto(`${origin}/?view=onboarding`);
+        await page.getByRole('button', { name: '새 크루 만들기', exact: true }).click();
+        await page.getByRole('textbox', { name: '크루 이름', exact: true }).fill('새 크루');
+        await page.getByRole('button', { name: '크루 만들기', exact: true }).click();
+        await page.getByRole('heading', { name: '크루 연결 완료', exact: true }).waitFor();
+        assert(state.requests.length === 1 && state.requests[0].status === 'ACTIVE' && state.requests[0].approvalStatus === 'APPROVED', 'Creation did not activate the crew');
+        assert(!state.traffic.some(item => item.path.endsWith('/approval')), 'New crew required a developer review');
+        await page.getByRole('button', { name: '새 초대 링크 만들기', exact: true }).click();
+        await page.getByRole('img', { name: '크루 가입 초대 QR', exact: true }).waitFor();
+        await page.screenshot({ path: `${root}/output/playwright/crew-created-captain-${width}.png` });
+        await page.getByRole('button', { name: '첫 행사 준비하기', exact: true }).click();
+        await page.waitForURL('**/?view=dashboard_groups');
+        assert(state.errors.length === 0 && state.unknown.length === 0, `Immediate captain boundary failed: ${JSON.stringify(state.unknown)}`);
+        completed.push(`immediate-crew-creation-captain-invitation-first-event-${width}`);
+        await context.close();
     }
     const report = { result: 'PASS', completed, boundary: 'Local browser with synthetic HTTP; not staging acceptance or real legal consent.' };
     writeFileSync(`${root}/output/playwright/onboarding-browser.json`, JSON.stringify(report, null, 2));

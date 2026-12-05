@@ -4,7 +4,7 @@ import { Button } from "../components/Button";
 import { getCrewManagers, getCrewMembers, promoteMember, demoteManager } from "../services/crew";
 import { CrewMember } from "../types/api";
 import { isCrewCaptainRole } from "../constants/crewRole";
-import { ErrorState } from "../components/LoadState";
+import { ErrorState, LoadingState } from "../components/LoadState";
 
 interface PromoteProps {
     crewId: number;
@@ -69,7 +69,7 @@ export default function Promote({ crewId, onBack }: PromoteProps) {
         m.student_id.includes(searchQuery)
     );
 
-    if (loading) return <div role="status" className="flex-1 flex items-center justify-center p-6 text-sm text-zinc-600">운영진 정보를 불러오는 중이에요</div>;
+    if (loading) return <div className="flex-1 p-6"><LoadingState label="운영진 정보를 불러오는 중이에요" /></div>;
     if (loadError) return (
         <div className="flex-1 flex flex-col items-center justify-center gap-4 p-6">
             <ErrorState message="운영진과 부원 목록을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요." onRetry={() => void refreshData()} className="w-full max-w-sm" />
@@ -81,14 +81,14 @@ export default function Promote({ crewId, onBack }: PromoteProps) {
         <div className="flex-1 flex flex-col h-full overflow-hidden bg-white dark:bg-zinc-950">
             {/* Header */}
             <header className="px-6 pt-12 pb-4 flex items-center justify-between relative bg-white dark:bg-zinc-950 z-10 border-b border-zinc-100 dark:border-zinc-900">
-                <Button variant="ghost" onClick={onBack} className="-ml-2 text-zinc-900 dark:text-zinc-100">
+                <Button variant="ghost" onClick={onBack} className="-ml-2 text-zinc-900 dark:text-zinc-100" aria-label="뒤로 가기">
                     <ChevronLeftIcon className="w-6 h-6" />
                 </Button>
                 <h1 className="flex-1 text-center text-lg font-bold text-zinc-900 dark:text-zinc-100">운영진 관리</h1>
                 <div className="w-10" />
             </header>
 
-            <main className="flex-1 overflow-y-auto px-6 py-6 pb-28 space-y-8">
+            <div data-page-main className="flex-1 overflow-y-auto px-6 py-6 pb-28 space-y-8">
                 {/* Managers Section */}
                 <section>
                     <h2 className="text-sm font-bold text-zinc-500 dark:text-zinc-400 mb-4">운영진</h2>
@@ -107,7 +107,7 @@ export default function Promote({ crewId, onBack }: PromoteProps) {
                                 {!isCrewCaptainRole(manager.role) && (
                                     <button
                                         onClick={() => handleDemote(manager.user_id)}
-                                        className="px-4 py-1.5 rounded-full border border-red-300 text-red-500 hover:bg-red-50 text-sm font-medium transition-colors"
+                                        className="px-4 py-1.5 rounded-full border border-red-300 text-red-600 hover:bg-red-50 text-sm font-medium transition-colors"
                                     >
                                         삭제
                                     </button>
@@ -150,7 +150,7 @@ export default function Promote({ crewId, onBack }: PromoteProps) {
                                 </div>
                                 <button
                                     onClick={() => handlePromote(member.user_id)}
-                                    className="px-4 py-1.5 rounded-full bg-emerald-500 text-white hover:bg-emerald-600 text-sm font-bold transition-colors"
+                                    className="px-4 py-1.5 rounded-full bg-emerald-700 text-white hover:bg-emerald-800 text-sm font-bold transition-colors"
                                 >
                                     추가
                                 </button>
@@ -159,7 +159,7 @@ export default function Promote({ crewId, onBack }: PromoteProps) {
                         {filteredMembers.length === 0 && <p className="text-sm text-zinc-500 text-center py-4">검색 결과가 없습니다.</p>}
                     </div>
                 </section>
-            </main>
+            </div>
         </div>
     );
 }

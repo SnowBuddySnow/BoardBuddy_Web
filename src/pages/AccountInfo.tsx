@@ -73,23 +73,23 @@ export default function AccountInfo({ onBack, onStudentVerificationClick }: Acco
 
     if (isLoading) {
         return (
-            <ReservationLayout title="계정 관리" onBack={onBack} className="is-page !bg-white">
-                <main className="reservation-content"><p role="status" className="py-10 text-center text-sm text-slate-500">계정 정보를 불러오고 있어요.</p></main>
+            <ReservationLayout title="계정 관리" onBack={onBack} className="is-page">
+                <div data-page-main className="reservation-content"><p role="status" className="py-10 text-center text-sm text-slate-500">계정 정보를 불러오고 있어요.</p></div>
             </ReservationLayout>
         );
     }
 
     if (!userInfo) {
         return (
-            <ReservationLayout title="계정 관리" onBack={onBack} className="is-page !bg-white">
-                <main className="reservation-content"><p role="alert" className="py-10 text-center text-sm text-slate-600">사용자 정보를 불러올 수 없습니다.</p></main>
+            <ReservationLayout title="계정 관리" onBack={onBack} className="is-page">
+                <div data-page-main className="reservation-content"><p role="alert" className="py-10 text-center text-sm text-slate-600">사용자 정보를 불러올 수 없습니다.</p></div>
             </ReservationLayout>
         );
     }
 
     return (
-        <ReservationLayout title="계정 관리" onBack={onBack} className="is-page !bg-white">
-            <main className="reservation-content space-y-4 !bg-white">
+        <ReservationLayout title="계정 관리" onBack={onBack} className="is-page">
+            <div data-page-main className="reservation-content space-y-4">
                 {/* User Info Section */}
                 <div className="space-y-4">
                     <section aria-label="내 계정 정보" className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
@@ -238,7 +238,7 @@ export default function AccountInfo({ onBack, onStudentVerificationClick }: Acco
                             <UserMinus className="h-4 w-4" />
                             <span className="min-w-0 flex-1">
                                 <span className="block">{userInfo.crew.crewName}에서 탈퇴</span>
-                                {isCrewCaptainRole(userInfo.role) && <span className="mt-0.5 block text-[10px] font-medium">크루장은 권한 이전 후 탈퇴할 수 있습니다.</span>}
+                                {isCrewCaptainRole(userInfo.role) && <span className="mt-0.5 block text-xs font-medium">크루장은 권한 이전 후 탈퇴할 수 있습니다.</span>}
                             </span>
                         </button>
                     )}
@@ -277,7 +277,7 @@ export default function AccountInfo({ onBack, onStudentVerificationClick }: Acco
                         <Trash2 className="h-4 w-4" />
                         <span>
                             <span className="block">회원 탈퇴</span>
-                            <span className="mt-0.5 block text-[10px] font-medium text-zinc-500">프로필과 로그인 정보 삭제 · 재가입 가능</span>
+                            <span className="mt-0.5 block text-xs font-medium text-zinc-500">프로필과 로그인 정보 삭제 · 재가입 가능</span>
                         </span>
                     </button>
 
@@ -286,10 +286,10 @@ export default function AccountInfo({ onBack, onStudentVerificationClick }: Acco
 
                 {/* Version Info */}
                 <div className="pb-4 text-center">
-                    <p className="text-[10px] text-zinc-500 dark:text-zinc-600">{APP_VERSION}</p>
-                    <p className="text-[10px] text-zinc-500 dark:text-zinc-600 mt-0.5">{COPYRIGHT_TEXT}</p>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-600">{APP_VERSION}</p>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-600 mt-0.5">{COPYRIGHT_TEXT}</p>
                 </div>
-            </main>
+            </div>
         </ReservationLayout>
     );
 }

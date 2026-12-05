@@ -144,7 +144,7 @@ export default function StudentVerification({ onDone }: StudentVerificationProps
     if (verified) {
         return (
             <div className="flex h-full overflow-y-auto bg-[#F5F4F0] px-5 py-8">
-                <main className="m-auto w-full max-w-lg rounded-[2rem] border border-emerald-100 bg-white p-8 text-center shadow-xl">
+                <div data-page-main className="m-auto w-full max-w-lg rounded-[2rem] border border-emerald-100 bg-white p-8 text-center shadow-xl">
                     <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
                         <BadgeCheckIcon className="h-9 w-9" />
                     </span>
@@ -158,7 +158,7 @@ export default function StudentVerification({ onDone }: StudentVerificationProps
                     <Button fullWidth onClick={onDone} className="mt-7 h-12 rounded-2xl border-[#162660] bg-[#162660] font-black">
                         계속하기
                     </Button>
-                </main>
+                </div>
             </div>
         );
     }
@@ -166,10 +166,10 @@ export default function StudentVerification({ onDone }: StudentVerificationProps
     if (requiresStudentProfile) {
         return (
             <div className="flex h-full overflow-y-auto bg-[#F5F4F0] px-5 py-8">
-                <main className="m-auto w-full max-w-lg rounded-[2rem] border border-zinc-200 bg-white p-8 text-center shadow-xl">
+                <div data-page-main className="m-auto w-full max-w-lg rounded-[2rem] border border-zinc-200 bg-white p-8 text-center shadow-xl">
                     <h1 className="text-2xl font-black text-zinc-950">학생 프로필에서 이용할 수 있습니다</h1>
                     <Button fullWidth onClick={onDone} className="mt-7">서비스로 돌아가기</Button>
-                </main>
+                </div>
             </div>
         );
     }
@@ -177,7 +177,7 @@ export default function StudentVerification({ onDone }: StudentVerificationProps
     if (!SCHOOL_EMAIL_AUTH_AVAILABLE && !token) {
         return (
             <div className="flex h-full overflow-y-auto bg-[#F5F4F0] px-5 py-8">
-                <main className="m-auto w-full max-w-lg rounded-[2rem] border border-amber-200 bg-white p-8 text-center shadow-xl">
+                <div data-page-main className="m-auto w-full max-w-lg rounded-[2rem] border border-amber-200 bg-white p-8 text-center shadow-xl">
                     <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 text-amber-700">
                         <MailCheckIcon className="h-8 w-8" />
                     </span>
@@ -188,14 +188,14 @@ export default function StudentVerification({ onDone }: StudentVerificationProps
                     <Button fullWidth onClick={onDone} className="mt-7 h-12 rounded-2xl border-[#162660] bg-[#162660] font-black">
                         서비스로 돌아가기
                     </Button>
-                </main>
+                </div>
             </div>
         );
     }
 
     return (
         <div className="flex h-full overflow-y-auto bg-[#F5F4F0] px-5 py-8">
-            <main className="m-auto w-full max-w-lg rounded-[2rem] border border-zinc-200 bg-white p-6 shadow-xl sm:p-9">
+            <div data-page-main className="m-auto w-full max-w-lg rounded-[2rem] border border-zinc-200 bg-white p-6 shadow-xl sm:p-9">
                 <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-[#162660]">
                     <GraduationCapIcon className="h-7 w-7" />
                 </span>
@@ -270,7 +270,7 @@ export default function StudentVerification({ onDone }: StudentVerificationProps
                         나중에 인증하기
                     </button>
                 )}
-            </main>
+            </div>
         </div>
     );
 }

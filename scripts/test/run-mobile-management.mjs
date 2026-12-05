@@ -8,7 +8,7 @@ const origin = 'http://127.0.0.1:5189';
 const assert = (condition, message) => { if (!condition) throw Error(message); };
 let server; const completed = [];
 try {
-    server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', '5189', '--strictPort'], { cwd: root, stdio: 'ignore', env: { ...process.env, BOARDBUDDY_VITE_CACHE_DIR: 'node_modules/.vite-management-test', VITE_API_BASE_URL: `${origin}/__scenario_api`, VITE_KAKAO_JAVASCRIPT_KEY: '' } });
+    server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', '5189', '--strictPort'], { cwd: root, stdio: 'ignore', env: { ...process.env, BOARDBUDDY_VITE_CACHE_DIR: 'node_modules/.vite-management-test', VITE_API_BASE_URL: `${origin}/__scenario_api`, VITE_EVENTS_ENABLED: 'true', VITE_KAKAO_JAVASCRIPT_KEY: '' } });
     let ready = false;
     for (let i = 0; i < 100; i++) { if (server.exitCode != null) throw Error('Mobile fixture server exited'); try { if ((await fetch(origin)).ok) { ready = true; break; } } catch { /* startup */ } await new Promise(resolve => setTimeout(resolve, 100)); }
     assert(ready, 'Server not ready'); mkdirSync(`${root}/output/playwright`, { recursive: true });
@@ -131,7 +131,7 @@ try {
             state.role = 'CREW_MEMBER'; state.groups = [];
             state.bookings = [{date:'2026-11-15',reservationId:81,participantAccountId:99101,status:'CONFIRMED',teaching:false},{date:'2026-11-16',reservationId:82,participantAccountId:99101,status:'WAITING',waitlistPosition:3}];
             await page.goto(`${origin}/?view=my_reservations`);
-            await page.getByRole('heading',{name:'내 예약',exact:true}).waitFor();
+            await page.getByRole('heading',{name:'나의 달력',exact:true}).waitFor();
             const personalDay = number => page.getByRole('button',{name:`2026년 11월 ${number}일`,exact:true});
             await personalDay(15).locator('.reservation-confirmed').waitFor();
             await personalDay(16).locator('.reservation-pending').waitFor();
@@ -179,7 +179,7 @@ try {
                 assert((await page.getByRole('button',{name:'PIN 재발급',exact:true}).count()>0)===(role==='CREW_CAPTAIN'),'Manager gained captain-only controls');
                 await page.getByRole('button',{name:'뒤로 가기',exact:true}).click();
                 await page.getByRole('heading',{name:'운영 센터',exact:true}).waitFor();
-                await page.getByRole('navigation',{name:width>=1024?'주요 메뉴':'하단 메뉴',exact:true}).getByRole('button',{name:'내 크루',exact:true}).click();
+                await page.getByRole('navigation',{name:width>=1024?'주요 메뉴':'하단 메뉴',exact:true}).getByRole('button',{name:'나의 크루',exact:true}).click();
                 await page.getByRole('button',{name:'운영 센터로 이동',exact:true}).click();
                 await page.getByRole('button',{name:'크루 설정',exact:true}).click();
                 await page.getByRole('heading',{name:'크루 설정',exact:true}).waitFor();

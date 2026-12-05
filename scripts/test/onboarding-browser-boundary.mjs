@@ -1,7 +1,7 @@
 export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0.1:5188' } = {}) => {
     await page.clock.install({ time: new Date('2026-11-13T00:00:00.000Z') });
     const state = { token: 'a'.repeat(43), newUser: true, signupPrefill: null, applied: false, approved: false, unavailable: false, role: 'CREW_MEMBER',
-        requests: [], invitations: [], groups: [], profileBody: null, errors: [], unknown: [], traffic: [], credentialInUrl: false, publicAuth: false };
+        requests: [], invitations: [], groups: [], profileBody: null, errors: [], cancelledFetches: [], unknown: [], traffic: [], credentialInUrl: false, publicAuth: false };
     state.managedEvent = { id: 9101, title: '함께하는 주말 이벤트', description: '가상 운영 이벤트', activityType: 'EVENT', planningMode: 'MANAGER_PLANNED', organizerGroupId: 1, organizerGroupName: '로컬 호스트', startsAt: '2027-01-01T09:00:00', endsAt: '2027-01-01T18:00:00', capacity: 20, joinedCount: 0, status: 'DRAFT', visibilityType: 'PUBLIC', joinPolicy: 'APPROVAL_REQUIRED', kusbfAssociated: false };
     state.participants = [{ id: 71, userId: 99102, userName: '가상 부원', status: 'PENDING', createdAt: '2026-11-13T00:00:00', paymentStatus: null, managerMemo: '' }];
     state.writes = [];
@@ -10,7 +10,7 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
     state.signupEmailProofs = {};
     state.seasonPasses = {}; state.stayAnnouncements = []; state.notifications = [];
     state.delayBookingMs = 0;
-    state.policy = {active:true, dailyCapacity:20, capacityLimited:true, teachingEnabled:true, openDayOfWeek:'WEDNESDAY',openTimeKst:'20:00:00',openOffsetDays:7,bookingWindowDays:7,windowCountVersion:2,cancelCutoffDayOffset:0,cancelCutoffTimeKst:'04:00:00',guestEnabled:true,guestApprovalMode:'INVITE_REQUIRED',guestDailyCapacity:3,guestPerNightFeeKrw:25000};
+    state.policy = {version:0,active:true, dailyCapacity:20, capacityLimited:true, teachingEnabled:true, openDayOfWeek:'WEDNESDAY',openTimeKst:'20:00:00',openOffsetDays:7,bookingWindowDays:7,windowCountVersion:2,cancelCutoffDayOffset:0,cancelCutoffTimeKst:'04:00:00',guestEnabled:true,guestApprovalMode:'INVITE_REQUIRED',guestDailyCapacity:3,guestPerNightFeeKrw:25000};
     state.removedMemberships = [];
     state.removalFutureCount = 0;
     state.seasonOpen = false; state.bookings = []; state.nextBookingId = 80;
@@ -21,7 +21,11 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
         return {...pass,usedNights,reservedNights,remainingNights:pass.totalNights==null?null:Math.max(0,pass.totalNights-usedNights-reservedNights)};
     };
     const savePass = (id, body) => { const existing = state.seasonPasses[id]; return { ...body, registered: true, startsOn: body.startsOn ?? existing?.startsOn ?? '2026-10-01', endsOn: body.endsOn ?? existing?.endsOn ?? '2027-03-31' }; };
-    page.on('pageerror', error => state.errors.push(error.message));
+    // WebKit reports a same-origin fetch it cancelled (the page navigated or re-rendered mid-request) as a page
+    // error ending in "due to access control checks". The app already handles the rejected request, and the mocked
+    // API is same-origin, so record these apart instead of failing the journey. Any other message still fails it.
+    const cancelledFetch = message => message.endsWith('due to access control checks.') && message.includes(new URL(origin).host);
+    page.on('pageerror', error => (cancelledFetch(error.message) ? state.cancelledFetches : state.errors).push(error.message));
     await page.context().addInitScript(() => {
         window.Kakao = { isInitialized: () => true, init() {}, Auth: { login: ({ success }) => { queueMicrotask(() => success({ access_token: 'synthetic-provider-only' })); } } };
     });
@@ -61,6 +65,14 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
         if (path === '/crews/17/managers') return respond([]);
         if (path === '/operations/crews/17/members') return respond([{membershipId:101,accountId:99101,displayName:'가상 회원',crewRole:state.role},...(!state.removedMemberships.includes(102)?[{membershipId:102,accountId:99102,displayName:'가상 부원',crewRole:'CREW_MEMBER'}]:[])]);
         if (path === '/operations/context') return respond({ permissions: state.role === 'CREW_CAPTAIN' ? ['RESERVATIONS_MANAGE', 'CREW_MEMBERS_MANAGE', 'CREW_MANAGERS_ASSIGN', 'PARTIES_CREATE', 'PARTIES_MANAGE', 'EVENT_GROUPS_CREATE', 'EVENT_GROUPS_VIEW', 'EVENT_GROUPS_MANAGE'] : state.role === 'CREW_MANAGER' ? ['RESERVATIONS_MANAGE', 'CREW_MEMBERS_MANAGE'] : [] });
+        const houseView = () => ({...state.policy, seasonHouseId:50, publicCode:'SH000000050', name:state.houseName ?? '가상 크루 시즌방', shared:false, version:state.policy.version ?? 0, canManage:true, myCrewId:17, myCrewRole:'OWNER', totalGuaranteedCapacity:0, sharedPoolCapacity:state.policy.dailyCapacity, crews:[{linkId:1,crewId:17,crewCode:'CR000000017',crewName:'가상 크루',displayLabel:'가상',effectiveShortName:'가상',badgeColor:'BLUE',role:'OWNER',guaranteedCapacity:0,teachingEnabled:true,guestEnabled:true,guestApprovalMode:'INVITE_REQUIRED',guestPerNightFeeKrw:25000,joinedAt:'2026-11-01T00:00:00'}]});
+        if (path === '/crews/17/season-house' || path === '/season-houses/50') return respond(houseView());
+        if (path === '/season-houses/50/policy' && method === 'PUT') {state.houseName=request.postDataJSON().name;state.policy.version++;return respond(houseView());}
+        if (path === '/season-houses/50/invitations') {
+            if(method==='GET')return respond(state.houseInvitations ?? []);
+            const invitation={id:'house-invite',seasonHouseId:50,createdByCrewName:'가상 크루',proposedGuaranteedCapacity:request.postDataJSON().proposedGuaranteedCapacity,status:'AVAILABLE',expiresAt:'2027-01-01T00:00:00',usedAt:null,usedByCrewName:null,revokedAt:null,createdAt:'2026-11-13T00:00:00'};
+            state.houseInvitations=[invitation];return respond({invitation,token:'synthetic-house-invite-12345678901234567890123'});
+        }
         if (path === '/crews/17/season-house/policy') {
             if(method==='PUT'){Object.assign(state.policy,request.postDataJSON());state.writes.push({path,body:request.postDataJSON()});}
             return respond({...state.policy,active:state.seasonOpen});
@@ -85,7 +97,7 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
             if(method==='POST'){if(state.removalFutureCount)return respond(null,400,'미래 숙박 예약·대기를 먼저 정리해 주세요.');state.removedMemberships.push(102);state.writes.push({path,body:request.postDataJSON()});impact.alreadyRemoved=true;}
             return respond(impact);
         }
-        if (path === '/admin/crews' && method === 'POST') { const item = { id: 17, name: request.postDataJSON().name, approvalStatus: 'PENDING', status: 'INACTIVE', createdAt: '2026-11-13T00:00:00' }; state.requests.push(item); return respond(item, 201); }
+        if (path === '/admin/crews' && method === 'POST') { const item = { id: 17, name: request.postDataJSON().name, approvalStatus: 'APPROVED', status: 'ACTIVE', createdAt: '2026-11-13T00:00:00' }; state.requests.push(item); state.approved = true; state.role = 'CREW_CAPTAIN'; return respond(item, 201); }
         if (path === '/admin/crews') return respond({ crews: state.requests, schools: [], developerAccess: false });
         if (path === '/notifications/unread-count') return respond({ count: 0 });
         if (path === '/notifications') return respond({ items: state.notifications, unreadCount: state.notifications.filter(item=>!item.read).length });

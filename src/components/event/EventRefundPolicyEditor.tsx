@@ -132,7 +132,7 @@ export function EventRefundPolicyEditor({ value, onChange }: EventRefundPolicyEd
                         <h2 className="text-sm font-black text-zinc-900">취소·환불 정책</h2>
                         <div className="flex items-center gap-2">
                             {value.trim() && (
-                                <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-black text-amber-800">
+                                <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-black text-amber-800">
                                     정책 설정됨
                                 </span>
                             )}
@@ -140,7 +140,7 @@ export function EventRefundPolicyEditor({ value, onChange }: EventRefundPolicyEd
                                 type="button"
                                 onClick={() => setPreviewOpen(true)}
                                 disabled={!value.trim()}
-                                className="flex items-center gap-1.5 rounded-xl border border-amber-200 bg-white px-2.5 py-1.5 text-[11px] font-black text-amber-800 shadow-sm hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-40"
+                                className="flex items-center gap-1.5 rounded-xl border border-amber-200 bg-white px-2.5 py-1.5 text-xs font-black text-amber-800 shadow-sm hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-40"
                             >
                                 <Eye className="h-3.5 w-3.5" />
                                 미리보기
@@ -166,7 +166,7 @@ export function EventRefundPolicyEditor({ value, onChange }: EventRefundPolicyEd
                                 : 'border-zinc-200 bg-white hover:border-amber-300 hover:bg-amber-50/40'}`}
                         >
                             {template.recommended && (
-                                <span className="absolute right-3 top-3 rounded-full bg-[#162660] px-2 py-0.5 text-[9px] font-black text-white">
+                                <span className="absolute right-3 top-3 rounded-full bg-[#162660] px-2 py-0.5 text-xs font-black text-white">
                                     추천
                                 </span>
                             )}
@@ -174,7 +174,7 @@ export function EventRefundPolicyEditor({ value, onChange }: EventRefundPolicyEd
                                 {selected ? <Check className="h-4 w-4 text-amber-600" /> : <FileText className="h-4 w-4 text-zinc-400" />}
                                 {template.label}
                             </span>
-                            <span className="mt-2 block pr-2 text-[11px] leading-relaxed text-zinc-500">
+                            <span className="mt-2 block pr-2 text-xs leading-relaxed text-zinc-500">
                                 {template.description}
                             </span>
                         </button>
@@ -185,7 +185,7 @@ export function EventRefundPolicyEditor({ value, onChange }: EventRefundPolicyEd
             <div className="space-y-2">
                 <div className="flex items-center justify-between gap-3">
                     <label htmlFor="event-refund-policy" className="text-xs font-black text-zinc-700">참가자에게 표시할 정책</label>
-                    <span className="text-[10px] font-semibold text-zinc-500">{value.length.toLocaleString()}/20,000자</span>
+                    <span className="text-xs font-semibold text-zinc-500">{value.length.toLocaleString()}/20,000자</span>
                 </div>
                 <textarea
                     id="event-refund-policy"
@@ -197,7 +197,7 @@ export function EventRefundPolicyEditor({ value, onChange }: EventRefundPolicyEd
                     className="w-full resize-y rounded-2xl border border-zinc-200 bg-white px-4 py-3 text-sm leading-relaxed text-zinc-800 focus:outline-none focus:ring-2 focus:ring-amber-400/30"
                 />
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="flex max-w-xl items-start gap-1.5 text-[11px] leading-relaxed text-amber-800">
+                    <p className="flex max-w-xl items-start gap-1.5 text-xs leading-relaxed text-amber-800">
                         <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                         템플릿은 일반적인 운영 예시입니다. 실제 비용 구조와 적용되는 규정을 확인하고, 참가 접수 전 최종 문구를 확정해 주세요.
                     </p>
@@ -207,7 +207,7 @@ export function EventRefundPolicyEditor({ value, onChange }: EventRefundPolicyEd
                             onClick={() => {
                                 if (window.confirm('취소·환불 정책을 비우시겠습니까?')) onChange('');
                             }}
-                            className="flex items-center gap-1 text-[11px] font-black text-zinc-500 hover:text-red-600"
+                            className="flex items-center gap-1 text-xs font-black text-zinc-500 hover:text-red-600"
                         >
                             <RotateCcw className="h-3.5 w-3.5" />
                             정책 비우기
@@ -234,7 +234,7 @@ export function EventRefundPolicyEditor({ value, onChange }: EventRefundPolicyEd
                                 <span className="rounded-xl bg-amber-500 p-2 text-white"><Eye className="h-4 w-4" /></span>
                                 <div>
                                     <h2 id="refund-policy-preview-title" className="text-sm font-black text-zinc-900">참가자 화면 미리보기</h2>
-                                    <p className="text-[10px] font-semibold text-zinc-500">결제 전과 이벤트 상세 화면에 표시됩니다</p>
+                                    <p className="text-xs font-semibold text-zinc-500">결제 전과 이벤트 상세 화면에 표시됩니다</p>
                                 </div>
                             </div>
                             <button

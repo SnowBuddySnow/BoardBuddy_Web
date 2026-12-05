@@ -8,7 +8,7 @@ import { getAccessToken, getAccountId, getSignupToken } from '../lib/session';
 import { clearCrewInvitationIntent, getCrewInvitationIntent, rememberCrewApplication } from '../lib/onboardingIntent';
 import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
 
-interface Props { onLogin: () => void; onSignup: () => void; onDone: (eventId?: number) => void; onExit: () => void; onEvents: () => void; }
+interface Props { onLogin: () => void; onSignup: () => void; onDone: (eventId?: number) => void; onExit: () => void; /** Omitted while events are hidden. */ onEvents?: () => void; }
 export default function CrewInvite({ onLogin, onSignup, onDone, onExit, onEvents }: Props) {
     const loadRevision = useRef(0);
     const accepting = useRef(false);
@@ -82,7 +82,7 @@ export default function CrewInvite({ onLogin, onSignup, onDone, onExit, onEvents
         finally { accepting.current = false; setBusy(false); }
     };
     const finish = () => { const target = getCrewInvitationIntent()?.eventId; clearCrewInvitationIntent(); onDone(target); };
-    return <main className="min-h-0 flex-1 overflow-y-auto bg-[#FAF8F3] px-4 py-6 text-[#162660] sm:px-8 lg:py-12">
+    return <div data-page-main className="min-h-0 flex-1 overflow-y-auto bg-[#FAF8F3] px-4 py-6 text-[#162660] sm:px-8 lg:py-12">
         <div className="mx-auto max-w-3xl">
             <button type="button" onClick={() => { clearCrewInvitationIntent(); onExit(); }} className="mb-6 flex min-h-11 items-center gap-2 text-sm font-bold"><ArrowLeft className="h-4 w-4" />초대 나가기</button>
             <p className="text-sm font-black">BoardBuddy · 크루 초대</p>
@@ -106,13 +106,13 @@ export default function CrewInvite({ onLogin, onSignup, onDone, onExit, onEvents
                         </ol>
                         <Button onClick={accept} disabled={busy} className="min-h-14 w-full rounded-2xl border-[#162660] bg-[#162660] hover:bg-[#243878]">{busy ? '처리 중...' : getAccessToken() ? (approvalRequired ? '이 크루에 가입 신청' : '이 크루에 바로 가입') : getSignupToken() ? '회원가입 이어서 하기' : '로그인하고 계속하기'}</Button>
                     </> : status === 'JOINED' ? <><p className="my-5 text-sm leading-7 text-zinc-600">{alreadyMember ? '이 크루의 멤버로 이용 중이에요. 다시 가입 신청할 필요 없어요.' : '크루 가입이 완료됐어요. 원래 보려던 크루나 행사로 이어갈게요.'}</p><Button onClick={finish} className="mt-2 min-h-14 w-full rounded-2xl border-[#162660] bg-[#162660] hover:bg-[#243878]">크루로 계속하기</Button></> : <>
-                        <p className="my-5 text-sm leading-7 text-zinc-600">{status === 'PENDING' ? '크루 운영진이 확인하면 알림으로 알려드려요. 기다리는 동안 공개 행사를 살펴볼 수 있어요.' : '자세한 내용은 크루 운영진에게 문의해 주세요. 다시 신청하려면 새 초대가 필요해요.'}</p>
+                        <p className="my-5 text-sm leading-7 text-zinc-600">{status === 'PENDING' ? `크루 운영진이 확인하면 알림으로 알려드려요.${onEvents ? ' 기다리는 동안 공개 행사를 살펴볼 수 있어요.' : ''}` : '자세한 내용은 크루 운영진에게 문의해 주세요. 다시 신청하려면 새 초대가 필요해요.'}</p>
                         <Button onClick={() => void load()} disabled={busy} className="min-h-12 w-full rounded-2xl border-[#162660] bg-[#162660] hover:bg-[#243878]">승인 상태 새로고침</Button>
-                        <button type="button" onClick={onEvents} className="mt-3 min-h-12 w-full text-sm font-bold underline">행사 둘러보기</button>
+                        {onEvents && <button type="button" onClick={onEvents} className="mt-3 min-h-12 w-full text-sm font-bold underline">행사 둘러보기</button>}
                     </>}
                     {error && <p role="alert" className="mt-4 text-sm leading-6 text-red-700">{error}</p>}
                 </>}
             </section>
         </div>
-    </main>;
+    </div>;
 }

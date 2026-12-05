@@ -3,7 +3,7 @@ import { addStayDays, parseStayDate, stayKey, weekStartKey, validStayKey } from 
 import { matrixChunks, mergeSeasonMatrices } from '../lib/seasonMatrixTimeline';
 import { getReservationSeason } from '../lib/reservationSeason';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight, Download, Lock, Settings2 } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Download, Lock, Settings2, SlidersHorizontal } from 'lucide-react';
 import {
   addMemberManagerNote,
   deleteMemberManagerNote,
@@ -20,11 +20,15 @@ import {
   type MatrixCellView,
   type MatrixDayColumn,
   type MemberMatrixRow,
+  type PartnerMemberMatrixRow,
   type SeasonHouseMatrixView,
   type StayChargeStatus,
 } from '../services/seasonHouseMatrix';
 import { completeStay } from '../services/seasonStays';
-import { getApiErrorMessage } from '../lib/apiError';
+import { approveWaitlistByCrew, getBadgeColorStyle, getSeasonHouseErrorCode } from '../services/seasonHouse';
+import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
+import PageLoader from '../components/PageLoader';
+import { ErrorState } from '../components/LoadState';
 import './SeasonHouseMatrix.css';
 
 interface SeasonHouseMatrixProps {
@@ -32,6 +36,13 @@ interface SeasonHouseMatrixProps {
   onBack: () => void;
   onOpenSettings?: () => void;
   onOpenCalendar?: () => void;
+}
+
+interface SeasonHouseMatrixEntryProps extends Omit<SeasonHouseMatrixProps, 'crewId'> {
+  /** The manager's crew, or null while it is still loading (or when the account has none). */
+  crewId: number | null;
+  /** True once the crew lookup has finished, so a null crewId means "no crew" rather than "not yet". */
+  crewResolved?: boolean;
 }
 
 const WEEKDAY_KO = ['일', '월', '화', '수', '목', '금', '토'] as const;
@@ -60,7 +71,7 @@ const RESERVATION_STATUS_LABELS: Record<MatrixCellView['status'], string> = {
   REJECTED: '반려됨',
 };
 
-const GUEST_APPROVAL_MODE_LABELS: Record<GuestApprovalMode, string> = { INVITE_REQUIRED: '크루원 초대 필수', INVITE_WITH_MANAGER_APPROVAL: '초대 후 운영진 승인', OPEN_LINK: '인증 링크로 신청' };
+const GUEST_APPROVAL_MODE_LABELS: Record<GuestApprovalMode, string> = { INVITE_REQUIRED: '크루원 초대 필수', INVITE_WITH_MANAGER_APPROVAL: '초대 후 운영진 승인', OPEN_LINK: '링크로 자유롭게 신청' };
 
 const NOTE_CATEGORY_LABELS: Record<ManagerNoteCategory, string> = {
   PENALTY: '벌점',
@@ -95,7 +106,21 @@ function attachLightDismissFallback(dialog: HTMLDialogElement | null) {
   return () => dialog.removeEventListener('click', handler);
 }
 
-export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOpenCalendar }: SeasonHouseMatrixProps) {
+/**
+ * Opening the matrix by address (or refreshing it) renders before the crew is known. Wait for the
+ * crew ID instead of asking for crew 0, which the server rejects with a permission error (#93).
+ */
+export default function SeasonHouseMatrix({ crewId, crewResolved = true, ...props }: SeasonHouseMatrixEntryProps) {
+  if (crewId != null && crewId > 0) return <SeasonHouseMatrixScreen crewId={crewId} {...props} />;
+  if (!crewResolved) return <PageLoader label="크루 정보를 불러오는 중이에요" />;
+  return (
+    <div className="mx-auto w-full max-w-xl p-6">
+      <ErrorState message="운영 중인 크루를 찾지 못했어요. 운영 센터에서 다시 열어 주세요." onRetry={props.onBack} />
+    </div>
+  );
+}
+
+function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalendar }: SeasonHouseMatrixProps) {
   const today = useMemo(() => new Date(), []);
   const [range, setRange] = useState(() => { const from = weekStartKey(stayKey(getReservationSeason().initialDate)); return { from, to: addStayDays(from, 41) }; });
   const [showSummary, setShowSummary] = useState(false);
@@ -107,15 +132,16 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
   const [scope, setScope] = useState<'all' | 'crew' | 'guest' | 'unpaid'>('all');
   const [showEvents, setShowEvents] = useState(true);
   const [search, setSearch] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const [matrix, setMatrix] = useState<SeasonHouseMatrixView | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
 
-  // Selected cell modal state (1.2 + 1.3 + 1.5)
+  // Selected cell modal state (1.2 + 1.3 + 1.5 + shared waitlist approval)
   const [selectedCell, setSelectedCell] = useState<{
-    kind: 'MEMBER' | 'GUEST';
+    kind: 'MEMBER' | 'PARTNER' | 'GUEST';
     name: string;
     date: string;
     day: MatrixDayColumn;
@@ -191,7 +217,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
     const target = weekStartKey(date, weekStart);
     if (date >= from && date <= to) {
       const head = scrollerRef.current?.querySelector<HTMLElement>(`th[data-day-col="${date}"]`);
-      if (head && scrollerRef.current) { scrollerRef.current.scrollLeft = Math.max(0, head.offsetLeft - 230); jumpDate.current = null; }
+      if (head && scrollerRef.current) { scrollerRef.current.scrollLeft = Math.max(0, head.offsetLeft - 230); jumpDate.current = null; pendingAnchor.current = null; }
     } else if (Math.abs(parseStayDate(date).getTime() - parseStayDate(from).getTime()) / 86400000 > 220) {
       setRange({ from: target, to: addStayDays(target, 41) });
     } else setRange({ from: target < from ? target : from, to: date > to ? addStayDays(target, 41) : to });
@@ -240,8 +266,8 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
     return { daysWithWeek, weeks: [...groups.entries()].map(([key, days]) => ({ weekIdx: days[0].weekIdx, label: `${key.slice(5)} ~ ${addStayDays(key, 6).slice(5)}`, days })) };
   }, [matrix, weekStart]);
   const months = useMemo(() => {
-    const result: { label: string; count: number }[] = [];
-    for (const day of matrix?.days ?? []) { const label = day.date.slice(0, 7); const last = result[result.length - 1]; if (last?.label === label) last.count++; else result.push({ label, count: 1 }); }
+    const result: { label: string; count: number; firstDate: string }[] = [];
+    for (const day of matrix?.days ?? []) { const label = day.date.slice(0, 7); const last = result[result.length - 1]; if (last?.label === label) last.count++; else result.push({ label, count: 1, firstDate: day.date }); }
     return result;
   }, [matrix]);
 
@@ -306,7 +332,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
     setRange(old => delta < 0 ? { from: addStayDays(old.from, -42), to: old.to } : { from: old.from, to: addStayDays(old.to, 42) });
   };
 
-  const openCellModal = (kind: 'MEMBER' | 'GUEST', name: string, day: MatrixDayColumn, cell: MatrixCellView) => {
+  const openCellModal = (kind: 'MEMBER' | 'PARTNER' | 'GUEST', name: string, day: MatrixDayColumn, cell: MatrixCellView) => {
     setSelectedCell({ kind, name, date: day.date, day, cell });
     setCellAmount(String(cell.usageCharge?.amountKrw ?? (kind === 'GUEST' ? matrix?.policy.guestPerNightFeeKrw ?? 0 : 0)));
     setCellPayStatus(cell.usageCharge?.paymentStatus ?? 'UNPAID');
@@ -336,7 +362,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
   };
 
   const handleSaveCellCharge = async () => {
-    if (!selectedCell) return;
+    if (!selectedCell || selectedCell.kind === 'PARTNER') return;
     setCellBusy(true);
     try {
       await upsertStayCharge(crewId, {
@@ -361,7 +387,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
   };
 
   const handleToggleCompleted = async () => {
-    if (!selectedCell) return;
+    if (!selectedCell || selectedCell.kind === 'PARTNER') return;
     setCellBusy(true);
     try {
       await completeStay(crewId, selectedCell.cell.reservationId, !selectedCell.cell.stayCompleted);
@@ -376,7 +402,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
   };
 
   const handleReviewGuest = async (approve: boolean) => {
-    if (!selectedCell) return;
+    if (!selectedCell || selectedCell.kind === 'PARTNER') return;
     setCellBusy(true);
     try {
       await reviewGuestReservation(crewId, selectedCell.cell.reservationId, approve);
@@ -390,8 +416,50 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
     }
   };
 
-  const handleManagerOverrideCancel = async () => {
+  const handleApproveWaitlistCell = async () => {
     if (!selectedCell) return;
+    if (
+      matrix?.shared &&
+      selectedCell.cell.waitlistReason === 'CREW_QUOTA_FULL' &&
+      !window.confirm(
+        '크루 보장석 초과 대기자를 직접 승인합니다.\n승인 시 상대 크루의 미사용 보장석이 1자리 줄어들며, 상대 크루 운영진에게 알림이 전송됩니다.\n\n계속 승인할까요?'
+      )
+    ) {
+      return;
+    }
+    setCellBusy(true);
+    try {
+      const res = await approveWaitlistByCrew(crewId, selectedCell.cell.reservationId, false);
+      cellDialogRef.current?.close();
+      setStatusMessage(
+        res.encroachedOtherCrewQuota
+          ? '대기 예약을 직접 승인했습니다 (상대 크루 미사용 보장석 활용).'
+          : '대기 예약을 직접 승인했습니다.'
+      );
+      await loadMatrix();
+    } catch (err) {
+      if (getApiErrorStatus(err) === 409 && getSeasonHouseErrorCode(err) === 'CAPACITY_OVERRIDE_REQUIRED') {
+        const msg = getApiErrorMessage(err) || '방 총 정원이 가득 차 있습니다. 정원 초과로 승인할까요?';
+        if (window.confirm(`${msg}\n\n방 전체 또는 게스트 정원을 초과하여 확정할까요?`)) {
+          try {
+            await approveWaitlistByCrew(crewId, selectedCell.cell.reservationId, true);
+            cellDialogRef.current?.close();
+            setStatusMessage('대기 예약을 정원 초과로 직접 승인했습니다.');
+            await loadMatrix();
+          } catch (retryErr) {
+            setError(getApiErrorMessage(retryErr) || '대기 예약 승인에 실패했습니다.');
+          }
+        }
+      } else {
+        setError(getApiErrorMessage(err) || '대기 예약 승인에 실패했습니다.');
+      }
+    } finally {
+      setCellBusy(false);
+    }
+  };
+
+  const handleManagerOverrideCancel = async () => {
+    if (!selectedCell || selectedCell.kind === 'PARTNER') return;
     setCellBusy(true);
     try {
       await managerCancelOverride(crewId, selectedCell.cell.reservationId, overrideReason.trim() || undefined);
@@ -561,17 +629,18 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
                   {matrix.policy.openDayOfWeek && matrix.policy.openTimeKst
                     ? `매주 ${DAY_OF_WEEK_KO[matrix.policy.openDayOfWeek]} ${matrix.policy.openTimeKst.slice(0, 5)} 오픈`
                     : '상시 오픈'}
-                  {' · '}취소마감 {matrix.policy.cancelCutoffTimeKst.slice(0, 5)}
+                  {' · '}{matrix?.policy.cancelCutoffMode === 'BOOKING_PERIOD' ? '신청·취소 마감' : '취소마감'} {matrix.policy.cancelCutoffMode !== 'STAY_DATE' && matrix.policy.cancelCutoffMode != null ? `숙박 주 전주 ${DAY_OF_WEEK_KO[matrix.policy.cancelCutoffDayOfWeek ?? 'FRIDAY']} ` : ''}{matrix.policy.cancelCutoffTimeKst.slice(0, 5)}
                 </span>
               )}
             </div>
-            <p className="text-xs text-zinc-500">
+            <p className="hidden text-xs text-zinc-500 sm:block">
               좌상단 기준 · 가로: 일자(주차별 음영) · 세로: 가나다순 크루원 및 번호인증 외부 게스트
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+
           <button
             type="button"
             onClick={onOpenSettings}
@@ -593,7 +662,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
         </div>
       </header>
 
-      <main className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5">
+      <div data-page-main className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5">
         {error && (
           <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700">
             {error} <button onClick={() => void loadMatrix(false)}>실패 구간 재시도</button>
@@ -605,8 +674,40 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
           </div>
         )}
 
-        {/* KPI Strip */}
-        <section aria-label="조회한 표의 이용 요약" className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+        {matrix?.shared && matrix.connectedCrews && matrix.connectedCrews.length > 1 && (
+          <section aria-label="공동 사용 시즌방 현황" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-2.5 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-black text-[#162660]">
+                공동 시즌방 · {matrix.seasonHouseName}
+              </span>
+              {matrix.connectedCrews.map((cc) => {
+                const style = getBadgeColorStyle(cc.badgeColor);
+                return (
+                  <span
+                    key={cc.crewId}
+                    title={cc.crewName}
+                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold ${style.pill}`}
+                  >
+                    <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
+                    {cc.shortName} (보장 {cc.guaranteedCapacity}석)
+                  </span>
+                );
+              })}
+            </div>
+            <span className="text-xs text-blue-900/80">
+              상대 크루의 이용권·회비·비공개 메모는 격리되며 숙박 현황과 대기자 승인만 공유됩니다.
+            </span>
+          </section>
+        )}
+
+        {/* KPI Strip: one line on phones so the table starts on the first screen (#97) */}
+        <section aria-label="조회한 표의 이용 요약" className="sh-kpi-line flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-600 tabular-nums lg:hidden">
+          <span>확정 <strong className="font-black text-[#162660]">{kpis.totalNights}박</strong> (게스트 {kpis.guestNights})</span>
+          <span>미입금 <strong className="font-black text-rose-600">{kpis.unpaidCharges}건</strong></span>
+          <span>내부 일정 <strong className="font-black text-zinc-900">{matrix?.internalEvents.length ?? 0}건</strong></span>
+          <span>메모·벌점 <strong className="font-black text-zinc-900">{kpis.noteMembers}명</strong></span>
+        </section>
+        <section aria-label="조회한 표의 이용 요약" className="hidden grid-cols-4 gap-2.5 lg:grid">
           <div className="rounded-xl border border-zinc-200 bg-white px-4 py-3">
             <div className="text-xs text-zinc-500">조회 구간 확정 숙박 (게스트 포함)</div>
             <div className="mt-1 flex items-baseline gap-2">
@@ -635,15 +736,30 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
               <button type="button" onClick={() => shiftMonth(-1)} className="p-1 text-zinc-600 hover:text-zinc-900 cursor-pointer" aria-label="이전 6주 불러오기">
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <span className="px-2 text-xs font-bold text-zinc-900 tabular-nums">{monthLabel}</span>
+              <div className="min-w-0 px-2 text-xs font-bold text-zinc-900 tabular-nums">
+                <span>{monthLabel}</span>
+                <div role="group" aria-label="월" className="flex flex-wrap gap-x-2">
+                  {months.map(month => <button key={month.label} type="button" onClick={() => jumpTo(month.firstDate)} className="min-h-6 rounded text-left hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#162660]">{month.label.replace('-', '년 ')}월</button>)}
+                </div>
+              </div>
               <button type="button" onClick={() => shiftMonth(1)} className="p-1 text-zinc-600 hover:text-zinc-900 cursor-pointer" aria-label="다음 6주 불러오기">
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
 
-            <label className="text-xs">월 바로가기<input type="month" aria-label="표 월 바로가기" onChange={e => jumpTo(`${e.target.value}-01`)} className="ml-2 rounded-lg border p-1" /></label>
             <button type="button" onClick={() => jumpTo(stayKey(today))} className="rounded-lg border px-2 py-1 text-xs">오늘</button>
             <button type="button" onClick={() => setShowSummary(v => !v)} className="rounded-lg border px-2 py-1 text-xs">{showSummary ? '이용표 보기' : '기간별 이용 요약'}</button>
+            <button
+              type="button"
+              onClick={() => setFiltersOpen(open => !open)}
+              aria-expanded={filtersOpen}
+              aria-controls="season-house-matrix-filters"
+              className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-semibold lg:hidden"
+            >
+              <SlidersHorizontal aria-hidden="true" className="h-3.5 w-3.5" />
+              {filtersOpen ? '필터 접기' : `필터${scope !== 'all' || !showEvents || weekStart !== 1 ? ' (적용됨)' : ''}`}
+            </button>
+            <div id="season-house-matrix-filters" className={`${filtersOpen ? 'flex' : 'hidden'} w-full flex-wrap items-center gap-2 lg:flex lg:w-auto`}>
             {onOpenCalendar && <button type="button" onClick={onOpenCalendar} className="rounded-lg border px-2 py-1 text-xs">크루 달력 보기</button>}
             <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-50 p-0.5 text-xs">
               {(['all', 'crew', 'guest', 'unpaid'] as const).map((tab) => (
@@ -672,15 +788,16 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
               </select>
             </label>
 
-            <label className="inline-flex items-center gap-1.5 text-xs text-zinc-700 cursor-pointer">
+            <label className="inline-flex min-h-6 items-center gap-1.5 text-xs text-zinc-700 cursor-pointer">
               <input
                 type="checkbox"
                 checked={showEvents}
                 onChange={(e) => setShowEvents(e.target.checked)}
-                className="accent-[#162660]"
+                className="h-[18px] w-[18px] accent-[#162660]"
               />
               <span>내부 일정 표시</span>
             </label>
+            </div>
           </div>
 
           <input
@@ -689,7 +806,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
             onChange={(e) => setSearch(e.target.value)}
             placeholder="이름 / 학번 / 초대자 검색"
             aria-label="크루원 또는 게스트 검색"
-            className="w-48 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs text-zinc-900 placeholder:text-zinc-500"
+            className="w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs text-zinc-900 placeholder:text-zinc-500 sm:w-48"
           />
         </section>
 
@@ -725,7 +842,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
                   </th>
                   <th rowSpan={2} scope="col" className="sh-sticky-pass px-1.5 text-xs font-bold text-zinc-800">
                     이용권
-                    <div className="text-xs font-normal text-zinc-500">잔여 · 입금</div>
+                    <div className="text-xs font-normal text-zinc-600">잔여 · 입금</div>
                   </th>
                   {weekStructure.weeks.map((week) => (
                     <th
@@ -751,9 +868,9 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
                       className={`sh-day-col py-1 ${d.isWeekStart ? 'sh-week-start' : ''} ${
                         d.weekIdx % 2 === 1 ? 'sh-week-head-even' : 'sh-week-head-odd'
                       }`}
-                      title={`${d.date} (${d.weekday})${Number(d.date.slice(5, 7)) >= 4 && Number(d.date.slice(5, 7)) <= 9 ? ' · 예약 시즌 밖 · 신규 예약 불가' : ''}${d.pastCutoff ? ' · 취소 마감 경과' : ''}`}
+                      title={`${d.date} (${d.weekday})${Number(d.date.slice(5, 7)) >= 4 && Number(d.date.slice(5, 7)) <= 9 ? ' · 예약 시즌 밖 · 신규 예약 불가' : ''}${d.pastCutoff ? matrix?.policy.cancelCutoffMode === 'BOOKING_PERIOD' ? ' · 신청·취소 기간 밖' : ' · 취소 마감 경과' : ''}`}
                     >
-                      <div className="text-xs font-bold text-zinc-900">{d.dayNum}</div>{Number(d.date.slice(5, 7)) >= 4 && Number(d.date.slice(5, 7)) <= 9 && <span className="block text-[9px] text-slate-500">시즌 밖</span>}
+                      <div className="text-xs font-bold text-zinc-900">{d.dayNum}</div>{Number(d.date.slice(5, 7)) >= 4 && Number(d.date.slice(5, 7)) <= 9 && <span className="block text-[11px] text-slate-500">시즌 밖</span>}
                       <div
                         className={`text-xs font-semibold ${
                           d.dow === 6 ? 'text-blue-600' : d.dow === 0 ? 'text-rose-600' : 'text-zinc-500'
@@ -809,7 +926,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
                         <button
                           type="button"
                           onClick={() => void openMemberModal(member)}
-                          className="flex w-full items-center justify-between gap-1 text-left hover:opacity-80 cursor-pointer"
+                          className="flex min-h-8 w-full items-center justify-between gap-1 text-left hover:opacity-80 cursor-pointer"
                           title="클릭하여 이용권 입금 및 운영진 비공개 메모 관리"
                         >
                           <span className="truncate text-xs font-bold text-zinc-900">
@@ -877,6 +994,68 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
                   );
                 })}
 
+                {/* Shared Partner Crew Members Section (real names & bookings only; passes/charges/notes private) */}
+                {matrix.shared && matrix.partnerMembers && matrix.partnerMembers.length > 0 && scope !== 'guest' && (
+                  <>
+                    <tr>
+                      <td colSpan={2} className="sh-sticky-span px-2.5 py-1.5 text-left text-xs font-bold text-indigo-900">
+                        공동 사용 크루 숙박자 ({matrix.partnerMembers.length}명)
+                      </td>
+                      <td colSpan={weekStructure.daysWithWeek.length} className="bg-indigo-50/70 px-3 py-1.5 text-left text-xs text-indigo-900/80">
+                        실명·숙박 상태·대기자 직접 승인 공유 (상대 크루 이용권·회비·메모 비공개)
+                      </td>
+                    </tr>
+                    {matrix.partnerMembers
+                      .filter((pm) => !search.trim() || pm.name.toLowerCase().includes(search.trim().toLowerCase()) || pm.crewName.toLowerCase().includes(search.trim().toLowerCase()))
+                      .map((pm: PartnerMemberMatrixRow) => {
+                        const style = getBadgeColorStyle(pm.crewColor);
+                        return (
+                          <tr key={`partner-${pm.crewId}-${pm.accountId}`} className="sh-row">
+                            <th scope="row" className="sh-sticky-name px-2.5 py-1.5 text-left">
+                              <div className="flex items-center gap-1.5 text-xs font-bold text-zinc-900">
+                                <span
+                                  title={pm.crewName}
+                                  className={`inline-flex max-w-[68px] shrink-0 items-center gap-1 truncate rounded-full border px-1.5 py-0.5 text-[11px] font-bold ${style.pill}`}
+                                >
+                                  <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${style.dot}`} />
+                                  <span className="truncate">{pm.crewShortName}</span>
+                                </span>
+                                <span className="truncate">{pm.name}</span>
+                              </div>
+                            </th>
+                            <td className="sh-sticky-pass px-1.5 py-1 text-xs text-zinc-500">타 크루 (비공개)</td>
+                            {weekStructure.daysWithWeek.map((d) => {
+                              const cell = pm.cells[d.date];
+                              return (
+                                <td
+                                  key={d.date}
+                                  className={`sh-day-col ${d.isWeekStart ? 'sh-week-start' : ''} ${
+                                    d.weekIdx % 2 === 1 ? 'sh-week-even' : 'sh-week-odd'
+                                  } ${d.pastCutoff ? 'sh-past-col' : ''}`}
+                                >
+                                  {cell ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => openCellModal('PARTNER', `[${pm.crewShortName}] ${pm.name}`, d, cell)}
+                                      className="relative flex h-10 w-full items-center justify-center cursor-pointer"
+                                      aria-label={`${pm.crewShortName} ${pm.name} ${d.date} ${RESERVATION_STATUS_LABELS[cell.status]}`}
+                                    >
+                                      {renderCellBadge(cell)}
+                                    </button>
+                                  ) : (
+                                    <div className="flex h-10 w-full items-center justify-center">
+                                      <span className="h-1 w-1 rounded-full bg-zinc-300" aria-hidden="true" />
+                                    </div>
+                                  )}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        );
+                      })}
+                  </>
+                )}
+
                 {/* Unified External Guests Section (1.5) */}
                 {filteredGuests.length > 0 && (
                   <>
@@ -897,7 +1076,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
                             <span className="ml-1 rounded bg-slate-100 px-1 text-xs font-semibold text-slate-600">게스트</span>
                           </div>
                           <div className="truncate text-xs font-normal text-zinc-500">
-                            초대: {guest.invitedByName} · {guest.maskedPhone}
+                            초대: {guest.invitedByName} · {guest.maskedPhone ?? '연락처 비공개'}
                           </div>
                         </th>
                         <td className="sh-sticky-pass px-1.5 py-1 text-xs text-zinc-500">1박 정산</td>
@@ -913,7 +1092,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
                               {cell ? (
                                 <button
                                   type="button"
-                                  onClick={() => openCellModal('GUEST', `${guest.name} (게스트)`, d, cell)}
+                                  onClick={() => openCellModal((cell.bookingCrewId ?? guest.crewId) != null && (cell.bookingCrewId ?? guest.crewId) !== crewId ? 'PARTNER' : 'GUEST', `${guest.name} (게스트)`, d, cell)}
                                   className="relative flex h-10 w-full items-center justify-center cursor-pointer"
                                   aria-label={`${guest.name} ${d.date} ${RESERVATION_STATUS_LABELS[cell.status]}`}
                                 >
@@ -960,7 +1139,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
             </table>
           </div>
         ) : null}
-      </main>
+      </div>
 
       {/* Cell Management Dialog (1.2 cutoff lock + 1.3 actual usage fee + 1.5 guest approval) */}
       <dialog
@@ -988,12 +1167,12 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
 
             {selectedCell.day.pastCutoff && (
               <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900">
-                <div className="font-bold">🔒 취소 마감 경과 (어뷰징 방지)</div>
-                <p className="mt-1">마감 시각({selectedCell.day.cancelCutoffAtKst.replace('T', ' ').slice(0, 16)}) 이후 일반 취소는 차단됩니다.</p>
+                <div className="font-bold">🔒 {matrix?.policy.cancelCutoffMode === 'BOOKING_PERIOD' ? '신청·취소 기간 밖' : '취소 마감 경과 (어뷰징 방지)'}</div>
+                <p className="mt-1">{matrix?.policy.cancelCutoffMode === 'BOOKING_PERIOD' ? '신청 가능한 기간에만 취소할 수 있습니다. 신청·취소 마감: ' : '마감 시각('}{selectedCell.day.cancelCutoffAtKst.replace('T', ' ').slice(0, 16)}{matrix?.policy.cancelCutoffMode === 'BOOKING_PERIOD' ? '' : ') 이후 일반 취소는 차단됩니다.'}</p>
               </div>
             )}
 
-            {selectedCell.cell.status === 'PENDING_APPROVAL' && (
+            {selectedCell.kind !== 'PARTNER' && selectedCell.cell.status === 'PENDING_APPROVAL' && (
               <div className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 p-3">
                 <span className="font-semibold text-amber-900">게스트 승인 대기 중</span>
                 <div className="flex gap-2">
@@ -1007,6 +1186,33 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
               </div>
             )}
 
+            {selectedCell.cell.status === 'WAITING' && (
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-indigo-50 p-3">
+                <div>
+                  <span className="font-bold text-[#162660]">
+                    대기 {selectedCell.cell.waitlistPosition ?? '-'}번
+                    {selectedCell.cell.waitlistReason === 'CREW_QUOTA_FULL'
+                      ? ' (크루 쿼터 초과 대기)'
+                      : selectedCell.cell.waitlistReason === 'HOUSE_FULL'
+                        ? ' (방 정원 만석 대기)'
+                        : ''}
+                  </span>
+                  <p className="mt-0.5 text-xs text-indigo-900/80">
+                    운영진 직접 승인으로 확정할 수 있습니다. 방 정원이 가득 찬 경우 2차 확인 후 초과 승인됩니다.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={cellBusy}
+                  onClick={() => void handleApproveWaitlistCell()}
+                  className="shrink-0 rounded-lg bg-[#162660] px-3 py-1.5 font-semibold text-white cursor-pointer disabled:opacity-50"
+                >
+                  대기자 직접 승인
+                </button>
+              </div>
+            )}
+
+            {selectedCell.kind !== 'PARTNER' && (
             <div className="space-y-2.5 rounded-lg border border-zinc-200 bg-zinc-50 p-3">
               <div className="font-bold text-zinc-900">실제 이용금 정산 (별도 입금)</div>
               <div className="grid grid-cols-2 gap-2.5">
@@ -1037,7 +1243,9 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
                 실제 이용금 저장
               </button>
             </div>
+            )}
 
+            {selectedCell.kind !== 'PARTNER' && (
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 pt-3">
               {selectedCell.cell.status === 'CONFIRMED' && (
                 <button type="button" disabled={cellBusy} onClick={() => void handleToggleCompleted()} className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 font-semibold text-zinc-800 cursor-pointer">
@@ -1057,6 +1265,7 @@ export default function SeasonHouseMatrix({ crewId, onBack, onOpenSettings, onOp
                 </button>
               </div>
             </div>
+            )}
           </div>
         )}
       </dialog>

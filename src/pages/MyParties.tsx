@@ -5,6 +5,7 @@ import { listParties } from '../services/event';
 import { Event } from '../types/api';
 import { getEventActivityLabel } from '../constants/eventActivity';
 import { ChevronLeft, Calendar, MapPin, Users, Heart } from 'lucide-react';
+import { LoadingState } from '../components/LoadState';
 
 interface MyPartiesProps {
     onBack: () => void;
@@ -53,12 +54,9 @@ export default function MyParties({ onBack, onEventClick }: MyPartiesProps) {
             </header>
 
             {/* List */}
-            <main className="flex-1 overflow-y-auto px-4 pb-[110px] pt-4">
+            <div data-page-main className="flex-1 overflow-y-auto px-4 pb-[110px] pt-4">
                 {loading ? (
-                    <div className="flex flex-col items-center justify-center py-20 text-zinc-500">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#162660] mb-3"></div>
-                        <p className="text-sm">로딩 중...</p>
-                    </div>
+                    <LoadingState label="내 이벤트를 불러오는 중" className="py-6" />
                 ) : loadError ? (
                     <div role="alert" className="flex flex-col items-center gap-4 py-20 text-center">
                         <p className="text-sm font-bold text-red-700">{loadError}</p>
@@ -93,7 +91,7 @@ export default function MyParties({ onBack, onEventClick }: MyPartiesProps) {
                                 >
                                     <div>
                                         <div className="flex items-center justify-between mb-2">
-                                            <span className="text-[10px] uppercase font-black text-blue-800 px-2 py-0.5 bg-blue-50 border border-blue-100 rounded-full">
+                                            <span className="text-xs uppercase font-black text-blue-800 px-2 py-0.5 bg-blue-50 border border-blue-100 rounded-full">
                                                 {getEventActivityLabel(event.activityType)}
                                             </span>
                                             {isConsentPending ? (
@@ -101,11 +99,11 @@ export default function MyParties({ onBack, onEventClick }: MyPartiesProps) {
                                                     동의 작성 필요
                                                 </span>
                                             ) : isPending ? (
-                                                <span className="text-xs font-bold text-amber-600 px-2.5 py-1 bg-amber-50 rounded-full border border-amber-100">
+                                                <span className="text-xs font-bold text-amber-700 px-2.5 py-1 bg-amber-50 rounded-full border border-amber-100">
                                                     {isInvitation ? '초대 수락 필요' : '승인 대기'}
                                                 </span>
                                             ) : (
-                                                <span className="text-xs font-bold text-emerald-600 px-2.5 py-1 bg-emerald-50 rounded-full border border-emerald-100">
+                                                <span className="text-xs font-bold text-emerald-700 px-2.5 py-1 bg-emerald-50 rounded-full border border-emerald-100">
                                                     참여 중
                                                 </span>
                                             )}
@@ -147,7 +145,7 @@ export default function MyParties({ onBack, onEventClick }: MyPartiesProps) {
                         })}
                     </div>
                 )}
-            </main>
+            </div>
         </div>
     );
 }

@@ -3,6 +3,7 @@ import { m } from 'motion/react';
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 import SearchField from '../SearchField';
+import PageNav from '../PageNav';
 import {
   assignSeasonPasses,
   getMemberStayHistory,
@@ -13,6 +14,7 @@ import {
 } from "../../services/seasonStays";
 import { getApiErrorMessage } from "../../lib/apiError";
 import SeasonPassEditor from "./SeasonPassEditor";
+import { CREW_MANAGER_LABEL, PASS_PERMISSION_NOTE } from "../../constants/crewRole";
 
 function ManagementDialog({
   title,
@@ -184,25 +186,13 @@ function StayHistory({
               예약·숙박 이력이 없어요.
             </p>
           )}
-          <div className="mt-2 flex items-center justify-end gap-3 text-xs">
-            <button
-              type="button"
-              disabled={page === 0}
-              onClick={() => setPage((value) => value - 1)}
-              className="min-h-10 disabled:opacity-30"
-            >
-              이전
-            </button>
-            <span>{page + 1}</span>
-            <button
-              type="button"
-              disabled={!data || (page + 1) * data.size >= data.total}
-              onClick={() => setPage((value) => value + 1)}
-              className="min-h-10 disabled:opacity-30"
-            >
-              다음
-            </button>
-          </div>
+          <PageNav
+            className="mt-2"
+            label="이력 페이지 이동"
+            page={page}
+            hasNext={!!data && (page + 1) * data.size < data.total}
+            onChange={setPage}
+          />
         </>
       )}
     </section>
@@ -269,7 +259,7 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
     } catch (err) {
       setError(
         getApiErrorMessage(err) ||
-          "할당하지 못했습니다. 확정 박수와 권한을 확인해 주세요.",
+          "할당하지 못했습니다. 권한과 연결 상태를 확인해 주세요.",
       );
     } finally {
       lock.current = false;
@@ -280,7 +270,7 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
     <section aria-label="부원 이용권 관리">
       <h2 className="text-base font-bold text-[#162660]">부원 이용권 관리</h2>
       <p className="mt-1 text-xs leading-5 text-slate-500">
-        이용권 할당·변경은 크루장과 임원진만 할 수 있어요.
+        {PASS_PERMISSION_NOTE}
       </p>
       <SearchField className="mt-4"
           aria-label="부원 검색"
@@ -308,7 +298,7 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
                   event.target.checked ? rows.map((row) => row.accountId) : [],
                 )
               }
-              className="h-4 w-4 accent-[#162660]"
+              className="h-[18px] w-[18px] shrink-0 accent-[#162660]"
             />
             현재 목록 전체 선택
           </label>
@@ -360,8 +350,8 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
         </p>
       ) : (
         <>
-          <div aria-hidden="true" className="mb-1 flex items-center gap-2 px-3 text-[11px] sm:px-4 font-semibold text-slate-400">
-            <span className="w-4 shrink-0" />
+          <div aria-hidden="true" className="mb-1 flex items-center gap-2 px-3 text-xs sm:px-4 font-semibold text-slate-500">
+            <span className="w-6 shrink-0" />
             <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(3rem,.65fr)] items-center gap-2">
               <span>이름</span><span>학번</span><span>이용권</span><span className="text-center">잔여</span>
             </div>
@@ -369,6 +359,7 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
           <ul aria-label="부원 이용권 목록" className="overflow-hidden rounded-xl border border-slate-200 bg-white divide-y divide-slate-100">
             {rows.map((row) => (
               <li key={row.accountId} className="flex min-w-0 items-center gap-2 px-3 hover:bg-slate-50 sm:px-4">
+                <label className="flex h-11 w-6 shrink-0 cursor-pointer items-center justify-center">
                 <input
                   type="checkbox"
                   aria-label={`${row.name} 선택`}
@@ -381,8 +372,9 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
                         : current.filter((id) => id !== row.accountId),
                     )
                   }
-                  className="h-4 w-4 shrink-0 accent-[#162660]"
+                  className="h-[18px] w-[18px] shrink-0 accent-[#162660]"
                 />
+                </label>
                 <button
                   type="button"
                   aria-label={`${row.name} 이력·수정`}
@@ -390,8 +382,8 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
                   className="grid min-h-11 min-w-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(3rem,.65fr)] items-center gap-2 text-left text-xs focus-visible:outline-2 focus-visible:outline-[#162660] focus-visible:outline-offset-[-2px]"
                 >
                   <span title={row.name} className="truncate font-semibold text-slate-900">{row.name}</span>
-                  <span title={row.studentNumber || undefined} className="truncate text-[11px] tabular-nums text-slate-500">{row.studentNumber || "—"}</span>
-                  <span title={row.pass.registered ? row.pass.name ?? "이용권" : "미등록"} className="truncate text-[11px] font-medium text-[#162660] sm:text-xs">{row.pass.registered ? row.pass.name ?? "이용권" : "미등록"}</span>
+                  <span title={row.studentNumber || undefined} className="truncate text-xs tabular-nums text-slate-500">{row.studentNumber || "—"}</span>
+                  <span title={row.pass.registered ? row.pass.name ?? "이용권" : "미등록"} className="truncate text-xs font-medium text-[#162660] sm:text-xs">{row.pass.registered ? row.pass.name ?? "이용권" : "미등록"}</span>
                   <span className="whitespace-nowrap text-center font-semibold tabular-nums text-slate-900">
                     {!row.pass.registered ? "—" : row.pass.remainingNights == null ? "무제한" : `${row.pass.remainingNights}박`}
                   </span>
@@ -404,38 +396,24 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
               검색 결과가 없어요.
             </p>
           )}
-          <div className="mt-3 flex items-center justify-end gap-4 text-sm">
-            <button
-              type="button"
-              disabled={page === 0 || busy}
-              onClick={() => {
-                setPage((value) => value - 1);
-                setSelected([]);
-              }}
-              className="min-h-11 disabled:opacity-30"
-            >
-              이전
-            </button>
-            <span>{page + 1}</span>
-            <button
-              type="button"
-              disabled={!data || (page + 1) * data.size >= data.total || busy}
-              onClick={() => {
-                setPage((value) => value + 1);
-                setSelected([]);
-              }}
-              className="min-h-11 disabled:opacity-30"
-            >
-              다음
-            </button>
-          </div>
+          <PageNav
+            className="mt-3"
+            label="부원 목록 페이지 이동"
+            page={page}
+            hasNext={!!data && (page + 1) * data.size < data.total}
+            disabled={busy}
+            onChange={(next) => {
+              setPage(next);
+              setSelected([]);
+            }}
+          />
         </>
       )}
       {person && (
         <ManagementDialog title={person.name} onClose={() => setPerson(null)}>
           <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-slate-500">
             <span>{person.studentNumber || "학번 미등록"}</span>
-            {person.role !== "CREW_MEMBER" && <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] text-blue-700">{person.role === "CREW_CAPTAIN" ? "크루장" : "임원진"}</span>}
+            {person.role !== "CREW_MEMBER" && <span className="rounded bg-blue-50 px-1.5 py-0.5 text-xs text-blue-700">{person.role === "CREW_CAPTAIN" ? "크루장" : CREW_MANAGER_LABEL}</span>}
             <span>누적 이용 완료 {person.completedNights}박</span>
           </div>
           <SeasonPassEditor
@@ -462,7 +440,7 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
           <p className="mt-2 text-xs leading-5 text-slate-500">
             선택한 부원의 이용권을 등록하거나 변경해요.
             <br />
-            확정된 박수보다 적으면 전체 할당을 취소해요.
+            이미 확정된 박수가 새 이용권보다 많아도 그대로 적용되며, 잔여 박수는 0박으로 표시돼요.
           </p>
           <p className="my-3 text-xs">
             {rows

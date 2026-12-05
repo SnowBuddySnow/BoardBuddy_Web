@@ -259,9 +259,9 @@ export default function GuestAccess({
     };
 
     return (
-        <ReservationLayout title="초대 확인" onBack={onBack}>
+        <ReservationLayout title="게스트 이용" onBack={onBack}>
 
-            <main className="reservation-content reservation-guest-content">
+            <div data-page-main className="reservation-content reservation-guest-content">
                 <ReservationSummary title="게스트 초대 확인" description="게스트 전용 코드·링크로 신청할 곳을 확인하세요." />
 
                 <section className="reservation-panel mb-5">
@@ -293,7 +293,7 @@ export default function GuestAccess({
                     <p className="mt-2 text-xs leading-5 text-zinc-500">크루 가입 초대 링크는 이곳에 입력하지 않고,<br />전달받은 링크를 직접 열어 주세요.</p>
 
                 </div>
-            </main>
+            </div>
         </ReservationLayout>
     );
 }
