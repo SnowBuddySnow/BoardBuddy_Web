@@ -622,7 +622,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
 
                                     {!readOnly && shownDetail?.canManageReservations && <p className="mb-3 text-xs text-slate-600">이름을 누르면 상세 정보를 관리할 수 있어요.</p>}
                                     {currentMemberList.length > 0 && rosterFilters.length > 1 && (
-                                        <div role="group" aria-label="명단 필터" className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
+                                        <div role="group" aria-label="명단 필터" className="mb-3 flex flex-wrap gap-1.5">
                                             {rosterFilters.map(([key, label]) => {
                                                 const count = currentMemberList.filter(member => memberMatches(member, key)).length;
                                                 return <button key={key} type="button" aria-pressed={activeFilter === key} onClick={() => { setMemberFilter(key); setCheckedIds([]); }}
