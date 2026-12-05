@@ -83,6 +83,7 @@ const CrewPermissions = lazy(() => import('./pages/CrewPermissions'));
 const RoleGuide = lazy(() => import('./pages/RoleGuide'));
 const GuestAccess = lazy(() => import('./pages/GuestAccess'));
 const OrganizerInviteAccept = lazy(() => import('./pages/OrganizerInviteAccept'));
+const PublicEvents = lazy(() => import('./pages/PublicEvents'));
 const PublicEventApply = lazy(() => import('./pages/PublicEventApply'));
 const NonMemberLookup = lazy(() => import('./pages/NonMemberLookup'));
 
@@ -203,7 +204,7 @@ function App() {
   const [eventManagerGuideReturnVisible, setEventManagerGuideReturnVisible] = useState(false);
   const isDesktop = useDesktopViewport();
   const usedDesktopLanding = useRef(false);
-  const shouldLoadPermissions = !['login', 'user_info', 'profile_type_confirmation', 'student_verification', 'crew_invite', 'season_house_invite', 'public_event', 'non_member_lookup'].includes(currentView);
+  const shouldLoadPermissions = !['login', 'user_info', 'profile_type_confirmation', 'student_verification', 'crew_invite', 'season_house_invite', 'public_events', 'public_event', 'non_member_lookup'].includes(currentView);
   const operatingMode = getOperatingMode();
   const operatingFeatures = getOperatingFeatures(operatingMode);
   const seasonHouseAvailable = operatingFeatures.season
@@ -561,6 +562,7 @@ function App() {
       case 'login':
         return (
           <LoginLanding
+            onBrowseEvents={() => setCurrentView('public_events')}
             organizerInviteToken={organizerInviteToken}
             onLogin={async (restoredOrganizerInviteToken) => {
               const effectiveOrganizerInvite = restoredOrganizerInviteToken || organizerInviteToken;
@@ -596,10 +598,14 @@ function App() {
             onDebugUserInfo={() => setCurrentView('user_info')}
           />
         );
+      case 'public_events':
+        return <PublicEvents onLogin={() => setCurrentView('login')} onOpenEvent={code => { setPublicEventCode(code); setCurrentView('public_event'); }} />;
       case 'public_event':
         return (
           <PublicEventApply
+            key={publicEventCode}
             eventCode={publicEventCode}
+            onBrowseEvents={() => setCurrentView('public_events')}
             onLoginClick={() => setCurrentView('login')}
             onLookupClick={(receipt) => {
               setLookupReceiptCode(receipt || '');
@@ -845,7 +851,7 @@ function App() {
           />
         );
       case 'event_detail':
-        return <EventDetail eventId={selectedEventId || 0} onBack={() => setCurrentView(isGuestEventApplication ? 'guest_access' : 'parties')} isGuestApplication={isGuestEventApplication} onOpenEvent={(id) => openEventDetail(id)} />;
+        return <EventDetail key={selectedEventId} eventId={selectedEventId || 0} onBack={() => setCurrentView(isGuestEventApplication ? 'guest_access' : 'parties')} isGuestApplication={isGuestEventApplication} onOpenEvent={(id) => openEventDetail(id)} />;
       case 'my_parties':
         return <MyParties onBack={() => setCurrentView('home')} onEventClick={(id) => openEventDetail(id)} />;
       case 'operations_center':
@@ -953,7 +959,7 @@ function App() {
   const usesDesktopShell = isDesktop
     && (!isDashboardView || desktopShellDashboardViews.includes(currentView))
     && !isPublicGuestFlow
-    && !['login', 'user_info', 'profile_type_confirmation', 'student_verification', 'organizer_invite', 'crew_invite', 'season_house_invite', 'onboarding', 'public_event', 'non_member_lookup'].includes(currentView);
+    && !['login', 'user_info', 'profile_type_confirmation', 'student_verification', 'organizer_invite', 'crew_invite', 'season_house_invite', 'onboarding', 'public_events', 'public_event', 'non_member_lookup'].includes(currentView);
 
   const currentContent = renderCurrentView();
 

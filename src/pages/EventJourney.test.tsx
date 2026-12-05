@@ -2,6 +2,10 @@
 import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+// Queue mechanics have dedicated hook tests; these cases isolate the existing application journey.
+vi.mock('../hooks/useApplicationAdmission', () => ({ useApplicationAdmission: () => ({
+    view: null, cancel: () => {}, run: async (_request: unknown, submit: () => Promise<unknown>) => submit(),
+}) }));
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('../lib/axios', () => ({ default: http }));
 vi.mock('../services/devMocks', async original => ({

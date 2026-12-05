@@ -2,6 +2,10 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+// Queue mechanics have dedicated hook tests; these cases isolate the existing application journey.
+vi.mock('../hooks/useApplicationAdmission', () => ({ useApplicationAdmission: () => ({
+    view: null, cancel: () => {}, run: async (_request: unknown, submit: () => Promise<unknown>) => submit(),
+}) }));
 import PublicEventApply from './PublicEventApply';
 import type { NonMemberReceipt, PublicEventPreview } from '../services/nonMemberEvent';
 
@@ -121,7 +125,7 @@ let root: Root;
 beforeEach(() => {
     vi.resetAllMocks();
     api.getSignupPolicy.mockResolvedValue({ phone070Enabled: true });
-    sessionStorage.clear();
+    sessionStorage.clear(); localStorage.clear();
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     container = document.createElement('div');
     document.body.append(container);
@@ -229,4 +233,20 @@ it.each([['010', false], ['070', true], ['070', false]] as const)('applies with 
     const convertBtn = Array.from(container.querySelectorAll('button')).find(b => b.textContent?.includes('SNS로 학생 계정 만들기'))!;
     await act(async () => convertBtn.click());
     expect(onConvert).toHaveBeenCalledWith('nmconv-token-abc', '고려대 스노우폭스');
+});
+
+
+it('throttles opening refresh when the browser clock is ahead of the server', async () => {
+    vi.useFakeTimers();
+    const upcoming = { ...samplePreview, registrationState: 'UPCOMING' as const, applicationStartsAt: new Date(Date.now() - 1000).toISOString() };
+    api.previewPublicEvent.mockImplementation(async () => ({ ...upcoming }));
+    try {
+        await act(async () => root.render(<PublicEventApply eventCode={upcoming.eventCode} onLoginClick={vi.fn()} onLookupClick={vi.fn()} onConvertToStudent={vi.fn()} />));
+        expect(api.previewPublicEvent).toHaveBeenCalledTimes(2);
+        await act(async () => { await vi.advanceTimersByTimeAsync(4999); });
+        expect(api.previewPublicEvent).toHaveBeenCalledTimes(2);
+        await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+        expect(api.previewPublicEvent).toHaveBeenCalledTimes(3);
+        expect(api.submitNonMemberApplication).not.toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
 });
