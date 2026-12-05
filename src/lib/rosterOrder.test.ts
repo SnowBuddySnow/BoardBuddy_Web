@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ReservationBookingResponse } from '../types/api';
-import { compareRoster, hasGenderData, leadRole, matchesGender } from './rosterOrder';
+import { compareRoster, hasGenderData, leadRole, matchesGender, visibleRosterFilters } from './rosterOrder';
 
 const row = (reservationId: number, participantName: string | null, extra: Partial<ReservationBookingResponse> = {}): ReservationBookingResponse =>
     ({ reservationId, participantName, status: 'CONFIRMED', ...extra });
@@ -36,5 +36,21 @@ describe('roster filters and roles', () => {
     });
     it('crowns only captains and managers', () => {
         expect(roster.map(leadRole)).toEqual([null, 'CREW_MANAGER', null, 'CREW_CAPTAIN', 'CREW_CAPTAIN']);
+    });
+});
+
+describe('visibleRosterFilters', () => {
+    const keys = (input: Parameters<typeof visibleRosterFilters>[0]) => visibleRosterFilters(input).map(([key]) => key);
+    const plain = [row(1, 'a'), row(2, 'b')];
+    it('gives managers the teaching chip only when the crew uses teaching', () => {
+        expect(keys({ canManage: true, isPastDay: false, teachingEnabled: true, members: plain })).toEqual(['all', 'unpaid', 'teaching']);
+        expect(keys({ canManage: true, isPastDay: false, teachingEnabled: false, members: plain })).toEqual(['all', 'unpaid']);
+    });
+    it('keeps the teaching chip while earlier sign-ups remain after teaching is turned off', () => {
+        expect(keys({ canManage: true, isPastDay: true, teachingEnabled: false, members: [row(1, 'a', { teachingRequested: true })] })).toEqual(['all', 'unpaid', 'incomplete', 'teaching']);
+    });
+    it('shows members only the gender chips, and only with gender data', () => {
+        expect(keys({ canManage: false, isPastDay: true, teachingEnabled: true, members: plain })).toEqual(['all']);
+        expect(keys({ canManage: false, isPastDay: false, teachingEnabled: true, members: roster })).toEqual(['all', 'male', 'female']);
     });
 });

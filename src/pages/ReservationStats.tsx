@@ -1,5 +1,5 @@
 import { canConfirmUnpaid } from '../lib/settlement';
-import { compareRoster, hasGenderData, leadRole, MANAGER_ONLY_FILTERS, matchesGender, ROSTER_SORTS, type RosterFilter, type RosterSort } from '../lib/rosterOrder';
+import { compareRoster, leadRole, matchesGender, ROSTER_SORTS, visibleRosterFilters, type RosterFilter, type RosterSort } from '../lib/rosterOrder';
 import { RoleCrown } from '../components/reservation/RoleCrown';
 import { upsertStayCharge, type StayChargeView } from '../services/seasonHouseMatrix';
 import { parseStayDate, validStayKey, stayKey } from '../lib/stayDate';
@@ -451,11 +451,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
         .filter(member => crewFilter === 'ALL' || member.crewId === crewFilter)
         .sort(compareRoster(sortOrder));
     const canManageRoster = !readOnly && shownDetail?.canManageReservations === true;
-    // Payment/completion/teaching filters stay with managers; 남/여 is open to everyone (Web #136).
-    const rosterFilters = ([['all', '전체'], ['unpaid', '입금 미확인'], ['incomplete', '이용 완료 전'], ['teaching', '강습 신청'], ['male', '남'], ['female', '여']] as const)
-        .filter(([key]) => (canManageRoster || !MANAGER_ONLY_FILTERS.includes(key))
-            && (key !== 'incomplete' || isPastSelected)
-            && ((key !== 'male' && key !== 'female') || hasGenderData(currentMemberList)));
+    const rosterFilters = visibleRosterFilters({ canManage: canManageRoster, isPastDay: isPastSelected, teachingEnabled, members: currentMemberList });
     const activeFilter: MemberFilter = rosterFilters.some(([key]) => key === memberFilter) ? memberFilter : 'all';
 
     return (
