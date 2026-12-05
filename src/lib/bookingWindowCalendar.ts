@@ -92,6 +92,8 @@ export function bookingWindowSummary(m: BookingWindowCalendarModel) {
   return [
     m.opensAt ? `예약 시작 ${kstWallLabel(m.opensAt)}` : '예약 시작 매일 상시',
     `예약 가능 일자 ${stayLabel(m.startsOn)}${m.endsOn ? ` ~ ${stayLabel(m.endsOn)}` : ' 이후 제한 없음'}`,
-    m.endsOn ? `예약 끝 ${stayLabel(m.endsOn)} 숙박까지${m.closesAt ? ` · ${closeWord(m)} ${kstWallLabel(m.closesAt)}` : ''}` : null,
+    m.endsOn ? `예약 끝 ${stayLabel(m.endsOn)} 숙박까지` : null,
+    // Its own line so a phone never breaks the cutoff date in the middle.
+    m.endsOn && m.closesAt ? `${closeWord(m)} ${kstWallLabel(m.closesAt)}` : null,
   ].filter(Boolean) as string[];
 }

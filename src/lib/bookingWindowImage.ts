@@ -51,7 +51,7 @@ export async function renderBookingWindowImage(model: BookingWindowCalendarModel
     const labels = [
       c.marks.includes('open') && model.opensAt ? ['시작 ' + time(model.opensAt), OPEN] : null,
       c.marks.includes('close') && model.closesAt ? ['마감 ' + time(model.closesAt), CLOSE] : null,
-      c.marks.includes('last') ? ['마지막 밤', CLOSE] : null,
+      c.marks.includes('last') ? ['마지막', CLOSE] : null,
     ].filter(Boolean) as [string, string][];
     ctx.font = font(20, 800);
     labels.slice(0, 2).forEach(([text, color], i) => { ctx.fillStyle = c.inRange ? '#ffffff' : color; ctx.fillText(text, cx + cell / 2, cy + 58 + i * 24, cell - 8); });

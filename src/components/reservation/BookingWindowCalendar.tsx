@@ -42,15 +42,17 @@ export function BookingWindowCalendar({ range, rule, title, footnote }: { range:
       {model.weeks.flat().map(cell => {
         const day = parseStayDate(cell.date);
         const label = [
-          cell.marks.includes('open') && model.opensAt ? { text: `시작 ${time(model.opensAt)}`, color: OPEN } : null,
-          cell.marks.includes('close') && model.closesAt ? { text: `마감 ${time(model.closesAt)}`, color: CLOSE } : null,
-          cell.marks.includes('last') ? { text: '마지막 밤', color: CLOSE } : null,
-        ].filter(Boolean) as { text: string; color: string }[];
+          cell.marks.includes('open') && model.opensAt ? { text: '시작', time: time(model.opensAt), color: OPEN } : null,
+          cell.marks.includes('close') && model.closesAt ? { text: '마감', time: time(model.closesAt), color: CLOSE } : null,
+          cell.marks.includes('last') ? { text: '마지막', color: CLOSE } : null,
+        ].filter(Boolean) as { text: string; time?: string; color: string }[];
+        const monthLabel = day.getDate() === 1 || cell === model.weeks[0][0];
         return <div key={cell.date} data-date={cell.date} data-marks={cell.marks.join(' ') || undefined}
-          className={`min-h-12 rounded-lg px-0.5 py-1.5 text-xs ${cell.inRange ? 'bg-[#162660] font-bold text-white' : 'bg-white text-slate-500'}`}
+          className={`min-h-14 min-w-0 rounded-lg px-0.5 py-1.5 text-xs ${cell.inRange ? 'bg-[#162660] font-bold text-white' : 'bg-white text-slate-500'}`}
           style={cell.marks.includes('open') || cell.marks.includes('close') ? { boxShadow: `inset 0 0 0 2px ${cell.marks.includes('open') ? OPEN : CLOSE}` } : undefined}>
-          {day.getDate() === 1 || cell === model.weeks[0][0] ? `${day.getMonth() + 1}/${day.getDate()}` : day.getDate()}
-          {label.map(l => <span key={l.text} className="mt-0.5 block text-[10px] font-bold leading-tight" style={{ color: cell.inRange ? '#fff' : l.color }}>{l.text}</span>)}
+          <span className={`block whitespace-nowrap ${monthLabel ? 'text-[11px] tracking-tight' : ''}`}>{monthLabel ? `${day.getMonth() + 1}/${day.getDate()}` : day.getDate()}</span>
+          {/* Word and time on separate lines: a 36px phone cell fits "마감" and "04:00" but not both. */}
+          {label.map(l => <span key={l.text} className="mt-0.5 block whitespace-nowrap text-[10px] font-bold leading-tight tracking-tight" style={{ color: cell.inRange ? '#fff' : l.color }}>{l.text}{l.time && <span className="block">{l.time}</span>}</span>)}
         </div>;
       })}
     </div>

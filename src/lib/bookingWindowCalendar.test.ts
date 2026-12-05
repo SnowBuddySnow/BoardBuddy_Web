@@ -31,12 +31,13 @@ describe('buildBookingWindowCalendar', () => {
     expect(bookingWindowSummary(model)).toEqual([
       expect.stringContaining('예약 시작'),
       expect.stringContaining('예약 가능 일자'),
-      expect.stringMatching(/예약 끝 .*숙박까지 · 취소 마감 .*22:00/),
+      expect.stringMatching(/예약 끝 .*숙박까지$/),
+      expect.stringMatching(/^취소 마감 .*22:00$/),
     ]);
   });
   it('says sign-up closes too when the cutoff is shared with the booking period', () => {
     const model = buildBookingWindowCalendar(range, { ...stayRule, mode: 'BOOKING_PERIOD', time: '20:00' });
-    expect(bookingWindowSummary(model)[2]).toContain('신청·취소 마감');
+    expect(bookingWindowSummary(model)[3]).toContain('신청·취소 마감');
   });
   it('handles always-open, unlimited windows and caps long ranges', () => {
     const open = buildBookingWindowCalendar({ opensAt: null, startsOn: '2026-12-09', endsOn: null }, stayRule);
