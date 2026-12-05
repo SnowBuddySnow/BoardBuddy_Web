@@ -25,14 +25,18 @@ body {
   background-color: #f5f5f5;
 }
 
-a {
-  font-weight: 500;
-  color: #646cff;
-  text-decoration: inherit;
-}
+/* In the base layer so Tailwind utilities (text-*, font-*) on a link win. Unlayered, this rule beat
+   every utility and painted links #646cff, failing contrast (Web #137). */
+@layer base {
+  a {
+    font-weight: 500;
+    color: #646cff;
+    text-decoration: inherit;
+  }
 
-a:hover {
-  color: #747bff;
+  a:hover {
+    color: #747bff;
+  }
 }
 
 /* Override dark variant to be manual class-based only, effectively disabling system preference */
