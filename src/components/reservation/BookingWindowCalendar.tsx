@@ -12,12 +12,13 @@ const time = (kst: string) => kst.slice(11, 16);
  * The booking window drawn on a calendar: when booking starts, which nights can be booked and when
  * it ends. Managers can save it as an image to post in the crew chat.
  */
-export function BookingWindowCalendar({ range, rule, title, footnote }: { range: PolicyWindow; rule: CutoffRule; title?: string; footnote?: string }) {
+export function BookingWindowCalendar({ range, rule, title, footnote, saveBlockedReason }: { range: PolicyWindow; rule: CutoffRule; title?: string; footnote?: string; saveBlockedReason?: string }) {
   const model = useMemo(() => buildBookingWindowCalendar(range, rule), [range, rule]);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'failed'>('idle');
   const summary = bookingWindowSummary(model);
 
   const save = async () => {
+    if (saveBlockedReason) return;
     setSaveState('saving');
     try {
       await shareOrDownload(await renderBookingWindowImage(model, title), `boardbuddy-booking-${model.startsOn}.png`, title);
@@ -60,11 +61,11 @@ export function BookingWindowCalendar({ range, rule, title, footnote }: { range:
     <p className="mt-2 text-xs text-slate-600">진한 날짜에 숙박을 예약할 수 있어요. 날짜는 그날 밤 숙박 기준이에요.{model.truncated ? ' 기간이 길어 앞부분만 그렸어요. 전체 범위는 위 문장을 확인하세요.' : ''}</p>
     {footnote && <p className="mt-2 text-xs">{footnote}</p>}
     <div className="mt-3 flex flex-wrap items-center gap-2">
-      <button type="button" onClick={() => void save()} disabled={saveState === 'saving'}
+      <button type="button" onClick={() => void save()} disabled={saveState === 'saving' || Boolean(saveBlockedReason)}
         className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[#162660] bg-white px-3 text-xs font-bold text-[#162660] disabled:opacity-60">
         <ImageDown className="h-4 w-4" aria-hidden="true" />{saveState === 'saving' ? '이미지 만드는 중…' : '이미지로 저장'}
       </button>
-      <span className="text-xs text-slate-500">이미지로 저장해서 크루원에게 공유하세요.</span>
+      <span className="text-xs text-slate-500">{saveBlockedReason ?? '이미지로 저장해서 크루원에게 공유하세요.'}</span>
       {saveState === 'failed' && <p role="alert" className="w-full text-xs text-red-700">이미지를 만들지 못했어요. 다시 시도해 주세요.</p>}
     </div>
   </div>;
