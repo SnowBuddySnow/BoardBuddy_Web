@@ -213,6 +213,7 @@ function App() {
     && crewDetail !== null
     && crewDetail.seasonHouseActive !== false;
 
+  useEffect(() => { if (currentView === 'public_events' && !eventsEnabled()) setCurrentView('login'); }, [currentView]);
   useEffect(() => { if (currentView === 'home' && hasCrew && crewAccessResolved) { const intent = consumeStayEntry(); if (intent) { usedDesktopLanding.current = true; setSelectedStayDate(intent.date); setCurrentView(intent.view); } } }, [currentView, hasCrew, crewAccessResolved]);
 
   const canUseEventManagerGuide = shouldLoadPermissions
@@ -562,7 +563,7 @@ function App() {
       case 'login':
         return (
           <LoginLanding
-            onBrowseEvents={() => setCurrentView('public_events')}
+            onBrowseEvents={eventsEnabled() ? () => setCurrentView('public_events') : undefined}
             organizerInviteToken={organizerInviteToken}
             onLogin={async (restoredOrganizerInviteToken) => {
               const effectiveOrganizerInvite = restoredOrganizerInviteToken || organizerInviteToken;
@@ -599,13 +600,15 @@ function App() {
           />
         );
       case 'public_events':
+        // Event discovery stays hidden for every visitor until events launch.
+        if (!eventsEnabled()) return null;
         return <PublicEvents onLogin={() => setCurrentView('login')} onOpenEvent={code => { setPublicEventCode(code); setCurrentView('public_event'); }} />;
       case 'public_event':
         return (
           <PublicEventApply
             key={publicEventCode}
             eventCode={publicEventCode}
-            onBrowseEvents={() => setCurrentView('public_events')}
+            onBrowseEvents={eventsEnabled() ? () => setCurrentView('public_events') : undefined}
             onLoginClick={() => setCurrentView('login')}
             onLookupClick={(receipt) => {
               setLookupReceiptCode(receipt || '');

@@ -55,3 +55,15 @@ it('admits only the public list route without weakening protected route gates', 
     window.history.replaceState(null, '', url);
     expect(getInitialView()).toBe('public_events');
 });
+it('keeps the public list hidden until events launch', () => {
+    vi.stubEnv('VITE_EVENTS_ENABLED', 'false');
+    try {
+        for (const path of ['/?view=public_events', '/events']) {
+            window.history.replaceState(null, '', path);
+            expect(getInitialView()).toBe('login');
+        }
+        // Share links to a single event keep working.
+        window.history.replaceState(null, '', '/events/EV-12345678');
+        expect(getInitialView()).toBe('public_event');
+    } finally { vi.unstubAllEnvs(); }
+});

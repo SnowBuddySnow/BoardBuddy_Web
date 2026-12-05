@@ -55,7 +55,7 @@ export function useApplicationAdmission() {
                 }
                 if (data.status !== 'WAITING') throw new Error('대기 시간이 만료되었어요. 다시 신청해 주세요.');
                 action = 'STATUS';
-                await pause(Math.max(1000, Math.min(data.pollAfterMs, 10_000)), controller.signal);
+                await pause(Math.max(300, Math.min(data.pollAfterMs, 10_000)), controller.signal);
             }
         } catch (error) {
             if (controller.signal.aborted) throw new DOMException('Cancelled', 'AbortError');

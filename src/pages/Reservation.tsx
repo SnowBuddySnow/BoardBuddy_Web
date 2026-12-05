@@ -35,6 +35,11 @@ const CheckIcon = ({ className }: { className?: string }) => (
     </svg>
 );
 
+class ReservationDateFailed extends Error {
+    readonly results: Awaited<ReturnType<typeof createReservation>>['results'];
+    constructor(results: Awaited<ReturnType<typeof createReservation>>['results']) { super('Reservation date failed'); this.results = results; }
+}
+
 export default function Reservation({ onBack, isGuest = false, guestCrewId, initialDate, onDateChange }: ReservationProps) {
     const todayDate = new Date();
 
@@ -341,7 +346,16 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
             const results: Awaited<ReturnType<typeof createReservation>>['results'] = [];
             for (const date of formattedDates) {
                 const response = await admission.run({ path: `/crews/${crewId}/reservations/admission`, payload: { date, guestId }, label: date },
-                    () => createReservation(crewId, [date], guestId, 1));
+                    async () => {
+                        const created = await createReservation(crewId, [date], guestId, 1);
+                        // The server reports a failed date inside a 201 and rolls back its queue completion,
+                        // so a failed date must reject here for the queue hook to release the turn.
+                        if (!created.results?.length || created.results.some(item => !item.success)) throw new ReservationDateFailed(created.results ?? []);
+                        return created;
+                    }).catch(error => {
+                        if (error instanceof ReservationDateFailed) return { results: error.results };
+                        throw error;
+                    });
                 results.push(...response.results);
             }
             const result = { results };
