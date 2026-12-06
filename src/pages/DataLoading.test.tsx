@@ -3,7 +3,7 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), bookingPost: vi.fn() }));
 vi.mock('../lib/axios', () => ({ default: http }));
 // Exercise page effects without conflating them with the unchanged calendar widget.
 vi.mock('../components/Calendar', () => ({ Calendar: ({ onDayClick, headerRight }: { onDayClick: (day: number) => void; headerRight?: ReactNode }) => (
@@ -36,7 +36,10 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
             if (path.includes('/reservations/days/')) return result(dayData);
             throw new Error(`Unexpected synthetic GET: ${path}`);
         });
-        http.post.mockResolvedValue(result({ results: [{ date: '2026-02-19', success: true, status: 'CONFIRMED' }] }));
+        http.bookingPost.mockResolvedValue(result({ results: [{ date: '2026-02-19', success: true, status: 'CONFIRMED' }] }));
+        http.post.mockImplementation((path: string, payload: unknown) => path.endsWith('/admission')
+            ? Promise.resolve(result({ status: 'ADMITTED', sequence: 1, position: 1, expiresAt: Date.now() + 30_000, pollAfterMs: 500 }))
+            : http.bookingPost(path, payload));
         container = document.createElement('div'); document.body.append(container); root = createRoot(container);
     });
     afterEach(async () => {
@@ -104,12 +107,12 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
         expect(countGets('/reservations/days/')).toBe(1);
         dayData = { bookable: true, date: '2026-02-19', confirmedCount: 1, reservations: [] };
         await agree(); await click('예약하기');
-        expect(http.post).toHaveBeenCalledOnce();
+        expect(http.bookingPost).toHaveBeenCalledOnce();
         expect(countGets('/reservations/days/')).toBe(2);
         expect(container.textContent).toContain('확정 1/2');
     });
     it('does not report a rejected booking as success or issue a refresh', async () => {
-        http.post.mockResolvedValue(result({ results: [{ date: '2026-02-19', success: false, message: '접수 전입니다.' }] }));
+        http.bookingPost.mockResolvedValue(result({ results: [{ date: '2026-02-19', success: false, message: '접수 전입니다.' }] }));
         await act(async () => root.render(<ReservationStats onBack={vi.fn()} />));
         await agree(); await click('예약하기');
         expect(alert).toHaveBeenCalledWith(expect.stringContaining('접수 전입니다.'));
@@ -118,12 +121,12 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
 
     it('coalesces repeated clicks while a booking is pending', async () => {
         let finish!: (value: unknown) => void;
-        http.post.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+        http.bookingPost.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
         await act(async () => root.render(<ReservationStats onBack={vi.fn()} />));
         await agree();
         const button = Array.from(container.querySelectorAll('button')).find(node => node.textContent?.trim() === '예약하기')!;
         await act(async () => { button.click(); button.click(); });
-        expect(http.post).toHaveBeenCalledOnce();
+        expect(http.bookingPost).toHaveBeenCalledOnce();
         expect((button as HTMLButtonElement).disabled).toBe(true);
         await act(async () => finish(result({ results: [{ date: '2026-02-19', success: true, status: 'CONFIRMED' }] })));
     });
@@ -132,12 +135,12 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
         vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
         vi.setSystemTime(new Date('2026-02-19T09:00:00Z'));
         let finish!: (value: unknown) => void;
-        http.post.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+        http.bookingPost.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
         await act(async () => root.render(<ReservationStats onBack={vi.fn()} />));
         await agree(); await click('예약하기');
         await act(async () => vi.advanceTimersByTime(800));
         expect(container.textContent).toContain('예약 요청을 처리하고 있어요');
-        expect(http.post).toHaveBeenCalledOnce();
+        expect(http.bookingPost).toHaveBeenCalledOnce();
         await act(async () => finish(result({ results: [{ date: '2026-02-19', success: true, status: 'CONFIRMED' }] })));
         expect(container.textContent).not.toContain('예약 요청을 처리하고 있어요');
     });
@@ -184,6 +187,28 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
         expect(button.disabled).toBe(true);
         await act(async () => button.click());
         expect(container.textContent).not.toContain('예약을 취소할까요?');
+    });
+
+    it.each(['crew', 'personal'])('shows admission before quick booking from the %s calendar', async page => {
+        vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+        vi.setSystemTime(new Date('2026-02-19T09:00:00Z'));
+        http.post.mockImplementation((path: string, payload: { action?: string }) => {
+            if (path.endsWith('/admission')) return Promise.resolve(result({
+                status: payload.action === 'JOIN' ? 'WAITING' : 'ADMITTED', sequence: 1,
+                position: payload.action === 'JOIN' ? 2 : 1, expiresAt: null, pollAfterMs: 500,
+            }));
+            return http.bookingPost(path, payload);
+        });
+        await act(async () => root.render(page === 'crew'
+            ? <ReservationStats initialDate="2026-02-19" onBack={vi.fn()} />
+            : <MyReservations initialDate="2026-02-19" onBack={vi.fn()} />));
+        await agree(); await click('예약하기');
+        expect(container.querySelector('[aria-label="신청 대기열"]')).not.toBeNull();
+        expect(http.bookingPost).not.toHaveBeenCalled();
+        await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+        expect(http.bookingPost).toHaveBeenCalledWith('/crews/1/reservations', { dates: ['2026-02-19'], guestId: undefined, stayPolicyVersion: 1 });
+        expect(http.bookingPost).toHaveBeenCalledTimes(1);
+        expect(alert).toHaveBeenCalledWith(expect.stringContaining('예약이 확정됐어요'));
     });
 
 });

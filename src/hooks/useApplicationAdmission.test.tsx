@@ -77,3 +77,23 @@ it('retains a valid server position after a disconnected poll so a retry can res
     await act(async () => { expect(await admission.run({ path: '/queue' }, submit)).toBe('receipt'); });
     expect(submit).toHaveBeenCalledTimes(1);
 });
+
+it('does not start the next date after unmounting during an admitted booking', async () => {
+    http.post.mockResolvedValue(response('ADMITTED'));
+    let finish!: (value: string) => void;
+    const first = vi.fn(() => new Promise<string>(resolve => { finish = resolve; }));
+    const next = vi.fn().mockResolvedValue('second receipt');
+    let result!: Promise<unknown>;
+    await act(async () => {
+        result = (async () => {
+            await admission.run({ path: '/first-date' }, first);
+            return admission.run({ path: '/next-date' }, next);
+        })().catch(error => error);
+    });
+    expect(first).toHaveBeenCalledTimes(1);
+    await act(async () => root.render(null));
+    await act(async () => finish('first receipt'));
+    expect(await result).toMatchObject({ name: 'AbortError' });
+    expect(http.post).toHaveBeenCalledTimes(1);
+    expect(next).not.toHaveBeenCalled();
+});

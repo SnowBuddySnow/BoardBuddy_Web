@@ -1,3 +1,5 @@
+import { useReservationAdmission } from '../hooks/useReservationAdmission';
+import ApplicationQueueNotice from '../components/ApplicationQueueNotice';
 import { RefreshCw, RotateCw } from 'lucide-react';
 import { parseStayDate, validStayKey, stayKey } from '../lib/stayDate';
 import StayPolicyConsent from '../components/reservation/StayPolicyConsent';
@@ -14,10 +16,11 @@ import '../components/reservation/crew-calendar.css';
 import { getReservationSeason } from '../lib/reservationSeason';
 import { localDateKey, reservationOn, reservationState } from '../lib/personalCalendar';
 import { getUserInfo } from '../services/user';
-import { getReservationDetail, getCrewInfo, getMyCrewCalendar, createReservation, cancelReservation, applyForTeaching, withdrawFromTeaching } from '../services/crew';
+import { getReservationDetail, getCrewInfo, getMyCrewCalendar, cancelReservation, applyForTeaching, withdrawFromTeaching } from '../services/crew';
 import type { MyReservation } from '../types/api';
 
 export default function MyReservations({ onBack, onCrewClick, initialDate, onDateChange, canBook = true }: { onBack: () => void; onCrewClick?: (date?: string) => void; initialDate?: string | null; onDateChange?: (date: string) => void; canBook?: boolean }) {
+    const admission = useReservationAdmission();
     const [month, setMonth] = useState(() => validStayKey(initialDate) ? parseStayDate(initialDate) : getReservationSeason().initialDate);
     const [selected, setSelected] = useState(localDateKey(month));
     useEffect(() => { if (validStayKey(initialDate)) { setMonth(parseStayDate(initialDate)); setSelected(initialDate); } }, [initialDate]);
@@ -66,9 +69,7 @@ export default function MyReservations({ onBack, onCrewClick, initialDate, onDat
         try {
             if (action === 'reserve') {
                 if (!newBookingAllowed || availability?.bookable !== true || policyDate !== selected) return;
-                const result = await createReservation(crewId, [selected], undefined, 1);
-                const booking = result.results?.find(item => item.date === selected);
-                if (!booking?.success) throw Error(booking?.message || '신청하지 못했습니다.');
+                const booking = await admission.reserveDate(crewId, selected);
                 const label = selected.slice(5).replace('-', '/');
                 showResult(booking.status === 'WAITING'
                     ? { tone: 'waiting', title: `${label} 대기 ${booking.waitlistPosition ?? '-'}번으로 신청했어요`, body: '자리가 나면 자동으로 확정되고 알림으로 알려드려요.' }
@@ -81,11 +82,12 @@ export default function MyReservations({ onBack, onCrewClick, initialDate, onDat
                 await (reservation.teaching ? withdrawFromTeaching : applyForTeaching)(crewId, reservation.reservation_id);
             }
             setPolicyDate(''); setRefresh(value => value + 1);
-        } catch (cause) { setError(cause instanceof Error ? cause.message : '처리하지 못했습니다. 다시 확인해 주세요.'); }
+        } catch (cause) { if (cause instanceof Error && cause.name === 'AbortError') return; setError(cause instanceof Error ? cause.message : '처리하지 못했습니다. 다시 확인해 주세요.'); }
         finally { lock.current = false; setBusy(false); }
     };
     const move = (offset: number) => { const next = new Date(month.getFullYear(), month.getMonth()+offset, 1); setMonth(next); setSelected(localDateKey(next)); onDateChange?.(localDateKey(next)); };
     return <ReservationLayout className="crew-calendar-screen" title="나의 달력" onBack={onBack} action={onCrewClick && <button onClick={() => onCrewClick?.(selected)}>크루 달력 →</button>}>
+        <ApplicationQueueNotice view={admission.view} onCancel={admission.cancel} />
         <div data-page-main className="reservation-content" aria-busy={loading || busy}>
             {crewId && <SeasonPassCard crewId={crewId} refreshKey={refresh} />}
             {error && <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-red-200 bg-red-50 px-3 py-2"><p className="min-w-0 flex-1 text-sm font-semibold text-red-800">{error}</p><button type="button" onClick={() => setRefresh(value => value+1)} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-red-300 bg-white px-3 text-sm font-bold text-red-800 hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"><RotateCw aria-hidden="true" className="h-4 w-4" />다시 불러오기</button></div>}

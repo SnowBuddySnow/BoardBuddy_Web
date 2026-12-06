@@ -32,6 +32,7 @@ export function useApplicationAdmission() {
     const update = (next: typeof view) => { if (mounted.current) setView(next); };
 
     async function run<T>(request: Request, submit: () => Promise<T>): Promise<T> {
+        if (!mounted.current) throw new DOMException('Cancelled', 'AbortError');
         if (active.current) throw new Error('신청을 이미 처리하고 있어요.');
         const controller = new AbortController();
         const context = { controller, request, submitting: false };

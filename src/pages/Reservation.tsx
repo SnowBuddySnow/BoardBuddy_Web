@@ -1,4 +1,4 @@
-import { useApplicationAdmission } from '../hooks/useApplicationAdmission';
+import { useReservationAdmission, ReservationDateFailed } from '../hooks/useReservationAdmission';
 import ApplicationQueueNotice from '../components/ApplicationQueueNotice';
 import { parseStayDate, validStayKey, stayKey } from '../lib/stayDate';
 import '../components/reservation/crew-calendar.css';
@@ -12,13 +12,13 @@ import { ReservationLayout } from '../components/reservation/ReservationLayout';
 import { useRef, useState, useEffect, useCallback } from 'react';
 import { Button } from '../components/Button';
 import { Calendar } from '../components/Calendar';
-import { createReservation, cancelReservation, getCrewInfo, getMyCrewCalendar, getReservationDetail } from '../services/crew';
+import { cancelReservation, getCrewInfo, getMyCrewCalendar, getReservationDetail } from '../services/crew';
 import { getUserInfo } from '../services/user';
 import { reservationState } from '../lib/personalCalendar';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { useFeedback } from '../components/feedback/feedbackContext';
 import { registerGuest, GuestDetail } from '../services/guest';
-import { CrewDetail, MyReservation } from '../types/api';
+import { CrewDetail, MyReservation, ReservationResultResponse } from '../types/api';
 
 
 interface ReservationProps {
@@ -34,11 +34,6 @@ const CheckIcon = ({ className }: { className?: string }) => (
         <polyline points="20 6 9 17 4 12" />
     </svg>
 );
-
-class ReservationDateFailed extends Error {
-    readonly results: Awaited<ReturnType<typeof createReservation>>['results'];
-    constructor(results: Awaited<ReturnType<typeof createReservation>>['results']) { super('Reservation date failed'); this.results = results; }
-}
 
 export default function Reservation({ onBack, isGuest = false, guestCrewId, initialDate, onDateChange }: ReservationProps) {
     const todayDate = new Date();
@@ -68,7 +63,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
     const [policyDates, setPolicyDates] = useState('');
     const selectionKey = `${currentYear}-${currentMonthIndex}-${[...selectedDays].sort((a,b)=>a-b).join(',')}`;
     const [submittingStay, setSubmittingStay] = useState(false);
-    const admission = useApplicationAdmission();
+    const admission = useReservationAdmission();
     const stayLock = useRef(false);
 
     // Guest State
@@ -343,20 +338,13 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
 
         try {
             stayLock.current = true; setSubmittingStay(true);
-            const results: Awaited<ReturnType<typeof createReservation>>['results'] = [];
+            const results: ReservationResultResponse[] = [];
             for (const date of formattedDates) {
-                const response = await admission.run({ path: `/crews/${crewId}/reservations/admission`, payload: { date, guestId }, label: date },
-                    async () => {
-                        const created = await createReservation(crewId, [date], guestId, 1);
-                        // The server reports a failed date inside a 201 and rolls back its queue completion,
-                        // so a failed date must reject here for the queue hook to release the turn.
-                        if (!created.results?.length || created.results.some(item => !item.success)) throw new ReservationDateFailed(created.results ?? []);
-                        return created;
-                    }).catch(error => {
-                        if (error instanceof ReservationDateFailed) return { results: error.results };
-                        throw error;
-                    });
-                results.push(...response.results);
+                const result = await admission.reserveDate(crewId, date, guestId).catch(error => {
+                    if (error instanceof ReservationDateFailed) return error.result;
+                    throw error;
+                });
+                results.push(result);
             }
             const result = { results };
             const failed = result.results?.filter(item => !item.success) ?? [];
