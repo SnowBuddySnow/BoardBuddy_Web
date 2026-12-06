@@ -47,6 +47,11 @@ a:hover {
   --color-brand-blue: #1a7aff;
   --color-brand-sun: #fcca59;
   --color-brand-cream: #faf8f3;
+  /* Frames that hold white cards (calendars) on the cream canvas: a light tint of the navy accent, so
+     navy dates and dots belong to the frame and the frame stands apart from the canvas. */
+  --color-brand-navy-tint: #e6ebf5;
+  /* Hover/today inside those white cards. */
+  --color-brand-navy-wash: #eef1f8;
 
   /* Page widths on PC: wide for calendars, matrices and tables; narrow for forms, settings and lists. */
   --container-page-wide: 72rem;
@@ -85,6 +90,16 @@ a:hover {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/*
+ * One page canvas: every screen sits on brand cream (#FAF8F3), and surfaces on it (headers, cards,
+ * panels, the bottom menu) stay white. All-white flattens cards into the page; all-cream dulls them.
+ */
+#main-content,
+#main-content > [data-page-transition] > *,
+#main-content > [data-page-transition] > * > [data-page-main] {
+  background-color: var(--color-brand-cream);
 }
 
 /*

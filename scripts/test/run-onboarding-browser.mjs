@@ -12,7 +12,7 @@ const completed = [];
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
 try {
     server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', port, '--strictPort'], {
-        cwd: root, stdio: 'ignore', env: { ...process.env, BOARDBUDDY_VITE_CACHE_DIR: 'node_modules/.vite-onboarding-test', VITE_API_BASE_URL: `${origin}/__scenario_api`, VITE_OPERATING_MODE_OVERRIDE: 'OFF_SEASON', VITE_KAKAO_JAVASCRIPT_KEY: '' },
+        cwd: root, stdio: 'ignore', env: { ...process.env, BOARDBUDDY_VITE_CACHE_DIR: 'node_modules/.vite-onboarding-test', VITE_API_BASE_URL: `${origin}/__scenario_api`, VITE_EVENTS_ENABLED: 'true', VITE_OPERATING_MODE_OVERRIDE: 'OFF_SEASON', VITE_KAKAO_JAVASCRIPT_KEY: '' },
     });
     let ready = false;
     for (let attempt = 0; attempt < 100; attempt++) {

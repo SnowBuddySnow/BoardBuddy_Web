@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import boardBuddyLogo from '../assets/boardbuddy-logo.png';
+import boardBuddyLogo from '../assets/boardbuddy-logo.svg';
 import {
   CalendarDays,
   ClipboardPenLine,
@@ -50,7 +50,7 @@ const primaryItems = [
   { id: 'season_calendar', label: '크루 달력', icon: CalendarDays },
   { id: 'my_reservations', label: '나의 달력', icon: CalendarDays },
   { id: 'reservation', label: '예약하기', icon: ClipboardPenLine },
-  { id: 'crew_detail', label: '내 크루', icon: UsersRound },
+  { id: 'crew_detail', label: '나의 크루', icon: UsersRound },
   { id: 'parties', label: '크루 이벤트', icon: Sparkles },
   { id: 'my_parties', label: '내 이벤트', icon: CalendarDays },
 ] as const;
@@ -77,7 +77,7 @@ export default function DesktopShell({
           className="mb-8 h-10 w-44 border-0 bg-transparent px-3 text-left cursor-pointer"
           aria-label="BoardBuddy 홈"
         >
-          <img src={boardBuddyLogo} alt="BoardBuddy" className="h-full w-full object-cover object-center" />
+          <img src={boardBuddyLogo} alt="BoardBuddy" className="h-full w-full object-contain object-left" />
         </button>
 
         <nav className="flex flex-1 flex-col gap-1" aria-label="주요 메뉴">

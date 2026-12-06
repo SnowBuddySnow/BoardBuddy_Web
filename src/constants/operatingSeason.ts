@@ -5,6 +5,13 @@ export const SEASON_HOUSE_RESERVATIONS_ENABLED: boolean = true;
 
 const DEV_OPERATING_MODE_KEY = 'dev_operating_mode';
 
+/**
+ * Events (event lists, event management, host groups and their guides) stay hidden for every role until launch.
+ * Turn them on per environment with VITE_EVENTS_ENABLED=true; the local test harness does this.
+ * Read at call time so tests can switch it with vi.stubEnv.
+ */
+export const eventsEnabled = (): boolean => import.meta.env.VITE_EVENTS_ENABLED === 'true';
+
 const envOverride = (
   import.meta.env.VITE_OPERATING_MODE_OVERRIDE
   || import.meta.env.VITE_OPERATING_SEASON_OVERRIDE
@@ -36,7 +43,8 @@ export const getOperatingMode = (date = new Date()): OperatingMode => {
 
 export const getOperatingFeatures = (mode: OperatingMode) => ({
   season: SEASON_HOUSE_RESERVATIONS_ENABLED && (mode === 'SEASON' || mode === 'BOTH'),
-  offSeason: !SEASON_HOUSE_RESERVATIONS_ENABLED || mode === 'OFF_SEASON' || mode === 'BOTH',
+  // "offSeason" is the event feature set; it stays off until events launch.
+  offSeason: eventsEnabled() && (!SEASON_HOUSE_RESERVATIONS_ENABLED || mode === 'OFF_SEASON' || mode === 'BOTH'),
 });
 
 export const operatingModeCopy: Record<OperatingMode, { label: string; description: string }> = {

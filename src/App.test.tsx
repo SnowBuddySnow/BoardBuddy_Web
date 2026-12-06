@@ -77,7 +77,7 @@ describe('real App management navigation with synthetic HTTP', () => {
         hasCrew = true; permissions = []; localStorage.setItem('dev_operating_mode', 'BOTH');
         await render();
         const nav = container.querySelector('nav[aria-label="하단 메뉴"]')!;
-        expect(Array.from(nav.querySelectorAll('button')).map(button => button.textContent?.trim())).toEqual(['홈', '시즌방', '이벤트', '내 크루']);
+        expect(Array.from(nav.querySelectorAll('button')).map(button => button.textContent?.trim())).toEqual(['홈', '시즌방', '이벤트', '나의 크루']);
         expect(nav.querySelector('[aria-label="내 정보"]')).toBeNull();
         const toolbar = container.querySelector('header[aria-label="계정 메뉴"]')!;
         expect(toolbar.querySelector('[aria-label="알림"]')).toBeTruthy();
@@ -129,8 +129,8 @@ describe('real App management navigation with synthetic HTTP', () => {
         localStorage.setItem('boardbuddy_captain_onboarding_v1:7', 'completed');
         await render();
         expect(Array.from(container.querySelectorAll('button')).some(node => node.textContent?.trim() === '크루 설정')).toBe(false);
-        await click('내 크루');
-        expect(container.querySelector('h1')?.textContent).toBe('내 크루');
+        await click('나의 크루');
+        expect(container.querySelector('h1')?.textContent).toBe('나의 크루');
         expect(container.textContent).not.toContain('이용권 관리');
         expect(container.textContent).not.toContain('크루 설정');
         await click('운영 센터로 이동');

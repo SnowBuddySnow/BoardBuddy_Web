@@ -1,5 +1,7 @@
 import { ParticipantGenderMark } from './participantGender';
 import { effectiveSettlement, settlementLabel } from '../../lib/settlement';
+import { leadRole } from '../../lib/rosterOrder';
+import { RoleCrown } from './RoleCrown';
 import { upsertStayCharge, type StayChargeStatus } from '../../services/seasonHouseMatrix';
 import { getApiErrorMessage } from '../../lib/apiError';
 import { overlayMotion, dialogMotion } from '../../lib/motion';
@@ -127,7 +129,9 @@ export default function ReservationMemberDetail({
         >
           {name}<ParticipantGenderMark gender={member.participantGender} visible={showGender} />
         </h2>
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">
+          {/* The h2 carries the name; the role sits here so it reads "크루장 · 부원 예약 상세" (Web #135). */}
+          {leadRole(member) && <><RoleCrown role={leadRole(member)} /><span>{leadRole(member) === "CREW_CAPTAIN" ? "크루장" : "운영진"} ·</span></>}
           {guest ? "게스트 예약 상세" : "부원 예약 상세"}
         </p>
         <dl className="my-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">

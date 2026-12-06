@@ -2,7 +2,7 @@ import type { Transition, Variants } from 'motion/react';
 
 /**
  * Shared motion tokens for UI micro-interactions (motion/react).
- * Logo drawing and the hero intro use animejs instead — see BrandMark / LoginLanding.
+ * The hero intro uses animejs instead — see useHeroIntro / LoginLanding.
  * Reduced motion is handled globally by <MotionConfig reducedMotion="user"> in main.tsx.
  */
 export const springSnappy: Transition = { type: 'spring', stiffness: 520, damping: 38, mass: 0.7 };

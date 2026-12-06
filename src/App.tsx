@@ -25,7 +25,7 @@ import { getUserInfo } from './services/user';
 import { getCrewInfo, getMyApplications } from './services/crew';
 import { getCrewAdminData } from './services/crewAdmin';
 import { useDesktopViewport } from './hooks/useDesktopViewport';
-import { getOperatingFeatures, getOperatingMode } from './constants/operatingSeason';
+import { eventsEnabled, getOperatingFeatures, getOperatingMode } from './constants/operatingSeason';
 import { listParties } from './services/event';
 import type { CrewDetail as CrewDetailData } from './types/api';
 import { isCrewCaptainRole } from './constants/crewRole';
@@ -528,8 +528,8 @@ function App() {
     if (offSeasonViews.includes(currentView) && !operatingFeatures.offSeason) {
       return (
         <FeatureUnavailable
-          title="오프시즌 기능을 이용할 수 없습니다"
-          description="현재는 시즌 운영 중입니다. 오프시즌 또는 동시 운영 모드에서 이벤트 기능이 열립니다."
+          title={eventsEnabled() ? '오프시즌 기능을 이용할 수 없습니다' : '이벤트 기능은 준비 중이에요'}
+          description={eventsEnabled() ? '현재는 시즌 운영 중입니다. 오프시즌 또는 동시 운영 모드에서 이벤트 기능이 열립니다.' : '이벤트 기능은 아직 열리지 않았어요. 열리면 알려드릴게요.'}
           onBack={() => setCurrentView('home')}
         />
       );
@@ -811,11 +811,11 @@ function App() {
         }} />;
       case 'crew_invite':
         return <CrewInvite key={crewInviteRevision} onLogin={() => setCurrentView('login')} onSignup={() => setCurrentView('user_info')}
-          onExit={() => setCurrentView(getAccessToken() ? 'home' : 'login')} onEvents={() => setCurrentView('parties')}
+          onExit={() => setCurrentView(getAccessToken() ? 'home' : 'login')} onEvents={operatingFeatures.offSeason ? () => setCurrentView('parties') : undefined}
           onDone={(eventId) => { setCrewAccessRevision(value => value + 1); setManagementRefreshKey(value => value + 1); if (eventId) openEventDetail(eventId); else setCurrentView('crew_detail'); }} />;
       case 'onboarding':
         return <Onboarding onBack={() => setCurrentView('home')} onSearch={() => openCrewSearch('onboarding')} onCreate={() => openCrewCreate('onboarding')}
-          onEvents={() => setCurrentView('parties')} onFirstEvent={(hasGroup) => setCurrentView(hasGroup ? 'dashboard_event_new' : 'dashboard_groups')}
+          onEvents={operatingFeatures.offSeason ? () => setCurrentView('parties') : undefined} onFirstEvent={operatingFeatures.offSeason ? (hasGroup) => setCurrentView(hasGroup ? 'dashboard_event_new' : 'dashboard_groups') : undefined}
           onCrew={(eventId) => { setCrewAccessRevision(value => value + 1); setManagementRefreshKey(value => value + 1); if (eventId) openEventDetail(eventId); else setCurrentView('crew_detail'); }} />;
       case 'school_admin':
         return <SchoolAdmin onBack={() => setCurrentView('home')} />;
@@ -962,7 +962,7 @@ function App() {
       <SkipToContent />
       {seasonGuideOpen && <ManagerFeatureOnboarding open={seasonGuideOpen} crewName={crewDetail?.name ?? '내 크루'} onClose={() => setSeasonGuideOpen(false)} onOpenMatrix={() => { setSeasonGuideOpen(false); setCurrentView('season_house_matrix'); }} />}
       <div className={isDesktop || isDashboardView || usesDesktopShell || ['login', 'user_info', 'crew_invite', 'season_house_invite', 'onboarding'].includes(currentView) || (['crew_admin', 'school_admin', 'user_admin', 'signup_audit'].includes(currentView) && canReviewCrews)
-        ? "w-full h-full bg-white dark:bg-zinc-950 relative overflow-hidden flex flex-col" 
+        ? "w-full h-full bg-brand-cream relative overflow-hidden flex flex-col" 
         : 'w-full h-full bg-[#FAF8F3] relative overflow-hidden flex flex-col'
       }>
         {showBottomNav && !isDesktop && <AccountToolbar onHome={() => setCurrentView('home')} onProfile={() => setCurrentView('my_page')}

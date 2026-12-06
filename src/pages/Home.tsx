@@ -302,6 +302,7 @@ export default function Home({
                                 </button>
                             </section>
                         )}
+                        {operatingFeatures.offSeason && (
                         <section>
                             <button type="button" onClick={onMyPlansClick} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-white p-4 text-left transition-colors hover:bg-zinc-50">
                                 <span className="flex min-w-0 items-center gap-3">
@@ -314,6 +315,7 @@ export default function Home({
                                 <ChevronRight className="h-5 w-5 shrink-0 text-zinc-300" />
                             </button>
                         </section>
+                        )}
 
                         {operatingFeatures.offSeason && <section className="space-y-2.5">
                             <div className="flex items-end justify-between gap-3">
@@ -428,12 +430,14 @@ export default function Home({
                                 )}
                                 <button type="button" onClick={onTeamClick} className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border border-zinc-200 bg-white px-2 py-3 text-xs font-black text-zinc-700 transition-colors hover:bg-zinc-50">
                                     <Users className="h-5 w-5 text-[#162660]" />
-                                    <span>내 크루</span>
+                                    <span>나의 크루</span>
                                 </button>
                             </div>
                                 );
                             })()}
                         </section>
+                        {/* Both shortcuts lead to events, which stay hidden until launch. */}
+                        {operatingFeatures.offSeason && (
                         <section>
                             <div className="rounded-3xl bg-brand-navy p-5 text-white sm:p-6">
                                 <div className="flex items-center justify-between gap-3">
@@ -446,6 +450,7 @@ export default function Home({
                                 </div>
                             </div>
                         </section>
+                        )}
 
 
                     </>

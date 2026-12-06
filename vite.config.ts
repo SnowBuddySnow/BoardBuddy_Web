@@ -71,6 +71,8 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       exclude: [...configDefaults.exclude, 'e2e/**'],
+      // Unit tests keep covering the event screens; the release flag itself is tested with vi.stubEnv.
+      env: { VITE_EVENTS_ENABLED: 'true' },
       coverage: {
         provider: 'v8',
         include: ['src/**/*.{ts,tsx}'],

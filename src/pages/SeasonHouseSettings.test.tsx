@@ -333,4 +333,81 @@ describe('SeasonHouseSettings', () => {
     expect(unload.defaultPrevented).toBe(true);
   });
 
+  it('shows a retryable error state instead of the empty create form when loading fails', async () => {
+    mocks.getSeasonHouseForCrew.mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { status: 404, data: { message: '시즌방 설정 API를 찾을 수 없습니다.' } },
+    });
+    await act(async () => root.render(<SeasonHouseSettings onBack={vi.fn()} />));
+
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('시즌방 설정 API를 찾을 수 없습니다.');
+    expect(container.textContent).not.toContain('연결된 시즌방이 없습니다');
+    expect(container.textContent).not.toContain('새 시즌방 만들기');
+
+    mocks.getSeasonHouseForCrew.mockResolvedValueOnce(sharedHouseSample);
+    await click('다시 시도');
+    expect(container.textContent).toContain('2개 크루가 공동으로 사용하는 시즌방입니다');
+  });
+
+  it('hides the season house name input for standalone houses and shows creation errors visibly', async () => {
+    const standaloneHouse: SeasonHouseDetailView = {
+      ...sharedHouseSample,
+      shared: false,
+      name: '연세대학교 스노보드 동아리 시즌방',
+      crews: [sharedHouseSample.crews[0]],
+    };
+    mocks.getSeasonHouseForCrew.mockResolvedValueOnce(null);
+    mocks.createSeasonHouseForCrew
+      .mockRejectedValueOnce({ isAxiosError: true, response: { status: 409, data: { message: '이미 연결된 활성 시즌방이 있습니다.' } } })
+      .mockResolvedValueOnce(standaloneHouse);
+
+    await act(async () => root.render(<SeasonHouseSettings onBack={vi.fn()} />));
+
+    expect(container.textContent).toContain('연결된 시즌방이 없습니다');
+    expect(container.querySelector('[aria-label="시즌방 이름"]')).toBeNull();
+
+    await click('새 시즌방 만들기');
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('이미 연결된 활성 시즌방이 있습니다.');
+
+    await click('새 시즌방 만들기');
+    expect(mocks.createSeasonHouseForCrew).toHaveBeenLastCalledWith(10, {
+      name: '연세대학교 스노보드 동아리 시즌방',
+      dailyCapacity: 12,
+      capacityLimited: true,
+    });
+    expect(container.querySelector('[aria-label="시즌방 이름"]')).toBeNull();
+    expect(container.textContent).toContain('새 시즌방을 생성했습니다.');
+  });
+
+  it('allows clearing 0 and strips leading zeros on guest fee and quota inputs', async () => {
+    const zeroFeeHouse: SeasonHouseDetailView = {
+      ...sharedHouseSample,
+      crews: sharedHouseSample.crews.map(c => c.crewId === 10 ? { ...c, guaranteedCapacity: 0, guestPerNightFeeKrw: 0 } : c),
+    };
+    mocks.getSeasonHouseForCrew.mockResolvedValueOnce(zeroFeeHouse);
+    await act(async () => root.render(<SeasonHouseSettings onBack={vi.fn()} />));
+
+    const feeInput = container.querySelector<HTMLInputElement>('[aria-label="게스트 기본 1박 이용금 (원)"]')!;
+    expect(feeInput.value).toBe('0');
+
+    await edit('게스트 기본 1박 이용금 (원)', '');
+    expect(feeInput.value).toBe('');
+
+    await edit('게스트 기본 1박 이용금 (원)', '020000');
+    expect(feeInput.value).toBe('20000');
+
+    const quotaInput = container.querySelector<HTMLInputElement>('[aria-label="연세대학교 스노보드 동아리 보장석"]')!;
+    await edit('연세대학교 스노보드 동아리 보장석', '');
+    expect(quotaInput.value).toBe('');
+    await edit('연세대학교 스노보드 동아리 보장석', '05');
+    expect(quotaInput.value).toBe('5');
+
+    const saveOwnBtn = Array.from(container.querySelectorAll('button')).find(b => b.textContent?.includes('이 크루 저장'))!;
+    await act(async () => saveOwnBtn.click());
+    expect(mocks.updateSeasonHouseCrewLink).toHaveBeenLastCalledWith(50, 10, expect.objectContaining({
+      guaranteedCapacity: 5,
+      guestPerNightFeeKrw: 20000,
+    }));
+  });
+
 });

@@ -6,7 +6,7 @@ import {
   Plus,
   UserRound,
 } from 'lucide-react';
-import { SEASON_HOUSE_RESERVATIONS_ENABLED } from '../constants/operatingSeason';
+import { SEASON_HOUSE_RESERVATIONS_ENABLED, eventsEnabled } from '../constants/operatingSeason';
 
 interface RoleGuideProps {
   onBack: () => void;
@@ -15,7 +15,7 @@ interface RoleGuideProps {
 const basePermissions = [
   '크루 정보·멤버 확인',
   ...(SEASON_HOUSE_RESERVATIONS_ENABLED ? ['예약 신청·취소'] : []),
-  '모임 조회·참가',
+  ...(eventsEnabled() ? ['모임 조회·참가'] : []),
   SEASON_HOUSE_RESERVATIONS_ENABLED ? '내 달력·활동 확인' : '내 이벤트 활동 확인',
 ] as const;
 
@@ -27,10 +27,7 @@ const crewManagerPermissions = [
     '예약 일정·정원 설정',
     '크루 이용 통계 확인',
   ] : []),
-  '호스트 그룹 생성·참여',
-  '담당 호스트 그룹 운영',
-  '이벤트 생성·수정',
-  '이벤트 참가자·결제 관리',
+  ...(eventsEnabled() ? ['호스트 그룹 생성·참여', '담당 호스트 그룹 운영', '이벤트 생성·수정', '이벤트 참가자·결제 관리'] : []),
 ] as const;
 
 const captainPermissions = [

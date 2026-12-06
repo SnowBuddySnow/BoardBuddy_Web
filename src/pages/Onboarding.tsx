@@ -9,7 +9,8 @@ import { listOrganizerGroups } from '../services/organizerGroup';
 import { getCrewInvitationIntent, clearCrewInvitationIntent } from '../lib/onboardingIntent';
 import type { MyApplication, UserDetail } from '../types/api';
 import { isCrewCaptainRole } from '../constants/crewRole';
-interface Props { onBack: () => void; onSearch: () => void; onCreate: () => void; onCrew: (eventId?: number) => void; onEvents: () => void; onFirstEvent: (hasGroup: boolean) => void; }
+interface Props { onBack: () => void; onSearch: () => void; onCreate: () => void; onCrew: (eventId?: number) => void; /** Omitted while events are hidden. */
+    onEvents?: () => void; onFirstEvent?: (hasGroup: boolean) => void; }
 export default function Onboarding({ onBack, onSearch, onCreate, onCrew, onEvents, onFirstEvent }: Props) {
     const loadRevision = useRef(0);
     const [user, setUser] = useState<UserDetail | null>(null);
@@ -27,7 +28,7 @@ export default function Onboarding({ onBack, onSearch, onCreate, onCrew, onEvent
     }, []);
     useEffect(() => { void load(); const refresh = () => { void load(); }; window.addEventListener('focus', refresh); return () => window.removeEventListener('focus', refresh); }, [load]);
     const continueToCrew = () => { const intent = getCrewInvitationIntent(); const eventId = intent?.receipt?.accountId === String(user?.userId) && intent?.receipt?.crewId === user?.crew?.crewId ? intent?.eventId : undefined; clearCrewInvitationIntent(); onCrew(eventId); };
-    const firstEvent = async () => { setBusy(true); setError(''); try { onFirstEvent((await listOrganizerGroups()).length > 0); } catch { setError('행사 준비 상태를 확인하지 못했습니다. 다시 시도해 주세요.'); } finally { setBusy(false); } };
+    const firstEvent = async () => { setBusy(true); setError(''); try { onFirstEvent?.((await listOrganizerGroups()).length > 0); } catch { setError('행사 준비 상태를 확인하지 못했습니다. 다시 시도해 주세요.'); } finally { setBusy(false); } };
     const pendingRequest = requests.find(item => item.approvalStatus === 'PENDING');
     return <div data-page-main className="min-h-0 flex-1 overflow-y-auto bg-[#FAF8F3] p-4 text-[#162660] sm:p-8">
         <div className="mx-auto max-w-4xl space-y-6">
@@ -37,7 +38,7 @@ export default function Onboarding({ onBack, onSearch, onCreate, onCrew, onEvent
                 <section className="rounded-3xl bg-white p-6 shadow-sm"><CheckCircle2 className="mb-4 h-8 w-8" /><h2 className="text-xl font-black">크루 연결 완료</h2><p className="my-4 text-sm leading-6 text-zinc-600">별도로 크루를 만들거나 연결할 필요 없이 바로 시작할 수 있어요.</p><Button onClick={continueToCrew} className="min-h-12 rounded-2xl border-[#162660] bg-[#162660] hover:bg-[#243878]">크루로 계속하기</Button></section>
                 {isCrewCaptainRole(user.role) && <>
                     <CrewInvitationPanel crewId={user.crew.crewId} />
-                    <section className="rounded-3xl bg-white p-6 shadow-sm"><Flag className="mb-4 h-7 w-7" /><h2 className="text-xl font-black">첫 행사 준비하기</h2><p className="my-4 text-sm leading-7 text-zinc-600">행사 주최 그룹을 먼저 확인해요. 그룹이 없다면 만들기부터 안내할게요. 이후 행사와 필수 동의 항목을 설정할 수 있어요.</p><Button onClick={() => void firstEvent()} disabled={busy} className="min-h-12 rounded-2xl border-[#162660] bg-[#162660] hover:bg-[#243878]">{busy ? '확인 중...' : '첫 행사 준비하기'}</Button></section>
+                    {onFirstEvent && <section className="rounded-3xl bg-white p-6 shadow-sm"><Flag className="mb-4 h-7 w-7" /><h2 className="text-xl font-black">첫 행사 준비하기</h2><p className="my-4 text-sm leading-7 text-zinc-600">행사 주최 그룹을 먼저 확인해요. 그룹이 없다면 만들기부터 안내할게요. 이후 행사와 필수 동의 항목을 설정할 수 있어요.</p><Button onClick={() => void firstEvent()} disabled={busy} className="min-h-12 rounded-2xl border-[#162660] bg-[#162660] hover:bg-[#243878]">{busy ? '확인 중...' : '첫 행사 준비하기'}</Button></section>}
                 </>}
             </> : <>
                 {applications.length > 0 && <section className="rounded-3xl bg-white p-6 shadow-sm"><h2 className="text-lg font-black">내 가입 신청 · 3 / 3</h2><div className="mt-4 space-y-3">{applications.map(item => <div key={item.application_id} className="flex flex-wrap justify-between gap-2 border-b border-zinc-100 py-3 text-sm"><span className="font-bold">{item.crew_name}</span><span className="text-zinc-600">{item.status === 'PENDING' ? '운영진 승인 대기' : item.status === 'APPROVED' ? '승인 완료' : item.status === 'REJECTED' ? '반려됨' : '취소됨'}</span></div>)}</div><button type="button" onClick={() => void load()} className="mt-3 min-h-11 text-sm font-bold underline">가입 상태 새로고침</button></section>}
@@ -45,7 +46,7 @@ export default function Onboarding({ onBack, onSearch, onCreate, onCrew, onEvent
                     <section className="rounded-3xl bg-white p-6 shadow-sm"><UsersRound className="mb-4 h-8 w-8" /><h2 className="text-lg font-black">동아리에 가입할게요</h2><p className="my-4 text-sm leading-7 text-zinc-600">초대 링크가 있다면 링크에서 바로 이어가세요. 링크가 없다면 크루를 검색할 수 있어요.</p><Button onClick={onSearch} className="min-h-12 w-full rounded-2xl border-[#162660] bg-[#162660] hover:bg-[#243878]">내 크루 찾기</Button></section>
                     <section className="rounded-3xl bg-white p-6 shadow-sm"><Flag className="mb-4 h-8 w-8" /><h2 className="text-lg font-black">우리 동아리를 운영할게요</h2><p className="my-4 text-sm leading-7 text-zinc-600">기존 크루가 있는지 먼저 확인해 주세요. 새 크루를 만들면 바로 회장으로 연결되어 운영을 시작할 수 있어요.</p><button type="button" onClick={onSearch} className="mb-3 min-h-11 text-sm font-bold underline">기존 크루 먼저 찾기</button><Button onClick={onCreate} className="min-h-12 w-full rounded-2xl border-[#162660] bg-[#162660] hover:bg-[#243878]">새 크루 만들기</Button></section>
                 </div>}
-                <button type="button" onClick={onEvents} className="min-h-12 text-sm font-bold underline">기다리는 동안 행사 둘러보기</button>
+                {onEvents && <button type="button" onClick={onEvents} className="min-h-12 text-sm font-bold underline">기다리는 동안 행사 둘러보기</button>}
             </>}
             {error && user && <p role="alert" className="text-sm text-red-700">{error}</p>}
         </div>

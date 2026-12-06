@@ -18,7 +18,7 @@ export const viewTitles: Record<View, string> = {
     guest_reservation: '게스트 예약',
     guest_access: '게스트 이용',
     my_reservations: '나의 달력',
-    crew_detail: '내 크루',
+    crew_detail: '나의 크루',
     crew_invite: '크루 초대',
     crew_member: '크루 멤버',
     crew_settings: '크루 설정',
