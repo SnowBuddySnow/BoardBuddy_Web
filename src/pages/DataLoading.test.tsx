@@ -53,6 +53,32 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
         expect(button, text).toBeTruthy(); await act(async () => button!.click());
     };
 
+    it('keeps roster crowns and gender filters when toggling neutral-name gender marks', async () => {
+        dayData = { bookable: true, confirmedCount: 2, reservations: [
+            { reservationId: 1, status: 'CONFIRMED', participantName: '가나', participantGender: 'MALE', memberRole: 'CREW_CAPTAIN', crewId: 1 },
+            { reservationId: 2, status: 'CONFIRMED', participantName: '다라', participantGender: 'FEMALE', memberRole: 'CREW_MEMBER', crewId: 1 },
+            { reservationId: 3, status: 'WAITING', participantName: '숨긴대기자', participantGender: 'MALE', participantAccountId: 99, crewId: 1 },
+        ] };
+        await act(async () => root.render(<ReservationStats onBack={vi.fn()} />));
+        await click('Synthetic day 19');
+        const rows = () => Array.from(container.querySelectorAll('.reservation-member-row'));
+        expect(rows()).toHaveLength(2);
+        expect(rows()[0].textContent).toContain('가나');
+        expect(container.querySelector('[data-role="CREW_CAPTAIN"]')).toBeTruthy();
+        const genderSwitch = Array.from(container.querySelectorAll('[role="switch"]')).find(node => node.textContent?.includes('성별 표시')) as HTMLButtonElement;
+        expect(genderSwitch).toBeTruthy();
+        if (genderSwitch.getAttribute('aria-checked') !== 'true') await act(async () => genderSwitch.click());
+        expect(container.querySelectorAll('[data-gender]')).toHaveLength(2);
+        await act(async () => genderSwitch.click());
+        expect(container.querySelectorAll('[data-gender]')).toHaveLength(0);
+        expect(container.querySelector('[data-role="CREW_CAPTAIN"]')).toBeTruthy();
+        await click('여 1');
+        expect(rows()).toHaveLength(1);
+        expect(rows()[0].textContent).toContain('다라');
+        expect(container.textContent).not.toContain('숨긴대기자');
+        expect(http.post).not.toHaveBeenCalled();
+    });
+
     it('refetches usage stats for a new crew/sort, not for unrelated parent renders', async () => {
         await act(async () => root.render(<MemberStats crewId={1} onBack={vi.fn()} />));
         await act(async () => root.render(<MemberStats crewId={1} onBack={vi.fn()} />));
