@@ -520,7 +520,7 @@ export default function PublicEventApply({
                             {preview.allowNonMemberApplications && preview.registrationState !== 'CLOSED' && (
                                 <div className="px-5 pb-4"><GuestIdentityPreparation value={{ name, phone, schoolName: customSchoolName, crewName }} onChange={value => {
                                     setName(value.name); setPhone(formatKoreanPhoneInput(value.phone)); setCustomSchoolName(value.schoolName);
-                                    setCrewName(value.crewName); setSelectedSchool(null); setUseCustomSchool(true);
+                                    setCrewName(value.crewName); setSelectedSchool(null); setUseCustomSchool(Boolean(value.schoolName));
                                 }} /></div>
                             )}
                             <div className="mt-auto space-y-2.5 pt-2">

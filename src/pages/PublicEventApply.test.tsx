@@ -255,14 +255,17 @@ it('throttles opening refresh when the browser clock is ahead of the server', as
 });
 
 
-async function preparePrefilledApplication() {
+async function preparePrefilledApplication(clearPrepared = false) {
     api.previewPublicEvent.mockResolvedValue({ ...samplePreview, consentItems: [] });
     api.startNonMemberApplyPhone.mockResolvedValue({ challengeId: 'prepared', expiresInSeconds: 300, retryAfterSeconds: 30 });
     api.confirmNonMemberApplyPhone.mockResolvedValue({ proofToken: 'prepared-proof', expiresInSeconds: 900, existingAccountDetected: false });
     saveGuestIdentityDraft({ name: '준비된 참가자', phone: '01012345678', schoolName: '고려대학교', crewName: '테스트 크루' });
     await act(async () => root.render(<PublicEventApply eventCode={samplePreview.eventCode} onLoginClick={vi.fn()} onLookupClick={vi.fn()} onConvertToStudent={vi.fn()} />));
     const click = async (label: string) => { await act(async () => [...container.querySelectorAll('button')].find(button => button.textContent?.includes(label))!.click()); };
-    await click('비회원으로 신청하기'); await click('인증번호 받기');
+    if (clearPrepared) await click('저장 정보 지우기');
+    await click('비회원으로 신청하기');
+    if (clearPrepared) await act(async () => setInputValue(container.querySelector('input[type="tel"]')!, '01012345678'));
+    await click('인증번호 받기');
     await act(async () => setInputValue(container.querySelector('input[inputmode="numeric"]')!, '123456'));
     await click('인증번호 확인');
     await act(async () => container.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
@@ -294,4 +297,12 @@ it('requires verification again when the server rejects an expired proof', async
     expect(api.submitNonMemberApplication).not.toHaveBeenCalled();
     expect(container.textContent).toContain('휴대전화 인증이 만료됐어요');
     expect(container.textContent).toContain('휴대전화 본인 확인');
+});
+
+
+it('restores school selection mode when saved identity is cleared', async () => {
+    await preparePrefilledApplication(true);
+    expect(container.textContent).toContain('목록에 없나요? 직접 입력');
+    expect(container.querySelector<HTMLInputElement>('input[placeholder="예: 고려대학교"]')!.value).toBe('');
+    expect(container.querySelector<HTMLInputElement>('input[placeholder="참가자 실명을 입력해 주세요"]')!.value).toBe('');
 });
