@@ -4,9 +4,10 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 // Queue mechanics have dedicated hook tests; these cases isolate the existing application journey.
 vi.mock('../hooks/useApplicationAdmission', () => ({ useApplicationAdmission: () => ({
-    view: null, cancel: () => {}, run: async (_request: unknown, submit: () => Promise<unknown>) => submit(),
+    view: null, cancel: () => {}, run: api.queueRun,
 }) }));
 import PublicEventApply from './PublicEventApply';
+import { saveGuestIdentityDraft } from '../lib/guestIdentityDraft';
 import type { NonMemberReceipt, PublicEventPreview } from '../services/nonMemberEvent';
 
 const api = vi.hoisted(() => ({
@@ -17,6 +18,7 @@ const api = vi.hoisted(() => ({
     cancelNonMemberApplication: vi.fn(),
     getSchools: vi.fn(),
     getSignupPolicy: vi.fn(),
+    queueRun: vi.fn(),
 }));
 
 vi.mock('../services/nonMemberEvent', async importOriginal => ({
@@ -124,6 +126,7 @@ let root: Root;
 
 beforeEach(() => {
     vi.resetAllMocks();
+    api.queueRun.mockImplementation(async (_request: unknown, submit: () => Promise<unknown>) => submit());
     api.getSignupPolicy.mockResolvedValue({ phone070Enabled: true });
     sessionStorage.clear(); localStorage.clear();
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -136,7 +139,7 @@ beforeEach(() => {
 afterEach(async () => {
     await act(async () => root.unmount());
     container.remove();
-    vi.unstubAllGlobals();
+    vi.unstubAllGlobals(); vi.useRealTimers();
 });
 
 function setInputValue(input: HTMLInputElement, value: string) {
@@ -249,4 +252,46 @@ it('throttles opening refresh when the browser clock is ahead of the server', as
         expect(api.previewPublicEvent).toHaveBeenCalledTimes(3);
         expect(api.submitNonMemberApplication).not.toHaveBeenCalled();
     } finally { vi.useRealTimers(); }
+});
+
+
+async function preparePrefilledApplication() {
+    api.previewPublicEvent.mockResolvedValue({ ...samplePreview, consentItems: [] });
+    api.startNonMemberApplyPhone.mockResolvedValue({ challengeId: 'prepared', expiresInSeconds: 300, retryAfterSeconds: 30 });
+    api.confirmNonMemberApplyPhone.mockResolvedValue({ proofToken: 'prepared-proof', expiresInSeconds: 900, existingAccountDetected: false });
+    saveGuestIdentityDraft({ name: '준비된 참가자', phone: '01012345678', schoolName: '고려대학교', crewName: '테스트 크루' });
+    await act(async () => root.render(<PublicEventApply eventCode={samplePreview.eventCode} onLoginClick={vi.fn()} onLookupClick={vi.fn()} onConvertToStudent={vi.fn()} />));
+    const click = async (label: string) => { await act(async () => [...container.querySelectorAll('button')].find(button => button.textContent?.includes(label))!.click()); };
+    await click('비회원으로 신청하기'); await click('인증번호 받기');
+    await act(async () => setInputValue(container.querySelector('input[inputmode="numeric"]')!, '123456'));
+    await click('인증번호 확인');
+    await act(async () => container.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+    return () => click('참가 신청 완료하기');
+}
+
+it('keeps a server-renewed proof when retrying after a long queue and changed consent', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-06T01:00:00Z'));
+    const submit = await preparePrefilledApplication();
+    api.submitNonMemberApplication.mockRejectedValueOnce({ isAxiosError: true,
+        response: { status: 409, data: { message: 'Event consent changed; reload and review the current questions' } } })
+        .mockResolvedValue(sampleReceipt);
+    api.queueRun.mockImplementationOnce(async (_request: unknown, apply: () => Promise<unknown>) => {
+        vi.setSystemTime(Date.now() + 16 * 60 * 1000); return apply();
+    });
+    await submit();
+    expect(container.textContent).toContain('행사 동의 내용이 변경되었어요');
+    await act(async () => container.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+    await submit();
+    expect(api.submitNonMemberApplication).toHaveBeenCalledTimes(2);
+    expect(api.submitNonMemberApplication).toHaveBeenLastCalledWith(samplePreview.eventCode, expect.objectContaining({ proofToken: 'prepared-proof' }));
+    expect(container.textContent).toContain(sampleReceipt.receiptCode);
+});
+
+it('requires verification again when the server rejects an expired proof', async () => {
+    const submit = await preparePrefilledApplication();
+    api.queueRun.mockRejectedValueOnce({ isAxiosError: true, response: { status: 403, data: { message: 'A fresh phone verification is required' } } });
+    await submit();
+    expect(api.submitNonMemberApplication).not.toHaveBeenCalled();
+    expect(container.textContent).toContain('휴대전화 인증이 만료됐어요');
+    expect(container.textContent).toContain('휴대전화 본인 확인');
 });

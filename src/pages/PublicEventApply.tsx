@@ -85,7 +85,6 @@ export default function PublicEventApply({
     const [retryAt, setRetryAt] = useState(0);
     const [now, setNow] = useState(() => Date.now());
     const [proofToken, setProofToken] = useState('');
-    const [proofExpiresAt, setProofExpiresAt] = useState(0);
     const applicationLock = useRef(false);
     const [existingAccountDetected, setExistingAccountDetected] = useState(false);
 
@@ -112,7 +111,7 @@ export default function PublicEventApply({
             return;
         }
         let active = true;
-        setStep('landing'); setProofToken(''); setChallengeId(null); setProofExpiresAt(0);
+        setStep('landing'); setProofToken(''); setChallengeId(null);
         setConsentDrafts({}); setPrivacyAccepted(false); setReceipt(null); setError('');
         setLoading(true);
         setLoadError('');
@@ -212,7 +211,6 @@ export default function PublicEventApply({
         try {
             const result = await confirmNonMemberApplyPhone(eventCode, challengeId, otpCode);
             setProofToken(result.proofToken);
-            setProofExpiresAt(Date.now() + result.expiresInSeconds * 1000);
             setExistingAccountDetected(result.existingAccountDetected);
             setStep('form');
         } catch (err) {
@@ -224,7 +222,7 @@ export default function PublicEventApply({
 
     function resetPhoneVerification() {
         setChallengeId(null);
-        setProofToken(''); setProofExpiresAt(0);
+        setProofToken('');
         setOtpCode('');
         setExistingAccountDetected(false);
         setError('');
@@ -234,9 +232,8 @@ export default function PublicEventApply({
     async function handleSubmitApplication(e: FormEvent) {
         e.preventDefault();
         if (pending || applicationLock.current || !preview || !proofToken || preview.registrationState !== 'OPEN') return;
-        if (Date.now() >= proofExpiresAt) {
-            resetPhoneVerification(); setError('휴대전화 인증이 만료됐어요. 다시 인증해 주세요.'); return;
-        }
+        // Queue heartbeats can renew the proof. The admission API validates its current
+        // server-side expiry; a 403 below restarts phone verification when needed.
         const resolvedSchoolName = useCustomSchool
             ? customSchoolName.trim()
             : (selectedSchool?.name || customSchoolName.trim());
