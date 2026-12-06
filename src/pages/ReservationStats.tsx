@@ -213,7 +213,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                 showResult({ tone: 'error', title: '예약하지 못했어요', body: error.message }); return;
             }
             console.error("Reservation creation failed:", error);
-            showResult({ tone: 'error', title: '예약 신청에 실패했어요', body: '연결 상태를 확인한 뒤 다시 시도해 주세요.' });
+            showResult({ tone: 'error', title: '예약 신청에 실패했어요', body: getApiErrorMessage(error) || '연결 상태를 확인한 뒤 다시 시도해 주세요.' });
         } finally { mutationBusy.current = false; setSubmitting(false); }
     };
 

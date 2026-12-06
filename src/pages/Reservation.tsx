@@ -1,3 +1,4 @@
+import { getApiErrorMessage } from '../lib/apiError';
 import { useReservationAdmission, ReservationDateFailed } from '../hooks/useReservationAdmission';
 import ApplicationQueueNotice from '../components/ApplicationQueueNotice';
 import { parseStayDate, validStayKey, stayKey } from '../lib/stayDate';
@@ -336,9 +337,9 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
 
         const guestId = isGuest && guestDetail ? guestDetail.id : undefined;
 
+        const results: ReservationResultResponse[] = [];
         try {
             stayLock.current = true; setSubmittingStay(true);
-            const results: ReservationResultResponse[] = [];
             for (const date of formattedDates) {
                 const result = await admission.reserveDate(crewId, date, guestId).catch(error => {
                     if (error instanceof ReservationDateFailed) return error.result;
@@ -369,7 +370,12 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
             await fetchReservations();
             if (error instanceof Error && error.name === 'AbortError') return;
             console.error("Reservation creation failed:", error);
-            showResult({ tone: 'error', title: '일부 날짜의 신청을 마치지 못했어요', body: '이미 처리된 예약은 유지돼요. 크루 달력에서 결과와 연결 상태를 확인한 뒤 남은 날짜를 다시 신청해 주세요.' });
+            const completed = results.filter(item => item.success).length;
+            const reason = getApiErrorMessage(error) || '연결 상태를 확인한 뒤 다시 시도해 주세요.';
+            showResult({ tone: 'error',
+                title: completed ? '일부 날짜의 신청을 마치지 못했어요' : '예약 신청을 마치지 못했어요',
+                body: completed ? `${reason} 이미 처리된 ${completed}일 예약은 유지돼요. 크루 달력에서 결과를 확인한 뒤 남은 날짜를 다시 신청해 주세요.` : reason,
+            });
         } finally { stayLock.current = false; setSubmittingStay(false); }
     };
 

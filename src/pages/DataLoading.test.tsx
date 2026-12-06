@@ -211,4 +211,23 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
         expect(alert).toHaveBeenCalledWith(expect.stringContaining('예약이 확정됐어요'));
     });
 
+    it.each(['crew', 'personal', 'batch'])('shows the admission business reason on the %s reservation screen', async page => {
+        localStorage.setItem('phone_sharing_consent_preference', 'always');
+        http.post.mockRejectedValue({ isAxiosError: true, message: 'Request failed with status code 409',
+            response: { status: 409, data: { message: '신청 기간이 마감되었습니다.' } } });
+        await act(async () => root.render(page === 'crew'
+            ? <ReservationStats initialDate="2026-02-19" onBack={vi.fn()} />
+            : page === 'personal' ? <MyReservations initialDate="2026-02-19" onBack={vi.fn()} />
+                : <Reservation initialDate="2026-02-19" onBack={vi.fn()} />));
+        await agree(); await click(page === 'batch' ? '1일 예약 신청' : '예약하기');
+        expect(http.bookingPost).not.toHaveBeenCalled();
+        if (page === 'personal') {
+            expect(container.textContent).toContain('신청 기간이 마감되었습니다.');
+            expect(container.textContent).not.toContain('Request failed with status code');
+        } else {
+            expect(alert).toHaveBeenCalledWith(expect.stringContaining('신청 기간이 마감되었습니다.'));
+            if (page === 'batch') expect(alert).not.toHaveBeenCalledWith(expect.stringContaining('일부 날짜'));
+        }
+    });
+
 });
