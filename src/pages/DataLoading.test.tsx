@@ -6,8 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), bookingPost: vi.fn() }));
 vi.mock('../lib/axios', () => ({ default: http }));
 // Exercise page effects without conflating them with the unchanged calendar widget.
-vi.mock('../components/Calendar', () => ({ Calendar: ({ onDayClick, headerRight }: { onDayClick: (day: number) => void; headerRight?: ReactNode }) => (
-    <div>{headerRight}<button onClick={() => onDayClick(19)}>Synthetic day 19</button></div>
+vi.mock('../components/Calendar', () => ({ Calendar: ({ onDayClick, renderDay, headerRight }: { onDayClick?: (day: number) => void; renderDay?: (day: number) => ReactNode; headerRight?: ReactNode }) => (
+    <div>{headerRight}{[19, 20].map(day => <span key={day} data-synthetic-day={day}>{!onDayClick && renderDay ? renderDay(day) : <button onClick={() => onDayClick?.(day)}>Synthetic day {day}</button>}</span>)}</div>
 ) }));
 import MemberStats from './MemberStats';
 import Promote from './Promote';
@@ -228,6 +228,23 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
             expect(alert).toHaveBeenCalledWith(expect.stringContaining('신청 기간이 마감되었습니다.'));
             if (page === 'batch') expect(alert).not.toHaveBeenCalledWith(expect.stringContaining('일부 날짜'));
         }
+    });
+
+    it('keeps the completed-date count and server reason when a later admission fails', async () => {
+        localStorage.setItem('phone_sharing_consent_preference', 'always');
+        const post = http.post.getMockImplementation()!;
+        http.post.mockImplementation((path: string, payload: { date?: string }) => {
+            if (path.endsWith('/admission') && payload.date === '2026-02-20') return Promise.reject({ isAxiosError: true,
+                response: { status: 409, data: { message: '두 번째 날짜의 접수가 마감되었습니다.' } } });
+            return post(path, payload);
+        });
+        await act(async () => root.render(<Reservation initialDate="2026-02-19" onBack={vi.fn()} />));
+        await act(async () => (container.querySelector('[data-synthetic-day="20"] button') as HTMLButtonElement).click());
+        await agree(); await click('2일 예약 신청');
+        expect(http.bookingPost).toHaveBeenCalledTimes(1);
+        expect(alert).toHaveBeenCalledWith(expect.stringContaining('두 번째 날짜의 접수가 마감되었습니다.'));
+        expect(alert).toHaveBeenCalledWith(expect.stringContaining('이미 처리된 1일 예약은 유지돼요.'));
+        expect(alert).toHaveBeenCalledWith(expect.stringContaining('일부 날짜의 신청을 마치지 못했어요'));
     });
 
 });
