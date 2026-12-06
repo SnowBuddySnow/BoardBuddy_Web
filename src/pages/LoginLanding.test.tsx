@@ -73,7 +73,7 @@ it('keeps signed-out event browsing and legal document access together', async (
   const browse = Array.from(container.querySelectorAll('button')).find(button => button.textContent === '로그인 없이 이벤트 둘러보기')!;
   await act(async () => browse.click());
   expect(onBrowseEvents).toHaveBeenCalledOnce();
-  const terms = Array.from(container.querySelectorAll('footer button')).find(button => button.textContent === '이용약관')!;
+  const terms = Array.from(container.querySelectorAll<HTMLButtonElement>('footer button')).find(button => button.textContent === '이용약관')!;
   expect(terms).toBeTruthy();
   await act(async () => terms.click());
   expect(document.querySelector('[role="dialog"]')).toBeTruthy();
