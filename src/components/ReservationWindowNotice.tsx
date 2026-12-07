@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { BellRing } from 'lucide-react';
-import { downloadOpeningReminder, kstToDate } from '../lib/calendarReminder';
+import { kstToDate, openingReminderEntry } from '../lib/calendarReminder';
+import AddToCalendar from './AddToCalendar';
 
 export interface ReservationAvailability { bookable?: boolean; opensAt?: string | null; unavailableReason?: string | null }
 
@@ -67,10 +67,7 @@ export default function ReservationWindowNotice({ value, stayDate, crewName, onO
                         <span className="ml-1 text-xs font-bold text-slate-500">남음</span>
                     </p>
                     {stayDate && (
-                        <button type="button" onClick={() => downloadOpeningReminder({ opensAt, stayDate, crewName })}
-                            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-white px-2.5 text-xs font-bold text-brand-navy hover:bg-brand-navy/5">
-                            <BellRing className="h-3.5 w-3.5" />캘린더에 오픈 알림 추가
-                        </button>
+                        <AddToCalendar compact entry={openingReminderEntry({ opensAt, stayDate, crewName })} filename={`boardbuddy-open-${stayDate}.ics`} label="Google 캘린더에 오픈 알림" />
                     )}
                 </div>
             ) : <p className="mt-1 text-xs font-bold text-brand-navy">예약이 열렸어요. 현황을 불러오고 있어요.</p>}
