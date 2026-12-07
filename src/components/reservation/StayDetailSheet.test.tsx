@@ -88,3 +88,13 @@ it('asks for a reason when cancelling after the deadline and hides management fo
   expect(container.querySelector('textarea')).toBeNull();
   expect(button('예약 취소')).toBeUndefined();
 });
+
+it('preserves roster gender visibility and leadership in the unified detail sheet', async () => {
+  await render({ participantGender: 'FEMALE', showGender: true, memberRole: 'CREW_CAPTAIN' });
+  const title = container.querySelector('#stay-detail-title')!;
+  expect(title.querySelector('[data-gender="FEMALE"]')).not.toBeNull();
+  expect(title.querySelector('.sr-only')?.textContent).toBe(', 여성');
+  expect(container.textContent).toContain('크루장');
+  await render({ participantGender: 'FEMALE', showGender: false });
+  expect(container.querySelector('[data-gender]')).toBeNull();
+});

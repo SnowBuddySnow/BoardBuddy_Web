@@ -3,11 +3,11 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), bookingPost: vi.fn() }));
 vi.mock('../lib/axios', () => ({ default: http }));
 // Exercise page effects without conflating them with the unchanged calendar widget.
-vi.mock('../components/Calendar', () => ({ Calendar: ({ onDayClick, headerRight }: { onDayClick: (day: number) => void; headerRight?: ReactNode }) => (
-    <div>{headerRight}<button onClick={() => onDayClick(19)}>Synthetic day 19</button></div>
+vi.mock('../components/Calendar', () => ({ Calendar: ({ onDayClick, renderDay, headerRight }: { onDayClick?: (day: number) => void; renderDay?: (day: number) => ReactNode; headerRight?: ReactNode }) => (
+    <div>{headerRight}{[19, 20].map(day => <span key={day} data-synthetic-day={day}>{!onDayClick && renderDay ? renderDay(day) : <button onClick={() => onDayClick?.(day)}>Synthetic day {day}</button>}</span>)}</div>
 ) }));
 import MemberStats from './MemberStats';
 import Promote from './Promote';
@@ -36,7 +36,10 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
             if (path.includes('/reservations/days/')) return result(dayData);
             throw new Error(`Unexpected synthetic GET: ${path}`);
         });
-        http.post.mockResolvedValue(result({ results: [{ date: '2026-02-19', success: true, status: 'CONFIRMED' }] }));
+        http.bookingPost.mockResolvedValue(result({ results: [{ date: '2026-02-19', success: true, status: 'CONFIRMED' }] }));
+        http.post.mockImplementation((path: string, payload: unknown) => path.endsWith('/admission')
+            ? Promise.resolve(result({ status: 'ADMITTED', sequence: 1, position: 1, expiresAt: Date.now() + 30_000, pollAfterMs: 500 }))
+            : http.bookingPost(path, payload));
         container = document.createElement('div'); document.body.append(container); root = createRoot(container);
     });
     afterEach(async () => {
@@ -49,6 +52,32 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
         const button = Array.from(container.querySelectorAll('button')).find(node => node.textContent?.trim() === text);
         expect(button, text).toBeTruthy(); await act(async () => button!.click());
     };
+
+    it('keeps roster crowns and gender filters when toggling neutral-name gender marks', async () => {
+        dayData = { bookable: true, confirmedCount: 2, reservations: [
+            { reservationId: 1, status: 'CONFIRMED', participantName: '가나', participantGender: 'MALE', memberRole: 'CREW_CAPTAIN', crewId: 1 },
+            { reservationId: 2, status: 'CONFIRMED', participantName: '다라', participantGender: 'FEMALE', memberRole: 'CREW_MEMBER', crewId: 1 },
+            { reservationId: 3, status: 'WAITING', participantName: '숨긴대기자', participantGender: 'MALE', participantAccountId: 99, crewId: 1 },
+        ] };
+        await act(async () => root.render(<ReservationStats onBack={vi.fn()} />));
+        await click('Synthetic day 19');
+        const rows = () => Array.from(container.querySelectorAll('.reservation-member-row'));
+        expect(rows()).toHaveLength(2);
+        expect(rows()[0].textContent).toContain('가나');
+        expect(container.querySelector('[data-role="CREW_CAPTAIN"]')).toBeTruthy();
+        const genderSwitch = Array.from(container.querySelectorAll('[role="switch"]')).find(node => node.textContent?.includes('성별 표시')) as HTMLButtonElement;
+        expect(genderSwitch).toBeTruthy();
+        if (genderSwitch.getAttribute('aria-checked') !== 'true') await act(async () => genderSwitch.click());
+        expect(container.querySelectorAll('[data-gender]')).toHaveLength(2);
+        await act(async () => genderSwitch.click());
+        expect(container.querySelectorAll('[data-gender]')).toHaveLength(0);
+        expect(container.querySelector('[data-role="CREW_CAPTAIN"]')).toBeTruthy();
+        await click('여 1');
+        expect(rows()).toHaveLength(1);
+        expect(rows()[0].textContent).toContain('다라');
+        expect(container.textContent).not.toContain('숨긴대기자');
+        expect(http.post).not.toHaveBeenCalled();
+    });
 
     it('refetches usage stats for a new crew/sort, not for unrelated parent renders', async () => {
         await act(async () => root.render(<MemberStats crewId={1} onBack={vi.fn()} />));
@@ -104,12 +133,12 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
         expect(countGets('/reservations/days/')).toBe(1);
         dayData = { bookable: true, date: '2026-02-19', confirmedCount: 1, reservations: [] };
         await agree(); await click('예약하기');
-        expect(http.post).toHaveBeenCalledOnce();
+        expect(http.bookingPost).toHaveBeenCalledOnce();
         expect(countGets('/reservations/days/')).toBe(2);
         expect(container.textContent).toContain('확정 1/2');
     });
     it('does not report a rejected booking as success or issue a refresh', async () => {
-        http.post.mockResolvedValue(result({ results: [{ date: '2026-02-19', success: false, message: '접수 전입니다.' }] }));
+        http.bookingPost.mockResolvedValue(result({ results: [{ date: '2026-02-19', success: false, message: '접수 전입니다.' }] }));
         await act(async () => root.render(<ReservationStats onBack={vi.fn()} />));
         await agree(); await click('예약하기');
         expect(alert).toHaveBeenCalledWith(expect.stringContaining('접수 전입니다.'));
@@ -118,12 +147,12 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
 
     it('coalesces repeated clicks while a booking is pending', async () => {
         let finish!: (value: unknown) => void;
-        http.post.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+        http.bookingPost.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
         await act(async () => root.render(<ReservationStats onBack={vi.fn()} />));
         await agree();
         const button = Array.from(container.querySelectorAll('button')).find(node => node.textContent?.trim() === '예약하기')!;
         await act(async () => { button.click(); button.click(); });
-        expect(http.post).toHaveBeenCalledOnce();
+        expect(http.bookingPost).toHaveBeenCalledOnce();
         expect((button as HTMLButtonElement).disabled).toBe(true);
         await act(async () => finish(result({ results: [{ date: '2026-02-19', success: true, status: 'CONFIRMED' }] })));
     });
@@ -132,12 +161,12 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
         vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
         vi.setSystemTime(new Date('2026-02-19T09:00:00Z'));
         let finish!: (value: unknown) => void;
-        http.post.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+        http.bookingPost.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
         await act(async () => root.render(<ReservationStats onBack={vi.fn()} />));
         await agree(); await click('예약하기');
         await act(async () => vi.advanceTimersByTime(800));
         expect(container.textContent).toContain('예약 요청을 처리하고 있어요');
-        expect(http.post).toHaveBeenCalledOnce();
+        expect(http.bookingPost).toHaveBeenCalledOnce();
         await act(async () => finish(result({ results: [{ date: '2026-02-19', success: true, status: 'CONFIRMED' }] })));
         expect(container.textContent).not.toContain('예약 요청을 처리하고 있어요');
     });
@@ -184,6 +213,64 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
         expect(button.disabled).toBe(true);
         await act(async () => button.click());
         expect(container.textContent).not.toContain('예약을 취소할까요?');
+    });
+
+    it.each(['crew', 'personal'])('shows admission before quick booking from the %s calendar', async page => {
+        vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+        vi.setSystemTime(new Date('2026-02-19T09:00:00Z'));
+        http.post.mockImplementation((path: string, payload: { action?: string }) => {
+            if (path.endsWith('/admission')) return Promise.resolve(result({
+                status: payload.action === 'JOIN' ? 'WAITING' : 'ADMITTED', sequence: 1,
+                position: payload.action === 'JOIN' ? 2 : 1, expiresAt: null, pollAfterMs: 500,
+            }));
+            return http.bookingPost(path, payload);
+        });
+        await act(async () => root.render(page === 'crew'
+            ? <ReservationStats initialDate="2026-02-19" onBack={vi.fn()} />
+            : <MyReservations initialDate="2026-02-19" onBack={vi.fn()} />));
+        await agree(); await click('예약하기');
+        expect(container.querySelector('[aria-label="신청 대기실"]')).not.toBeNull();
+        expect(http.bookingPost).not.toHaveBeenCalled();
+        await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+        expect(http.bookingPost).toHaveBeenCalledWith('/crews/1/reservations', { dates: ['2026-02-19'], guestId: undefined, stayPolicyVersion: 1 });
+        expect(http.bookingPost).toHaveBeenCalledTimes(1);
+        expect(alert).toHaveBeenCalledWith(expect.stringContaining('예약이 확정됐어요'));
+    });
+
+    it.each(['crew', 'personal', 'batch'])('shows the admission business reason on the %s reservation screen', async page => {
+        localStorage.setItem('phone_sharing_consent_preference', 'always');
+        http.post.mockRejectedValue({ isAxiosError: true, message: 'Request failed with status code 409',
+            response: { status: 409, data: { message: '신청 기간이 마감되었습니다.' } } });
+        await act(async () => root.render(page === 'crew'
+            ? <ReservationStats initialDate="2026-02-19" onBack={vi.fn()} />
+            : page === 'personal' ? <MyReservations initialDate="2026-02-19" onBack={vi.fn()} />
+                : <Reservation initialDate="2026-02-19" onBack={vi.fn()} />));
+        await agree(); await click(page === 'batch' ? '1일 예약 신청' : '예약하기');
+        expect(http.bookingPost).not.toHaveBeenCalled();
+        if (page === 'personal') {
+            expect(container.textContent).toContain('신청 기간이 마감되었습니다.');
+            expect(container.textContent).not.toContain('Request failed with status code');
+        } else {
+            expect(alert).toHaveBeenCalledWith(expect.stringContaining('신청 기간이 마감되었습니다.'));
+            if (page === 'batch') expect(alert).not.toHaveBeenCalledWith(expect.stringContaining('일부 날짜'));
+        }
+    });
+
+    it('books every selected date in one admitted request and shows the server reason for a failed date', async () => {
+        localStorage.setItem('phone_sharing_consent_preference', 'always');
+        http.bookingPost.mockResolvedValue(result({ results: [
+            { date: '2026-02-19', success: true, status: 'CONFIRMED' },
+            { date: '2026-02-20', success: false, message: '두 번째 날짜의 접수가 마감되었습니다.' },
+        ] }));
+        await act(async () => root.render(<Reservation initialDate="2026-02-19" onBack={vi.fn()} />));
+        await act(async () => (container.querySelector('[data-synthetic-day="20"] button') as HTMLButtonElement).click());
+        await agree(); await click('2일 예약 신청');
+        const admissions = http.post.mock.calls.filter(([path]) => String(path).endsWith('/admission'));
+        expect(admissions.map(([, payload]) => (payload as { action: string }).action)).toEqual(['JOIN', 'LEAVE']);
+        expect(http.bookingPost).toHaveBeenCalledExactlyOnceWith('/crews/1/reservations',
+            { dates: ['2026-02-19', '2026-02-20'], guestId: undefined, stayPolicyVersion: 1 });
+        expect(alert).toHaveBeenCalledWith(expect.stringContaining('예약하지 못한 날짜가 있어요'));
+        expect(alert).toHaveBeenCalledWith(expect.stringContaining('두 번째 날짜의 접수가 마감되었습니다.'));
     });
 
 });

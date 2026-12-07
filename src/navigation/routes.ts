@@ -1,4 +1,5 @@
 import { rememberStayEntry } from '../lib/stayNavigationIntent';
+import { eventsEnabled } from '../constants/operatingSeason';
 import { getAccessToken, getSignupToken, hasDevOverride, isAutoLoginEnabled } from '../lib/session';
 import { isSchoolEmailActivationEntry } from '../lib/schoolEmailActivation';
 import { captureCrewInvitation } from '../lib/onboardingIntent';
@@ -50,6 +51,7 @@ export type View =
   | 'dashboard_groups'
   | 'dashboard_group_detail'
   | 'organizer_invite'
+  | 'public_events'
   | 'public_event'
   | 'non_member_lookup';
 
@@ -92,11 +94,12 @@ const knownViews = new Set<View>([
   'dashboard_groups',
   'dashboard_group_detail',
   'organizer_invite',
+  'public_events',
   'public_event',
   'non_member_lookup',
 ]);
 
-const publicEntryViews = new Set<View>(['login', 'guest_access', 'crew_invite', 'season_house_invite', 'public_event', 'non_member_lookup']);
+const publicEntryViews = new Set<View>(['login', 'guest_access', 'crew_invite', 'season_house_invite', 'public_events', 'public_event', 'non_member_lookup']);
 const signupViews = new Set<View>(['user_info', 'profile_type_confirmation', 'student_verification']);
 export const eventGuideEntryViews = new Set<View>(['home', 'my_page', 'operations_center', 'dashboard_groups', 'dashboard_parties']);
 
@@ -153,6 +156,7 @@ export const viewsWithoutBottomNav: View[] = [
   'signup_audit',
   'role_guide',
   'organizer_invite',
+  'public_events',
   'public_event',
   'non_member_lookup',
 ];
@@ -175,12 +179,15 @@ export const getInitialView = (): View => {
   const capturedSeasonHouseInvite = captureSeasonHouseInvitation();
   const params = new URLSearchParams(window.location.search);
   let requestedView = parseView(params.get('view'));
+  // Event discovery stays hidden for every visitor until events launch.
+  if (requestedView === 'public_events' && !eventsEnabled()) requestedView = null;
   if (requestedView === 'crew_permissions' && params.get('section') === 'passes') requestedView = 'season_passes';
   if (!getAccessToken() && requestedView) rememberStayEntry(requestedView, params.get('date'));
   const hasOrganizerInvite = params.has('organizerInvite');
   if (capturedSeasonHouseInvite) return 'season_house_invite';
   if (hasOrganizerInvite) return 'organizer_invite';
-  if (readPublicEventCodeFromUrl(window.location.href)) return 'public_event';
+  if (readPublicEventCodeFromUrl(window.location.href) && !['public_events', 'login', 'non_member_lookup'].includes(requestedView || '')) return 'public_event';
+  if (!requestedView && eventsEnabled() && /^\/events\/?$/.test(window.location.pathname)) return 'public_events';
   if (isSchoolEmailActivationEntry(requestedView, params.get('token'))) return 'student_verification';
   if (readGuestInvitationEntryFromUrl(window.location.href)) return 'guest_access';
   if (getAccessToken() && (requestedView === 'login' || requestedView === 'user_info')) return 'home';
