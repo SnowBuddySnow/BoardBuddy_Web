@@ -1,3 +1,4 @@
+import { ParticipantGenderMark } from './participantGender';
 import { effectiveSettlement, settlementLabel } from '../../lib/settlement';
 import { leadRole } from '../../lib/rosterOrder';
 import { RoleCrown } from './RoleCrown';
@@ -20,11 +21,14 @@ export default function ReservationMemberDetail({
   onSaved,
   onClose,
   onDelete,
+  showGender = true,
 }: {
   crewId: number;
   date: string;
   member: ReservationBookingResponse;
   canManage: boolean;
+  /** Follows the roster's 성별 표시 switch. */
+  showGender?: boolean;
   onSaved: (value: {
     paymentStatus?: PaymentStatus | null;
     managerMemo?: string | null;
@@ -121,9 +125,9 @@ export default function ReservationMemberDetail({
       >
         <h2
           id="reservation-person-title"
-          className="text-lg font-bold text-[#162660]"
+          className="flex items-center gap-2 text-lg font-bold text-[#162660]"
         >
-          {name}
+          {name}<ParticipantGenderMark gender={member.participantGender} visible={showGender} />
         </h2>
         <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">
           {/* The h2 carries the name; the role sits here so it reads "크루장 · 부원 예약 상세" (Web #135). */}
