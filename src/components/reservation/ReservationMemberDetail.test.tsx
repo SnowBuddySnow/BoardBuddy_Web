@@ -81,3 +81,32 @@ it("keeps a guest payment draft after failure and saves only on explicit retry",
   expect(api.update).toHaveBeenLastCalledWith(17, 77, null, null);
   expect(saved).toHaveBeenCalledWith(expect.objectContaining({ paymentStatus: "PAID", managerMemo: null, settlementStatus: "PAID", settlementUpdatedAt: "2026-11-15T01:00:00" }));
 });
+
+const renderWithGender = async (participantGender: "MALE" | "FEMALE" | null, showGender?: boolean) =>
+  act(async () =>
+    root.render(
+      <ReservationMemberDetail crewId={17} date="2026-11-15" member={{ ...member, participantGender }} showGender={showGender}
+        canManage onSaved={vi.fn()} onClose={vi.fn()} onDelete={vi.fn()} />,
+    ),
+  );
+
+it.each([
+  ["MALE", "bg-gender-male", "남성"],
+  ["FEMALE", "bg-gender-female", "여성"],
+] as const)("marks a %s participant with a dot beside a neutral name", async (gender, dot, spoken) => {
+  await renderWithGender(gender);
+  const title = container.querySelector("#reservation-person-title")!;
+  expect(title.className).toContain("text-[#162660]");
+  expect(title.querySelector(`[data-gender="${gender}"]`)?.className).toContain(dot);
+  expect(title.querySelector(".sr-only")?.textContent).toBe(`, ${spoken}`);
+  const visibleText = Array.from(container.querySelectorAll("*")).filter((node) => !node.closest(".sr-only") && node.childElementCount === 0).map((node) => node.textContent ?? "");
+  expect(visibleText.some((text) => /남성|여성/.test(text))).toBe(false);
+});
+
+it("shows no mark when gender is unknown or the 성별 표시 switch is off", async () => {
+  await renderWithGender(null);
+  expect(container.querySelector("[data-gender]")).toBeNull();
+  await renderWithGender("FEMALE", false);
+  expect(container.querySelector("[data-gender]")).toBeNull();
+  expect(container.querySelector("#reservation-person-title .sr-only")).toBeNull();
+});

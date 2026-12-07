@@ -42,6 +42,8 @@ import { formatEventDateTime, getEventRegistrationLabel, getEventRegistrationSta
 import { getConsentPendingCopy, getConsentSubmissionMessage } from '../lib/eventRegistration';
 import { ConsentResponseField } from '../components/event/ConsentResponseField';
 import { LoadingState } from '../components/LoadState';
+import AddToCalendar from '../components/AddToCalendar';
+import { eventEntry } from '../lib/calendarReminder';
 import {
     getConsentResponseError,
     isConsentItemComplete,
@@ -438,6 +440,8 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
     if (!event) return null;
 
     const isClosed = event.status === 'CLOSED' || event.status === 'CANCELLED';
+    // Web #137: Google/ics 일정 추가. A cancelled event has nothing to add.
+    const calendarEntry = event.status === 'CANCELLED' ? null : eventEntry(event);
     const registrationState = getEventRegistrationState(event, currentTime);
     const isInvitation = event.joinPolicy === 'INVITE_ONLY' && event.currentUserStatus === 'PENDING';
     const hasJoined = event.currentUserStatus === 'JOINED';
@@ -505,6 +509,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                                 {event.endsAt && (
                                     <p className="text-xs text-zinc-500 mt-0.5">~ {formatDate(event.endsAt)}</p>
                                 )}
+                                {calendarEntry && <AddToCalendar className="mt-2" entry={calendarEntry} filename={`boardbuddy-event-${event.id}.ics`} />}
                             </div>
                         </div>
 
