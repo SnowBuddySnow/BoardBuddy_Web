@@ -1,19 +1,21 @@
 import { useState } from 'react';
 import { ChevronRight, FileText, ShieldCheck } from 'lucide-react';
-import { SIGNUP_TERMS } from '../content/signupTerms';
+import { PRIVACY_POLICY, TERMS_OF_SERVICE } from '../content/legalDocuments';
 import { TermsModal } from './TermsModal';
+
+const LEGAL_DOCUMENTS = { service: TERMS_OF_SERVICE, privacy: PRIVACY_POLICY };
 
 const documents = [
     { key: 'service', label: '이용약관', Icon: FileText },
-    { key: 'privacy', label: '개인정보 수집·이용 안내', Icon: ShieldCheck },
+    { key: 'privacy', label: '개인정보처리방침', Icon: ShieldCheck },
 ] as const;
 
 export default function LegalDocuments({ compact = false }: { compact?: boolean }) {
-    const [activeDocument, setActiveDocument] = useState<keyof typeof SIGNUP_TERMS | null>(null);
+    const [activeDocument, setActiveDocument] = useState<keyof typeof LEGAL_DOCUMENTS | null>(null);
 
     return (
         <>
-            <nav aria-label="약관 및 개인정보 안내" className={compact
+            <nav aria-label="약관 및 개인정보처리방침" className={compact
                 ? 'flex flex-wrap items-center justify-center gap-x-3'
                 : 'rounded-2xl border border-slate-200 bg-white p-1 sm:p-2'}>
                 {documents.map(({ key, label, Icon }) => (
@@ -35,8 +37,8 @@ export default function LegalDocuments({ compact = false }: { compact?: boolean 
             <TermsModal
                 isOpen={activeDocument !== null}
                 onClose={() => setActiveDocument(null)}
-                title={activeDocument ? SIGNUP_TERMS[activeDocument].title : ''}
-                content={activeDocument ? SIGNUP_TERMS[activeDocument].content : ''}
+                title={activeDocument ? LEGAL_DOCUMENTS[activeDocument].title : ''}
+                content={activeDocument ? LEGAL_DOCUMENTS[activeDocument].content : ''}
             />
         </>
     );
