@@ -424,7 +424,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
               {([['rules', '시즌방 규칙'], ['crews', '참여 크루'], ['invite', '공동 사용 초대']] as const).map(([key, label]) => (
                 <button key={key} type="button" role="tab" id={`sh-tab-${key}`} aria-controls={`sh-panel-${key}`} aria-selected={tab === key}
                   onClick={() => setTab(key)}
-                  className={`min-h-11 rounded-xl text-sm font-semibold ${tab === key ? 'bg-white text-[#162660] shadow-sm' : 'text-slate-500'}`}>
+                  className={`min-h-11 rounded-xl text-sm font-semibold ${tab === key ? 'bg-white text-[#162660] shadow-sm' : 'text-slate-600'}`}>
                   {label}{key === 'rules' && policyDirty ? <span className="ml-1 text-rose-600" aria-label="저장하지 않은 변경 있음">•</span> : null}
                 </button>
               ))}
