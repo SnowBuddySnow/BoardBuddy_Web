@@ -227,7 +227,7 @@ it.each([['010', false], ['070', true], ['070', false]] as const)('applies with 
         schoolName: '고려대학교',
         crewName: '고려대 스노우폭스',
         privacyAccepted: true,
-    }));
+    }), undefined);
 
     // Step 3: Receipt & conversion CTA
     expect(container.textContent).toContain('EG-00000123');
@@ -286,7 +286,7 @@ it('keeps a server-renewed proof when retrying after a long queue and changed co
     await act(async () => container.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
     await submit();
     expect(api.submitNonMemberApplication).toHaveBeenCalledTimes(2);
-    expect(api.submitNonMemberApplication).toHaveBeenLastCalledWith(samplePreview.eventCode, expect.objectContaining({ proofToken: 'prepared-proof' }));
+    expect(api.submitNonMemberApplication).toHaveBeenLastCalledWith(samplePreview.eventCode, expect.objectContaining({ proofToken: 'prepared-proof' }), undefined);
     expect(container.textContent).toContain(sampleReceipt.receiptCode);
 });
 

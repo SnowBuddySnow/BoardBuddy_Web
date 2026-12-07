@@ -99,7 +99,7 @@ describe('event entry points, required next steps and recovery (synthetic HTTP)'
         await click(policy === 'INVITE_ONLY' ? '초대 수락' : '신청'); expect(http.post).not.toHaveBeenCalled();
         await click(policy === 'INVITE_ONLY' ? '초대 수락하기' : '참여 신청하기'); expect(http.post).not.toHaveBeenCalled();
         expect(container.querySelector('[role="dialog"]')?.contains(document.activeElement)).toBe(true);
-        await click('이번만 동의하고 진행'); expect(http.post).toHaveBeenCalledExactlyOnceWith('/events/1/join');
+        await click('이번만 동의하고 진행'); expect(http.post).toHaveBeenCalledExactlyOnceWith('/events/1/join', undefined, { headers: undefined });
         expect(window.alert).toHaveBeenCalledWith(expect.stringContaining('동의서'));
         expect(container.textContent).toContain('참가자 응답 시트'); expect(container.textContent).toContain('TEST ONLY response');
         expect(container.textContent).toContain(policy === 'APPROVAL_REQUIRED' ? '전체 응답 제출하고 승인 요청' : '전체 응답 제출하고 참가 확정');
