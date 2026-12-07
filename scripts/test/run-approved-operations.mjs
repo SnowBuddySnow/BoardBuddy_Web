@@ -24,7 +24,8 @@ try {
       await page.getByRole('button',{name:'시즌방 설정',exact:true}).click();
       const field=page.getByRole('spinbutton',{name:'첫 숙박일까지의 일수',exact:true});
       const savedLead=(await field.inputValue())==='7'?'1':'7';await field.fill(savedLead);
-      await page.getByText(/B · 첫 숙박/).waitFor();
+      await page.getByRole('img',{name:/^예약 일정 달력\. .*예약 가능 일자/}).waitFor();
+      await page.getByRole('button',{name:'이미지로 저장',exact:true}).waitFor();
       assert(await page.getByRole('combobox',{name:'취소 마감 기준일'}).locator('option').count()===9,'All supported cutoff values remain editable');
       await fits();await page.screenshot({path:`${root}/output/playwright/approved-policy-${name}-${width}.png`});
       await page.getByRole('button',{name:'설정 저장',exact:true}).click();await page.getByText('시즌방 설정을 저장했습니다.',{exact:true}).waitFor();

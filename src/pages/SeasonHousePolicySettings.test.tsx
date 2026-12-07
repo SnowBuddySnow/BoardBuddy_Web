@@ -16,8 +16,17 @@ it('shows the server date example and preserves all supported cancellation value
   await act(async () => root.render(<SeasonHousePolicySettings crewId={17} onBack={vi.fn()} />)); await tick();
   expect(container.querySelector<HTMLSelectElement>('[aria-label="취소 마감 기준일"]')!.value).toBe('-7');
   expect(container.querySelector<HTMLInputElement>('[aria-label="일일 게스트 수"]')!.value).toBe('0');
-  expect(container.textContent).toContain('A · 예약 오픈'); expect(container.textContent).toContain('마지막 숙박');
+  expect(container.textContent).toContain('예약 시작'); expect(container.textContent).toContain('예약 가능 일자'); expect(container.textContent).toContain('예약 끝'); expect(container.textContent).not.toMatch(/[ABC] · /);
+  expect([...container.querySelectorAll('button')].some(b => b.textContent?.includes('이미지로 저장'))).toBe(true);
   expect(api.preview).toHaveBeenCalledWith(17, expect.objectContaining({ windowCountVersion: 2, bookingWindowDays: 7, guestDailyCapacity: 0, clearGuestDailyCapacity: false }));
+});
+it('only lets a saved schedule be shared as an image', async () => {
+  await act(async () => root.render(<SeasonHousePolicySettings crewId={17} onBack={vi.fn()} />)); await tick();
+  const saveImage = () => [...container.querySelectorAll('button')].find(b => b.textContent?.includes('이미지로 저장'))!;
+  expect(saveImage().disabled).toBe(false);
+  await input('첫 숙박일까지의 일수', '19'); await tick();
+  expect(saveImage().disabled).toBe(true);
+  expect(container.textContent).toContain('설정을 저장한 뒤 이미지로 공유할 수 있어요.');
 });
 it('keeps unsaved inputs after preview failure and retry without fetching saved values again', async () => {
   await act(async () => root.render(<SeasonHousePolicySettings crewId={17} onBack={vi.fn()} />)); await tick();
