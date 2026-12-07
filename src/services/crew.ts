@@ -1,4 +1,5 @@
 import apiClient from '../lib/axios';
+import { admissionHeaders } from '../lib/admissionTicket';
 import { 
     ApiResponse, 
     CrewDetail, 
@@ -287,9 +288,12 @@ export const prepareReservationDays = async (crewId: number, from: string, to: s
     return response.data.data;
 };
 
-export const createReservation = async (crewId: number, dates: string[], guestId?: number, stayPolicyVersion?: number, phoneSharingConsent?: boolean): Promise<ReservationCreateResponse> => {
-    const payload: ReservationCreateRequest = { dates, guestId, stayPolicyVersion, ...(phoneSharingConsent ? { phoneSharingConsent } : {}) };
-    const response = await apiClient.post<ApiResponse<ReservationCreateResponse>>(`/crews/${crewId}/reservations`, payload);
+export const createReservation = async (crewId: number, dates: string[], guestId?: number, stayPolicyVersion?: number,
+    admissionTicket?: string | null, phoneSharingConsent?: boolean): Promise<ReservationCreateResponse> => {
+    const payload: ReservationCreateRequest = { dates, guestId, stayPolicyVersion,
+        ...(phoneSharingConsent && guestId === undefined ? { phoneSharingConsent: true } : {}) };
+    const response = await apiClient.post<ApiResponse<ReservationCreateResponse>>(`/crews/${crewId}/reservations`, payload,
+        { headers: admissionHeaders(admissionTicket) });
     return response.data.data;
 };
 

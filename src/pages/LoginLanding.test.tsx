@@ -46,6 +46,7 @@ const renderLoginLanding = async (overrides?: {
   onProfileTypeNeeded?: () => void;
   organizerInviteToken?: string;
   onNaverRedirect?: (url: string) => void;
+  onBrowseEvents?: () => void;
 }) => {
   await act(async () => {
     root.render(
@@ -55,6 +56,7 @@ const renderLoginLanding = async (overrides?: {
         onProfileTypeNeeded={overrides?.onProfileTypeNeeded ?? vi.fn()}
         organizerInviteToken={overrides?.organizerInviteToken}
         onNaverRedirect={overrides?.onNaverRedirect}
+        onBrowseEvents={overrides?.onBrowseEvents}
       />,
     );
   });
@@ -64,6 +66,19 @@ const findNaverButton = () =>
   Array.from(container.querySelectorAll('button')).find((button) =>
     button.textContent?.includes('네이버 로그인'),
   )!;
+
+it('keeps signed-out event browsing and legal document access together', async () => {
+  const onBrowseEvents = vi.fn();
+  await renderLoginLanding({ onBrowseEvents });
+  const browse = Array.from(container.querySelectorAll('button')).find(button => button.textContent === '로그인 없이 이벤트 둘러보기')!;
+  await act(async () => browse.click());
+  expect(onBrowseEvents).toHaveBeenCalledOnce();
+  const terms = Array.from(container.querySelectorAll<HTMLButtonElement>('footer button')).find(button => button.textContent === '이용약관')!;
+  expect(terms).toBeTruthy();
+  await act(async () => terms.click());
+  expect(document.querySelector('[role="dialog"]')).toBeTruthy();
+  expect(login).not.toHaveBeenCalled();
+});
 
 it('omits the scope property when VITE_KAKAO_SIGNUP_SCOPES is unset', async () => {
   vi.stubEnv('VITE_KAKAO_SIGNUP_SCOPES', '');

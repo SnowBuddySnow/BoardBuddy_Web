@@ -1,3 +1,6 @@
+import { ParticipantGenderMark } from './participantGender';
+import { RoleCrown } from './RoleCrown';
+import type { CrewLeadRole } from '../../lib/rosterOrder';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { getApiErrorMessage } from '../../lib/apiError';
 import { attachLightDismissFallback, closeDialog, openModalDialog } from '../../lib/dialog';
@@ -28,6 +31,9 @@ export interface StayDetailSheetProps {
   crewId: number;
   reservationId: number;
   name: string;
+  participantGender?: 'MALE' | 'FEMALE' | null;
+  showGender?: boolean;
+  memberRole?: CrewLeadRole | null;
   /** yyyy-MM-dd */
   date: string;
   status: string;
@@ -160,8 +166,9 @@ export default function StayDetailSheet(props: StayDetailSheetProps) {
       <div className="space-y-4 p-5">
         <header className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
           <div>
-            <h2 id="stay-detail-title" className="text-lg font-bold text-[#162660]">{name}</h2>
-            <p className="mt-0.5 text-sm text-slate-600">
+            <h2 id="stay-detail-title" className="flex items-center gap-2 text-lg font-bold text-[#162660]">{name}<ParticipantGenderMark gender={props.participantGender} visible={props.showGender ?? true} /></h2>
+            <p className="mt-0.5 flex items-center gap-1 text-sm text-slate-600">
+              {props.memberRole && <><RoleCrown role={props.memberRole} /><span>{props.memberRole === 'CREW_CAPTAIN' ? '크루장' : '운영진'} ·</span></>}
               {date.replace(/-/g, '.')} · {guest ? '게스트' : '크루원'} · <strong className="font-semibold">{statusText(props)}</strong>
             </p>
           </div>

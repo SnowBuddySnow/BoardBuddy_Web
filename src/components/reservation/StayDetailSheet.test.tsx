@@ -97,3 +97,13 @@ it('shows a phone number only when the server sent one for this stay', async () 
   expect(link.textContent).toBe('010-1234-5678');
   expect(link.getAttribute('href')).toBe('tel:+821012345678');
 });
+
+it('preserves roster gender visibility and leadership in the unified detail sheet', async () => {
+  await render({ participantGender: 'FEMALE', showGender: true, memberRole: 'CREW_CAPTAIN' });
+  const title = container.querySelector('#stay-detail-title')!;
+  expect(title.querySelector('[data-gender="FEMALE"]')).not.toBeNull();
+  expect(title.querySelector('.sr-only')?.textContent).toBe(', 여성');
+  expect(container.textContent).toContain('크루장');
+  await render({ participantGender: 'FEMALE', showGender: false });
+  expect(container.querySelector('[data-gender]')).toBeNull();
+});

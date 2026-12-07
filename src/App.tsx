@@ -83,6 +83,7 @@ const CrewPermissions = lazy(() => import('./pages/CrewPermissions'));
 const RoleGuide = lazy(() => import('./pages/RoleGuide'));
 const GuestAccess = lazy(() => import('./pages/GuestAccess'));
 const OrganizerInviteAccept = lazy(() => import('./pages/OrganizerInviteAccept'));
+const PublicEvents = lazy(() => import('./pages/PublicEvents'));
 const PublicEventApply = lazy(() => import('./pages/PublicEventApply'));
 const NonMemberLookup = lazy(() => import('./pages/NonMemberLookup'));
 
@@ -204,7 +205,7 @@ function App() {
   const [eventManagerGuideReturnVisible, setEventManagerGuideReturnVisible] = useState(false);
   const isDesktop = useDesktopViewport();
   const usedDesktopLanding = useRef(false);
-  const shouldLoadPermissions = !['login', 'user_info', 'profile_type_confirmation', 'student_verification', 'crew_invite', 'season_house_invite', 'public_event', 'non_member_lookup'].includes(currentView);
+  const shouldLoadPermissions = !['login', 'user_info', 'profile_type_confirmation', 'student_verification', 'crew_invite', 'season_house_invite', 'public_events', 'public_event', 'non_member_lookup'].includes(currentView);
   const operatingMode = getOperatingMode();
   const operatingFeatures = getOperatingFeatures(operatingMode);
   const seasonHouseAvailable = operatingFeatures.season
@@ -213,6 +214,7 @@ function App() {
     && crewDetail !== null
     && crewDetail.seasonHouseActive !== false;
 
+  useEffect(() => { if (currentView === 'public_events' && !eventsEnabled()) setCurrentView('login'); }, [currentView]);
   useEffect(() => { if (currentView === 'home' && hasCrew && crewAccessResolved) { const intent = consumeStayEntry(); if (intent) { usedDesktopLanding.current = true; setSelectedStayDate(intent.date); setCurrentView(intent.view); } } }, [currentView, hasCrew, crewAccessResolved]);
 
   const canUseEventManagerGuide = shouldLoadPermissions
@@ -562,6 +564,7 @@ function App() {
       case 'login':
         return (
           <LoginLanding
+            onBrowseEvents={eventsEnabled() ? () => setCurrentView('public_events') : undefined}
             organizerInviteToken={organizerInviteToken}
             onLogin={async (restoredOrganizerInviteToken) => {
               const effectiveOrganizerInvite = restoredOrganizerInviteToken || organizerInviteToken;
@@ -597,10 +600,16 @@ function App() {
             onDebugUserInfo={() => setCurrentView('user_info')}
           />
         );
+      case 'public_events':
+        // Event discovery stays hidden for every visitor until events launch.
+        if (!eventsEnabled()) return null;
+        return <PublicEvents onLogin={() => setCurrentView('login')} onOpenEvent={code => { setPublicEventCode(code); setCurrentView('public_event'); }} />;
       case 'public_event':
         return (
           <PublicEventApply
+            key={publicEventCode}
             eventCode={publicEventCode}
+            onBrowseEvents={eventsEnabled() ? () => setCurrentView('public_events') : undefined}
             onLoginClick={() => setCurrentView('login')}
             onLookupClick={(receipt) => {
               setLookupReceiptCode(receipt || '');
@@ -848,7 +857,7 @@ function App() {
           />
         );
       case 'event_detail':
-        return <EventDetail eventId={selectedEventId || 0} onBack={() => setCurrentView(isGuestEventApplication ? 'guest_access' : 'parties')} isGuestApplication={isGuestEventApplication} onOpenEvent={(id) => openEventDetail(id)} />;
+        return <EventDetail key={selectedEventId} eventId={selectedEventId || 0} onBack={() => setCurrentView(isGuestEventApplication ? 'guest_access' : 'parties')} isGuestApplication={isGuestEventApplication} onOpenEvent={(id) => openEventDetail(id)} />;
       case 'my_parties':
         return <MyParties onBack={() => setCurrentView('home')} onEventClick={(id) => openEventDetail(id)} />;
       case 'operations_center':
@@ -960,7 +969,7 @@ function App() {
   const usesDesktopShell = isDesktop
     && (!isDashboardView || desktopShellDashboardViews.includes(currentView))
     && !isPublicGuestFlow
-    && !['login', 'user_info', 'profile_type_confirmation', 'student_verification', 'organizer_invite', 'crew_invite', 'season_house_invite', 'onboarding', 'public_event', 'non_member_lookup'].includes(currentView);
+    && !['login', 'user_info', 'profile_type_confirmation', 'student_verification', 'organizer_invite', 'crew_invite', 'season_house_invite', 'onboarding', 'public_events', 'public_event', 'non_member_lookup'].includes(currentView);
 
   const currentContent = renderCurrentView();
 
@@ -974,7 +983,7 @@ function App() {
       }>
         {showBottomNav && !isDesktop && <AccountToolbar onHome={() => setCurrentView('home')} onProfile={() => setCurrentView('my_page')}
             managementActive={getDesktopDestination() === 'operations_center'} onManage={canManage ? () => setCurrentView('operations_center') : undefined}
-            notificationRefreshKey={notificationRefreshKey} onNotifications={() => { setNotificationReturnView(currentView); setCurrentView('notifications'); }} />}
+            notificationRefreshKey={notificationRefreshKey} onNotifications={() => { if (currentView === 'notifications') return; setNotificationReturnView(currentView); setCurrentView('notifications'); }} />}
         {invalidStayEntry && <p role="alert" className="bg-amber-50 px-4 py-2 text-sm text-amber-900">숙박일을 확인할 수 없어 기본 날짜를 표시합니다. <button onClick={() => setInvalidStayEntry(false)}>닫기</button></p>}
         {/* One main landmark per screen; screens render their content in a plain [data-page-main] block (#96). */}
         {usesDesktopShell ? (

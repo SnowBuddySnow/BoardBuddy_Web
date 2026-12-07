@@ -40,9 +40,14 @@ describe('event HTTP contracts (not a browser or live-server acceptance test)', 
             const participant = { id: 42, eventId: 10, userId: 20, status };
             http.post.mockResolvedValue({ data: { data: participant } });
             expect(await joinEvent(10)).toEqual(participant);
-            expect(http.post).toHaveBeenCalledWith('/events/10/join');
+            expect(http.post).toHaveBeenCalledWith('/events/10/join', undefined, { headers: undefined });
         },
     );
+    it('sends the waiting-room ticket as a header when joining', async () => {
+        http.post.mockResolvedValue({ data: { data: { status: 'JOINED' } } });
+        await joinEvent(10, 'v1.ticket');
+        expect(http.post).toHaveBeenCalledWith('/events/10/join', undefined, { headers: { 'X-Admission-Ticket': 'v1.ticket' } });
+    });
 
     it('sends final answers atomically with exact document version/hash', async () => {
         const state = { participantStatus: 'PENDING', responses, drafts: [], items: [] };

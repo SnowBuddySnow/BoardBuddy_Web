@@ -1,3 +1,5 @@
+import { useApplicationAdmission } from '../hooks/useApplicationAdmission';
+import ApplicationQueueNotice from '../components/ApplicationQueueNotice';
 import { overlayMotion, dialogMotion } from '../lib/motion';
 import { m, AnimatePresence } from 'motion/react';
 import { EventFamilyLinks } from '../components/event/EventFamilyLinks';
@@ -38,7 +40,7 @@ import {
 import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
 import { PlanningModeBadge } from '../components/event/PlanningModeBadge';
 import { getEventActivityLabel } from '../constants/eventActivity';
-import { formatEventDateTime, getEventRegistrationLabel, getEventRegistrationState, isEventRegistrationAvailable, parseEventDateTime } from '../lib/eventDateTime';
+import { canWaitForEventOpening, formatEventDateTime, getEventRegistrationLabel, getEventRegistrationState, isEventRegistrationAvailable, parseEventDateTime } from '../lib/eventDateTime';
 import { getConsentPendingCopy, getConsentSubmissionMessage } from '../lib/eventRegistration';
 import { ConsentResponseField } from '../components/event/ConsentResponseField';
 import { LoadingState } from '../components/LoadState';
@@ -248,9 +250,13 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
         return () => window.clearTimeout(timeoutId);
     }, [event?.applicationStartsAt]);
 
+    // Applying is open, or applicants may already wait in the waiting room before opening.
+    const canApplyOrWait = (target: NonNullable<typeof event>) =>
+        isEventRegistrationAvailable(target) || canWaitForEventOpening(target);
+
     const handleJoinAction = async () => {
         if (!event || joinInFlightRef.current) return;
-        if (!isEventRegistrationAvailable(event)) {
+        if (!canApplyOrWait(event)) {
             setCurrentTime(Date.now());
             return;
         }
@@ -265,17 +271,19 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
         await executeJoinAction();
     };
 
+    const admission = useApplicationAdmission();
+
     const executeJoinAction = async () => {
         if (!event || joinInFlightRef.current) return;
         // A dialog may have stayed open beyond an admission boundary. Never trust its old render.
-        if (!isEventRegistrationAvailable(event)) {
+        if (!canApplyOrWait(event)) {
             setCurrentTime(Date.now());
             return;
         }
         joinInFlightRef.current = true;
         try {
             setActionLoading(true);
-            const participant = await joinEvent(event.id);
+            const participant = await admission.run({ path: `/events/${event.id}/admission` }, ticket => joinEvent(event.id, ticket));
             if (participant.status === 'CONSENT_PENDING') {
                 alert(getConsentPendingCopy(event.joinPolicy).alert);
             } else if (participant.status === 'PENDING') {
@@ -287,6 +295,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
             }
             await fetchEventDetail(); // Refresh
         } catch (error: unknown) {
+            if (error instanceof Error && error.name === 'AbortError') return;
             console.error('Failed to join:', error);
             const apiMessage = getApiErrorMessage(error);
             if (getApiErrorStatus(error) === 403) {
@@ -304,7 +313,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
 
     const handleConfirmConsent = async (always: boolean) => {
         setShowPhoneConsentModal(false);
-        if (!event || !isEventRegistrationAvailable(event)) {
+        if (!event || !canApplyOrWait(event)) {
             setCurrentTime(Date.now());
             return;
         }
@@ -467,6 +476,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
 
             {/* Content Container */}
             <div className="flex-1 overflow-y-auto pb-[130px]">
+            <ApplicationQueueNotice view={admission.view} onCancel={admission.cancel} />
                 {/* Hero / Cover Visual Panel */}
                 <div className="w-full min-h-52 bg-gradient-to-br from-[#162660] via-[#1e3a8a] to-[#2563eb] relative flex items-end px-5 pb-5 pt-16">
                     <div className="absolute inset-0 bg-black/10"></div>
@@ -897,6 +907,15 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                             신청 취소하기
                         </Button>
                     </div>
+                ) : registrationState === 'NOT_OPEN' && canWaitForEventOpening(event, currentTime) ? (
+                    <Button
+                        variant="primary"
+                        onClick={handleJoinAction}
+                        disabled={actionLoading}
+                        className="w-full h-12 bg-[#162660] hover:bg-[#1e3a8a] text-white border-none rounded-full font-bold shadow-md"
+                    >
+                        {actionLoading ? '대기 중...' : `대기실 입장 · ${formatDate(event.applicationStartsAt!)} 신청 시작`}
+                    </Button>
                 ) : registrationState !== 'AVAILABLE' ? (
                     <Button disabled className="w-full h-12 bg-zinc-100 border-zinc-200 text-zinc-600 rounded-full font-bold">
                         {registrationState === 'NOT_OPEN'
