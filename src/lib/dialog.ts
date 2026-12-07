@@ -24,3 +24,13 @@ export function attachLightDismissFallback(dialog: HTMLDialogElement | null) {
   dialog.addEventListener('click', handler);
   return () => dialog.removeEventListener('click', handler);
 }
+
+/** Closes a dialog and still fires `close` where the element has no close() (jsdom). */
+export function closeDialog(dialog: HTMLDialogElement | null) {
+  if (!dialog?.open) return;
+  if (typeof dialog.close === 'function') dialog.close();
+  else {
+    dialog.removeAttribute('open');
+    dialog.dispatchEvent(new Event('close'));
+  }
+}

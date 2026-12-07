@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { getApiErrorMessage } from '../../lib/apiError';
-import { attachLightDismissFallback, openModalDialog } from '../../lib/dialog';
+import { attachLightDismissFallback, closeDialog, openModalDialog } from '../../lib/dialog';
 import { settlementLabel } from '../../lib/settlement';
 import { updateReservationManagement } from '../../services/crew';
 import { upsertStayCharge, type StayChargeStatus } from '../../services/seasonHouseMatrix';
@@ -80,11 +80,9 @@ export default function StayDetailSheet(props: StayDetailSheetProps) {
   useEffect(() => {
     const node = dialog.current;
     openModalDialog(node);
-    const detach = attachLightDismissFallback(node);
-    return () => {
-      detach();
-      if (node?.open) node.close();
-    };
+    // Do not close on cleanup: closing fires onClose, and React's development double effect would
+    // dismiss the sheet as soon as it opens. Unmounting removes the dialog from the page anyway.
+    return attachLightDismissFallback(node);
   }, []);
 
   const paymentChanged = payOpen && (
@@ -164,7 +162,7 @@ export default function StayDetailSheet(props: StayDetailSheetProps) {
               {date.replace(/-/g, '.')} · {guest ? '게스트' : '크루원'} · <strong className="font-semibold">{statusText(props)}</strong>
             </p>
           </div>
-          <button type="button" onClick={() => dialog.current?.close()} disabled={busy} className="min-h-9 min-w-9 rounded-lg text-slate-500" aria-label="닫기">✕</button>
+          <button type="button" onClick={() => closeDialog(dialog.current)} disabled={busy} className="min-h-9 min-w-9 rounded-lg text-slate-500" aria-label="닫기">✕</button>
         </header>
 
         {props.children}
