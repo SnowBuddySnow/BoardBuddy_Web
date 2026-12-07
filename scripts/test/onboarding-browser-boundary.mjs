@@ -6,7 +6,8 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
     state.participants = [{ id: 71, userId: 99102, userName: '가상 부원', status: 'PENDING', createdAt: '2026-11-13T00:00:00', paymentStatus: null, managerMemo: '' }];
     state.writes = [];
     state.crewOverrides = {};
-    state.seedReservation = { participantName: '가상 부원', reservationId: 77, participantAccountId: 99102, status: 'CONFIRMED', paymentStatus: 'UNPAID', settlementStatus:'UNPAID',settlementUpdatedAt:'2026-11-13T00:00:00', managerMemo: null };
+    // A pass holder's stay has nothing to collect, so it carries no settlement.
+    state.seedReservation = { participantName: '가상 부원', reservationId: 77, participantAccountId: 99102, status: 'CONFIRMED', paymentStatus: null, settlementStatus: null, settlementUpdatedAt: null, managerMemo: null };
     state.signupEmailProofs = {};
     state.seasonPasses = {}; state.stayAnnouncements = []; state.notifications = [];
     state.delayBookingMs = 0;
@@ -195,6 +196,11 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
         if (path === '/dashboard/events/9101/consents') return respond({ items: [], consentWindowMinutes: null, configurationLocked: true });
         if (path === '/dashboard/events/9101/refund-policy') return respond({ refundPolicy: '' });
         if (path === '/dashboard/events/9101/consent-responses') return respond({ eventId: 9101, eventTitle: state.managedEvent.title, items: [], participants: [], canRevealSensitive: false, canExport: false, privateValuesRevealed: false });
+        if (path === '/crews/17/reservations/admission' && method === 'POST') {
+            // The house's room has space, so the synthetic member is admitted at once with a ticket.
+            const leaving = request.postDataJSON()?.action === 'LEAVE';
+            return respond({ status: leaving ? 'LEFT' : 'ADMITTED', sequence: 1, position: null, expiresAt: leaving ? null : Date.now() + 600000, pollAfterMs: 30000, ticket: leaving ? null : 'v1.synthetic.ticket', opensAt: null });
+        }
         if (path === '/crews/17/reservations' && method === 'POST') {
             if (state.bookingGate) await state.bookingGate;
             if (state.delayBookingMs) await new Promise(resolve => setTimeout(resolve, state.delayBookingMs));

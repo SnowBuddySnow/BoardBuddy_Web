@@ -173,24 +173,8 @@ try {
           .waitFor();
         await fits();
         await day(13).click();
-        await page.getByRole("button",{name:"공지하기",exact:true}).click();
-        const panel = page.getByRole("region", { name: "숙박자 공지" });
-        await panel
-          .getByRole("textbox", { name: "숙박 공지 내용" })
-          .fill("입실 후 청소 분담을 확인해 주세요.");
-        await panel
-          .getByRole("button", { name: "확정 숙박자에게 보내기", exact: true })
-          .click();
-        await panel
-          .getByText("2명의 서비스 알림함에 공지를 보냈습니다.", {
-            exact: true,
-          })
-          .waitFor();
-        await panel.getByText("읽음 0/2", { exact: true }).waitFor();
-        assert(
-          state.stayAnnouncements.length === 1,
-          "Announcement double sent",
-        );
+        // Stay announcements are on hold, so the crew calendar does not offer them.
+        assert(await page.getByRole("button",{name:"공지하기",exact:true}).count()===0,"Announcement button is still offered");
         assert(await page.getByText('부원 이용권 관리',{exact:true}).count()===0,'Booking calendar contains pass administration');
         await page.goto(`${origin}/?view=operations_center`);
         await page.getByRole('button',{name:'이용권 관리',exact:true}).click();
@@ -252,24 +236,11 @@ try {
         await page.getByRole('button',{name:'10박권 할당',exact:true}).click();
         await page.getByRole('dialog').getByRole('button',{name:'선택 2명에게 할당',exact:true}).click();
         await page.getByText('2명에게 이용권을 할당했습니다.',{exact:true}).waitFor();
-        await page.goto(`${origin}/?view=notifications`);
-        await page
-          .getByRole("heading", { name: "알림", exact: true })
-          .waitFor();
-        await page
-          .getByRole("button")
-          .filter({ hasText: "입실 후 청소 분담을 확인해 주세요." })
-          .click();
+        // Stay announcements are on hold, so open 나의 달력 directly instead of through an announcement notification.
+        await page.goto(`${origin}/?view=my_reservations`);
         await page
           .getByRole("heading", { name: "나의 달력", exact: true })
           .waitFor();
-        assert(state.notifications[0].read, "Notification was not marked read");
-        assert(
-          state.stayAnnouncements[0].recipients.find(
-            (item) => item.accountId === 99101,
-          ).read,
-          "Read receipt not reflected",
-        );
         await page.getByText("추가 예약 6박 가능", { exact: true }).waitFor();
         await fits();
         // The batch reservation entry point also fails closed until consent.
@@ -302,8 +273,8 @@ try {
         assert(state.writes.filter(item => item.path.endsWith('/reservations')).every(item => item.body.stayPolicyVersion === 1), "Missing policy in a booking entry point");
         await page.goto(`${origin}/?view=season_calendar`);
         await day(12).click();
-        await page.getByRole("button", { name: "이용 완료 취소", exact: true }).click();
-        assert(state.bookings.find(item => item.reservationId === 80).stayCompleted === false, "Stay completion was not persisted");
+        // Past stays complete automatically: the roster offers no manual completion toggle.
+        assert(await page.getByRole("button", { name: /이용 완료 (확인|취소)/ }).count() === 0, "Manual completion is still offered");
         await fits();
         assert(
           !state.errors.length && !state.unknown.length,

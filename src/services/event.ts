@@ -1,4 +1,5 @@
 import apiClient from '../lib/axios';
+import { admissionHeaders } from '../lib/admissionTicket';
 import { getSignupToken } from '../lib/session';
 import {
     ApiResponse,
@@ -78,11 +79,12 @@ export const getEvent = async (eventId: number): Promise<Event> => {
     return response.data.data;
 };
 
-export const joinEvent = async (eventId: number): Promise<EventParticipant> => {
+export const joinEvent = async (eventId: number, admissionTicket?: string | null): Promise<EventParticipant> => {
     if (isDevMode()) {
         return setDevEventParticipation(eventId, 'JOINED');
     }
-    const response = await apiClient.post<ApiResponse<EventParticipant>>(`/events/${eventId}/join`);
+    const response = await apiClient.post<ApiResponse<EventParticipant>>(`/events/${eventId}/join`, undefined,
+        { headers: admissionHeaders(admissionTicket) });
     return response.data.data;
 };
 
