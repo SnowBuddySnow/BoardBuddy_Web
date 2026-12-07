@@ -13,6 +13,7 @@ import { UserPlus, Sparkles, Users, Calendar as CalendarIcon, ChevronRight, Cloc
 import { getWeather, WeatherData } from '../services/weather';
 import { getEventActivityLabel } from '../constants/eventActivity';
 import { getOperatingFeatures, OperatingMode } from '../constants/operatingSeason';
+import { isCrewManagerRole } from '../constants/crewRole';
 import { PendingCrewVerificationNotice } from '../components/PendingCrewVerificationNotice';
 import { formatEventDateTime, isEventRegistrationAvailable, parseEventDateTime } from '../lib/eventDateTime';
 import { ErrorState } from '../components/LoadState';
@@ -50,6 +51,7 @@ export default function Home({
     onSeeAllPartiesClick,
     onMyPlansClick,
     onStudentVerificationClick,
+    onDashboardClick,
     operatingMode,
     crewDetail,
 }: HomeProps) {
@@ -280,7 +282,7 @@ export default function Home({
 
                 {hasCrew && (
                     <>
-                        {seasonHouseAvailable && userInfo?.crew && <NextStayCard crewId={userInfo.crew.crewId} teachingEnabled={crewDetail?.teachingEnabled === true} onOpenCalendar={onCalendarClick} onBook={onMakeReservationClick} />}
+                        {seasonHouseAvailable && userInfo?.crew && <NextStayCard crewId={userInfo.crew.crewId} teachingEnabled={crewDetail?.teachingEnabled === true} onOpenCalendar={onCalendarClick} />}
                         {seasonHouseAvailable && userInfo?.crew && <PersonalCalendarPreview crewId={userInfo.crew.crewId} onOpen={onCalendarClick} />}
                         {seasonHouseAvailable && (
                             <section>
@@ -299,6 +301,21 @@ export default function Home({
                                         </span>
                                     </span>
                                     <ChevronRight className="h-5 w-5 shrink-0 text-blue-200" />
+                                </button>
+                            </section>
+                        )}
+                        {/* New managers rarely recognise the top shield icon, so the home screen names it once more. */}
+                        {userInfo && isCrewManagerRole(userInfo.role) && (
+                            <section>
+                                <button type="button" onClick={onDashboardClick} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[#162660]/20 bg-white p-4 text-left shadow-sm hover:bg-blue-50/40">
+                                    <span className="flex min-w-0 items-center gap-3">
+                                        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#162660] text-white"><ShieldCheck className="h-5 w-5" /></span>
+                                        <span className="min-w-0">
+                                            <span className="block text-sm font-black text-brand-navy">운영 센터</span>
+                                            <span className="mt-0.5 block truncate text-xs text-zinc-500">오늘 할 일과 크루 관리를 여기서 시작해요. 위쪽 방패 아이콘도 같은 곳이에요.</span>
+                                        </span>
+                                    </span>
+                                    <ChevronRight className="h-5 w-5 shrink-0 text-zinc-300" />
                                 </button>
                             </section>
                         )}

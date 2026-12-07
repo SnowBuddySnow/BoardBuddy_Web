@@ -135,6 +135,10 @@ export type WaitlistReason = 'CREW_QUOTA_FULL' | 'HOUSE_FULL' | 'GUEST_QUOTA_FUL
 export interface ReservationBookingResponse {
     settlementStatus?: 'UNPAID' | 'PAID' | 'WAIVED' | 'REFUNDED' | null;
     settlementUpdatedAt?: string | null;
+    /** Manager-only settlement details; absent when the stay has nothing to collect. */
+    settlementAmountKrw?: number | null;
+    settlementDepositorName?: string | null;
+    settlementNote?: string | null;
     memberRole?: string | null;
     teachingRequested?: boolean;
     participantName?: string | null;

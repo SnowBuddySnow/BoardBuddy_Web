@@ -48,6 +48,7 @@ export const viewTitles: Record<View, string> = {
     dashboard_groups: '호스트 그룹',
     dashboard_group_detail: '호스트 그룹 상세',
     organizer_invite: '호스트 그룹 초대',
+    public_events: '공개 이벤트',
     public_event: '이벤트 신청',
     non_member_lookup: '비회원 신청 조회',
 };

@@ -99,3 +99,17 @@ it('saves and reloads matching booking and cancellation periods while keeping th
   await select('취소 마감 방식', 'STAY_DATE');
   expect(container.querySelector<HTMLSelectElement>('[aria-label="취소 마감 기준일"]')!.value).toBe('-7');
 });
+it('opens and closes booking at once without saving the rest of the form', async () => {
+  api.save.mockResolvedValue({ ...policy, active: false, version: (policy as { version?: number }).version });
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+  await act(async () => root.render(<SeasonHousePolicySettings crewId={17} onBack={vi.fn()} />)); await tick();
+  await input('첫 숙박일까지의 일수', '19');
+  await act(async () => [...container.querySelectorAll('button')].find(x => x.textContent === '예약 닫기')!.click());
+  expect(confirm).toHaveBeenCalled();
+  expect(api.save).toHaveBeenCalledWith(17, expect.not.objectContaining({ openOffsetDays: 19 }));
+  expect(api.save).toHaveBeenCalledWith(17, expect.objectContaining({ active: false }));
+  // The unsaved rule edit survives the switch and is still counted.
+  expect(container.querySelector<HTMLInputElement>('[aria-label="첫 숙박일까지의 일수"]')!.value).toBe('19');
+  expect(container.textContent).toContain('1개 변경됨');
+  expect([...container.querySelectorAll('button')].some(x => x.textContent === '예약 열기')).toBe(true);
+});

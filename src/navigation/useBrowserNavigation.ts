@@ -37,6 +37,7 @@ export const readNavigation = (): NavigationState => {
 
 export const navigationUrl = (route: NavigationState): string => {
     const url = new URL(window.location.href);
+    if (/^\/events(?:\/|$)/.test(url.pathname)) url.pathname = '/';
     url.searchParams.set('view', route.view === 'stats' ? 'season_calendar' : route.view);
     if (validStayKey(route.stayDate)) url.searchParams.set('date', route.stayDate); else url.searchParams.delete('date');
     if (route.view === 'crew_permissions' && route.managementSection) url.searchParams.set('section', route.managementSection); else url.searchParams.delete('section');
