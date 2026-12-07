@@ -87,6 +87,12 @@ async (page) => {
             items, responses: event.responses, drafts: event.drafts });
         if (suffix === '' && method === 'GET') return respond(event);
         if (suffix === '/refund-policy') return respond({ refundPolicy: 'Synthetic policy; no real bank transfer.' });
+        if (suffix === '/admission' && method === 'POST') {
+            // A single synthetic applicant is admitted at once; LEAVE releases nothing to keep.
+            const leaving = body?.action === 'LEAVE';
+            return respond({ status: leaving ? 'LEFT' : 'ADMITTED', sequence: 1, position: leaving ? null : 1,
+                expiresAt: leaving ? null : Date.now() + 30_000, pollAfterMs: 2000 });
+        }
         if (suffix === '/join' && method === 'POST') {
             event.currentUserStatus = 'CONSENT_PENDING';
             event.joinedCount = event.joinPolicy === 'INSTANT' ? 1 : 0;

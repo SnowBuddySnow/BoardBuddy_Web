@@ -194,6 +194,11 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
         if (path === '/dashboard/events/9101/consents') return respond({ items: [], consentWindowMinutes: null, configurationLocked: true });
         if (path === '/dashboard/events/9101/refund-policy') return respond({ refundPolicy: '' });
         if (path === '/dashboard/events/9101/consent-responses') return respond({ eventId: 9101, eventTitle: state.managedEvent.title, items: [], participants: [], canRevealSensitive: false, canExport: false, privateValuesRevealed: false });
+        if (path === '/crews/17/reservations/admission' && method === 'POST') {
+            // One synthetic applicant per house/date is admitted at once; LEAVE has nothing to release.
+            const leaving = request.postDataJSON()?.action === 'LEAVE';
+            return respond({ status: leaving ? 'LEFT' : 'ADMITTED', sequence: 1, position: leaving ? null : 1, expiresAt: leaving ? null : Date.now() + 30000, pollAfterMs: 2000 });
+        }
         if (path === '/crews/17/reservations' && method === 'POST') {
             if (state.bookingGate) await state.bookingGate;
             if (state.delayBookingMs) await new Promise(resolve => setTimeout(resolve, state.delayBookingMs));

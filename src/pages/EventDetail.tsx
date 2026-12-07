@@ -1,3 +1,5 @@
+import { useApplicationAdmission } from '../hooks/useApplicationAdmission';
+import ApplicationQueueNotice from '../components/ApplicationQueueNotice';
 import { overlayMotion, dialogMotion } from '../lib/motion';
 import { m, AnimatePresence } from 'motion/react';
 import { EventFamilyLinks } from '../components/event/EventFamilyLinks';
@@ -265,6 +267,8 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
         await executeJoinAction();
     };
 
+    const admission = useApplicationAdmission();
+
     const executeJoinAction = async () => {
         if (!event || joinInFlightRef.current) return;
         // A dialog may have stayed open beyond an admission boundary. Never trust its old render.
@@ -275,7 +279,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
         joinInFlightRef.current = true;
         try {
             setActionLoading(true);
-            const participant = await joinEvent(event.id);
+            const participant = await admission.run({ path: `/events/${event.id}/admission` }, () => joinEvent(event.id));
             if (participant.status === 'CONSENT_PENDING') {
                 alert(getConsentPendingCopy(event.joinPolicy).alert);
             } else if (participant.status === 'PENDING') {
@@ -287,6 +291,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
             }
             await fetchEventDetail(); // Refresh
         } catch (error: unknown) {
+            if (error instanceof Error && error.name === 'AbortError') return;
             console.error('Failed to join:', error);
             const apiMessage = getApiErrorMessage(error);
             if (getApiErrorStatus(error) === 403) {
@@ -467,6 +472,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
 
             {/* Content Container */}
             <div className="flex-1 overflow-y-auto pb-[130px]">
+            <ApplicationQueueNotice view={admission.view} onCancel={admission.cancel} />
                 {/* Hero / Cover Visual Panel */}
                 <div className="w-full min-h-52 bg-gradient-to-br from-[#162660] via-[#1e3a8a] to-[#2563eb] relative flex items-end px-5 pb-5 pt-16">
                     <div className="absolute inset-0 bg-black/10"></div>

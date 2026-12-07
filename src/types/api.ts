@@ -139,6 +139,7 @@ export interface ReservationBookingResponse {
     memberRole?: string | null;
     teachingRequested?: boolean;
     participantName?: string | null;
+    participantGender?: 'MALE' | 'FEMALE' | null;
     stayCompleted?: boolean;
     reservationId: number;
     participantAccountId?: number;
