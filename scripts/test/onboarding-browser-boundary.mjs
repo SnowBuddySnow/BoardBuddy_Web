@@ -6,7 +6,8 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
     state.participants = [{ id: 71, userId: 99102, userName: '가상 부원', status: 'PENDING', createdAt: '2026-11-13T00:00:00', paymentStatus: null, managerMemo: '' }];
     state.writes = [];
     state.crewOverrides = {};
-    state.seedReservation = { participantName: '가상 부원', reservationId: 77, participantAccountId: 99102, status: 'CONFIRMED', paymentStatus: 'UNPAID', settlementStatus:'UNPAID',settlementUpdatedAt:'2026-11-13T00:00:00', managerMemo: null };
+    // A pass holder's stay has nothing to collect, so it carries no settlement.
+    state.seedReservation = { participantName: '가상 부원', reservationId: 77, participantAccountId: 99102, status: 'CONFIRMED', paymentStatus: null, settlementStatus: null, settlementUpdatedAt: null, managerMemo: null };
     state.signupEmailProofs = {};
     state.seasonPasses = {}; state.stayAnnouncements = []; state.notifications = [];
     state.delayBookingMs = 0;
