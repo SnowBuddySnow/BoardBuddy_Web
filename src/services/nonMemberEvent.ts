@@ -1,4 +1,5 @@
 import apiClient from '../lib/axios';
+import { admissionHeaders } from '../lib/admissionTicket';
 import type {
     ApiResponse,
     ConsentCategory,
@@ -187,10 +188,12 @@ export async function submitNonMemberApplication(
         consentRevision?: string | null;
         consentResponses: Array<{ consentItemId: number; agreed?: boolean | null; responseText?: string | null; documentVersion?: number; contentHash?: string }>;
     },
+    admissionTicket?: string | null,
 ): Promise<NonMemberReceipt> {
     const response = await apiClient.post<ApiResponse<NonMemberReceipt>>(
         `/public/events/${encodeURIComponent(eventCode)}/non-member/apply`,
         { privacyVersion: 1, ...payload },
+        { headers: admissionHeaders(admissionTicket) },
     );
     return response.data.data;
 }

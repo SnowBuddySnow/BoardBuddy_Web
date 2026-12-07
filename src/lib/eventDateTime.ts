@@ -91,3 +91,16 @@ export const getEventRegistrationLabel = (state: EventRegistrationState): string
 
 export const isEventRegistrationAvailable = (event: RegistrationEvent, now = Date.now()): boolean =>
     getEventRegistrationState(event, now) === 'AVAILABLE';
+
+/** The server's waiting room opens this long before applications (APPLICATION_ADMISSION_PRE_OPEN). */
+export const PRE_OPEN_WAIT_MS = 30 * 60 * 1000;
+
+/**
+ * Shortly before opening, applicants can wait in the waiting room. Everyone who waits before
+ * opening is ordered at random at the opening instant, so arriving earlier gains nothing.
+ */
+export const canWaitForEventOpening = (event: RegistrationEvent, now = Date.now()): boolean => {
+    if (getEventRegistrationState(event, now) !== 'NOT_OPEN' || !event.applicationStartsAt) return false;
+    const remaining = parseEventDateTime(event.applicationStartsAt).getTime() - now;
+    return remaining > 0 && remaining <= PRE_OPEN_WAIT_MS;
+};

@@ -194,9 +194,9 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
         if (path === '/dashboard/events/9101/refund-policy') return respond({ refundPolicy: '' });
         if (path === '/dashboard/events/9101/consent-responses') return respond({ eventId: 9101, eventTitle: state.managedEvent.title, items: [], participants: [], canRevealSensitive: false, canExport: false, privateValuesRevealed: false });
         if (path === '/crews/17/reservations/admission' && method === 'POST') {
-            // One synthetic applicant per house/date is admitted at once; LEAVE has nothing to release.
+            // The house's room has space, so the synthetic member is admitted at once with a ticket.
             const leaving = request.postDataJSON()?.action === 'LEAVE';
-            return respond({ status: leaving ? 'LEFT' : 'ADMITTED', sequence: 1, position: leaving ? null : 1, expiresAt: leaving ? null : Date.now() + 30000, pollAfterMs: 2000 });
+            return respond({ status: leaving ? 'LEFT' : 'ADMITTED', sequence: 1, position: null, expiresAt: leaving ? null : Date.now() + 600000, pollAfterMs: 30000, ticket: leaving ? null : 'v1.synthetic.ticket', opensAt: null });
         }
         if (path === '/crews/17/reservations' && method === 'POST') {
             if (state.bookingGate) await state.bookingGate;

@@ -133,7 +133,7 @@ describe('real catalogue and detail admission controls with synthetic HTTP', () 
         await act(async () => buttons().find(button => button.textContent === '참여 신청하기')!.click());
         expectedPosts = 1;
         await act(async () => buttons().find(button => button.textContent === '이번만 동의하고 진행')!.click());
-        expect(http.post).toHaveBeenCalledWith('/events/1/join');
+        expect(http.post).toHaveBeenCalledWith('/events/1/join', undefined, { headers: undefined });
     });
 
     it.each([false, true])('rapid actions route catalogue clicks without writes or send one detail join (detail=%s)', async detail => {
@@ -156,7 +156,7 @@ describe('real catalogue and detail admission controls with synthetic HTTP', () 
         localStorage.setItem('phone_sharing_consent_preference', 'always');
         await render(detail); expectedPosts = detail ? 1 : 0;
         await act(async () => buttons().find(button => button.textContent === (detail ? '초대 수락하기' : '초대 수락'))!.click());
-        if (detail) expect(http.post).toHaveBeenCalledWith('/events/1/join');
+        if (detail) expect(http.post).toHaveBeenCalledWith('/events/1/join', undefined, { headers: undefined });
         else { expect(openEvent).toHaveBeenCalledWith(1); expect(http.post).not.toHaveBeenCalled(); }
     });
 

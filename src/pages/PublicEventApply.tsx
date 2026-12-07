@@ -23,7 +23,7 @@ import { SchoolPicker } from '../components/SchoolPicker';
 import { participantStatusLabel } from '../constants/displayLabels';
 import { getEventActivityLabel } from '../constants/eventActivity';
 import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
-import { formatEventDateTime, parseEventDateTime } from '../lib/eventDateTime';
+import { PRE_OPEN_WAIT_MS, formatEventDateTime, parseEventDateTime } from '../lib/eventDateTime';
 import {
     buildNonMemberLookupUrl,
     saveNonMemberConversionIntent,
@@ -167,6 +167,21 @@ export default function PublicEventApply({
         return () => { active = false; window.clearTimeout(timer); };
     }, [preview, eventCode]);
 
+    // Shortly before opening a verified guest can wait in the waiting room; the server orders
+    // everyone who waits before opening at random at the opening instant.
+    const [, setWaitTick] = useState(0);
+    const opensAtMs = preview?.registrationState === 'UPCOMING' && preview.applicationStartsAt
+        ? parseEventDateTime(preview.applicationStartsAt).getTime() : null;
+    useEffect(() => {
+        if (opensAtMs == null) return;
+        const enter = opensAtMs - PRE_OPEN_WAIT_MS - Date.now();
+        if (enter <= 0) return;
+        const id = window.setTimeout(() => setWaitTick(value => value + 1), Math.min(enter + 100, 2_147_483_647));
+        return () => window.clearTimeout(id);
+    }, [opensAtMs]);
+    const waitsForOpening = opensAtMs != null && opensAtMs - Date.now() <= PRE_OPEN_WAIT_MS;
+    const canSubmit = preview?.registrationState === 'OPEN' || waitsForOpening;
+
     const secondsLeft = challengeId ? Math.max(0, Math.ceil((expiresAt - now) / 1000)) : 0;
     const resendWait = challengeId ? Math.max(0, Math.ceil((retryAt - now) / 1000)) : 0;
 
@@ -231,7 +246,7 @@ export default function PublicEventApply({
 
     async function handleSubmitApplication(e: FormEvent) {
         e.preventDefault();
-        if (pending || applicationLock.current || !preview || !proofToken || preview.registrationState !== 'OPEN') return;
+        if (pending || applicationLock.current || !preview || !proofToken || !canSubmit) return;
         // Queue heartbeats can renew the proof. The admission API validates its current
         // server-side expiry; a 403 below restarts phone verification when needed.
         const resolvedSchoolName = useCustomSchool
@@ -271,7 +286,7 @@ export default function PublicEventApply({
         setPending(true);
         setError('');
         try {
-            const submitted = await admission.run({ path: `/public/events/${encodeURIComponent(preview.eventCode)}/non-member/admission`, payload: { proofToken } }, () => submitNonMemberApplication(preview.eventCode, {
+            const submitted = await admission.run({ path: `/public/events/${encodeURIComponent(preview.eventCode)}/non-member/admission`, payload: { proofToken } }, ticket => submitNonMemberApplication(preview.eventCode, {
                 proofToken,
                 phoneNumber: phone,
                 name: name.trim(),
@@ -282,7 +297,7 @@ export default function PublicEventApply({
                 privacyVersion: 1,
                 consentResponses,
                 consentRevision: preview.consentRevision,
-            }));
+            }, ticket));
             setReceipt(submitted);
             setStep('receipt');
         } catch (err) {
@@ -820,9 +835,9 @@ export default function PublicEventApply({
                                         <Button
                                             type="submit"
                                             className="min-h-12 w-full rounded-2xl bg-[#162660] text-sm font-black text-white"
-                                            disabled={pending || !privacyAccepted || preview.registrationState !== 'OPEN'}
+                                            disabled={pending || !privacyAccepted || !canSubmit}
                                         >
-                                            {pending ? '신청하는 중...' : preview.registrationState === 'UPCOMING' ? '신청 시작을 기다려 주세요' : '참가 신청 완료하기'}
+                                            {pending ? (waitsForOpening ? '오픈을 기다리는 중...' : '신청하는 중...') : waitsForOpening ? '대기실 입장 · 오픈되면 자동 신청' : preview.registrationState === 'UPCOMING' ? '신청 시작을 기다려 주세요' : '참가 신청 완료하기'}
                                         </Button>
                                     </div>
                                 </form>

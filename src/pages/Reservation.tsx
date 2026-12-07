@@ -1,5 +1,6 @@
 import { getApiErrorMessage } from '../lib/apiError';
-import { useReservationAdmission, ReservationDateFailed } from '../hooks/useReservationAdmission';
+import { useReservationAdmission } from '../hooks/useReservationAdmission';
+import { PRE_OPEN_WAIT_MS } from '../lib/eventDateTime';
 import ApplicationQueueNotice from '../components/ApplicationQueueNotice';
 import { parseStayDate, validStayKey, stayKey } from '../lib/stayDate';
 import '../components/reservation/crew-calendar.css';
@@ -19,7 +20,7 @@ import { reservationState } from '../lib/personalCalendar';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { useFeedback } from '../components/feedback/feedbackContext';
 import { registerGuest, GuestDetail } from '../services/guest';
-import { CrewDetail, MyReservation, ReservationResultResponse } from '../types/api';
+import { CrewDetail, MyReservation } from '../types/api';
 
 
 interface ReservationProps {
@@ -202,6 +203,17 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
         return new Date() >= openDate;
     };
 
+    // Shortly before opening a date can be chosen to wait in the waiting room; the server shuffles
+    // everyone who waits before opening at the opening instant.
+    const opensSoon = (day: number) => {
+        const openDate = openDateFor(day);
+        if (!openDate || isDayAvailable(day)) return false;
+        const remaining = openDate.getTime() - Date.now();
+        return remaining > 0 && remaining <= PRE_OPEN_WAIT_MS;
+    };
+    const canSelectDay = (day: number) => isDayAvailable(day) || opensSoon(day);
+    const waitsForOpening = selectedDays.some(opensSoon);
+
     // The earliest not-yet-open date in view and when it opens, for the countdown banner.
     const [, setOpenTick] = useState(0);
     const nextOpening = (() => {
@@ -221,6 +233,16 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
         return null;
     })();
 
+    // Re-render when the next opening's waiting room opens, so its dates become selectable.
+    const nextOpeningAt = nextOpening?.opensAt;
+    useEffect(() => {
+        if (!nextOpeningAt) return;
+        const enter = new Date(nextOpeningAt).getTime() - PRE_OPEN_WAIT_MS - Date.now();
+        if (enter <= 0) return;
+        const id = window.setTimeout(() => setOpenTick(value => value + 1), Math.min(enter + 100, 2_147_483_647));
+        return () => window.clearTimeout(id);
+    }, [nextOpeningAt]);
+
     const isPastDay = (day: number) => {
         const now = new Date();
         return new Date(currentYear, currentMonthIndex, day) < new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -235,7 +257,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
         }
 
         // Selection logic for NEW reservation
-        if (!isDayAvailable(day)) return;
+        if (!canSelectDay(day)) return;
 
         onDateChange?.(stayKey(new Date(currentYear, currentMonthIndex, day)));
         setSelectedDays(prev =>
@@ -336,18 +358,14 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
         });
 
         const guestId = isGuest && guestDetail ? guestDetail.id : undefined;
+        // The date that opens last decides whether the member waits before opening.
+        const lastOpening = [...selectedDays].sort((a, b) => (openDateFor(b)?.getTime() ?? 0) - (openDateFor(a)?.getTime() ?? 0))[0];
+        const waitDate = formattedDates[selectedDays.indexOf(lastOpening)] ?? formattedDates[0];
 
-        const results: ReservationResultResponse[] = [];
         try {
             stayLock.current = true; setSubmittingStay(true);
-            for (const date of formattedDates) {
-                const result = await admission.reserveDate(crewId, date, guestId).catch(error => {
-                    if (error instanceof ReservationDateFailed) return error.result;
-                    throw error;
-                });
-                results.push(result);
-            }
-            const result = { results };
+            // One waiting-room admission covers every selected date in a single request.
+            const result = await admission.reserveDates(crewId, formattedDates, guestId, waitDate);
             const failed = result.results?.filter(item => !item.success) ?? [];
             if (!result.results?.length || failed.length) {
                 const reason = failed.find(item => item.message)?.message;
@@ -370,12 +388,8 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
             await fetchReservations();
             if (error instanceof Error && error.name === 'AbortError') return;
             console.error("Reservation creation failed:", error);
-            const completed = results.filter(item => item.success).length;
             const reason = getApiErrorMessage(error) || '연결 상태를 확인한 뒤 다시 시도해 주세요.';
-            showResult({ tone: 'error',
-                title: completed ? '일부 날짜의 신청을 마치지 못했어요' : '예약 신청을 마치지 못했어요',
-                body: completed ? `${reason} 이미 처리된 ${completed}일 예약은 유지돼요. 크루 달력에서 결과를 확인한 뒤 남은 날짜를 다시 신청해 주세요.` : reason,
-            });
+            showResult({ tone: 'error', title: '예약 신청을 마치지 못했어요', body: reason });
         } finally { stayLock.current = false; setSubmittingStay(false); }
     };
 
@@ -428,7 +442,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
                             // Recalculate availability here or pass it in. Check if day is valid.
                             // Ideally we compute full availability in logic above to keep render clean,
                             // but local logic 'isDayAvailable' calls are fine if not too heavy.
-                            const isAvailable = isDayAvailable(day);
+                            const isAvailable = canSelectDay(day);
 
                             // "Today" check
                             // We highlight today specifically if needed, but for availability:
@@ -487,7 +501,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
                                 onClick={handleSubmit}
                                 className="reservation-primary w-full h-14 text-base"
                             >
-                                {selectedDays.length ? `${selectedDays.length}일 예약 신청` : '날짜를 선택해주세요'}
+                                {selectedDays.length ? (waitsForOpening ? `오픈 대기 · ${selectedDays.length}일 예약 신청` : `${selectedDays.length}일 예약 신청`) : '날짜를 선택해주세요'}
                             </Button>
                         </div>
                         </div>
@@ -507,7 +521,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
                             onClick={() => { if (policyDates === selectionKey) void handleSubmit(); else setConsentSheetOpen(true); }}
                             className="reservation-primary h-12 shrink-0 px-5 text-sm"
                         >
-                            {selectedDays.length ? `${selectedDays.length}일 예약 신청` : '예약 신청'}
+                            {selectedDays.length ? (waitsForOpening ? `오픈 대기 · ${selectedDays.length}일` : `${selectedDays.length}일 예약 신청`) : '예약 신청'}
                         </Button>
                     </div>
                 </div>
