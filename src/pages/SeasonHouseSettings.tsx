@@ -95,6 +95,8 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
   const [issuedUrl, setIssuedUrl] = useState('');
   const [copied, setCopied] = useState(false);
   const [creatingInvite, setCreatingInvite] = useState(false);
+  // One page held three jobs; tabs keep the house rules, the joined crews and invitations apart (#12).
+  const [tab, setTab] = useState<'rules' | 'crews' | 'invite'>('rules');
 
   const hydrate = useCallback((detail: SeasonHouseDetailView | null, selfWrite?: SelfWrite, reset = false) => {
     setEditor(old => detail ? mergeHouseEditor(old, detail, selfWrite, reset) : null);
@@ -418,6 +420,16 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
               </p>
             )}
 
+            <div role="tablist" aria-label="시즌방 설정 영역" className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-100 p-1">
+              {([['rules', '시즌방 규칙'], ['crews', '참여 크루'], ['invite', '공동 사용 초대']] as const).map(([key, label]) => (
+                <button key={key} type="button" role="tab" id={`sh-tab-${key}`} aria-controls={`sh-panel-${key}`} aria-selected={tab === key}
+                  onClick={() => setTab(key)}
+                  className={`min-h-11 rounded-xl text-sm font-semibold ${tab === key ? 'bg-white text-[#162660] shadow-sm' : 'text-slate-500'}`}>
+                  {label}{key === 'rules' && policyDirty ? <span className="ml-1 text-rose-600" aria-label="저장하지 않은 변경 있음">•</span> : null}
+                </button>
+              ))}
+            </div>
+            <div role="tabpanel" id="sh-panel-rules" aria-labelledby="sh-tab-rules" hidden={tab !== 'rules'} className="space-y-5">
             {house.shared && (
               <section className="rounded-2xl border bg-white p-5">
                 <h2 className="font-bold">공동 시즌방 이름</h2>
@@ -444,6 +456,8 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
               />
             )}
 
+            </div>
+            <div role="tabpanel" id="sh-panel-crews" aria-labelledby="sh-tab-crews" hidden={tab !== 'crews'} className="space-y-5">
             {/* 2. Connected Crews & Guaranteed Quotas */}
             <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -701,6 +715,8 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
               </div>
             </section>
 
+            </div>
+            <div role="tabpanel" id="sh-panel-invite" aria-labelledby="sh-tab-invite" hidden={tab !== 'invite'} className="space-y-5">
             {/* 3. Shared Season House Invitation Link */}
             <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
               <div className="flex items-center gap-2 text-[#162660]">
@@ -806,6 +822,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                 </div>
               )}
             </section>
+            </div>
           </>
         )}
       </fieldset>
