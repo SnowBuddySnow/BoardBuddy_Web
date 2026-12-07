@@ -3,13 +3,14 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const api = vi.hoisted(() => ({ getUserInfo: vi.fn(), getCrewInfo: vi.fn(), updateCrew: vi.fn(), resetCrewPin: vi.fn(),
+const api = vi.hoisted(() => ({ getUserInfo: vi.fn(), getCrewInfo: vi.fn(), updateCrew: vi.fn(), updateJoinRequests: vi.fn(),
     discoverCrews: vi.fn(), applyToCrew: vi.fn(), getCrewManagers: vi.fn(), getCrewMembers: vi.fn(),
     getApplicants: vi.fn(), manageApplicant: vi.fn() }));
 vi.mock('../services/crew', () => api);
 vi.mock('../services/user', () => ({ getUserInfo: api.getUserInfo }));
 vi.mock('../services/schools', () => ({ getSchools: async () => [] }));
 vi.mock('./Promote', () => ({ default: () => null }));
+vi.mock('../components/onboarding/CrewInvitationPanel', () => ({ CrewInvitationPanel: () => null }));
 import SearchCrew from './SearchCrew';
 import CrewSettings from './CrewSettings';
 import CrewMember from './CrewMember';
@@ -32,7 +33,7 @@ describe('temporary school-verification requirement pause', () => {
         const join = Array.from(container.querySelectorAll('button')).find(node => node.textContent === '가입')!;
         await act(async () => join.click());
         expect(container.textContent).not.toContain('학교 인증을 완료한 계정만');
-        expect(container.querySelector('input[aria-label="4자리 가입 PIN"]')).not.toBeNull();
+        expect(Array.from(container.querySelectorAll('button')).some(node => node.textContent === '가입 신청')).toBe(true);
     });
 
     it('disables re-enabling the requirement and does not overwrite the saved crew preference', async () => {
@@ -63,7 +64,7 @@ describe('temporary school-verification requirement pause', () => {
         api.updateCrew.mockResolvedValue(undefined);
         await act(async () => root.render(<CrewSettings onBack={vi.fn()} />));
         const label = Array.from(container.querySelectorAll('label')).find(node => node.textContent?.includes('학교 이메일 인증 시 자동 승인'))!;
-        expect(label.textContent).toContain('가입 신청 후 인증을 완료해도');
+        expect(label.closest('section')!.textContent).toContain('가입 신청 후 인증을 마쳐도');
         const checkbox = label.querySelector('input')!;
         expect(checkbox.checked).toBe(enabled);
         expect(checkbox.disabled).toBe(false);

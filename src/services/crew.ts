@@ -30,6 +30,8 @@ export interface DiscoverableCrew {
     schoolVerificationEnforcementEnabled?: boolean;
     configuredSchoolVerificationRequired?: boolean;
     verifiedSchoolAutoJoinEnabled?: boolean;
+    /** The crew takes members only through invitation links. */
+    joinRequestsClosed?: boolean;
 }
 
 export interface CrewJoinResult {
@@ -120,18 +122,10 @@ export const manageApplicant = async (crewId: number, applicationId: number, dec
     await apiClient.post(`/crews/${crewId}/applications/${applicationId}/approve`, { decision });
 };
 
-export const resetCrewPin = async (crewId: number): Promise<string> => {
-    if (hasDevOverride()) return '2026';
-    const response = await apiClient.post<ApiResponse<{ pin?: string; crewPin?: string }>>(`/crews/${crewId}/pin/reset`);
-    return response.data.data.pin || response.data.data.crewPin || '2026';
-};
-
-export const applyToCrew = async (crewId: number, crewPIN: string): Promise<CrewJoinResult> => {
-    if (hasDevOverride()) {
-        if (!/^[0-9]{4}$/.test(crewPIN)) throw new Error('PIN must be 4 digits');
-        return { crewId, status: 'PENDING' };
-    }
-    const response = await apiClient.post<ApiResponse<CrewJoinResult | null>>(`/crews/${crewId}/applications`, { crewPIN });
+/** Crew search no longer asks for a PIN; the crew's own settings decide approval. */
+export const applyToCrew = async (crewId: number): Promise<CrewJoinResult> => {
+    if (hasDevOverride()) return { crewId, status: 'PENDING' };
+    const response = await apiClient.post<ApiResponse<CrewJoinResult | null>>(`/crews/${crewId}/applications`, {});
     // Older backends return an empty body after creating a pending application.
     return response.data.data ?? { crewId, status: 'PENDING' };
 };
@@ -337,4 +331,26 @@ export const applyForTeaching = async (crewId: number, reservationId: number): P
 
 export const withdrawFromTeaching = async (crewId: number, reservationId: number): Promise<void> => {
     await apiClient.delete(`/crews/${crewId}/reservations/${reservationId}/teaching`);
+};
+
+export interface JoinRequestsUpdate {
+    closed: boolean;
+    /** Only read when closing: revoke the invitation links that can still be used. */
+    revokeInviteLinks?: boolean;
+    /** Only read when closing: approve waiting applicants instead of declining them. */
+    approvePendingApplications?: boolean;
+}
+
+export interface JoinRequestsResult {
+    closed: boolean;
+    revokedInviteLinks: number;
+    approvedApplications: number;
+    rejectedApplications: number;
+}
+
+/** 가입 신청 받기 on/off. Closing also turns off 무조건 승인 모드 on the server. */
+export const updateJoinRequests = async (crewId: number, update: JoinRequestsUpdate): Promise<JoinRequestsResult> => {
+    if (hasDevOverride()) return { closed: update.closed, revokedInviteLinks: 0, approvedApplications: 0, rejectedApplications: 0 };
+    const response = await apiClient.put<ApiResponse<JoinRequestsResult>>(`/crews/${crewId}/join-requests`, update);
+    return response.data.data;
 };
