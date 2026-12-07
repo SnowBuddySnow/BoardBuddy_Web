@@ -3,6 +3,9 @@ name: Web CI
 on:
   push:
     branches: [ develop, main ]
+    paths-ignore:
+      - '.github/workflows/ci-cd.yml'
+      - 'LICENSE'
   pull_request:
     branches: [ develop, main ]
 
