@@ -88,3 +88,12 @@ it('asks for a reason when cancelling after the deadline and hides management fo
   expect(container.querySelector('textarea')).toBeNull();
   expect(button('예약 취소')).toBeUndefined();
 });
+
+it('shows a phone number only when the server sent one for this stay', async () => {
+  await render();
+  expect(document.querySelector('a[href^="tel:"]')).toBeNull();
+  await render({ phoneNumber: '+821012345678' });
+  const link = document.querySelector<HTMLAnchorElement>('a[href^="tel:"]')!;
+  expect(link.textContent).toBe('010-1234-5678');
+  expect(link.getAttribute('href')).toBe('tel:+821012345678');
+});

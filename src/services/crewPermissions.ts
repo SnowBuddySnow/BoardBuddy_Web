@@ -9,6 +9,8 @@ export interface CrewMemberAccess {
   displayName: string | null;
   crewRole: CrewRole;
   joinedAt?: string | null;
+  /** Managers only, for members who chose 항상 동의. */
+  phoneNumber?: string | null;
 }
 
 const DEV_CREW_ACCESS_KEY = 'dev_crew_member_roles';
