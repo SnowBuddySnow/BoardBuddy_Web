@@ -189,6 +189,16 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
         ?.filter(r => r.status === 'pending' || r.status === 'waiting') // Assuming 'waiting' or 'pending'
         .map(r => parseInt(r.date.split('-')[2], 10)) || [];
 
+    /** What a screen reader hears after the date: how full the day is and whether I have a stay there. */
+    const describeDay = (day: number) => {
+        const confirmed = calendarData?.calendar?.find(item => item.date === formatDate(day))?.confirmed_count;
+        return [
+            confirmed !== undefined && `확정 ${confirmed}명`,
+            ({ LOW: '여유', MEDIUM: '보통', HIGH: '혼잡' } as Record<string, string>)[getOccupancyStatus(day) ?? ''] ?? '현황 없음',
+            confirmedDays.includes(day) ? '내 예약 있음' : pendingDays.includes(day) ? '내 대기 있음' : null,
+        ].filter(Boolean).join(', ');
+    };
+
     const handleCreateReservation = async () => {
         if (policyDate !== formatDate(selectedDay)) return;
         if (readOnly || (currentMonthIndex >= 3 && currentMonthIndex <= 8) || !crewOpen || mutationBusy.current || !detailsCache[formatDate(selectedDay)]?.bookable) return;
@@ -477,7 +487,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                     <Calendar
                         variant="crew-classic"
                         className="mb-3"
-                        dayDescription={day => ({ LOW: '여유', MEDIUM: '보통', HIGH: '혼잡', '': '현황 없음' }[getOccupancyStatus(day) ?? ''] ?? '현황 없음')}
+                        dayDescription={describeDay}
                         footer={<><div className="crew-calendar-legend" aria-label="혼잡도 안내">
                             {(['LOW', 'MEDIUM', 'HIGH'] as const).map(status => <span key={status}>
                                 <i aria-hidden="true" className={`crew-occupancy-dot ${{ LOW: 'reservation-dot-low', MEDIUM: 'reservation-dot-medium', HIGH: 'reservation-dot-high', NONE: 'reservation-dot-none' }[status]}`} />

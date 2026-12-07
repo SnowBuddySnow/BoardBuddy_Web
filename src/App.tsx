@@ -983,7 +983,7 @@ function App() {
       }>
         {showBottomNav && !isDesktop && <AccountToolbar onHome={() => setCurrentView('home')} onProfile={() => setCurrentView('my_page')}
             managementActive={getDesktopDestination() === 'operations_center'} onManage={canManage ? () => setCurrentView('operations_center') : undefined}
-            notificationRefreshKey={notificationRefreshKey} onNotifications={() => { setNotificationReturnView(currentView); setCurrentView('notifications'); }} />}
+            notificationRefreshKey={notificationRefreshKey} onNotifications={() => { if (currentView === 'notifications') return; setNotificationReturnView(currentView); setCurrentView('notifications'); }} />}
         {invalidStayEntry && <p role="alert" className="bg-amber-50 px-4 py-2 text-sm text-amber-900">숙박일을 확인할 수 없어 기본 날짜를 표시합니다. <button onClick={() => setInvalidStayEntry(false)}>닫기</button></p>}
         {/* One main landmark per screen; screens render their content in a plain [data-page-main] block (#96). */}
         {usesDesktopShell ? (
