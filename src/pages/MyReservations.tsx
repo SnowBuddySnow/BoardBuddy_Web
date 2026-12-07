@@ -19,6 +19,8 @@ import { localDateKey, reservationOn, reservationState } from '../lib/personalCa
 import { getUserInfo } from '../services/user';
 import { getReservationDetail, getCrewInfo, getMyCrewCalendar, cancelReservation, applyForTeaching, withdrawFromTeaching } from '../services/crew';
 import type { MyReservation } from '../types/api';
+import AddToCalendar from '../components/AddToCalendar';
+import { stayEntry } from '../lib/calendarReminder';
 
 export default function MyReservations({ onBack, onCrewClick, initialDate, onDateChange, canBook = true }: { onBack: () => void; onCrewClick?: (date?: string) => void; initialDate?: string | null; onDateChange?: (date: string) => void; canBook?: boolean }) {
     const admission = useReservationAdmission();
@@ -111,6 +113,7 @@ export default function MyReservations({ onBack, onCrewClick, initialDate, onDat
                     <h2 className="font-bold text-[#162660]">{selected.replace(/-/g,'.')}</h2>
                     {!loading && !reservation && !error && <BuddyNote>버디와 다음 시즌방 일정을 준비해 보세요.</BuddyNote>}
                     <p role="status" className="my-3 text-sm text-slate-600">{error ? '예약 현황을 확인할 수 없습니다.' : loading ? '현황을 확인하고 있어요.' : state==='confirmed' ? '예약이 확정되었습니다.' : state==='waiting' ? `예약 대기 ${reservation?.waiting_order ?? '-'}번입니다.` : '예약 내역이 없습니다.'}</p>
+                    {state === 'confirmed' && <AddToCalendar className="mb-3" entry={stayEntry({ stayDate: selected })} filename={`boardbuddy-stay-${selected}.ics`} />}
                     {state === 'waiting' && <div className="mb-3"><WaitlistProgress position={reservation?.waiting_order} /></div>}
                     {(reservation?.teaching || (state==='confirmed' && teachingEnabled)) && <label className="mb-3 flex min-h-12 items-center justify-between rounded-xl bg-brand-cream px-3 text-sm font-bold text-zinc-800">강습 신청<input type="checkbox" role="switch" aria-label="강습 신청" checked={reservation?.teaching === true} disabled={busy || loading} onChange={() => void mutate('teaching')} /></label>}
                     {!newBookingAllowed && !reservation && <p className="my-3 text-sm text-slate-600">현재 신규 예약을 받지 않습니다. 이전 이용 기록은 계속 확인할 수 있어요.</p>}
