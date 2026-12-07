@@ -13,6 +13,7 @@ import { ReservationLayout } from "../components/reservation/ReservationLayout";
 import PersonalCalendarPreview from "../components/PersonalCalendarPreview";
 import SeasonPassCard from "../components/reservation/SeasonPassCard";
 import BuddyMascot from "../components/BuddyMascot";
+import LegalDocuments from "../components/LegalDocuments";
 import { SkeletonCard } from "../components/Skeleton";
 import { getUserInfo } from "../services/user";
 import type { UserDetail } from "../types/api";
@@ -246,6 +247,8 @@ export default function MyPage({
             </button>
           </>
         )}
+        {/* Outside the loading/error/profile branches so the documents stay reachable in every state. */}
+        <LegalDocuments />
       </div>
     </ReservationLayout>
   );
