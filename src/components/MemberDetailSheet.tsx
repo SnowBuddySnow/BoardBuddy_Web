@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { attachLightDismissFallback, openModalDialog } from '../lib/dialog';
+import { attachLightDismissFallback, closeDialog, openModalDialog } from '../lib/dialog';
 import { crewRoleLabel } from '../constants/displayLabels';
 import type { CrewMemberAccess } from '../services/crewPermissions';
 import { getMemberUnpaidCount } from '../services/operations';
@@ -37,8 +37,8 @@ export default function MemberDetailSheet({ crewId, member, showSeason, onClose 
   useEffect(() => {
     const node = dialog.current;
     openModalDialog(node);
-    const detach = attachLightDismissFallback(node);
-    return () => { detach(); if (node?.open) node.close(); };
+    // Closing on cleanup would fire onClose during React's development double effect.
+    return attachLightDismissFallback(node);
   }, []);
 
   useEffect(() => {
@@ -68,7 +68,7 @@ export default function MemberDetailSheet({ crewId, member, showSeason, onClose 
               {crewRoleLabel[member.crewRole]}{member.joinedAt ? ` · ${member.joinedAt.slice(0, 10).replace(/-/g, '.')} 가입` : ''}
             </p>
           </div>
-          <button type="button" onClick={() => dialog.current?.close()} className="min-h-9 min-w-9 rounded-lg text-slate-500" aria-label="닫기">✕</button>
+          <button type="button" onClick={() => closeDialog(dialog.current)} className="min-h-9 min-w-9 rounded-lg text-slate-500" aria-label="닫기">✕</button>
         </header>
 
         {showSeason && (
