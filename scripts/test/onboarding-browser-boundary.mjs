@@ -90,6 +90,8 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
             item.settlementStatus=body.paymentStatus;item.paymentStatus=['PAID','UNPAID'].includes(body.paymentStatus)?body.paymentStatus:null;item.settlementUpdatedAt=`2026-11-13T00:00:${String(state.writes.length+1).padStart(2,'0')}`;
             state.writes.push({path,body});return respond({id:1,chargeKind:'STAY_USAGE_FEE',reservationId:item.reservationId,amountKrw:25000,paymentStatus:item.settlementStatus,updatedAt:item.settlementUpdatedAt});
         }
+        if (path === '/crews/17/operations/today' && method === 'GET') return respond({ date: '2026-11-15', pendingJoinRequests: 0, unpaidCharges: 0, pendingGuestApprovals: 0, staysTonight: state.bookings.filter(item => item.status === 'CONFIRMED').length });
+        if (/^\/crews\/17\/operations\/members\/\d+\/unpaid$/.test(path) && method === 'GET') return respond({ unpaidCount: 0 });
         if (path === '/crews/17/applications' && method === 'GET') return respond([]);
         if (path === '/crews/17/season-house/usage-summary') return respond({from:url.searchParams.get('from'),to:url.searchParams.get('to'),members:[],guests:[]});
         if (path.startsWith('/crews/17/memberships/102/removal')) {
