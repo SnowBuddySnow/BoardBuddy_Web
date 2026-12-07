@@ -32,7 +32,6 @@ const crewManagerPermissions = [
 
 const captainPermissions = [
   '크루 이름 변경',
-  '가입 PIN 확인·재발급',
   '크루 매니저 부여·회수',
   '학교 연동 요청',
 ] as const;

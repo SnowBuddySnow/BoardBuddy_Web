@@ -13,6 +13,7 @@ import {
 } from "../services/crewPermissions";
 import { crewRoleLabel } from "../constants/displayLabels";
 import SearchField from "../components/SearchField";
+import MemberDetailSheet from "../components/MemberDetailSheet";
 import { isCrewManagerRole, PASS_PERMISSION_NOTE } from "../constants/crewRole";
 import "../components/reservation/reservation.css";
 
@@ -61,6 +62,8 @@ export default function CrewPermissions({
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<"ALL" | CrewMemberAccess["crewRole"]>("ALL");
+  const [sort, setSort] = useState<"name" | "joined">("name");
+  const [detail, setDetail] = useState<CrewMemberAccess>();
   const [changingRole, setChangingRole] = useState(false);
   const [error, setError] = useState("");
 
@@ -145,7 +148,10 @@ export default function CrewPermissions({
   const normalizedQuery = query.trim().toLowerCase();
   const visibleMembers = members.filter(member =>
     (roleFilter === "ALL" || member.crewRole === roleFilter)
-    && (!normalizedQuery || (member.displayName || `User ${member.accountId}`).toLowerCase().includes(normalizedQuery)));
+    && (!normalizedQuery || (member.displayName || `User ${member.accountId}`).toLowerCase().includes(normalizedQuery)))
+    .sort((a, b) => sort === "joined"
+      ? (b.joinedAt ?? "").localeCompare(a.joinedAt ?? "")
+      : (a.displayName ?? "").localeCompare(b.displayName ?? "", "ko"));
 
   return (
     <div className="reservation-shell flex h-full flex-1 flex-col overflow-hidden bg-[#FAF8F3]">
@@ -202,6 +208,15 @@ export default function CrewPermissions({
               <option value="CREW_MANAGER">{crewRoleLabel.CREW_MANAGER}</option>
               <option value="CREW_MEMBER">{crewRoleLabel.CREW_MEMBER}</option>
             </select>
+            <select
+              aria-label="정렬"
+              value={sort}
+              onChange={event => setSort(event.target.value as typeof sort)}
+              className="min-h-12 rounded-2xl border border-zinc-200 bg-white px-4 text-sm font-semibold text-zinc-800"
+            >
+              <option value="name">이름순</option>
+              <option value="joined">최근 가입순</option>
+            </select>
           </div>
         )}
         {error && (!canManageCrew || section === "permissions") && (
@@ -225,6 +240,9 @@ export default function CrewPermissions({
                 역할 변경은 크루장만 할 수 있어요. {PASS_PERMISSION_NOTE}
               </p>
             )}
+            <p className="border-b border-slate-100 px-5 py-2.5 text-xs font-semibold text-slate-600">
+              멤버 {members.length}명{visibleMembers.length !== members.length ? ` 중 ${visibleMembers.length}명 표시` : ''} · 이름을 누르면 운영진 전용 상세를 볼 수 있어요.
+            </p>
             {visibleMembers.length === 0 && (
               <p role="status" className="px-5 py-6 text-center text-sm text-zinc-600">조건에 맞는 멤버가 없어요.</p>
             )}
@@ -241,9 +259,9 @@ export default function CrewPermissions({
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <UserRound aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" />
-                    <p className="truncate text-sm font-bold text-zinc-900">
+                    <button type="button" onClick={() => setDetail(member)} aria-label={`${name} 상세 보기`} className="min-h-9 truncate text-left text-sm font-bold text-zinc-900 underline-offset-2 hover:underline">
                       {name}
-                    </p>
+                    </button>
                   </div>
                   <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${
                     member.crewRole === "CREW_CAPTAIN"
@@ -280,6 +298,7 @@ export default function CrewPermissions({
             })}
           </div>
         )}
+        {detail && crewId && <MemberDetailSheet key={detail.accountId} crewId={crewId} member={detail} showSeason onClose={() => setDetail(undefined)} />}
         {removal && <div role="dialog" aria-modal="true" aria-labelledby="member-removal-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"><section className="max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5"><h2 id="member-removal-title" className="text-lg font-bold">{removal.displayName || '이 멤버'}님을 크루에서 내보낼까요?</h2><p className="mt-2 text-sm text-slate-600">{crewName}의 소속만 종료합니다. 계정과 과거 기록은 삭제되지 않습니다. 이벤트 참가는 자동 취소되지 않으며, 기존 이용권은 새 소속으로 자동 이전되지 않습니다.</p>{impact ? <div className="my-3 rounded-xl bg-slate-50 p-3 text-sm"><p>보존할 이용권 {impact.retainedPassCount}개 · 미입금 정산 {impact.unpaidChargeCount}건</p>{impact.futureReservationCount > 0 ? <p role="alert" className="mt-2 font-bold text-red-700">미래 숙박 예약·대기 {impact.futureReservationCount}건을 먼저 정리해 주세요: {impact.futureReservationDates.join(', ')}</p> : <p className="mt-2">미래 숙박 예약·대기가 없어 소속을 종료할 수 있습니다.</p>}</div> : !removalError && <p role="status" className="my-3">예약·이용권 영향을 확인하고 있어요…</p>}<label className="mt-3 block text-sm font-bold">내보내기 사유<textarea aria-label="내보내기 사유" value={reason} onChange={e => setReason(e.target.value)} disabled={removing} maxLength={300} rows={3} className="reservation-input mt-1 w-full" /></label>{removalError && <p role="alert" className="mt-3 text-sm text-red-700">{removalError}</p>}<div className="mt-4 flex gap-3"><button disabled={removing} onClick={() => setRemoval(undefined)} className="reservation-secondary flex-1 py-3">취소</button>{removalError && <button disabled={removing} onClick={() => void inspectRemoval(removal, true)} className="reservation-secondary flex-1">다시 확인</button>}<button disabled={removing || !impact || impact.futureReservationCount > 0 || !reason.trim()} onClick={() => void confirmRemoval()} className="flex-1 rounded-xl bg-red-700 py-3 font-bold text-white disabled:opacity-40">{removing ? '처리 중…' : '내보내기'}</button></div></section></div>}
       </div>
     </div>

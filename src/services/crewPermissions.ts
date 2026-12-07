@@ -8,6 +8,7 @@ export interface CrewMemberAccess {
   accountId: number;
   displayName: string | null;
   crewRole: CrewRole;
+  joinedAt?: string | null;
 }
 
 const DEV_CREW_ACCESS_KEY = 'dev_crew_member_roles';

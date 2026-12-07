@@ -43,3 +43,22 @@ export const getOperationsContext = async (): Promise<OperationsContext> => {
   const response = await apiClient.get<ApiResponse<OperationsContext>>('/operations/context');
   return response.data.data;
 };
+
+/** What a crew's managers still have to handle today, counted by the server. */
+export interface OperationsToday {
+  date: string;
+  pendingJoinRequests: number;
+  unpaidCharges: number;
+  pendingGuestApprovals: number;
+  staysTonight: number;
+}
+
+export const getOperationsToday = async (crewId: number): Promise<OperationsToday> => {
+  const response = await apiClient.get<ApiResponse<OperationsToday>>(`/crews/${crewId}/operations/today`);
+  return response.data.data;
+};
+
+export const getMemberUnpaidCount = async (crewId: number, accountId: number): Promise<number> => {
+  const response = await apiClient.get<ApiResponse<{ unpaidCount: number }>>(`/crews/${crewId}/operations/members/${accountId}/unpaid`);
+  return response.data.data.unpaidCount;
+};
