@@ -43,7 +43,10 @@ export interface CrewDetail {
     schoolVerificationEnforcementEnabled?: boolean;
     configuredSchoolVerificationRequired?: boolean;
     verifiedSchoolAutoJoinEnabled?: boolean;
+    /** 무조건 승인 모드: invitation links and crew search requests join at once. */
     inviteLinkAutoJoinEnabled?: boolean;
+    /** 가입 신청 불가: crew search takes no requests; invitation links still work. */
+    joinRequestsClosed?: boolean;
 }
 
 export interface CrewSimple {

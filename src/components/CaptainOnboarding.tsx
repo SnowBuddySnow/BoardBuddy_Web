@@ -72,11 +72,11 @@ const allSteps: OnboardingStep[] = [
     navigationLabel: '크루 준비',
     eyebrow: '02 · 크루의 기준 만들기',
     title: '사람을 초대하기 전에 크루 정보를 먼저 정리해요',
-    description: '크루 이름, 가입 PIN, 학교 연동 상태는 모든 멤버가 처음 마주하는 운영 기준입니다.',
+    description: '크루 이름, 가입 방식, 학교 연동 상태는 모든 멤버가 처음 마주하는 운영 기준입니다.',
     icon: Settings2,
     points: [
       '크루 이름과 학교 정보를 실제 운영 기준에 맞게 확인해요.',
-      '가입 PIN은 필요한 사람에게만 공유하고, 노출되었다면 바로 재발급해요.',
+      '크루 검색으로 가입 신청을 받을지, 초대 링크로만 받을지 정해요.',
     ],
     action: { label: '크루 설정 열기', destination: 'crew_settings' },
   },
@@ -127,7 +127,7 @@ const allSteps: OnboardingStep[] = [
     description: '완료하면 이 안내는 자동으로 열리지 않습니다. 내 정보에서 언제든 다시 볼 수 있어요.',
     icon: ClipboardCheck,
     points: [
-      '크루 정보와 가입 PIN을 확인했어요.',
+      '크루 정보와 가입 방식을 확인했어요.',
       '함께 운영할 크루 매니저를 지정했어요.',
       `${SEASON_HOUSE_RESERVATIONS_ENABLED ? '예약' : '크루 가입'}${eventsEnabled() ? '과 이벤트' : ''}의 담당자를 정했어요.`,
       '개인정보를 필요한 범위에서만 다루기로 했어요.',
@@ -167,7 +167,7 @@ function RoleStackVisual() {
 function CrewFoundationVisual() {
   const items = [
     { icon: UsersRound, title: '크루 이름', copy: '멤버가 알아보기 쉬운 이름' },
-    { icon: KeyRound, title: '가입 PIN', copy: '공유 범위 확인과 재발급' },
+    { icon: KeyRound, title: '가입 방식', copy: '가입 신청과 초대 링크' },
     { icon: School, title: '학교 연동', copy: '소속과 승인 상태 확인' },
   ];
   return (

@@ -61,7 +61,7 @@ try {
         const homeBox = await home.boundingBox(); const continueBox = await continuation.boundingBox();
         assert(homeBox && continueBox && continueBox.x - homeBox.x >= 16 && homeBox.x + homeBox.width - continueBox.x - continueBox.width >= 16, `Home continuation has no side margins at ${width}`);
         assert(homeBox.width >= Math.min(1100, (width >= 1024 ? width - 256 : width) - 8), `Home is constrained to a phone frame at ${width}`);
-        const join = page.getByRole('button', { name: '크루 가입하기 크루를 찾아 PIN으로 가입 신청하세요.', exact: true });
+        const join = page.getByRole('button', { name: '크루 가입하기 크루를 찾아 가입 신청하세요.', exact: true });
         const create = page.getByRole('button', { name: '크루 만들기 새 크루를 등록하고 운영을 시작하세요.', exact: true });
         if (width >= 768) {
             const a = await join.boundingBox(); const b = await create.boundingBox();
@@ -234,7 +234,7 @@ try {
         if (viewport.width === 320) {
             await page.getByRole('button', { name: '다음에 하기', exact: true }).click();
             await page.waitForURL('**/?view=home');
-            await page.getByRole('button', { name: '크루 가입하기 크루를 찾아 PIN으로 가입 신청하세요.', exact: true }).click();
+            await page.getByRole('button', { name: '크루 가입하기 크루를 찾아 가입 신청하세요.', exact: true }).click();
             await page.getByRole('button', { name: '다음에 하기', exact: true }).click();
             await page.waitForURL('**/?view=home'); await page.reload();
             assert(!boundary.applied && !boundary.approved, 'Skipping crew setup created membership or an application');
@@ -243,7 +243,6 @@ try {
             await page.getByRole('heading', { name: '내 동아리를 찾아볼까요?' }).waitFor();
             await page.getByPlaceholder('크루명, 학교명 또는 크루 코드 검색').fill('가상');
             await page.getByRole('button', { name: '가입', exact: true }).click();
-            await page.getByRole('textbox', { name: '4자리 가입 PIN', exact: true }).fill('1234');
             await page.getByRole('button', { name: '가입 신청', exact: true }).click();
             await page.getByText('운영진 승인 대기', { exact: true }).waitFor();
             await page.screenshot({ path: `${root}/output/playwright/member-no-invitation-pending.png` });
@@ -253,7 +252,7 @@ try {
             await page.getByRole('button', { name: '가입 상태 새로고침', exact: true }).click();
             await page.getByRole('heading', { name: '크루 연결 완료', exact: true }).waitFor();
             assert(!boundary.traffic.some(item => item.path === '/crew-invitations/accept'), 'Normal signup required an invitation');
-            completed.push('no-invitation-signup-search-pin-pending-reload-approved');
+            completed.push('no-invitation-signup-search-pending-reload-approved');
         }
         assert(errors.length === 0, `Browser errors: ${JSON.stringify(errors)}`);
         assert(unknown.length === 0, `Unexpected synthetic API calls: ${JSON.stringify(unknown)}`);

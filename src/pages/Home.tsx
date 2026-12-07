@@ -238,7 +238,7 @@ export default function Home({
                                 <span>
                                     <span className="mb-3 flex h-11 w-11 -rotate-6 items-center justify-center rounded-2xl border border-white/20 bg-white/15 shadow-sm"><Sparkles className="h-5 w-5 text-amber-200" /></span>
                                     <span className="block text-base font-black">크루 가입하기</span>
-                                    <span className="mt-1.5 block text-xs font-medium text-blue-100">크루를 찾아 PIN으로 가입 신청하세요.</span>
+                                    <span className="mt-1.5 block text-xs font-medium text-blue-100">크루를 찾아 가입 신청하세요.</span>
                                 </span>
                                 <span className="flex h-11 w-11 rotate-6 items-center justify-center rounded-full bg-white/10"><ChevronRight className="h-5 w-5 text-blue-100" /></span>
                             </button>
@@ -268,7 +268,7 @@ export default function Home({
                                     <X className="h-5 w-5" />
                                 </button>
                             </div>
-                            <p className="mt-3 text-sm leading-6 text-zinc-500">철회하면 승인 대기 목록에서 사라집니다. 다시 가입하려면 크루를 검색하고 PIN을 입력해 새로 신청해야 해요.</p>
+                            <p className="mt-3 text-sm leading-6 text-zinc-500">철회하면 승인 대기 목록에서 사라집니다. 다시 가입하려면 크루를 검색해 새로 신청해야 해요.</p>
                             {withdrawError && <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-bold text-red-600">{withdrawError}</p>}
                             <div className="mt-5 flex gap-2">
                                 <button type="button" onClick={() => setApplicationToWithdraw(null)} disabled={isWithdrawing} className="flex-1 rounded-xl bg-zinc-100 px-4 py-3 text-sm font-black text-zinc-700 hover:bg-zinc-200 disabled:opacity-50">계속 기다리기</button>
