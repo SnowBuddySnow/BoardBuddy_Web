@@ -10,6 +10,7 @@ import { signOut } from '../services/auth';
 import { isCrewCaptainRole } from '../constants/crewRole';
 import { SCHOOL_EMAIL_AUTH_AVAILABLE } from '../config/features';
 import { getApiErrorMessage } from '../lib/apiError';
+import { cachedPhoneSharing, savePhoneSharing, syncPhoneSharing, type PhoneSharingPreference } from '../lib/phoneSharing';
 
 interface AccountInfoProps {
     onBack: () => void;
@@ -19,9 +20,25 @@ interface AccountInfoProps {
 export default function AccountInfo({ onBack, onStudentVerificationClick }: AccountInfoProps) {
     const [userInfo, setUserInfo] = useState<UserDetail | null>(null);
     const [isLoading, setIsLoading] = useState(true);
-    const [phoneSharingConsent, setPhoneSharingConsent] = useState<'each_time' | 'always'>(() => {
-        return (localStorage.getItem('phone_sharing_consent_preference') as 'each_time' | 'always') || 'each_time';
-    });
+    const [phoneSharingConsent, setPhoneSharingConsent] = useState<PhoneSharingPreference>(cachedPhoneSharing);
+    const [phoneSharingSaving, setPhoneSharingSaving] = useState(false);
+    const [phoneSharingError, setPhoneSharingError] = useState('');
+
+    const changePhoneSharing = async (preference: PhoneSharingPreference) => {
+        const previous = phoneSharingConsent;
+        setPhoneSharingConsent(preference);
+        setPhoneSharingSaving(true);
+        setPhoneSharingError('');
+        try {
+            setPhoneSharingConsent(await savePhoneSharing(preference));
+        } catch (error) {
+            console.error('Failed to save phone sharing', error);
+            setPhoneSharingConsent(previous);
+            setPhoneSharingError('설정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+        } finally {
+            setPhoneSharingSaving(false);
+        }
+    };
     const [actionBusy, setActionBusy] = useState<'download' | 'leave' | 'delete' | null>(null);
     const [actionError, setActionError] = useState('');
 
@@ -60,6 +77,7 @@ export default function AccountInfo({ onBack, onStudentVerificationClick }: Acco
             try {
                 const data = await getUserInfo();
                 setUserInfo(data);
+                syncPhoneSharing(data.phoneSharingAlways).then(setPhoneSharingConsent).catch(error => console.error('Failed to sync phone sharing', error));
             } catch (error) {
                 console.error('Failed to fetch user info:', error);
                 alert('사용자 정보를 불러오는데 실패했습니다.');
@@ -170,10 +188,8 @@ export default function AccountInfo({ onBack, onStudentVerificationClick }: Acco
                                             name="accountPhoneConsent"
                                             value="each_time"
                                             checked={phoneSharingConsent === 'each_time'}
-                                            onChange={() => {
-                                                setPhoneSharingConsent('each_time');
-                                                localStorage.setItem('phone_sharing_consent_preference', 'each_time');
-                                            }}
+                                            disabled={phoneSharingSaving}
+                                            onChange={() => void changePhoneSharing('each_time')}
                                             className="w-4 h-4 text-blue-600 border-zinc-300 focus:ring-blue-500 cursor-pointer"
                                         />
                                         <span className="text-sm text-zinc-700 dark:text-zinc-300 font-medium">제공 시 매번 동의</span>
@@ -184,15 +200,19 @@ export default function AccountInfo({ onBack, onStudentVerificationClick }: Acco
                                             name="accountPhoneConsent"
                                             value="always"
                                             checked={phoneSharingConsent === 'always'}
-                                            onChange={() => {
-                                                setPhoneSharingConsent('always');
-                                                localStorage.setItem('phone_sharing_consent_preference', 'always');
-                                            }}
+                                            disabled={phoneSharingSaving}
+                                            onChange={() => void changePhoneSharing('always')}
                                             className="w-4 h-4 text-blue-600 border-zinc-300 focus:ring-blue-500 cursor-pointer"
                                         />
                                         <span className="text-sm text-zinc-700 dark:text-zinc-300 font-medium">항상 동의</span>
                                     </label>
                                 </div>
+                                <p className="mt-1.5 text-xs leading-5 text-zinc-500">
+                                    {phoneSharingConsent === 'always'
+                                        ? '가입한 크루와 시즌방 운영진이 내 전화번호를 볼 수 있어요.'
+                                        : '예약할 때마다 동의한 숙박에 한해 시즌방 운영진이 내 전화번호를 볼 수 있어요.'}
+                                </p>
+                                {phoneSharingError && <p role="alert" className="mt-1 text-xs text-red-700">{phoneSharingError}</p>}
                             </div>
                             <div>
                                 <div className="text-xs text-zinc-500 mb-1">성별</div>

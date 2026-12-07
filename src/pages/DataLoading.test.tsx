@@ -268,7 +268,7 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
         const admissions = http.post.mock.calls.filter(([path]) => String(path).endsWith('/admission'));
         expect(admissions.map(([, payload]) => (payload as { action: string }).action)).toEqual(['JOIN', 'LEAVE']);
         expect(http.bookingPost).toHaveBeenCalledExactlyOnceWith('/crews/1/reservations',
-            { dates: ['2026-02-19', '2026-02-20'], guestId: undefined, stayPolicyVersion: 1 });
+            { dates: ['2026-02-19', '2026-02-20'], guestId: undefined, stayPolicyVersion: 1, phoneSharingConsent: true });
         expect(alert).toHaveBeenCalledWith(expect.stringContaining('예약하지 못한 날짜가 있어요'));
         expect(alert).toHaveBeenCalledWith(expect.stringContaining('두 번째 날짜의 접수가 마감되었습니다.'));
     });

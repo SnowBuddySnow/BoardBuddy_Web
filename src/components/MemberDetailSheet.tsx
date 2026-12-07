@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { attachLightDismissFallback, closeDialog, openModalDialog } from '../lib/dialog';
 import { crewRoleLabel } from '../constants/displayLabels';
+import { formatPhoneNumber } from '../lib/phoneSharing';
 import type { CrewMemberAccess } from '../services/crewPermissions';
 import { getMemberUnpaidCount } from '../services/operations';
 import { listMemberManagerNotes, type ManagerNoteView } from '../services/seasonHouseMatrix';
@@ -21,8 +22,8 @@ const stayStatus = (item: StayHistoryItem) =>
 
 /**
  * One member at a glance for managers: pass and remaining nights, this season's stays, unpaid items
- * and private notes. Regular members never reach this sheet. Contact details are left out until
- * members can agree to share them with managers.
+ * and private notes. Regular members never reach this sheet. The phone number appears only for
+ * members who chose 항상 동의; the server leaves it out otherwise.
  */
 export default function MemberDetailSheet({ crewId, member, showSeason, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -70,6 +71,15 @@ export default function MemberDetailSheet({ crewId, member, showSeason, onClose 
           </div>
           <button type="button" onClick={() => closeDialog(dialog.current)} className="min-h-9 min-w-9 rounded-lg text-slate-500" aria-label="닫기">✕</button>
         </header>
+
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 text-sm">
+          <dt className="text-slate-500">연락처</dt>
+          <dd>
+            {member.phoneNumber
+              ? <a href={`tel:${member.phoneNumber}`} className="font-semibold text-[#162660] underline underline-offset-2">{formatPhoneNumber(member.phoneNumber)}</a>
+              : <span className="text-slate-500">제공에 동의하지 않았어요</span>}
+          </dd>
+        </dl>
 
         {showSeason && (
           <>

@@ -4,6 +4,7 @@ import type { CrewLeadRole } from '../../lib/rosterOrder';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { getApiErrorMessage } from '../../lib/apiError';
 import { attachLightDismissFallback, closeDialog, openModalDialog } from '../../lib/dialog';
+import { formatPhoneNumber } from '../../lib/phoneSharing';
 import { settlementLabel } from '../../lib/settlement';
 import { updateReservationManagement } from '../../services/crew';
 import { upsertStayCharge, type StayChargeStatus } from '../../services/seasonHouseMatrix';
@@ -40,6 +41,8 @@ export interface StayDetailSheetProps {
   stayCompleted?: boolean;
   guest?: boolean;
   managerMemo?: string | null;
+  /** Present only when the member agreed to share it for this stay or always. */
+  phoneNumber?: string | null;
   settlement: StaySettlement | null;
   /** Fee to suggest when a manager adds an amount to a stay that has none. */
   suggestedFeeKrw?: number;
@@ -171,6 +174,13 @@ export default function StayDetailSheet(props: StayDetailSheetProps) {
           </div>
           <button type="button" onClick={() => closeDialog(dialog.current)} disabled={busy} className="min-h-9 min-w-9 rounded-lg text-slate-500" aria-label="닫기">✕</button>
         </header>
+
+        {props.phoneNumber && (
+          <p className="text-sm">
+            <span className="text-slate-500">연락처 </span>
+            <a href={`tel:${props.phoneNumber}`} className="font-semibold text-[#162660] underline underline-offset-2">{formatPhoneNumber(props.phoneNumber)}</a>
+          </p>
+        )}
 
         {props.children}
 

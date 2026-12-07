@@ -48,3 +48,14 @@ it.each([
     expect(http.post).toHaveBeenLastCalledWith('/crews/7/reservations/admission',
         { date: '2030-01-01', guestId: undefined, action: 'LEAVE' }, { timeout: 5000 });
 });
+
+it.each([undefined, 5])('preserves the admission ticket and shares only the member booking consent (guest: %s)', async guestId => {
+    http.post.mockImplementation(async (path: string) => response(path.endsWith('/admission')
+        ? { status: 'ADMITTED', sequence: 1, position: null, pollAfterMs: 30_000, ticket: 'v1.house.sig' }
+        : { results: [{ date: '2030-01-01', success: true }] }));
+    await act(async () => { await admission.reserveDates(7, ['2030-01-01'], guestId, '2030-01-01', true); });
+    expect(http.post.mock.calls[1]).toEqual(['/crews/7/reservations', {
+        dates: ['2030-01-01'], guestId, stayPolicyVersion: 1,
+        ...(guestId === undefined ? { phoneSharingConsent: true } : {}),
+    }, { headers: { 'X-Admission-Ticket': 'v1.house.sig' } }]);
+});

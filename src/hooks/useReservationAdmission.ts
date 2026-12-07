@@ -15,9 +15,9 @@ export class ReservationDateFailed extends Error {
  */
 export function useReservationAdmission() {
     const admission = useApplicationAdmission();
-    async function reserveDates(crewId: number, dates: string[], guestId?: number, waitDate = dates[0]): Promise<ReservationCreateResponse> {
+    async function reserveDates(crewId: number, dates: string[], guestId?: number, waitDate = dates[0], phoneSharingConsent?: boolean): Promise<ReservationCreateResponse> {
         return admission.run({ path: `/crews/${crewId}/reservations/admission`, payload: { date: waitDate, guestId } },
-            ticket => createReservation(crewId, dates, guestId, 1, ticket));
+            ticket => createReservation(crewId, dates, guestId, 1, ticket, phoneSharingConsent));
     }
     /** Single-date entry points: a failed date arrives inside a 201, so reject with its result. */
     async function reserveDate(crewId: number, date: string, guestId?: number): Promise<ReservationResultResponse> {

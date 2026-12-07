@@ -89,6 +89,15 @@ it('asks for a reason when cancelling after the deadline and hides management fo
   expect(button('예약 취소')).toBeUndefined();
 });
 
+it('shows a phone number only when the server sent one for this stay', async () => {
+  await render();
+  expect(document.querySelector('a[href^="tel:"]')).toBeNull();
+  await render({ phoneNumber: '+821012345678' });
+  const link = document.querySelector<HTMLAnchorElement>('a[href^="tel:"]')!;
+  expect(link.textContent).toBe('010-1234-5678');
+  expect(link.getAttribute('href')).toBe('tel:+821012345678');
+});
+
 it('preserves roster gender visibility and leadership in the unified detail sheet', async () => {
   await render({ participantGender: 'FEMALE', showGender: true, memberRole: 'CREW_CAPTAIN' });
   const title = container.querySelector('#stay-detail-title')!;

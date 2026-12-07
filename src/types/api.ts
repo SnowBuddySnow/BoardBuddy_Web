@@ -71,6 +71,8 @@ export interface UserDetail {
     socialId: string;
     socialProvider: string;
     socialProviders?: string[];
+    /** 전화번호 제공 항상 동의. */
+    phoneSharingAlways?: boolean;
     isRegistered: boolean;
     createdAt: string;
     updatedAt: string;
@@ -102,6 +104,8 @@ export interface ReservationCreateRequest {
     stayPolicyVersion?: number;
     dates: string[];
     guestId?: number;
+    /** 이번만 동의: share my phone number with the house managers for these stays. */
+    phoneSharingConsent?: boolean;
 }
 
 export interface ReservationResultResponse {
@@ -139,6 +143,8 @@ export interface ReservationBookingResponse {
     settlementAmountKrw?: number | null;
     settlementDepositorName?: string | null;
     settlementNote?: string | null;
+    /** Manager-only, and only when the member agreed to share it for this stay or always. */
+    participantPhoneNumber?: string | null;
     memberRole?: string | null;
     teachingRequested?: boolean;
     participantName?: string | null;

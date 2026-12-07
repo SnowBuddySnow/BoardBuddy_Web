@@ -283,8 +283,9 @@ export const prepareReservationDays = async (crewId: number, from: string, to: s
 };
 
 export const createReservation = async (crewId: number, dates: string[], guestId?: number, stayPolicyVersion?: number,
-    admissionTicket?: string | null): Promise<ReservationCreateResponse> => {
-    const payload: ReservationCreateRequest = { dates, guestId, stayPolicyVersion };
+    admissionTicket?: string | null, phoneSharingConsent?: boolean): Promise<ReservationCreateResponse> => {
+    const payload: ReservationCreateRequest = { dates, guestId, stayPolicyVersion,
+        ...(phoneSharingConsent && guestId === undefined ? { phoneSharingConsent: true } : {}) };
     const response = await apiClient.post<ApiResponse<ReservationCreateResponse>>(`/crews/${crewId}/reservations`, payload,
         { headers: admissionHeaders(admissionTicket) });
     return response.data.data;

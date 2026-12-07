@@ -3,6 +3,7 @@ import { useReservationAdmission } from '../hooks/useReservationAdmission';
 import { PRE_OPEN_WAIT_MS } from '../lib/eventDateTime';
 import ApplicationQueueNotice from '../components/ApplicationQueueNotice';
 import { parseStayDate, validStayKey, stayKey } from '../lib/stayDate';
+import { cachedPhoneSharing, savePhoneSharing } from '../lib/phoneSharing';
 import '../components/reservation/crew-calendar.css';
 import { overlayMotion, dialogMotion } from '../lib/motion';
 import { m, AnimatePresence } from 'motion/react';
@@ -335,17 +336,16 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
 
         // Check phone sharing consent preference if NOT guest
         if (!isGuest) {
-            const consentPref = localStorage.getItem('phone_sharing_consent_preference') || 'each_time';
-            if (consentPref !== 'always') {
+            if (cachedPhoneSharing() !== 'always') {
                 setShowPhoneConsentModal(true);
                 return;
             }
         }
 
-        await executeSubmitReservation();
+        await executeSubmitReservation(!isGuest);
     };
 
-    const executeSubmitReservation = async () => {
+    const executeSubmitReservation = async (sharePhone: boolean) => {
         if (stayLock.current || policyDates !== selectionKey) return;
         if (crewId == null) {
             alert("크루 정보를 불러오는 중입니다. 잠시 후 다시 시도해주세요.");
@@ -364,8 +364,8 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
 
         try {
             stayLock.current = true; setSubmittingStay(true);
-            // One waiting-room admission covers every selected date in a single request.
-            const result = await admission.reserveDates(crewId, formattedDates, guestId, waitDate);
+            // One waiting-room admission covers every selected date and preserves this booking's consent.
+            const result = await admission.reserveDates(crewId, formattedDates, guestId, waitDate, sharePhone && guestId === undefined);
             const failed = result.results?.filter(item => !item.success) ?? [];
             if (!result.results?.length || failed.length) {
                 const reason = failed.find(item => item.message)?.message;
@@ -395,10 +395,11 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
 
     const handleConfirmConsent = async (always: boolean) => {
         if (always) {
-            localStorage.setItem('phone_sharing_consent_preference', 'always');
+            // The stay still carries this consent if saving the standing choice fails.
+            await savePhoneSharing('always').catch(error => console.error('Failed to save phone sharing', error));
         }
         setShowPhoneConsentModal(false);
-        await executeSubmitReservation();
+        await executeSubmitReservation(true);
     };
 
     return (

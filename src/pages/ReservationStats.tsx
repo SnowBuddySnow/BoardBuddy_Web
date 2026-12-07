@@ -811,6 +811,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                     name={selectedMember.participantName || (selectedMember.guestId != null ? '게스트' : '크루원')}
                     date={formatDate(selectedDay)} status={selectedMember.status} waitlistPosition={selectedMember.waitlistPosition}
                     stayCompleted={selectedMember.stayCompleted} guest={selectedMember.guestId != null} managerMemo={selectedMember.managerMemo}
+                    phoneNumber={selectedMember.participantPhoneNumber}
                     settlement={status ? { paymentStatus: status, amountKrw: selectedMember.settlementAmountKrw, depositorName: selectedMember.settlementDepositorName, note: selectedMember.settlementNote, updatedAt: selectedMember.settlementUpdatedAt } : null}
                     canManage={!readOnly && currentDetail?.canManageReservations === true && ownCrew}
                     cancelMode={currentDetail?.cancellable === false ? 'override' : 'cancel'}
