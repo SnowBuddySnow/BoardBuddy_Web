@@ -38,6 +38,8 @@ interface SeasonHouseMatrixProps {
   onBack: () => void;
   onOpenSettings?: () => void;
   onOpenCalendar?: () => void;
+  /** Opens with a filter already on, e.g. the unpaid items from the operations center. */
+  initialScope?: 'all' | 'unpaid';
 }
 
 interface SeasonHouseMatrixEntryProps extends Omit<SeasonHouseMatrixProps, 'crewId'> {
@@ -113,7 +115,7 @@ export default function SeasonHouseMatrix({ crewId, crewResolved = true, ...prop
   );
 }
 
-function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalendar }: SeasonHouseMatrixProps) {
+function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalendar, initialScope = 'all' }: SeasonHouseMatrixProps) {
   const today = useMemo(() => new Date(), []);
   const [range, setRange] = useState(() => { const from = weekStartKey(stayKey(getReservationSeason().initialDate)); return { from, to: addStayDays(from, 41) }; });
   const [showSummary, setShowSummary] = useState(false);
@@ -122,7 +124,7 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
   const pendingAnchor = useRef<{ date: string; left: number } | null>(null);
   const jumpDate = useRef<string | null>(null);
   const [weekStart, setWeekStart] = useState<0 | 1>(1); // 1 = Mon-Sun (default), 0 = Sun-Sat
-  const [scope, setScope] = useState<'all' | 'crew' | 'guest' | 'unpaid'>('all');
+  const [scope, setScope] = useState<'all' | 'crew' | 'guest' | 'unpaid'>(initialScope);
   const [showEvents, setShowEvents] = useState(true);
   const [search, setSearch] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);

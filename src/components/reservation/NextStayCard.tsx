@@ -26,7 +26,8 @@ export default function NextStayCard({ crewId, teachingEnabled, onOpenCalendar, 
     crewId: number;
     teachingEnabled: boolean;
     onOpenCalendar: () => void;
-    onBook: () => void;
+    /** Omit when the screen already offers its own booking button (the home screen does). */
+    onBook?: () => void;
 }) {
     const [next, setNext] = useState<MyReservation | null | undefined>(undefined);
     const [failed, setFailed] = useState(false);
@@ -75,7 +76,7 @@ export default function NextStayCard({ crewId, teachingEnabled, onOpenCalendar, 
                     <p className="text-sm font-black text-brand-navy">다가오는 숙박이 없어요</p>
                     <p className="mt-0.5 text-xs text-zinc-500">버디와 다음 시즌방 일정을 잡아볼까요?</p>
                 </div>
-                <button type="button" onClick={onBook} className="shrink-0 rounded-xl bg-brand-navy px-3 py-2 text-xs font-bold text-white hover:bg-brand-navy-deep">날짜 고르기</button>
+                {onBook && <button type="button" onClick={onBook} className="shrink-0 rounded-xl bg-brand-navy px-3 py-2 text-xs font-bold text-white hover:bg-brand-navy-deep">날짜 고르기</button>}
             </section>
         );
     }
