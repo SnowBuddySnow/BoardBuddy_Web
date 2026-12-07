@@ -52,7 +52,7 @@ const STEPS: DemoStepMeta[] = [
     navLabel: '엑셀형 이용표',
     title: '엑셀처럼 한눈에 보는 시즌방 이용 매트릭스',
     description:
-      '좌상단을 원점으로 가로(날짜)와 세로(가나다순 크루원)를 고정하고, 주차별 음영과 구분선으로 주간 이용 흐름을 즉시 파악합니다.',
+      '좌상단을 원점으로 가로(날짜)와 세로(가나다순 크루원)를 고정하고, 주 단위 구분선으로 주간 이용 흐름을 즉시 파악합니다.',
     icon: TableProperties,
     highlights: [
       '행(가나다순 크루원·게스트)과 열(주차·일자 헤더)이 스크롤 시에도 고정됩니다.',
@@ -188,8 +188,9 @@ const DEMO_ROWS: Array<{
 ];
 
 const CELL_TOKEN: Record<Exclude<DemoCellState, null>, { glyph: string; label: string; cls: string }> = {
-  STAYED: { glyph: '●', label: '숙박 완료', cls: 'bg-[#162660] text-white' },
-  CONFIRMED: { glyph: '○', label: '예약 확정', cls: 'bg-emerald-100 text-emerald-900' },
+  // Same marks as the real usage matrix: one mark for a stay, before or after today.
+  STAYED: { glyph: '●', label: '숙박 (이용 완료)', cls: 'bg-[#162660] text-white' },
+  CONFIRMED: { glyph: '●', label: '숙박 (예약 확정)', cls: 'bg-[#162660] text-white' },
   WAITING: { glyph: '△', label: '대기 순번', cls: 'bg-amber-100 text-amber-900' },
   UNPAID: { glyph: '!', label: '실제 이용금 미입금', cls: 'bg-rose-100 text-rose-800 ring-1 ring-inset ring-rose-300' },
 };
@@ -215,8 +216,8 @@ function MatrixOverviewDemo() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
           <span className="inline-flex items-center gap-1 rounded-full bg-[#162660] px-2 py-0.5 text-white">● 숙박</span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-900">○ 확정</span>
           <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-amber-900">△ 대기</span>
+          <span className="inline-flex items-center gap-1 rounded-full border border-amber-400 bg-amber-50 px-2 py-0.5 text-amber-700">◇ 승인 대기</span>
           <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-rose-800">! 미입금</span>
         </div>
         <div className="inline-flex rounded-xl border border-zinc-200 bg-white p-0.5 text-xs font-bold">
@@ -225,14 +226,14 @@ function MatrixOverviewDemo() {
             onClick={() => setWeekStart('MON')}
             className={`rounded-lg px-2.5 py-1 transition-colors ${weekStart === 'MON' ? 'bg-[#162660] text-white' : 'text-zinc-600 hover:bg-zinc-100'}`}
           >
-            월–일 음영
+            월–일 보기
           </button>
           <button
             type="button"
             onClick={() => setWeekStart('SUN')}
             className={`rounded-lg px-2.5 py-1 transition-colors ${weekStart === 'SUN' ? 'bg-[#162660] text-white' : 'text-zinc-600 hover:bg-zinc-100'}`}
           >
-            일–토 음영
+            일–토 보기
           </button>
         </div>
       </div>
