@@ -1,4 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import GuestIdentityPreparation from '../components/GuestIdentityPreparation';
+import { readGuestIdentityDraft } from '../lib/guestIdentityDraft';
+import { useApplicationAdmission } from '../hooks/useApplicationAdmission';
+import ApplicationQueueNotice from '../components/ApplicationQueueNotice';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
     Calendar,
     CheckCircle2,
@@ -19,7 +23,7 @@ import { SchoolPicker } from '../components/SchoolPicker';
 import { participantStatusLabel } from '../constants/displayLabels';
 import { getEventActivityLabel } from '../constants/eventActivity';
 import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
-import { formatEventDateTime } from '../lib/eventDateTime';
+import { formatEventDateTime, parseEventDateTime } from '../lib/eventDateTime';
 import {
     buildNonMemberLookupUrl,
     saveNonMemberConversionIntent,
@@ -42,6 +46,7 @@ interface PublicEventApplyProps {
     onLoginClick: () => void;
     onLookupClick: (receiptCode?: string) => void;
     onConvertToStudent: (conversionToken: string, crewName: string) => void;
+    onBrowseEvents?: () => void;
 }
 
 type Step = 'landing' | 'otp' | 'form' | 'receipt';
@@ -63,29 +68,33 @@ export default function PublicEventApply({
     onLoginClick,
     onLookupClick,
     onConvertToStudent,
+    onBrowseEvents,
 }: PublicEventApplyProps) {
+    const [identity] = useState(readGuestIdentityDraft);
+    const admission = useApplicationAdmission();
     const [step, setStep] = useState<Step>('landing');
     const [preview, setPreview] = useState<PublicEventPreview | null>(null);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
 
     // OTP state
-    const [phone, setPhone] = useState('');
+    const [phone, setPhone] = useState(() => formatKoreanPhoneInput(identity?.phone || ''));
     const [challengeId, setChallengeId] = useState<string | null>(null);
     const [otpCode, setOtpCode] = useState('');
     const [expiresAt, setExpiresAt] = useState(0);
     const [retryAt, setRetryAt] = useState(0);
     const [now, setNow] = useState(() => Date.now());
     const [proofToken, setProofToken] = useState('');
+    const applicationLock = useRef(false);
     const [existingAccountDetected, setExistingAccountDetected] = useState(false);
 
     // Application form state
     const [schools, setSchools] = useState<SchoolOption[]>([]);
     const [selectedSchool, setSelectedSchool] = useState<SchoolOption | null>(null);
-    const [customSchoolName, setCustomSchoolName] = useState('');
-    const [useCustomSchool, setUseCustomSchool] = useState(false);
-    const [crewName, setCrewName] = useState('');
-    const [name, setName] = useState('');
+    const [customSchoolName, setCustomSchoolName] = useState(identity?.schoolName || '');
+    const [useCustomSchool, setUseCustomSchool] = useState(Boolean(identity?.schoolName));
+    const [crewName, setCrewName] = useState(identity?.crewName || '');
+    const [name, setName] = useState(identity?.name || '');
     const [consentDrafts, setConsentDrafts] = useState<Record<number, ConsentDraft>>({});
     const [privacyAccepted, setPrivacyAccepted] = useState(false);
 
@@ -102,6 +111,8 @@ export default function PublicEventApply({
             return;
         }
         let active = true;
+        setStep('landing'); setProofToken(''); setChallengeId(null);
+        setConsentDrafts({}); setPrivacyAccepted(false); setReceipt(null); setError('');
         setLoading(true);
         setLoadError('');
         previewPublicEvent(eventCode)
@@ -132,6 +143,29 @@ export default function PublicEventApply({
         const id = window.setInterval(() => setNow(Date.now()), 1000);
         return () => window.clearInterval(id);
     }, [challengeId, proofToken]);
+
+    useEffect(() => {
+        if (!preview || preview.registrationState !== 'UPCOMING' || !preview.applicationStartsAt) return;
+        let active = true;
+        let timer: number;
+        const refresh = () => {
+            const delay = parseEventDateTime(preview.applicationStartsAt!).getTime() - Date.now();
+            if (delay > 0) { timer = window.setTimeout(refresh, Math.min(delay + 100, 2_147_483_647)); return; }
+            void previewPublicEvent(eventCode).then(data => {
+                if (!active) return;
+                if (data.registrationState === 'UPCOMING' && data.applicationStartsAt === preview.applicationStartsAt) {
+                    timer = window.setTimeout(refresh, 5000); return;
+                }
+                if (JSON.stringify(data.consentItems) !== JSON.stringify(preview.consentItems)) {
+                    setConsentDrafts({}); setPrivacyAccepted(false);
+                    setError('행사 동의 내용이 변경되었어요. 새 내용을 확인하고 다시 동의해 주세요.');
+                }
+                setPreview(data);
+            }).catch(() => { if (active) timer = window.setTimeout(refresh, 5000); });
+        };
+        refresh();
+        return () => { active = false; window.clearTimeout(timer); };
+    }, [preview, eventCode]);
 
     const secondsLeft = challengeId ? Math.max(0, Math.ceil((expiresAt - now) / 1000)) : 0;
     const resendWait = challengeId ? Math.max(0, Math.ceil((retryAt - now) / 1000)) : 0;
@@ -197,7 +231,9 @@ export default function PublicEventApply({
 
     async function handleSubmitApplication(e: FormEvent) {
         e.preventDefault();
-        if (pending || !preview || !proofToken) return;
+        if (pending || applicationLock.current || !preview || !proofToken || preview.registrationState !== 'OPEN') return;
+        // Queue heartbeats can renew the proof. The admission API validates its current
+        // server-side expiry; a 403 below restarts phone verification when needed.
         const resolvedSchoolName = useCustomSchool
             ? customSchoolName.trim()
             : (selectedSchool?.name || customSchoolName.trim());
@@ -224,15 +260,18 @@ export default function PublicEventApply({
                 const draft = consentDrafts[item.id];
                 return {
                     consentItemId: item.id,
+                    documentVersion: item.documentVersion,
+                    contentHash: item.contentHash,
                     agreed: item.responseType === 'CHECKBOX' ? Boolean(draft?.agreed) : null,
                     responseText: item.responseType !== 'CHECKBOX' ? (draft?.responseText?.trim() || null) : null,
                 };
             });
 
+        applicationLock.current = true;
         setPending(true);
         setError('');
         try {
-            const submitted = await submitNonMemberApplication(preview.eventCode, {
+            const submitted = await admission.run({ path: `/public/events/${encodeURIComponent(preview.eventCode)}/non-member/admission`, payload: { proofToken } }, () => submitNonMemberApplication(preview.eventCode, {
                 proofToken,
                 phoneNumber: phone,
                 name: name.trim(),
@@ -242,20 +281,28 @@ export default function PublicEventApply({
                 privacyAccepted: true,
                 privacyVersion: 1,
                 consentResponses,
-            });
+                consentRevision: preview.consentRevision,
+            }));
             setReceipt(submitted);
             setStep('receipt');
         } catch (err) {
+            if (err instanceof Error && err.name === 'AbortError') return;
             const status = getApiErrorStatus(err);
             if (status === 403) {
                 resetPhoneVerification();
                 setError('휴대전화 인증이 만료됐어요. 다시 인증해 주세요.');
+            } else if (status === 409 && getApiErrorMessage(err)?.includes('consent changed')) {
+                const fresh = await previewPublicEvent(eventCode).catch(() => null);
+                if (fresh) setPreview(fresh);
+                setConsentDrafts({}); setPrivacyAccepted(false);
+                setError('행사 동의 내용이 변경되었어요. 새 내용을 확인하고 다시 동의해 주세요.');
             } else if (status === 409) {
                 setError('정원이 찼거나 같은 번호로 기존 회원 신청이 있어요. 로그인 후 확인해 주세요.');
             } else {
                 setError(getApiErrorMessage(err) || '신청을 저장하지 못했어요. 입력 내용을 확인해 주세요.');
             }
         } finally {
+            applicationLock.current = false;
             setPending(false);
         }
     }
@@ -390,6 +437,8 @@ export default function PublicEventApply({
     return (
         <div data-page-main className="min-h-0 flex-1 overflow-y-auto bg-[#FAF8F3]">
             <div className="mx-auto flex min-h-full w-full max-w-md flex-col bg-[#FAF8F3] sm:py-6">
+                {onBrowseEvents && <button type="button" className="min-h-11 px-5 text-left text-sm font-bold text-brand-navy" onClick={onBrowseEvents}>← 이벤트 둘러보기</button>}
+                <ApplicationQueueNotice view={admission.view} onCancel={admission.cancel} />
                 {step === 'landing' && (
                     <article className="flex flex-1 flex-col overflow-hidden bg-[#FAF8F3] sm:rounded-3xl sm:border sm:border-zinc-200 sm:shadow-sm">
                         <div className="relative bg-gradient-to-br from-[#162660] via-[#1e3a8a] to-[#2563eb] px-5 pb-6 pt-5 text-white">
@@ -468,14 +517,20 @@ export default function PublicEventApply({
                                 </div>
                             )}
 
+                            {preview.allowNonMemberApplications && preview.registrationState !== 'CLOSED' && (
+                                <div className="px-5 pb-4"><GuestIdentityPreparation value={{ name, phone, schoolName: customSchoolName, crewName }} onChange={value => {
+                                    setName(value.name); setPhone(formatKoreanPhoneInput(value.phone)); setCustomSchoolName(value.schoolName);
+                                    setCrewName(value.crewName); setSelectedSchool(null); setUseCustomSchool(Boolean(value.schoolName));
+                                }} /></div>
+                            )}
                             <div className="mt-auto space-y-2.5 pt-2">
-                                {preview.allowNonMemberApplications && preview.registrationState === 'OPEN' ? (
+                                {preview.allowNonMemberApplications && preview.registrationState !== 'CLOSED' ? (
                                     <Button
                                         type="button"
                                         className="min-h-12 w-full rounded-2xl bg-[#162660] text-sm font-black text-white"
                                         onClick={() => { setError(''); setStep('otp'); }}
                                     >
-                                        비회원으로 신청하기
+                                        {preview.registrationState === 'UPCOMING' ? '신청 전 미리 인증하기' : '비회원으로 신청하기'}
                                     </Button>
                                 ) : (
                                     <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-3.5 text-center text-xs font-semibold text-zinc-600">
@@ -765,9 +820,9 @@ export default function PublicEventApply({
                                         <Button
                                             type="submit"
                                             className="min-h-12 w-full rounded-2xl bg-[#162660] text-sm font-black text-white"
-                                            disabled={pending || !privacyAccepted}
+                                            disabled={pending || !privacyAccepted || preview.registrationState !== 'OPEN'}
                                         >
-                                            {pending ? '신청하는 중...' : '참가 신청 완료하기'}
+                                            {pending ? '신청하는 중...' : preview.registrationState === 'UPCOMING' ? '신청 시작을 기다려 주세요' : '참가 신청 완료하기'}
                                         </Button>
                                     </div>
                                 </form>

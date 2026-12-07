@@ -1,3 +1,5 @@
+import { useReservationAdmission, ReservationDateFailed } from '../hooks/useReservationAdmission';
+import ApplicationQueueNotice from '../components/ApplicationQueueNotice';
 import { ParticipantGenderMark, ParticipantGenderToggle } from '../components/reservation/participantGender';
 import { useShowParticipantGender } from '../components/reservation/useShowParticipantGender';
 import { canConfirmUnpaid } from '../lib/settlement';
@@ -23,7 +25,7 @@ import { SkeletonCard } from '../components/Skeleton';
 import { useFeedback } from '../components/feedback/feedbackContext';
 import { Button } from '../components/Button';
 import { Calendar } from '../components/Calendar';
-import { getCrewInfo, getReservationDetail, getCrewCalendar, createReservation, cancelReservation, deleteReservation, applyForTeaching, withdrawFromTeaching } from '../services/crew';
+import { getCrewInfo, getReservationDetail, getCrewCalendar, cancelReservation, deleteReservation, applyForTeaching, withdrawFromTeaching } from '../services/crew';
 import { reservationState } from '../lib/personalCalendar';
 import { getUserInfo } from '../services/user';
 import { readBookingDraft, saveBookingDraft } from '../lib/bookingDraft';
@@ -42,6 +44,7 @@ interface ReservationStatsProps {
 
 
 export default function ReservationStats({ onBack, onMyCalendarClick, onReservationClick, readOnly = false, title, initialDate, onDateChange }: ReservationStatsProps) {
+    const admission = useReservationAdmission();
     const todayDate = new Date();
 
     // Resume an in-progress booking if this screen was remounted mid-way (Web #73); otherwise start at today.
@@ -201,9 +204,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
 
         try {
             mutationBusy.current = true; setShowProcessing(false); setSubmitting(true);
-            const result = await createReservation(crewId, [dateStr], undefined, 1);
-            const booking = result.results?.find(item => item.date === dateStr);
-            if (!booking?.success) { showResult({ tone: 'error', title: '예약하지 못했어요', body: booking?.message || '접수 기간과 크루 설정을 확인해 주세요.' }); return; }
+            const booking = await admission.reserveDate(crewId, dateStr);
             setPolicyDate('');
             showResult(booking.status === 'WAITING'
                 ? { tone: 'waiting', title: `${currentMonthIndex + 1}/${selectedDay} 대기 ${booking.waitlistPosition ?? '-'}번으로 신청했어요`, body: '자리가 나면 자동으로 확정되고 알림으로 알려드려요.', actions: onMyCalendarClick ? [{ label: '닫기' }, { label: '내 일정 보기', primary: true, onClick: onMyCalendarClick }] : undefined }
@@ -214,8 +215,12 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
             setCalendarData(data);
             await fetchDetailForDay(selectedDay, true);
         } catch (error) {
+            if (error instanceof Error && error.name === 'AbortError') return;
+            if (error instanceof ReservationDateFailed) {
+                showResult({ tone: 'error', title: '예약하지 못했어요', body: error.message }); return;
+            }
             console.error("Reservation creation failed:", error);
-            showResult({ tone: 'error', title: '예약 신청에 실패했어요', body: '연결 상태를 확인한 뒤 다시 시도해 주세요.' });
+            showResult({ tone: 'error', title: '예약 신청에 실패했어요', body: getApiErrorMessage(error) || '연결 상태를 확인한 뒤 다시 시도해 주세요.' });
         } finally { mutationBusy.current = false; setSubmitting(false); }
     };
 
@@ -465,6 +470,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
 
     return (
         <ReservationLayout className="crew-calendar-screen" title={title ?? "크루 달력"} onBack={onBack} action={onMyCalendarClick && <button type="button" onClick={() => onMyCalendarClick?.(selectedDay ? formatDate(selectedDay) : undefined)}>나의 달력 →</button>}>
+            <ApplicationQueueNotice view={admission.view} onCancel={admission.cancel} />
 
             {submitting && showProcessing && <div role="status" aria-live="polite" className="absolute inset-0 z-50 flex items-center justify-center bg-slate-900/30 p-5 backdrop-blur-sm">
                 <div className="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-xl">
