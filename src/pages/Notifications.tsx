@@ -1,9 +1,11 @@
 import { validStayKey } from '../lib/stayDate';
+import { displayBody, displayTitle } from '../lib/notificationText';
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { getNotifications, markNotificationRead, type NotificationFeed, type NotificationItem } from '../services/notifications';
 import BuddyMascot from '../components/BuddyMascot';
 import { SkeletonCard } from '../components/Skeleton';
+import { ReservationLayout } from '../components/reservation/ReservationLayout';
 
 interface Props { onBack: () => void; onChanged: () => void; onOnboarding?: () => void; onMyReservations?: (date?: string) => void; }
 
@@ -55,18 +57,14 @@ export default function Notifications({ onBack, onChanged, onOnboarding, onMyRes
     }, [feed, unreadOnly]);
 
     return (
-        <div data-page-main className="flex h-full min-h-0 flex-col bg-[#FAF8F3] dark:bg-zinc-950">
-            <header className="flex items-center gap-3 border-b border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800">
-                <button onClick={onBack} aria-label="뒤로 가기" className="rounded-full p-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"><ArrowLeft className="h-5 w-5" /></button>
-                <div className="min-w-0 flex-1"><h1 className="text-lg font-black">알림</h1><p className="text-xs text-zinc-500">읽지 않은 알림 {feed?.unreadCount ?? 0}개</p></div>
-                {feed && feed.items.length > 0 && (
-                    <button type="button" aria-pressed={unreadOnly} onClick={() => setUnreadOnly(value => !value)}
-                        className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold ${unreadOnly ? 'bg-brand-navy text-white' : 'bg-zinc-100 text-zinc-600'}`}>
-                        읽지 않음만
-                    </button>
-                )}
-            </header>
-            <section className="min-h-0 flex-1 overflow-y-auto p-4">
+        <ReservationLayout title="알림" onBack={onBack} action={feed && feed.items.length > 0 && (
+            <button type="button" aria-pressed={unreadOnly} onClick={() => setUnreadOnly(value => !value)}
+                className={`shrink-0 rounded-full px-3 text-xs font-bold ${unreadOnly ? 'bg-brand-navy text-white' : 'bg-zinc-100 text-zinc-600'}`}>
+                읽지 않음만
+            </button>
+        )}>
+            <section data-page-main className="min-h-0 flex-1 overflow-y-auto bg-[#FAF8F3] p-4 dark:bg-zinc-950">
+                {feed && <p className="mb-3 px-1 text-xs text-zinc-500">읽지 않은 알림 {feed.unreadCount}개</p>}
                 {!feed && !error && <div className="space-y-3"><SkeletonCard label="알림을 불러오는 중" lines={2} /><SkeletonCard label="알림을 불러오는 중" lines={2} /></div>}
                 {error && <p className="py-16 text-center text-sm text-red-600">{error}</p>}
                 {feed?.items.length === 0 && (
@@ -92,8 +90,8 @@ export default function Notifications({ onBack, onChanged, onOnboarding, onMyRes
                                                     <span className="text-xs font-bold text-brand-navy">{senderLabel(item)}</span>
                                                     <time className="ml-auto text-xs text-zinc-500">{timeLabel(item.publishedAt)}</time>
                                                 </div>
-                                                <h3 className={`font-bold ${item.read ? 'text-zinc-700' : 'text-zinc-900'} dark:text-white`}>{item.title}</h3>
-                                                <p className="mt-1 whitespace-pre-wrap text-sm text-zinc-600 dark:text-zinc-300">{item.body}</p>
+                                                <h3 className={`font-bold ${item.read ? 'text-zinc-700' : 'text-zinc-900'} dark:text-white`}>{displayTitle(item)}</h3>
+                                                <p className="mt-1 whitespace-pre-wrap text-sm text-zinc-600 dark:text-zinc-300">{displayBody(item.body)}</p>
                                             </button>
                                             {action && (
                                                 <div className="border-t border-zinc-100 px-4 py-2 dark:border-zinc-800">
@@ -110,6 +108,6 @@ export default function Notifications({ onBack, onChanged, onOnboarding, onMyRes
                     ))}
                 </div>
             </section>
-        </div>
+        </ReservationLayout>
     );
 }

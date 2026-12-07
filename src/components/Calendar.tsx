@@ -209,6 +209,7 @@ export const Calendar = ({
                                                     role={onDayClick || expandable ? 'button' : undefined}
                                                     tabIndex={onDayClick || expandable ? 0 : undefined}
                                                     aria-label={onDayClick || expandable ? `${year}년 ${month} ${day}일` : undefined}
+                                                    aria-description={onDayClick || expandable ? dayDescription?.(day) || undefined : undefined}
                                                     aria-pressed={onDayClick || expandable ? isSelected : undefined}
                                                     data-calendar-day={day}
                                                     onKeyDown={event => {

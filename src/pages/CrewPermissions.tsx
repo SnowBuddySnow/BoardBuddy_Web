@@ -149,18 +149,12 @@ export default function CrewPermissions({
 
   return (
     <div className="reservation-shell flex h-full flex-1 flex-col overflow-hidden bg-[#FAF8F3]">
-      <header className="flex items-center gap-3 border-b border-zinc-200 bg-white px-6 py-4">
-        <button
-          type="button"
-          onClick={onBack}
-          className="flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 cursor-pointer"
-          aria-label="뒤로 가기"
-        >
+      <header className="reservation-header">
+        <button type="button" onClick={onBack} aria-label="뒤로 가기" className="reservation-back">
           <ChevronLeft className="h-5 w-5" />
         </button>
-        <div>
-          <h1 className="text-lg font-black text-zinc-900">멤버·권한 관리</h1>
-        </div>
+        <h1>멤버·권한 관리</h1>
+        <div className="reservation-header-action" />
       </header>
 
       <div data-page-main className="flex-1 overflow-y-auto p-6">
