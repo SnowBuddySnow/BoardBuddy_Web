@@ -176,7 +176,8 @@ try {
                 await page.getByRole('button',{name:'크루 설정',exact:true}).click();
                 await page.getByRole('heading',{name:'크루 설정',exact:true}).waitFor(); await fits();
                 await page.screenshot({path:`${root}/output/playwright/crew-settings-${role}-${name}-${width}.png`});
-                assert((await page.getByRole('button',{name:'PIN 재발급',exact:true}).count()>0)===(role==='CREW_CAPTAIN'),'Manager gained captain-only controls');
+                assert((await page.getByRole('textbox',{name:'크루 이름',exact:true}).isEnabled())===(role==='CREW_CAPTAIN'),'Manager gained captain-only controls');
+                assert(await page.getByRole('switch',{name:'가입 신청 받기',exact:true}).isVisible(),'Join request switch is missing');
                 await page.getByRole('button',{name:'뒤로 가기',exact:true}).click();
                 await page.getByRole('heading',{name:'운영 센터',exact:true}).waitFor();
                 await page.getByRole('navigation',{name:width>=1024?'주요 메뉴':'하단 메뉴',exact:true}).getByRole('button',{name:'나의 크루',exact:true}).click();

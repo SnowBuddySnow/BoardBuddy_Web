@@ -1,13 +1,14 @@
 import { ReservationLayout } from '../components/reservation/ReservationLayout';
-import { BadgeCheckIcon, CheckCircle2Icon, ChevronRightIcon, CopyIcon, KeyRoundIcon, Link2Icon, MapIcon, RefreshCwIcon, SaveIcon } from 'lucide-react';
+import { BadgeCheckIcon, CheckCircle2Icon, ChevronRightIcon, CopyIcon, Link2Icon, MapIcon, SaveIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { getCrewInfo, resetCrewPin, updateCrew } from '../services/crew';
+import { getCrewInfo, updateCrew } from '../services/crew';
 import { getUserInfo } from '../services/user';
 import { getSchools, type SchoolOption } from '../services/schools';
 import { CrewInfoUpdateRequest } from '../types/api';
 import { isCrewCaptainRole, isCrewManagerRole, MANAGEMENT_TEAM_LABEL } from '../constants/crewRole';
 import { CrewInvitationPanel } from '../components/onboarding/CrewInvitationPanel';
 import { LoadingState } from '../components/LoadState';
+import { JoinRequestsSetting } from '../components/crew/JoinRequestsSetting';
 
 interface CrewSettingsProps {
     onBack: () => void;
@@ -41,9 +42,7 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
         verifiedSchoolAutoJoinEnabled: false,
     });
 
-    const [crewPin, setCrewPin] = useState('');
-    const [resettingPin, setResettingPin] = useState(false);
-    const [pinCopied, setPinCopied] = useState(false);
+    const [joinRequestsClosed, setJoinRequestsClosed] = useState(false);
 
     useEffect(() => {
         const fetchData = async () => {
@@ -84,7 +83,7 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
                         verifiedSchoolAutoJoinEnabled: info.verifiedSchoolAutoJoinEnabled ?? false,
                         inviteLinkAutoJoinEnabled: info.inviteLinkAutoJoinEnabled ?? false,
                     });
-                    setCrewPin(info.crewPin || '');
+                    setJoinRequestsClosed(info.joinRequestsClosed === true);
                 }
             } catch (error) {
                 setLoadFailed(true);
@@ -167,31 +166,6 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
         }
     };
 
-    const handleCopyPin = async () => {
-        if (!crewPin) return;
-        try {
-            await navigator.clipboard.writeText(crewPin);
-            setPinCopied(true);
-            window.setTimeout(() => setPinCopied(false), 2000);
-        } catch {
-            window.prompt('가입 PIN을 복사해 주세요.', crewPin);
-        }
-    };
-
-    const handleResetPin = async () => {
-        if (!crewId || !window.confirm('가입 PIN을 새로 발급할까요? 기존 PIN은 즉시 사용할 수 없게 됩니다.')) return;
-        setResettingPin(true);
-        try {
-            setCrewPin(await resetCrewPin(crewId));
-            setPinCopied(false);
-        } catch (error) {
-            console.error('Failed to reset crew PIN', error);
-            alert('PIN을 재발급하지 못했습니다.');
-        } finally {
-            setResettingPin(false);
-        }
-    };
-
     if (loading) return <div className="flex-1 overflow-y-auto bg-[#FAF8F3] px-4 py-6"><LoadingState label="크루 설정을 불러오는 중" /></div>;
 
     if (!canConfigure || loadFailed) return <ReservationLayout title="크루 설정" onBack={onBack}><div data-page-main className="reservation-content"><p role="alert" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-600">{loadFailed ? '크루 설정을 불러오지 못했습니다. 잠시 후 다시 들어와 주세요.' : `${MANAGEMENT_TEAM_LABEL}만 설정을 관리할 수 있어요.`}</p></div></ReservationLayout>;
@@ -215,29 +189,6 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
                                 }`}
                         />
                     </div>
-
-                    {isCaptain && (
-                        <section className="rounded-2xl border border-blue-100 bg-blue-50 p-4">
-                            <div className="flex items-start gap-3">
-                                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#162660] shadow-sm">
-                                    <KeyRoundIcon className="h-5 w-5" />
-                                </span>
-                                <div className="min-w-0 flex-1">
-                                    <p className="text-xs font-bold text-blue-700">현재 가입 PIN</p>
-                                    <p className="mt-1 font-mono text-3xl font-black tracking-[0.3em] text-[#162660]">{crewPin || '----'}</p>
-                                    <p className="mt-1 text-xs leading-5 text-blue-700/70">가입할 멤버에게 이 번호를 전달하세요.</p>
-                                </div>
-                            </div>
-                            <div className="mt-4 grid grid-cols-2 gap-2">
-                                <button type="button" onClick={() => void handleCopyPin()} disabled={!crewPin} className="flex items-center justify-center gap-2 rounded-xl bg-white px-3 py-2.5 text-xs font-black text-[#162660] shadow-sm disabled:opacity-40">
-                                    <CopyIcon className="h-4 w-4" /> {pinCopied ? '복사됨' : 'PIN 복사'}
-                                </button>
-                                <button type="button" onClick={() => void handleResetPin()} disabled={resettingPin} className="flex items-center justify-center gap-2 rounded-xl bg-[#162660] px-3 py-2.5 text-xs font-black text-white disabled:opacity-50">
-                                    <RefreshCwIcon className={`h-4 w-4 ${resettingPin ? 'animate-spin' : ''}`} /> {resettingPin ? '재발급 중' : 'PIN 재발급'}
-                                </button>
-                            </div>
-                        </section>
-                    )}
 
                     {isCaptain && onCaptainGuideClick && (
                         <button
@@ -323,11 +274,7 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
                             <span className="min-w-0 flex-1">
                                 <span className="block text-sm font-bold text-zinc-900">학교 이메일 인증 시 자동 승인</span>
                                 <span className="mt-1 block text-xs leading-5 text-zinc-500">
-                                    켜면 가입 PIN이 맞고 크루 소속 학교 이메일 인증을 완료한 멤버는 바로 가입합니다.
-                                    가입 신청 후 인증을 완료해도 대기 중인 신청이 자동 승인됩니다.
-                                    미인증 또는 다른 학교 멤버의 신청은 운영진이 검토합니다.
-                                    크루에 연동된 학교가 없으면 모든 신청을 운영진이 검토합니다.
-                                    끄면 이후 가입 신청은 운영진 승인으로 처리되며, 기존 멤버는 유지됩니다.
+                                    소속 학교 이메일 인증을 마친 사람은 신청하는 즉시 가입해요.
                                 </span>
                             </span>
                             <input
@@ -337,6 +284,10 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
                                 className="mt-2 h-5 w-5 shrink-0 rounded border-zinc-300 text-[#162660] focus:ring-[#162660]"
                             />
                         </label>
+                        <details className="mt-2 pl-[3.25rem] text-xs leading-5 text-zinc-500">
+                            <summary className="cursor-pointer font-bold text-zinc-600">자세히</summary>
+                            <p className="mt-1">가입 신청 후 인증을 마쳐도 대기 중인 신청이 자동 승인돼요. 인증하지 않았거나 다른 학교 사람의 신청은 운영진이 검토해요. 크루에 연동된 학교가 없으면 모든 신청을 운영진이 검토해요. 끄면 이후 신청은 운영진 승인으로 처리되고, 기존 멤버는 그대로예요.</p>
+                        </details>
                     </section>
 
                     <section className="reservation-panel">
@@ -348,7 +299,7 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
                                 <span className="block text-sm font-bold text-zinc-900">학교 인증 필수 가입{!verificationEnforced && ' (일시 중지)'}</span>
                                 <span className="mt-1 block text-xs leading-5 text-zinc-500">
                                     {!verificationEnforced
-                                        ? '학교 이메일 인증 준비 기간에는 모든 학교에서 이 제한을 적용하지 않습니다. 학교 인증 없이 PIN으로 신청하고 운영진 승인을 받을 수 있습니다.'
+                                        ? '학교 이메일 인증 준비 기간에는 모든 학교에서 이 제한을 적용하지 않습니다. 학교 인증 없이 신청하고 운영진 승인을 받을 수 있습니다.'
                                         : '켜면 학교 인증을 완료한 계정만 새로 가입하거나 승인받을 수 있습니다. 이미 승인된 현재 멤버는 영향을 받지 않습니다.'}
                                     {formData.verifiedSchoolAutoJoinEnabled && ' 자동 가입이 켜져 있어 이 제한은 적용되지 않고, 미인증 멤버도 운영진 검토로 가입할 수 있습니다.'}
                                 </span>
@@ -363,19 +314,35 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
                         </label>
                     </section>
 
-                    <section aria-labelledby="crew-danger-zone" className="space-y-3 rounded-3xl border border-red-200 bg-red-50 p-4">
-                        <h2 id="crew-danger-zone" className="text-sm font-bold text-red-800">Danger Zone</h2>
+                    {crewId !== null && (
+                        <JoinRequestsSetting
+                            crewId={crewId}
+                            closed={joinRequestsClosed}
+                            onChanged={(closed) => {
+                                setJoinRequestsClosed(closed);
+                                if (closed) {
+                                    // The server turns 무조건 승인 모드 off together with closing.
+                                    setSavedInviteLinkAutoJoinEnabled(false);
+                                    handleChange('inviteLinkAutoJoinEnabled', false);
+                                }
+                            }}
+                        />
+                    )}
+
+                    <section aria-labelledby="crew-caution-settings" className="space-y-3 rounded-3xl border border-red-200 bg-red-50 p-4">
+                        <h2 id="crew-caution-settings" className="text-sm font-bold text-red-800">주의가 필요한 설정</h2>
                         <label className="flex cursor-pointer items-start justify-between gap-3">
                             <span className="min-w-0 flex-1">
-                                <span className="block text-sm font-bold text-zinc-900">크루 초대 링크로 바로 가입</span>
+                                <span className="block text-sm font-bold text-zinc-900">무조건 승인 모드</span>
                                 <span id="crew-invite-auto-join-description" className="mt-1 block text-xs leading-5 text-zinc-600">
-                                    켜면 유효한 초대 링크나 QR을 사용하는 사람이 학교 이메일 인증과 운영진 승인 없이 바로 멤버가 됩니다.
-                                    이미 공유한 링크에도 적용됩니다.
+                                    {joinRequestsClosed
+                                        ? '초대 링크로 들어온 사람은 운영진 승인 없이 바로 가입해요.'
+                                        : '초대 링크나 크루 검색으로 신청한 사람은 운영진 승인 없이 바로 가입해요.'}
                                 </span>
                             </span>
                             <input
                                 type="checkbox"
-                                aria-label="크루 초대 링크로 바로 가입"
+                                aria-label="무조건 승인 모드"
                                 aria-describedby="crew-invite-auto-join-description"
                                 checked={formData.inviteLinkAutoJoinEnabled === true}
                                 onChange={(event) => handleChange('inviteLinkAutoJoinEnabled', event.target.checked)}

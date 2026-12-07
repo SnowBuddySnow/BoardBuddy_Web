@@ -98,7 +98,7 @@ export default function CrewInvite({ onLogin, onSignup, onDone, onExit, onEvents
                         <ol className="my-7 space-y-4 text-sm leading-6">
                             <li><strong>1. 내 계정 확인</strong><p className="text-zinc-600">기존 회원은 로그인만, 처음이라면 본인 확인과 가입을 진행해요.</p></li>
                             {approvalRequired ? <>
-                                <li><strong>2. 크루 가입 신청</strong><p className="text-zinc-600">다시 검색하거나 PIN을 입력할 필요가 없어요.</p></li>
+                                <li><strong>2. 크루 가입 신청</strong><p className="text-zinc-600">크루를 다시 검색할 필요가 없어요.</p></li>
                                 <li><strong>3. 운영진 승인</strong><p className="text-zinc-600">승인 후 크루의 멤버 기능을 이용할 수 있어요.</p></li>
                             </> : (
                                 <li><strong>2. 크루 바로 가입</strong><p className="text-zinc-600">학교 이메일 인증과 운영진 승인 없이 바로 멤버가 돼요.</p></li>

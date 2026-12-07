@@ -483,7 +483,7 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onCreated
                             <PlusIcon className="h-4 w-4" />
                             <div>
                                 <h2 className="font-black">새 크루 만들기</h2>
-                                <p className="mt-0.5 text-xs text-zinc-500">가입 PIN은 자동 생성되며 생성 후 크루 설정에서 확인할 수 있습니다.</p>
+                                <p className="mt-0.5 text-xs text-zinc-500">만든 뒤 크루 설정에서 가입 방식을 정할 수 있습니다.</p>
                             </div>
                         </div>
 
