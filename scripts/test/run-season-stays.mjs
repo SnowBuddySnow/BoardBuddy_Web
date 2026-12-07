@@ -236,24 +236,11 @@ try {
         await page.getByRole('button',{name:'10박권 할당',exact:true}).click();
         await page.getByRole('dialog').getByRole('button',{name:'선택 2명에게 할당',exact:true}).click();
         await page.getByText('2명에게 이용권을 할당했습니다.',{exact:true}).waitFor();
-        await page.goto(`${origin}/?view=notifications`);
-        await page
-          .getByRole("heading", { name: "알림", exact: true })
-          .waitFor();
-        await page
-          .getByRole("button")
-          .filter({ hasText: "입실 후 청소 분담을 확인해 주세요." })
-          .click();
+        // Stay announcements are on hold, so open 나의 달력 directly instead of through an announcement notification.
+        await page.goto(`${origin}/?view=my_reservations`);
         await page
           .getByRole("heading", { name: "나의 달력", exact: true })
           .waitFor();
-        assert(state.notifications[0].read, "Notification was not marked read");
-        assert(
-          state.stayAnnouncements[0].recipients.find(
-            (item) => item.accountId === 99101,
-          ).read,
-          "Read receipt not reflected",
-        );
         await page.getByText("추가 예약 6박 가능", { exact: true }).waitFor();
         await fits();
         // The batch reservation entry point also fails closed until consent.
