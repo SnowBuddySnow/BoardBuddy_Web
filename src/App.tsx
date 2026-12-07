@@ -140,6 +140,7 @@ function App() {
   );
   const [publicEventCode, setPublicEventCode] = useState(() => readNavigation().publicEventCode || '');
   const [lookupReceiptCode, setLookupReceiptCode] = useState(() => readNavigation().receiptCode || '');
+  const [matrixInitialScope, setMatrixInitialScope] = useState<'all' | 'unpaid'>('all');
   const [crewManagementSection, setCrewManagementSection] = useState<'permissions'|'passes'|'applicants'>(() => readNavigation().managementSection === 'applicants' ? 'applicants' : 'permissions');
   useBrowserNavigation({
     view: currentView,
@@ -649,6 +650,8 @@ function App() {
       case 'season_house_matrix':
         return (
           <SeasonHouseMatrix
+            key={matrixInitialScope}
+            initialScope={matrixInitialScope}
             crewId={crewDetail?.crew_id ?? null}
             crewResolved={crewAccessResolved}
             onOpenCalendar={() => openStay('season_calendar')}
@@ -859,7 +862,11 @@ function App() {
             onEventManagerOnboardingClick={canUseEventManagerGuide ? openEventManagerOnboarding : undefined}
             onSeasonGuideClick={operationPermissions.includes('RESERVATIONS_MANAGE') ? () => setSeasonGuideOpen(true) : undefined}
             onCaptainGuideClick={isCaptain ? openCaptainOnboarding : undefined}
-            onSeasonMatrixClick={crewDetail?.crew_id ? () => setCurrentView('season_house_matrix') : undefined}
+            onSeasonMatrixClick={crewDetail?.crew_id ? () => { setMatrixInitialScope('all'); setCurrentView('season_house_matrix'); } : undefined}
+            crewId={crewDetail?.crew_id ?? null}
+            onJoinRequestsClick={() => { setCrewManagementSection('applicants'); setCrewManagementReturnView('operations_center'); setCurrentView('crew_permissions'); }}
+            onUnpaidClick={crewDetail?.crew_id ? () => { setMatrixInitialScope('unpaid'); setCurrentView('season_house_matrix'); } : undefined}
+            onTonightClick={() => { const now = new Date(); openStay('season_calendar', `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`); }}
             onSeasonHouseSettingsClick={crewDetail?.crew_id ? () => openSeasonHouseSettings('operations_center') : undefined}
             onPartiesClick={() => setCurrentView('dashboard_parties')}
             onGroupsClick={() => setCurrentView('dashboard_groups')}
