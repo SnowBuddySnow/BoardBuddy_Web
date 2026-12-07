@@ -1,6 +1,6 @@
 import { useApplicationAdmission } from './useApplicationAdmission';
 import { createReservation } from '../services/crew';
-import type { ReservationResultResponse } from '../types/api';
+import type { ReservationCreateResponse, ReservationResultResponse } from '../types/api';
 
 export class ReservationDateFailed extends Error {
     constructor(readonly result: ReservationResultResponse) {
@@ -8,19 +8,23 @@ export class ReservationDateFailed extends Error {
     }
 }
 
-/** Keep every calendar entry point on the same admission and failure-release path. */
+/**
+ * One waiting-room admission covers the whole house, so every selected date goes in one request.
+ * [waitDate] decides whether the member may wait before an opening: pass the selected date that
+ * opens last. Per-date failures come back inside the response, as before.
+ */
 export function useReservationAdmission() {
     const admission = useApplicationAdmission();
-    async function reserveDate(crewId: number, date: string, guestId?: number): Promise<ReservationResultResponse> {
-        return admission.run({ path: `/crews/${crewId}/reservations/admission`, payload: { date, guestId }, label: date }, async () => {
-            const created = await createReservation(crewId, [date], guestId, 1);
-            const result = created?.results?.find(item => item.date === date);
-            if (!result?.success) {
-                // A failed date can arrive inside a 201. Reject so the processing lease is released.
-                throw new ReservationDateFailed(result ?? { date, attempts: 0, success: false });
-            }
-            return result;
-        });
+    async function reserveDates(crewId: number, dates: string[], guestId?: number, waitDate = dates[0]): Promise<ReservationCreateResponse> {
+        return admission.run({ path: `/crews/${crewId}/reservations/admission`, payload: { date: waitDate, guestId } },
+            ticket => createReservation(crewId, dates, guestId, 1, ticket));
     }
-    return { ...admission, reserveDate };
+    /** Single-date entry points: a failed date arrives inside a 201, so reject with its result. */
+    async function reserveDate(crewId: number, date: string, guestId?: number): Promise<ReservationResultResponse> {
+        const created = await reserveDates(crewId, [date], guestId);
+        const result = created?.results?.find(item => item.date === date);
+        if (!result?.success) throw new ReservationDateFailed(result ?? { date, attempts: 0, success: false });
+        return result;
+    }
+    return { ...admission, reserveDates, reserveDate };
 }

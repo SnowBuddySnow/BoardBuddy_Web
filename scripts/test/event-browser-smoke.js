@@ -47,10 +47,19 @@ async (page) => {
     check(await page.getByRole('heading', { name: '참가자 응답 시트', exact: true }).count() === 0, 'Expiry must remove the response sheet');
     completed.push('consent-expired');
 
-    await page.clock.setSystemTime(new Date('2026-10-15T00:00:00Z'));
+    // 08:00 KST: more than 30 minutes before the 09:05 opening, so nothing can be pressed yet.
+    await page.clock.setSystemTime(new Date('2026-10-14T23:00:00Z'));
     await open(9104);
     check(await page.getByRole('button', { name: /09:05 신청 시작/ }).isDisabled(), 'Opening must stay closed before Korean opening time');
-    await page.clock.fastForward(301000);
+    check(await page.getByRole('button', { name: /대기실 입장/ }).count() === 0, 'The waiting room must not open more than 30 minutes early');
+    // 08:36 KST: inside the 30-minute window, the waiting room opens without reload.
+    await page.clock.fastForward(36 * 60_000);
+    const waitingRoom = page.getByRole('button', { name: /대기실 입장 · .*09:05 신청 시작/ });
+    await waitingRoom.waitFor();
+    check(await waitingRoom.isEnabled(), 'The waiting room must open 30 minutes before the Korean opening time');
+    // 09:05:01 KST: applications open without reload.
+    await page.clock.fastForward(29 * 60_000 + 1000);
+    await page.getByRole('button', { name: '참여 신청하기', exact: true }).waitFor();
     check(await page.getByRole('button', { name: '참여 신청하기', exact: true }).isEnabled(), 'Opening must enable without reload');
     completed.push('korean-opening-time');
 
