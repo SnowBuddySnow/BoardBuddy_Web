@@ -101,7 +101,7 @@ export function JoinRequestsSetting({ crewId, closed, onChanged }: JoinRequestsS
 
             {preparing && <p role="status" className="text-xs text-zinc-500">대기 중인 신청과 초대 링크를 확인하는 중이에요.</p>}
 
-            <ConfirmDialog
+            <ConfirmDialog centered
                 open={check !== null}
                 title="가입 신청을 막을까요?"
                 confirmLabel="가입 신청 막기"

@@ -16,6 +16,7 @@ export default function ConfirmDialog({
     tone = 'danger',
     busy = false,
     confirmDisabled = false,
+    centered = false,
     onConfirm,
     onCancel,
 }: {
@@ -28,6 +29,8 @@ export default function ConfirmDialog({
     busy?: boolean;
     /** Keeps the confirm button off until the choices inside the dialog are complete. */
     confirmDisabled?: boolean;
+    /** Opens in the middle of the screen on phones too, instead of from the bottom (settings confirmations). */
+    centered?: boolean;
     onConfirm: () => void;
     onCancel: () => void;
 }) {
@@ -56,7 +59,7 @@ export default function ConfirmDialog({
             {open && (
                 <m.div
                     {...overlayMotion}
-                    className="fixed inset-0 z-[2000] flex items-end justify-center bg-zinc-950/45 p-4 backdrop-blur-[2px] sm:items-center"
+                    className={`fixed inset-0 z-[2000] flex justify-center bg-zinc-950/45 p-4 backdrop-blur-[2px] sm:items-center ${centered ? 'items-center' : 'items-end'}`}
                     onClick={event => { if (event.target === event.currentTarget && !busy) onCancel(); }}
                 >
                     <m.div

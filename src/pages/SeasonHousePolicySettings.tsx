@@ -103,7 +103,7 @@ export default function SeasonHousePolicySettings({ crewId, shareTitle, onBack, 
       <SaveBar dirty={dirty} changedCount={changedCount} busy={busy} canSave={Boolean(payload)} onSave={() => void save()}
         onReset={() => { if (saved) { setSnapshot({ saved, form: formOf(saved) }); setMessage('저장된 설정으로 되돌렸습니다.'); } }} />
     </fieldset>}
-    <ConfirmDialog open={confirmClose} title="예약을 닫을까요?" confirmLabel="예약 닫기" busy={busy}
+    <ConfirmDialog centered open={confirmClose} title="예약을 닫을까요?" confirmLabel="예약 닫기" busy={busy}
       onConfirm={() => void toggleActive(true)} onCancel={() => setConfirmClose(false)}>
       닫으면 크루원이 새로 예약할 수 없어요. 이미 받은 예약은 그대로예요.
     </ConfirmDialog>
