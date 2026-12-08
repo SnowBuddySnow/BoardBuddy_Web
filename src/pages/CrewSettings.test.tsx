@@ -37,6 +37,9 @@ describe('CrewSettings season house guest toggle', () => {
         root = createRoot(container);
     });
 
+    // Dialogs render into document.body, outside the page container.
+    const button = (name: string) => Array.from(document.body.querySelectorAll('button')).find(node => node.textContent?.trim() === name)!;
+
     afterEach(async () => {
         await act(async () => root.unmount());
         container.remove();
@@ -46,7 +49,7 @@ describe('CrewSettings season house guest toggle', () => {
     it.each([
         { savedValue: undefined, nextValue: true },
         { savedValue: true, nextValue: false },
-    ])('persists 무조건 승인 모드 as $nextValue from the caution settings', async ({ savedValue, nextValue }) => {
+    ])('persists 무조건 승인 모드 as $nextValue from the approval choice and the save bar', async ({ savedValue, nextValue }) => {
         api.getCrewInfo.mockResolvedValue({
             name: 'Snow Crew',
             dailyCapacity: 10,
@@ -55,15 +58,18 @@ describe('CrewSettings season house guest toggle', () => {
             inviteLinkAutoJoinEnabled: savedValue,
         });
         await act(async () => root.render(<CrewSettings onBack={vi.fn()} />));
-        const dangerZone = container.querySelector('section[aria-labelledby="crew-caution-settings"]')!;
-        const checkbox = dangerZone.querySelector('input')!;
-        expect(checkbox.checked).toBe(savedValue === true);
-        await act(async () => checkbox.click());
+        const [manager, , all] = Array.from(container.querySelectorAll<HTMLInputElement>('input[name="crew-approval-mode"]'));
+        expect(all.checked).toBe(savedValue === true);
+        // Nothing changed yet, so there is no save bar.
+        expect(container.querySelector('[aria-label="설정 저장"]')).toBeNull();
+        await act(async () => (nextValue ? all : manager).click());
 
-        const save = Array.from(container.querySelectorAll('button')).find(node => node.textContent?.trim() === '저장하기')!;
-        await act(async () => save.click());
+        expect(container.querySelector('[aria-label="설정 저장"]')!.textContent).toContain('1개 변경됨');
+        await act(async () => button('설정 저장').click());
 
         expect(api.updateCrew).toHaveBeenCalledWith(11, expect.objectContaining({ inviteLinkAutoJoinEnabled: nextValue }));
+        expect(container.textContent).toContain('크루 설정을 저장했어요.');
+        expect(container.querySelector('[aria-label="설정 저장"]')).toBeNull();
     });
 
     it.each(['CREW_CAPTAIN', 'CREW_MANAGER'])('does not edit or overwrite house policies from crew settings for %s', async role => {
@@ -74,14 +80,12 @@ describe('CrewSettings season house guest toggle', () => {
         expect(container.textContent).not.toContain('시즌방 게스트 예약 사용');
         expect(container.textContent).not.toContain('예약 오픈 설정');
         expect(container.textContent).not.toContain('운영진 관리');
-        const save = Array.from(container.querySelectorAll('button')).find(node => node.textContent?.trim() === '저장하기')!;
-        await act(async () => save.click());
+        await act(async () => container.querySelectorAll<HTMLInputElement>('input[name="crew-approval-mode"]')[1].click());
+        await act(async () => button('설정 저장').click());
         expect(api.updateCrew).toHaveBeenCalledOnce();
         for (const key of ['seasonHouseGuestEnabled', 'dailyCapacity', 'reservationWindowDays', 'reservationOpenDay', 'teachingEnabled']) expect(api.updateCrew.mock.calls[0][1]).not.toHaveProperty(key);
         expect(onSaved).toHaveBeenCalledOnce();
     });
-
-    const button = (name: string) => Array.from(container.querySelectorAll('button')).find(node => node.textContent?.trim() === name)!;
 
     it('closes join requests after asking about live links and waiting applicants, and turns unconditional approval off', async () => {
         api.getCrewInfo.mockResolvedValue({ name: 'Snow Crew', schoolVerificationRequired: false, inviteLinkAutoJoinEnabled: true });
@@ -96,21 +100,24 @@ describe('CrewSettings season house guest toggle', () => {
         const toggle = container.querySelector<HTMLButtonElement>('button[role="switch"]')!;
         expect(toggle.getAttribute('aria-checked')).toBe('true');
         await act(async () => toggle.click());
-        expect(container.textContent).toContain('사용 중인 초대 링크 1개도 파기할게요.');
-        expect(container.textContent).toContain('승인을 기다리는 신청이 2건 있어요.');
+        const dialog = document.body.querySelector('[role="alertdialog"]')!;
+        expect(dialog.textContent).toContain('가입 신청을 막을까요?');
+        expect(dialog.textContent).toContain('사용 중인 초대 링크 1개도 파기할게요.');
+        expect(dialog.textContent).toContain('승인을 기다리는 신청이 2건 있어요.');
         expect(button('가입 신청 막기').disabled).toBe(true);
 
-        const revoke = Array.from(container.querySelectorAll('label')).find(node => node.textContent?.includes('초대 링크 1개'))!.querySelector('input')!;
+        const revoke = Array.from(dialog.querySelectorAll('label')).find(node => node.textContent?.includes('초대 링크 1개'))!.querySelector('input')!;
         await act(async () => revoke.click());
-        const reject = Array.from(container.querySelectorAll('label')).find(node => node.textContent?.trim() === '모두 거절')!.querySelector('input')!;
+        const reject = Array.from(dialog.querySelectorAll('label')).find(node => node.textContent?.trim() === '모두 거절')!.querySelector('input')!;
         await act(async () => reject.click());
         await act(async () => button('가입 신청 막기').click());
 
         expect(api.updateJoinRequests).toHaveBeenCalledWith(11, { closed: true, revokeInviteLinks: true, approvePendingApplications: false });
         expect(toggle.getAttribute('aria-checked')).toBe('false');
         expect(container.textContent).toContain('대기 중이던 2명의 신청을 거절했어요.');
-        const caution = container.querySelector('section[aria-labelledby="crew-caution-settings"]')!;
-        expect(caution.querySelector('input')!.checked).toBe(false);
+        expect(container.querySelectorAll<HTMLInputElement>('input[name="crew-approval-mode"]')[2].checked).toBe(false);
+        // Closing already saved the switch-off on the server: nothing is left unsaved.
+        expect(container.querySelector('[aria-label="설정 저장"]')).toBeNull();
         expect(api.updateCrew).not.toHaveBeenCalled();
     });
 

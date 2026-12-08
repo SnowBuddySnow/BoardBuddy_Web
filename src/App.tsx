@@ -17,7 +17,7 @@ import DevPanel from './components/DevPanel';
 import CaptainOnboarding, { CaptainOnboardingReturnButton, type CaptainOnboardingDestination } from './components/CaptainOnboarding';
 import { getAccessToken } from './lib/session';
 import { useDocumentTitle } from './navigation/viewTitles';
-import { getInitialView, viewTabs, tabViews, viewsWithoutBottomNav, seasonMemberViews, offSeasonViews, eventGuideEntryViews, type View } from './navigation/routes';
+import { getInitialView, viewTabs, tabViews, viewsWithoutBottomNav, viewsWithoutLowerMenu, seasonMemberViews, offSeasonViews, eventGuideEntryViews, type View } from './navigation/routes';
 import { readNavigation, useBrowserNavigation } from './navigation/useBrowserNavigation';
 import { claimCaptainOnboarding, completeCaptainOnboarding, dismissCaptainOnboarding } from './lib/captainOnboarding';
 import { getOperationsContext, type OperationPermission } from './services/operations';
@@ -1006,7 +1006,7 @@ function App() {
           </DesktopShell>
         ) : <main id="main-content" tabIndex={-1} className="min-h-0 flex-1 flex flex-col focus:outline-none"><PageBoundary key={currentView} onBack={() => setCurrentView('home')}>{currentContent}</PageBoundary></main>}
 
-        {showBottomNav && !isDesktop && (
+        {showBottomNav && !isDesktop && !viewsWithoutLowerMenu.includes(currentView) && (
           <LowerMenuBar
             activeTab={activeTab}
             availableEventCount={availableEventCount}

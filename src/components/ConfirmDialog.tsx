@@ -15,6 +15,7 @@ export default function ConfirmDialog({
     cancelLabel = '돌아가기',
     tone = 'danger',
     busy = false,
+    confirmDisabled = false,
     onConfirm,
     onCancel,
 }: {
@@ -25,6 +26,8 @@ export default function ConfirmDialog({
     cancelLabel?: string;
     tone?: 'danger' | 'primary';
     busy?: boolean;
+    /** Keeps the confirm button off until the choices inside the dialog are complete. */
+    confirmDisabled?: boolean;
     onConfirm: () => void;
     onCancel: () => void;
 }) {
@@ -77,7 +80,7 @@ export default function ConfirmDialog({
                             </button>
                             <button
                                 type="button"
-                                disabled={busy}
+                                disabled={busy || confirmDisabled}
                                 onClick={onConfirm}
                                 className={`min-h-12 flex-1 rounded-xl px-4 text-sm font-bold text-white disabled:opacity-60 ${tone === 'danger' ? 'bg-rose-600 hover:bg-rose-700' : 'bg-brand-navy hover:bg-brand-navy-deep'}`}
                             >

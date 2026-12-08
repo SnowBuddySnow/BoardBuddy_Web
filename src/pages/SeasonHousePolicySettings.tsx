@@ -4,6 +4,8 @@ import { ReservationLayout } from '../components/reservation/ReservationLayout';
 import { getApiErrorMessage } from '../lib/apiError';
 import { kstWallLabel } from '../lib/stayDate';
 import { BookingWindowCalendar } from '../components/reservation/BookingWindowCalendar';
+import ConfirmDialog from '../components/ConfirmDialog';
+import { SaveBar } from '../components/SaveBar';
 import type { CutoffRule } from '../lib/bookingWindowCalendar';
 import { getSeasonHousePolicy, previewSeasonHousePolicy, updateSeasonHousePolicy, type CancelCutoffMode, type DayOfWeek, type GuestApprovalMode, type PolicyPreview, type PolicyWindow, type SeasonHousePolicyView, type UpdatePolicyPayload } from '../services/seasonHouseMatrix';
 
@@ -32,6 +34,7 @@ export default function SeasonHousePolicySettings({ crewId, shareTitle, onBack, 
   const [attempt, setAttempt] = useState(0);
   const [previewAttempt, setPreviewAttempt] = useState(0);
   const [cycle, setCycle] = useState<'current' | 'next'>('next');
+  const [confirmClose, setConfirmClose] = useState(false);
   useEffect(() => { let current = true; void getSeasonHousePolicy(crewId).then(p => { if (current) { setSnapshot({ saved: p, form: formOf(p) }); setError(''); } }).catch(e => { if (current) setError(getApiErrorMessage(e) || '설정을 불러오지 못했습니다.'); }); return () => { current = false; }; }, [crewId, attempt]);
   useEffect(() => {
     if (!versionAdvances?.length) return;
@@ -52,10 +55,12 @@ export default function SeasonHousePolicySettings({ crewId, shareTitle, onBack, 
   const update = <K extends keyof Form>(key: K, value: Form[K]) => { setMessage(''); setPreview(undefined); setSnapshot(old => old ? { ...old, form: { ...old.form, [key]: value } } : old); };
   const save = async () => { if (!payload || busy) return; onBusyChange?.(true); setBusy(true); setError(''); try { const p = await updateSeasonHousePolicy(crewId, payload); setSnapshot({ saved: p, form: formOf(p) }); setMessage('시즌방 설정을 저장했습니다.'); onSaved?.(p, payload.expectedVersion); } catch (e) { setError(getApiErrorMessage(e) || '저장하지 못했습니다. 입력값은 유지됩니다.'); } finally { setBusy(false); onBusyChange?.(false); } };
   // Opening or closing new bookings is an immediate switch, not part of the rules form (#13).
-  const toggleActive = async () => {
+  // Closing asks first in the same in-app dialog as 가입 신청 막기; opening applies at once.
+  const toggleActive = async (confirmed = false) => {
     if (!saved || busy) return;
     const next = !saved.active;
-    if (!next && !window.confirm('예약을 닫으면 크루원이 새로 예약할 수 없어요. 이미 받은 예약은 그대로예요. 닫을까요?')) return;
+    if (!next && !confirmed) { setConfirmClose(true); return; }
+    setConfirmClose(false);
     onBusyChange?.(true); setBusy(true); setError('');
     try {
       const p = await updateSeasonHousePolicy(crewId, { windowCountVersion: 2, expectedVersion: saved.version, active: next });
@@ -95,13 +100,13 @@ export default function SeasonHousePolicySettings({ crewId, shareTitle, onBack, 
       <section className="reservation-panel space-y-3"><h2 className="font-bold">{commonOnly ? '방 전체 게스트 정원' : '개별 게스트 이용'}</h2>{!commonOnly && <label className="flex gap-2"><input type="checkbox" checked={form.guestEnabled} onChange={e => update('guestEnabled', e.target.checked)} />외부 게스트 이용 허용</label>}{!commonOnly && <label className="block">게스트 신청 방식<select aria-label="게스트 신청 방식" value={form.guestMode} onChange={e => update('guestMode', e.target.value as GuestApprovalMode)} className="reservation-input mt-1 w-full"><option value="INVITE_REQUIRED">크루원 초대 필수</option><option value="INVITE_WITH_MANAGER_APPROVAL">초대 후 운영진 승인</option><option value="OPEN_LINK">링크로 자유롭게 신청</option></select></label>}<label className="flex gap-2"><input type="checkbox" checked={form.guestUnlimited} onChange={e => update('guestUnlimited', e.target.checked)} />게스트 수 별도 제한 없음 (방 전체 정원은 적용)</label>{!form.guestUnlimited && <label className="block">일일 게스트 수 (0명이면 접수하지 않음)<input aria-label="일일 게스트 수" type="number" min={0} value={form.guestCapacity} onChange={e => update('guestCapacity', e.target.value)} className="reservation-input mt-1 w-full" /></label>}{!commonOnly && <label className="block">게스트 기본 1박 이용금 (원)<input aria-label="게스트 기본 1박 이용금 (원)" type="number" min={0} value={form.guestFee} onChange={e => update('guestFee', e.target.value)} className="reservation-input mt-1 w-full" /></label>}</section>
       {affectedCrewNames && affectedCrewNames.length > 1 && <p className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-900">이 공통 설정은 연결된 <strong>{affectedCrewNames.join(', ')}</strong> 모든 크루에 즉시 함께 적용되며, 저장 시 상대 크루 운영진에게 알림이 전송됩니다.</p>}
       {message && <p role="status">{message}</p>}
-      {/* A save bar that stays in view and says how much is unsaved (#12). */}
-      <div role="region" aria-label="설정 저장" className={`sticky bottom-0 z-10 -mx-1 flex items-center gap-3 rounded-2xl border px-3 py-2.5 shadow-lg ${dirty ? 'border-[#162660]/30 bg-white' : 'border-slate-200 bg-slate-50'}`}>
-        <span className="mr-auto text-sm font-semibold text-slate-700" aria-live="polite">{dirty ? `${changedCount}개 변경됨` : '변경 사항 없음'}</span>
-        <button disabled={busy || !dirty} onClick={() => { if (saved) { setSnapshot({ saved, form: formOf(saved) }); setMessage('저장된 설정으로 되돌렸습니다.'); } }} className="reservation-secondary px-4 py-2.5">변경 취소</button>
-        <button disabled={busy || !payload || !dirty} onClick={() => void save()} className="reservation-primary px-4 py-2.5">{busy ? '저장 중…' : '설정 저장'}</button>
-      </div>
+      <SaveBar dirty={dirty} changedCount={changedCount} busy={busy} canSave={Boolean(payload)} onSave={() => void save()}
+        onReset={() => { if (saved) { setSnapshot({ saved, form: formOf(saved) }); setMessage('저장된 설정으로 되돌렸습니다.'); } }} />
     </fieldset>}
+    <ConfirmDialog open={confirmClose} title="예약을 닫을까요?" confirmLabel="예약 닫기" busy={busy}
+      onConfirm={() => void toggleActive(true)} onCancel={() => setConfirmClose(false)}>
+      닫으면 크루원이 새로 예약할 수 없어요. 이미 받은 예약은 그대로예요.
+    </ConfirmDialog>
   </div>;
   return embedded ? content : <ReservationLayout title="시즌방 설정" onBack={leave}>{content}</ReservationLayout>;
 }
