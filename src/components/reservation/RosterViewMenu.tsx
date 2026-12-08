@@ -3,6 +3,8 @@ import { ChevronDown } from 'lucide-react';
 import { ROSTER_SORTS, type RosterSort } from '../../lib/rosterOrder';
 import { ParticipantGenderToggle } from './participantGender';
 
+const MENU_WIDTH = 208;
+
 interface Props {
     sort: RosterSort;
     onSortChange: (next: RosterSort) => void;
@@ -18,6 +20,8 @@ interface Props {
  */
 export default function RosterViewMenu({ sort, onSortChange, genderAvailable, showGender, onShowGenderChange }: Props) {
     const [open, setOpen] = useState(false);
+    // Opens toward the side with room: on narrow screens the toolbar wraps and the button can sit on the left.
+    const [alignLeft, setAlignLeft] = useState(false);
     const root = useRef<HTMLDivElement>(null);
     const button = useRef<HTMLButtonElement>(null);
     const panelId = useId();
@@ -41,14 +45,18 @@ export default function RosterViewMenu({ sort, onSortChange, genderAvailable, sh
                 aria-expanded={open}
                 aria-controls={panelId}
                 aria-label={`보기: ${sortLabel}${genderAvailable && showGender ? ', 성별 표시' : ''}`}
-                onClick={() => setOpen(value => !value)}
+                onClick={() => {
+                    const rect = button.current?.getBoundingClientRect();
+                    setAlignLeft(rect ? rect.right < MENU_WIDTH + 8 : false);
+                    setOpen(value => !value);
+                }}
                 className="reservation-input reservation-sort inline-flex items-center gap-1 text-xs font-medium"
             >
                 보기
                 <ChevronDown aria-hidden="true" className={`h-4 w-4 text-zinc-600 transition-transform ${open ? 'rotate-180' : ''}`} />
             </button>
             {open && (
-                <div id={panelId} className="absolute right-0 top-full z-20 mt-1 w-52 rounded-xl border border-zinc-200 bg-white p-3 shadow-lg">
+                <div id={panelId} style={{ width: MENU_WIDTH }} className={`absolute ${alignLeft ? 'left-0' : 'right-0'} top-full z-20 mt-1 rounded-xl border border-zinc-200 bg-white p-3 shadow-lg`}>
                     <fieldset>
                         <legend className="mb-1.5 text-xs font-bold text-zinc-500">정렬</legend>
                         {ROSTER_SORTS.map(([value, label]) => (
