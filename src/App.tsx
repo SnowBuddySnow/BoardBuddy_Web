@@ -8,7 +8,8 @@ import AccountToolbar from './components/AccountToolbar';
 import { LowerMenuBar } from './components/LowerMenuBar';
 import Home from './pages/Home';
 import LoginLanding from './pages/LoginLanding';
-import DesktopShell, { type DesktopDestination } from './components/DesktopShell';
+import DesktopShell, { type DesktopDestination, type OperationsLink } from './components/DesktopShell';
+import { useOperationsToday } from './hooks/useOperationsToday';
 import SkipToContent from './components/SkipToContent';
 import SeasonCalendar from './pages/SeasonCalendar';
 
@@ -214,6 +215,26 @@ function App() {
     && crewDetail !== null
     && crewDetail.seasonHouseActive !== false;
 
+  // PC sidebar: the 운영 센터 screens sit under the parent so managers move between them directly (#5).
+  const seasonOps = operationPermissions.includes('RESERVATIONS_MANAGE');
+  const crewOps = operationPermissions.some(x => x === 'CREW_MEMBERS_MANAGE' || x === 'CREW_MANAGERS_ASSIGN');
+  const opsCrewId = crewDetail?.crew_id ?? null;
+  const operationsToday = useOperationsToday(opsCrewId, isDesktop && canManage && (seasonOps || crewOps), currentView);
+  const operationsLinks: OperationsLink[] = ([
+    { key: 'matrix', label: '이용 현황', show: seasonOps && opsCrewId != null, active: currentView === 'season_house_matrix',
+      badge: seasonHouseAvailable && operationsToday ? operationsToday.unpaidCharges + operationsToday.pendingGuestApprovals : 0, badgeLabel: '처리할 입금·승인',
+      onSelect: () => { setMatrixInitialScope('all'); setCurrentView('season_house_matrix'); } },
+    { key: 'passes', label: '이용권 관리', show: seasonOps, active: currentView === 'season_passes', onSelect: () => openCrewManagement('passes', 'operations_center') },
+    { key: 'members', label: '멤버·권한', show: crewOps, active: currentView === 'crew_permissions',
+      badge: operationsToday?.pendingJoinRequests ?? 0, badgeLabel: '가입 승인 대기', onSelect: () => openCrewManagement('permissions', 'operations_center') },
+    { key: 'house', label: '시즌방 설정', show: seasonOps && opsCrewId != null, active: currentView === 'season_house_settings', onSelect: () => openSeasonHouseSettings('operations_center') },
+    { key: 'crew', label: '크루 설정', show: crewOps, active: currentView === 'crew_settings', onSelect: () => openCrewSettings('operations_center') },
+    { key: 'events', label: '이벤트 관리', show: operatingFeatures.offSeason && operationPermissions.some(x => x === 'PARTIES_CREATE' || x === 'PARTIES_MANAGE'),
+      active: currentView === 'dashboard_parties' || currentView.startsWith('dashboard_event'), onSelect: () => setCurrentView('dashboard_parties') },
+    { key: 'groups', label: '호스트 그룹', show: operatingFeatures.offSeason && operationPermissions.some(x => x.startsWith('EVENT_GROUPS_')),
+      active: currentView === 'dashboard_groups' || currentView === 'dashboard_group_detail', onSelect: () => setCurrentView('dashboard_groups') },
+  ] satisfies (OperationsLink & { show: boolean })[]).filter(link => link.show);
+
   useEffect(() => { if (currentView === 'public_events' && !eventsEnabled()) setCurrentView('login'); }, [currentView]);
   useEffect(() => { if (currentView === 'home' && hasCrew && crewAccessResolved) { const intent = consumeStayEntry(); if (intent) { usedDesktopLanding.current = true; setSelectedStayDate(intent.date); setCurrentView(intent.view); } } }, [currentView, hasCrew, crewAccessResolved]);
 
@@ -398,7 +419,8 @@ function App() {
     || currentView === 'guest_reservation'
     || (currentView === 'event_detail' && isGuestEventApplication)
   );
-  const activeTab = isManagementView ? null : viewTabs[currentView] || 'home';
+  // Guest invite is a tool, not a place under one tab: no bottom tab looks selected there (#14).
+  const activeTab = isManagementView || currentView === 'guest_invite_send' ? null : viewTabs[currentView] || 'home';
   // Event and host group lists are 운영 센터 screens, so phones keep the account bar and bottom menu there too.
   const showBottomNav = !viewsWithoutBottomNav.includes(currentView) && (!isDashboardView || desktopShellDashboardViews.includes(currentView)) && !isPublicGuestFlow;
 
@@ -989,6 +1011,7 @@ function App() {
         {usesDesktopShell ? (
           <DesktopShell
             activeDestination={getDesktopDestination()}
+            operationsLinks={operationsLinks}
             canManage={canManage}
             canReviewCrews={canReviewCrews}
             hasCrew={hasCrew && !hasPendingCrewApplication}

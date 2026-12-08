@@ -9,7 +9,9 @@ const api = vi.hoisted(() => ({
   revoke: vi.fn(),
   impact: vi.fn(),
   remove: vi.fn(),
+  passes: vi.fn(),
 }));
+const viewport = vi.hoisted(() => ({ desktop: false }));
 vi.mock("../services/crew", () => ({ getApplicants: vi.fn().mockResolvedValue([]) }));
 vi.mock("../services/user", () => ({ getUserInfo: api.user }));
 vi.mock("../services/crewPermissions", () => ({
@@ -19,11 +21,14 @@ vi.mock("../services/crewPermissions", () => ({
   getMemberRemovalImpact: api.impact,
   removeCrewMember: api.remove,
 }));
+vi.mock("../services/seasonStays", () => ({ listSeasonPassMembers: api.passes }));
 import CrewPermissions from "./CrewPermissions";
 let root: ReturnType<typeof createRoot>, container: HTMLDivElement;
 beforeEach(() => {
   vi.resetAllMocks();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  viewport.desktop = false;
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: viewport.desktop, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   api.user.mockResolvedValue({ role: "CREW_MANAGER", crew: { crewId: 17 } });
   api.list.mockResolvedValue([
     {
@@ -121,4 +126,23 @@ it('keeps reason on failure and retries the exact membership without deleting th
   expect(api.remove).toHaveBeenLastCalledWith(17,102,'운영 규칙 위반');
   expect(container.querySelector('[role="dialog"]')).toBeNull();
   expect(container.textContent).not.toContain('부원');
+});
+
+it("shows members as a table with pass and join date on PC", async () => {
+  viewport.desktop = true;
+  api.list.mockResolvedValue([
+    { accountId: 2, displayName: "부원", crewRole: "CREW_MEMBER", joinedAt: "2026-11-03T10:00:00" },
+    { accountId: 3, displayName: "매니저", crewRole: "CREW_MANAGER", joinedAt: null },
+  ]);
+  api.passes.mockResolvedValue({ items: [
+    { accountId: 2, name: "부원", studentNumber: null, role: "CREW_MEMBER", completedNights: 1,
+      pass: { registered: true, name: "10박권", startsOn: null, endsOn: null, totalNights: 10, usedNights: 2, reservedNights: 0, remainingNights: 8 } },
+  ], total: 1, page: 0, size: 30 });
+  await act(async () => root.render(<CrewPermissions onBack={vi.fn()} />));
+  expect(api.passes).toHaveBeenCalledWith(17, "", 0);
+  const headers = Array.from(container.querySelectorAll("thead th")).map(th => th.textContent);
+  expect(headers).toEqual(["이름", "역할", "이용권", "잔여", "가입일", "작업"]);
+  const rows = Array.from(container.querySelectorAll("tbody tr")).map(tr => Array.from(tr.children).slice(0, 5).map(td => td.textContent));
+  expect(rows).toContainEqual(["부원", "일반 멤버", "10박권", "8/10박", "2026.11.03"]);
+  expect(rows).toContainEqual(["매니저", "크루 매니저", "–", "–", "–"]);
 });
