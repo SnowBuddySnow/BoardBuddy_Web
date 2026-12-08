@@ -14,17 +14,20 @@ export function createFeatureFlagStore<Key extends string>(
     const listeners = new Set<() => void>();
 
     const schedule = () => {
-        if (!listeners.size || timer || flight) return;
+        if (!keys.length || !listeners.size || timer || flight) return;
         timer = setTimeout(() => { timer = undefined; void refresh(); }, Math.max(0, expiresAt - Date.now()));
     };
 
     const refresh = (): Promise<void> => {
+        if (!keys.length) return Promise.resolve();
         if (flight) return flight;
         if (Date.now() < expiresAt) { schedule(); return Promise.resolve(); }
         flight = Promise.resolve().then(load).then(normalize, () => normalize()).then(next => {
-            snapshot = next;
             expiresAt = Date.now() + ttlMs;
-            listeners.forEach(listener => listener());
+            if (keys.some(key => snapshot[key] !== next[key])) {
+                snapshot = next;
+                listeners.forEach(listener => listener());
+            }
         }).finally(() => { flight = undefined; schedule(); });
         return flight;
     };

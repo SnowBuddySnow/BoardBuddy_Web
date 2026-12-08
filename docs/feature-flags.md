@@ -21,6 +21,8 @@ The service uses an anonymous fetch with no HTTP cache and a three-second timeou
 the response and ignores unknown keys. The shared memory store deduplicates requests, polls
 every five seconds while UI consumers are mounted, and evaluates missing keys and failures
 as OFF. It does not save flags in localStorage or refresh authentication credentials.
+An empty public key registry performs no requests or polling. Unchanged refreshes retain the
+snapshot object and do not notify subscribers, avoiding periodic navigation re-renders.
 
 This SPA renders a not-found screen for an unavailable view; it cannot set a document HTTP
 404 after the page has loaded. Server API guards remain authoritative. Polling can be throttled
