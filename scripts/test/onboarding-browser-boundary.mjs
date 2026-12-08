@@ -38,6 +38,10 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
         if (request.url().includes(state.token)) state.credentialInUrl = true;
         const path = url.pathname.slice('/__scenario_api'.length); const method = request.method();
         state.traffic.push({ path, method });
+        if (path === '/feature-flags' && method === 'GET') return route.fulfill({
+            status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+            body: JSON.stringify({ flags: {} }),
+        });
         const respond = (data, status = 200, message = 'Synthetic scenario') => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify({ code: status, message, data }) });
         if (path === '/public/crew-invitations/preview') {
             if (request.headers().authorization) state.publicAuth = true;
