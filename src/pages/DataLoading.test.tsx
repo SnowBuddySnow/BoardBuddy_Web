@@ -65,7 +65,14 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
         expect(rows()).toHaveLength(2);
         expect(rows()[0].textContent).toContain('가나');
         expect(container.querySelector('[data-role="CREW_CAPTAIN"]')).toBeTruthy();
-        const genderSwitch = Array.from(container.querySelectorAll('[role="switch"]')).find(node => node.textContent?.includes('성별 표시')) as HTMLButtonElement;
+        // The 성별 표시 switch lives in the roster's 보기 menu, not in the panel (#9).
+        const findSwitch = () => Array.from(container.querySelectorAll('[role="switch"]')).find(node => node.textContent?.includes('성별 표시')) as HTMLButtonElement | undefined;
+        expect(findSwitch()).toBeUndefined();
+        const view = container.querySelector<HTMLButtonElement>('button[aria-label^="보기"]')!;
+        await act(async () => view.click());
+        expect(view.getAttribute('aria-expanded')).toBe('true');
+        expect(Array.from(container.querySelectorAll('input[type="radio"]')).map(input => input.parentElement?.textContent)).toEqual(['기본', '예약순', '이름순']);
+        const genderSwitch = findSwitch()!;
         expect(genderSwitch).toBeTruthy();
         if (genderSwitch.getAttribute('aria-checked') !== 'true') await act(async () => genderSwitch.click());
         expect(container.querySelectorAll('[data-gender]')).toHaveLength(2);
@@ -77,6 +84,38 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
         expect(rows()[0].textContent).toContain('다라');
         expect(container.textContent).not.toContain('숨긴대기자');
         expect(http.post).not.toHaveBeenCalled();
+    });
+
+    it('folds a manager\'s own booking into one line under the roster (#9)', async () => {
+        dayData = { bookable: true, date: '2026-02-19', confirmedCount: 1, canManageReservations: true, reservations: [
+            { reservationId: 1, status: 'CONFIRMED', participantName: '가나', crewId: 1 },
+        ] };
+        await act(async () => root.render(<ReservationStats onBack={vi.fn()} />));
+        await click('Synthetic day 19');
+        const fold = container.querySelector<HTMLButtonElement>('button[aria-controls="my-booking-for-day"]')!;
+        expect(fold.textContent).toBe('내 예약 · 예약 없음');
+        expect(fold.getAttribute('aria-expanded')).toBe('false');
+        expect(container.querySelector<HTMLElement>('#my-booking-for-day')!.hidden).toBe(true);
+        await act(async () => fold.click());
+        expect(container.querySelector<HTMLElement>('#my-booking-for-day')!.hidden).toBe(false);
+        expect(container.querySelector('#my-booking-for-day')!.textContent).toContain('예약하기');
+    });
+
+    it('hides the disabled cancel button on a past night', async () => {
+        http.get.mockImplementation(async (path: string) => {
+            if (path.endsWith('/season-stays/pass')) return result({ registered: false });
+            if (path === '/users/me') return result({ userId: 7, crew: { crewId: 1 } });
+            if (/^\/crews\/[12]$/.test(path)) return result({ dailyCapacity: 2 });
+            if (path.includes('/calendar?')) return result({ calendar: [], my_reservations: [{ date: '2026-02-19', status: 'confirmed' }] });
+            if (path.includes('/reservations/days/')) return result({ bookable: false, unavailableReason: 'PAST_DATE', cancellable: false, date: '2026-02-19', confirmedCount: 1, reservations: [] });
+            return result([]);
+        });
+        await act(async () => root.render(<ReservationStats onBack={vi.fn()} />));
+        await click('Synthetic day 19');
+        expect(container.textContent).not.toContain('취소 불가');
+        expect(container.textContent).not.toContain('예약 취소하기');
+        // It is the user's own booked night, so no booking button either.
+        expect(Array.from(container.querySelectorAll('button')).some(button => /예약하기|신청 마감|예약 오픈 전/.test(button.textContent ?? ''))).toBe(false);
     });
 
     it('refetches usage stats for a new crew/sort, not for unrelated parent renders', async () => {
