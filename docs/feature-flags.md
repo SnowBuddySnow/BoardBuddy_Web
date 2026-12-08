@@ -17,8 +17,9 @@ For a new release:
    and gate parent-level data loading as needed.
 5. Test both ON and OFF. Keep existing-data management accessible if the specification requires it.
 
-The service uses an anonymous fetch with no HTTP cache and a three-second timeout. It validates
-the response and ignores unknown keys. The shared memory store deduplicates requests and polls
+The service uses an anonymous fetch with no HTTP cache and a three-second timeout, implemented
+with `AbortController` and a cleared timer instead of `AbortSignal.timeout`. It validates the
+response and ignores unknown keys. The shared memory store deduplicates requests and polls
 every five seconds while UI consumers are mounted. Missing keys in a successful response and
 failures before the first success evaluate as OFF. After a successful response, failed refreshes
 retain its values so a transient network failure cannot unmount an enabled screen or erase input.
