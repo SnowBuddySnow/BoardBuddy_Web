@@ -104,7 +104,7 @@ export default function MyReservations({ onBack, onCrewClick, initialDate, onDat
                     <RefreshCw aria-hidden="true" className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
                 </button>}
                 dayDescription={day => reservationState(reservationOn(items, localDateKey(new Date(month.getFullYear(),month.getMonth(),day)))?.status) === 'confirmed' ? '예약 확정' : reservationOn(items,localDateKey(new Date(month.getFullYear(),month.getMonth(),day))) ? '예약 대기' : '예약 없음'}
-                footer={<div className="crew-calendar-legend"><span><i aria-hidden="true" className="h-2 w-2 rounded-full bg-[#162660]" />확정</span><span><i aria-hidden="true" className="h-2 w-2 rounded-full bg-slate-400" />대기</span></div>}
+                footer={<div className="crew-calendar-legend"><span><i aria-hidden="true" className="h-2 w-2 rounded-full bg-[#162660]" />확정</span><span><i aria-hidden="true" className="h-2 w-2 rounded-full bg-slate-500" />대기</span></div>}
                 renderDay={day => {
                     const date=localDateKey(new Date(month.getFullYear(),month.getMonth(),day)); const status=reservationState(reservationOn(items,date)?.status);
                     return <div className={`reservation-date-cell ${date===selected ? 'is-selected' : ''}`}><span className={status ? `${status==='confirmed' ? 'reservation-confirmed' : 'reservation-pending'} flex h-7 w-7 items-center justify-center rounded-full` : ''}>{day}</span></div>;
