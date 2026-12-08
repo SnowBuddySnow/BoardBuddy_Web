@@ -9,6 +9,8 @@ describe('feature flag snapshots', () => {
         const load = vi.fn().mockResolvedValue({});
         const store = createFeatureFlagStore([], load);
         const initial = store.getSnapshot();
+        const state = store.getState();
+        expect(state.status).toBe('ready');
         const listener = vi.fn();
         const stopA = store.subscribe(listener);
         const stopB = store.subscribe(vi.fn());
@@ -18,6 +20,7 @@ describe('feature flag snapshots', () => {
         expect(listener).not.toHaveBeenCalled();
         expect(vi.getTimerCount()).toBe(0);
         expect(store.getSnapshot()).toBe(initial);
+        expect(store.getState()).toBe(state);
         stopA(); stopB();
     });
 
@@ -31,10 +34,12 @@ describe('feature flag snapshots', () => {
         const stop = store.subscribe(listener);
         await store.refresh();
         const initial = store.getSnapshot();
+        const state = store.getState();
         expect(listener).toHaveBeenCalledOnce();
         await vi.advanceTimersByTimeAsync(5_000);
         expect(load).toHaveBeenCalledTimes(2);
         expect(store.getSnapshot()).toBe(initial);
+        expect(store.getState()).toBe(state);
         expect(listener).toHaveBeenCalledOnce();
         await vi.advanceTimersByTimeAsync(5_000);
         expect(store.getSnapshot()).not.toBe(initial);
@@ -60,20 +65,65 @@ describe('feature flag snapshots', () => {
         expect(load).toHaveBeenCalledOnce();
     });
 
-    it('polls while subscribed and changes previously ON keys to OFF on errors', async () => {
+    it('preserves enabled flags and snapshot identity through failed polls, then applies a successful OFF', async () => {
         vi.useFakeTimers();
-        const load = vi.fn().mockResolvedValueOnce({ checkout: true }).mockRejectedValue(new Error('offline'));
+        const load = vi.fn().mockResolvedValueOnce({ checkout: true })
+            .mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(new Error('timeout'))
+            .mockResolvedValue({ checkout: false });
         const store = createFeatureFlagStore(['checkout'] as const, load);
         const listener = vi.fn();
         const stop = store.subscribe(listener);
         await store.refresh();
         expect(store.getSnapshot().checkout).toBe(true);
+        const state = store.getState();
+        await vi.advanceTimersByTimeAsync(10_000);
+        expect(store.getSnapshot().checkout).toBe(true);
+        expect(store.getState()).toBe(state);
+        expect(listener).toHaveBeenCalledOnce();
         await vi.advanceTimersByTimeAsync(5_000);
         expect(store.getSnapshot().checkout).toBe(false);
         expect(listener).toHaveBeenCalledTimes(2);
         stop();
         await vi.advanceTimersByTimeAsync(20_000);
-        expect(load).toHaveBeenCalledTimes(2);
+        expect(load).toHaveBeenCalledTimes(4);
+    });
+
+    it('distinguishes initial loading from unavailable and keeps cold failures OFF until recovery', async () => {
+        vi.useFakeTimers();
+        const load = vi.fn().mockRejectedValueOnce(new Error('offline'))
+            .mockRejectedValueOnce(new Error('still offline')).mockResolvedValue({ checkout: true });
+        const store = createFeatureFlagStore(['checkout'] as const, load);
+        expect(store.getState()).toEqual({ flags: { checkout: false }, status: 'loading' });
+        const listener = vi.fn();
+        const stop = store.subscribe(listener);
+        await store.refresh();
+        expect(store.getState()).toEqual({ flags: { checkout: false }, status: 'unavailable' });
+        const unavailable = store.getState();
+        await vi.advanceTimersByTimeAsync(5_000);
+        expect(store.getState()).toBe(unavailable);
+        expect(listener).toHaveBeenCalledOnce();
+        await vi.advanceTimersByTimeAsync(5_000);
+        expect(store.getState()).toEqual({ flags: { checkout: true }, status: 'ready' });
+        expect(listener).toHaveBeenCalledTimes(2);
+        stop();
+    });
+
+    it('settles an initial OFF response and treats a missing key in a successful refresh as OFF', async () => {
+        vi.useFakeTimers();
+        const load = vi.fn().mockResolvedValueOnce({}).mockResolvedValueOnce({ checkout: true }).mockResolvedValue({});
+        const store = createFeatureFlagStore(['checkout'] as const, load);
+        const listener = vi.fn();
+        const stop = store.subscribe(listener);
+        const initial = store.getSnapshot();
+        await store.refresh();
+        expect(store.getSnapshot()).toBe(initial);
+        expect(store.getState().status).toBe('ready');
+        expect(listener).toHaveBeenCalledOnce();
+        await vi.advanceTimersByTimeAsync(5_000);
+        expect(store.getSnapshot().checkout).toBe(true);
+        await vi.advanceTimersByTimeAsync(5_000);
+        expect(store.getSnapshot().checkout).toBe(false);
+        stop();
     });
 
     it('shares polling between subscribers and never exposes missing keys', async () => {

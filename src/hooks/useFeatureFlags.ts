@@ -8,3 +8,7 @@ const store = createFeatureFlagStore(publicFlagKeys, getPublicFeatureFlags);
 export function useFeatureFlags() {
     return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
 }
+
+export function useFeatureFlagState() {
+    return useSyncExternalStore(store.subscribe, store.getState, store.getState);
+}

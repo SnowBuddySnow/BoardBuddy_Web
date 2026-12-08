@@ -1,14 +1,16 @@
 import type { ReactNode } from 'react';
-import { useFeatureFlags } from '../hooks/useFeatureFlags';
+import { useFeatureFlagState } from '../hooks/useFeatureFlags';
 import { isFlagVisible } from '../lib/featureFlagStore';
 import type { PublicFlagKey } from '../types/featureFlags.generated';
+import PageLoader from './PageLoader';
 
 export default function FeatureFlagGate({ flag, children, onBack }: {
     flag?: PublicFlagKey;
     children: ReactNode;
     onBack: () => void;
 }) {
-    const flags = useFeatureFlags();
+    const { flags, status } = useFeatureFlagState();
+    if (flag !== undefined && status === 'loading') return <PageLoader />;
     if (isFlagVisible({ flag }, flags)) return children;
     return <section role="alert" className="m-auto max-w-md p-8 text-center">
         <h1 className="text-xl font-bold">페이지를 찾을 수 없습니다</h1>

@@ -18,9 +18,13 @@ For a new release:
 5. Test both ON and OFF. Keep existing-data management accessible if the specification requires it.
 
 The service uses an anonymous fetch with no HTTP cache and a three-second timeout. It validates
-the response and ignores unknown keys. The shared memory store deduplicates requests, polls
-every five seconds while UI consumers are mounted, and evaluates missing keys and failures
-as OFF. It does not save flags in localStorage or refresh authentication credentials.
+the response and ignores unknown keys. The shared memory store deduplicates requests and polls
+every five seconds while UI consumers are mounted. Missing keys in a successful response and
+failures before the first success evaluate as OFF. After a successful response, failed refreshes
+retain its values so a transient network failure cannot unmount an enabled screen or erase input.
+A later successful OFF response still closes the flag. It does not save flags in localStorage
+or refresh authentication credentials. The first request shows a loading screen for a flagged
+view until its result is known; unflagged views render immediately.
 An empty public key registry performs no requests or polling. Unchanged refreshes retain the
 snapshot object and do not notify subscribers, avoiding periodic navigation re-renders.
 
