@@ -24,7 +24,10 @@ import {
   type SeasonHouseMatrixView,
   type StayChargeStatus,
 } from '../services/seasonHouseMatrix';
-import { deleteReservation } from '../services/crew';
+import { deleteReservation, getReservationDetail } from '../services/crew';
+import { useShowParticipantGender } from '../components/reservation/useShowParticipantGender';
+import { leadRole } from '../lib/rosterOrder';
+import type { ReservationBookingResponse } from '../types/api';
 import StayDetailSheet from '../components/reservation/StayDetailSheet';
 import { attachLightDismissFallback } from '../lib/dialog';
 import { approveWaitlistByCrew, getBadgeColorStyle, getSeasonHouseErrorCode } from '../services/seasonHouse';
@@ -143,6 +146,11 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
     cell: MatrixCellView;
   } | null>(null);
   const [cellBusy, setCellBusy] = useState(false);
+  // The calendar's booking for the open stay: gender, role and a shared phone number, so the sheet
+  // shows the same header from both entry points.
+  const [cellBooking, setCellBooking] = useState<ReservationBookingResponse | null>(null);
+  const [showGender] = useShowParticipantGender();
+  const openedReservation = useRef<number | null>(null);
 
   // Selected member modal state (1.3 pass charge + 1.6 private notes)
   const [selectedMember, setSelectedMember] = useState<MemberMatrixRow | null>(null);
@@ -322,6 +330,15 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
 
   const openCellModal = (kind: 'MEMBER' | 'PARTNER' | 'GUEST', name: string, day: MatrixDayColumn, cell: MatrixCellView) => {
     setSelectedCell({ kind, name, date: day.date, day, cell });
+    setCellBooking(null);
+    openedReservation.current = cell.reservationId;
+    // Extra header details only: the sheet works without them if this request fails.
+    void getReservationDetail(crewId, day.date)
+      .then(detail => {
+        if (openedReservation.current !== cell.reservationId) return;
+        setCellBooking(detail.reservations.find(r => r.reservationId === cell.reservationId) ?? null);
+      })
+      .catch(() => undefined);
   };
 
   const openMemberModal = async (member: MemberMatrixRow) => {
@@ -1089,6 +1106,10 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
           stayCompleted={selectedCell.cell.stayCompleted}
           guest={selectedCell.kind === 'GUEST'}
           managerMemo={selectedCell.cell.managerMemo}
+          participantGender={cellBooking?.reservationId === selectedCell.cell.reservationId ? cellBooking.participantGender : null}
+          showGender={showGender}
+          memberRole={cellBooking?.reservationId === selectedCell.cell.reservationId ? leadRole(cellBooking) : null}
+          phoneNumber={cellBooking?.reservationId === selectedCell.cell.reservationId ? cellBooking.participantPhoneNumber : null}
           settlement={selectedCell.cell.usageCharge && selectedCell.cell.usageCharge.amountKrw > 0 ? selectedCell.cell.usageCharge : null}
           suggestedFeeKrw={selectedCell.kind === 'GUEST' ? matrix?.policy.guestPerNightFeeKrw ?? undefined : undefined}
           canManage={selectedCell.kind !== 'PARTNER'}
@@ -1103,12 +1124,6 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
           }}
           onClose={() => setSelectedCell(null)}
         >
-          {selectedCell.day.pastCutoff && (
-            <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
-              <div className="font-bold">🔒 {matrix?.policy.cancelCutoffMode === 'BOOKING_PERIOD' ? '신청·취소 기간 밖' : '취소 마감 지남'}</div>
-              <p className="mt-1">크루원은 직접 취소할 수 없어요. 꼭 취소해야 하면 사유를 적고 운영진 예외 취소를 눌러 주세요.</p>
-            </div>
-          )}
           {selectedCell.kind !== 'PARTNER' && selectedCell.cell.status === 'PENDING_APPROVAL' && (
             <div className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs">
               <span className="font-semibold text-amber-900">게스트 승인 대기 중</span>

@@ -78,12 +78,34 @@ it('saves only the memo when only the memo changed', async () => {
   expect(onSaved).toHaveBeenCalledWith({ managerMemo: '체크인 확인' });
 });
 
-it('asks for a reason when cancelling after the deadline and hides management for other crews', async () => {
+it('folds the exception cancel away, requires a reason and confirms once more', async () => {
   const onCancel = vi.fn().mockResolvedValue(undefined);
-  await render({ cancelMode: 'override', onCancel });
-  await type(container.querySelector<HTMLInputElement>('input[placeholder="처리자와 사유가 기록돼요"]')!, '시설 고장');
+  const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+  vi.stubGlobal('confirm', confirm);
+  await render({ cancelMode: 'override', stayCompleted: true, onCancel });
+  expect(button('운영진 예외 취소')).toBeUndefined();
+  await act(async () => button('더보기 · 예외 취소▾')!.click());
+  expect(container.textContent).toContain('이미 이용한 숙박이에요. 마감이 지나 크루원은 직접 취소할 수 없어요.');
+  expect(button('운영진 예외 취소')!.disabled).toBe(true);
+  await type(container.querySelector<HTMLInputElement>('input[placeholder="예: 시설 고장으로 숙박 불가"]')!, '시설 고장');
   await act(async () => button('운영진 예외 취소')!.click());
+  expect(onCancel).not.toHaveBeenCalled();
+  await act(async () => button('운영진 예외 취소')!.click());
+  expect(confirm).toHaveBeenLastCalledWith('테스트 부원님의 2026.11.15 예약을 예외 취소할까요? 되돌릴 수 없어요.');
   expect(onCancel).toHaveBeenCalledWith('시설 고장');
+});
+
+it('keeps a plain cancel before the deadline but folds it for a stay already used', async () => {
+  await render({ cancelMode: 'cancel', onCancel: vi.fn() });
+  expect(button('예약 취소')).toBeDefined();
+  await render({ cancelMode: 'cancel', stayCompleted: true, onCancel: vi.fn() });
+  expect(button('예약 취소')).toBeUndefined();
+  await act(async () => button('더보기 · 예약 취소▾')!.click());
+  expect(button('예약 취소')).toBeDefined();
+});
+
+it('hides management for other crews', async () => {
+  const onCancel = vi.fn().mockResolvedValue(undefined);
   await render({ canManage: false, cancelMode: 'cancel', onCancel });
   expect(container.querySelector('textarea')).toBeNull();
   expect(button('예약 취소')).toBeUndefined();
@@ -103,7 +125,10 @@ it('preserves roster gender visibility and leadership in the unified detail shee
   const title = container.querySelector('#stay-detail-title')!;
   expect(title.querySelector('[data-gender="FEMALE"]')).not.toBeNull();
   expect(title.querySelector('.sr-only')?.textContent).toBe(', 여성');
-  expect(container.textContent).toContain('크루장');
+  expect(container.textContent).toContain('2026.11.15 · 크루장 · 예약 확정');
+  expect(container.textContent).not.toContain('크루원');
+  await render({ guest: true });
+  expect(container.textContent).toContain('2026.11.15 · 게스트 · 예약 확정');
   await render({ participantGender: 'FEMALE', showGender: false });
   expect(container.querySelector('[data-gender]')).toBeNull();
 });

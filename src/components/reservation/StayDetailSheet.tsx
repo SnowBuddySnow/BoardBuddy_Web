@@ -66,6 +66,14 @@ function statusText({ status, waitlistPosition, stayCompleted }: Pick<StayDetail
   return status;
 }
 
+/** One role word per person: 크루장, 운영진, 크루원 or 게스트. */
+function roleWord(guest: boolean | undefined, role: CrewLeadRole | null | undefined) {
+  if (guest) return '게스트';
+  if (role === 'CREW_CAPTAIN') return '크루장';
+  if (role === 'CREW_MANAGER') return '운영진';
+  return '크루원';
+}
+
 /**
  * The one reservation detail sheet. The crew calendar and the usage matrix both open it, so a
  * stay reads and behaves the same wherever a manager finds it: status, payment, memo, cancellation.
@@ -82,6 +90,8 @@ export default function StayDetailSheet(props: StayDetailSheetProps) {
   const [payNote, setPayNote] = useState(settlement?.note ?? '');
   const [memo, setMemo] = useState(props.managerMemo ?? '');
   const [reason, setReason] = useState('');
+  // An exception cancel cannot be undone, so it stays folded away until a manager asks for it.
+  const [overrideOpen, setOverrideOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const lock = useRef(false);
@@ -149,8 +159,13 @@ export default function StayDetailSheet(props: StayDetailSheetProps) {
 
   const cancel = () => run(async () => {
     if (!props.onCancel) return;
-    if (cancelMode === 'cancel' && !window.confirm(`${name}님의 예약을 취소할까요?`)) return;
-    await props.onCancel(cancelMode === 'override' ? reason.trim() || undefined : undefined);
+    if (cancelMode === 'override') {
+      if (!reason.trim() || !window.confirm(`${name}님의 ${date.replace(/-/g, '.')} 예약을 예외 취소할까요? 되돌릴 수 없어요.`)) return;
+      await props.onCancel(reason.trim());
+      return;
+    }
+    if (!window.confirm(`${name}님의 예약을 취소할까요?`)) return;
+    await props.onCancel(undefined);
   });
 
   const field = 'mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900';
@@ -166,10 +181,13 @@ export default function StayDetailSheet(props: StayDetailSheetProps) {
       <div className="space-y-4 p-5">
         <header className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
           <div>
-            <h2 id="stay-detail-title" className="flex items-center gap-2 text-lg font-bold text-[#162660]">{name}<ParticipantGenderMark gender={props.participantGender} visible={props.showGender ?? true} /></h2>
-            <p className="mt-0.5 flex items-center gap-1 text-sm text-slate-600">
-              {props.memberRole && <><RoleCrown role={props.memberRole} /><span>{props.memberRole === 'CREW_CAPTAIN' ? '크루장' : '운영진'} ·</span></>}
-              {date.replace(/-/g, '.')} · {guest ? '게스트' : '크루원'} · <strong className="font-semibold">{statusText(props)}</strong>
+            {/* The same two lines wherever the sheet opens: who, then date · role · status. */}
+            <h2 id="stay-detail-title" className="flex items-center gap-1.5 text-lg font-bold text-[#162660]">
+              {!guest && props.memberRole && <span aria-hidden="true" className="inline-flex"><RoleCrown role={props.memberRole} /></span>}
+              {name}<ParticipantGenderMark gender={props.participantGender} visible={props.showGender ?? true} />
+            </h2>
+            <p className="mt-0.5 text-sm text-slate-600">
+              {date.replace(/-/g, '.')} · {roleWord(guest, props.memberRole)} · <strong className="font-semibold">{statusText(props)}</strong>
             </p>
           </div>
           <button type="button" onClick={() => closeDialog(dialog.current)} disabled={busy} className="min-h-9 min-w-9 rounded-lg text-slate-500" aria-label="닫기">✕</button>
@@ -230,18 +248,43 @@ export default function StayDetailSheet(props: StayDetailSheetProps) {
 
         {message && <p role="status" className="text-sm text-slate-600">{message}</p>}
 
-        {canManage && cancelMode && props.onCancel && (
-          <section aria-label="예약 취소" className="space-y-2 border-t border-slate-100 pt-3">
-            {cancelMode === 'override' && (
-              <label className="block text-xs font-semibold text-slate-600">예외 취소 사유
-                <input type="text" value={reason} disabled={busy} onChange={e => setReason(e.target.value)} placeholder="처리자와 사유가 기록돼요" className={field} />
-              </label>
-            )}
-            <button type="button" onClick={() => void cancel()} disabled={busy} className="min-h-10 w-full rounded-xl border border-rose-300 bg-rose-50 text-sm font-semibold text-rose-700">
-              {cancelMode === 'override' ? '운영진 예외 취소' : '예약 취소'}
+        {canManage && cancelMode && props.onCancel && (() => {
+          const override = cancelMode === 'override';
+          const actionLabel = override ? '운영진 예외 취소' : '예약 취소';
+          const actionButton = (
+            <button type="button" onClick={() => void cancel()} disabled={busy || (override && !reason.trim())} className="min-h-10 w-full rounded-xl border border-rose-300 bg-rose-50 text-sm font-semibold text-rose-700 disabled:opacity-50">
+              {actionLabel}
             </button>
-          </section>
-        )}
+          );
+          // Before the deadline a planned stay keeps its plain cancel button. A cancel that cannot be
+          // undone after the deadline, or of a stay already used, stays folded until asked for.
+          if (!override && !props.stayCompleted) {
+            return <section aria-label="예약 취소" className="border-t border-slate-100 pt-3">{actionButton}</section>;
+          }
+          return (
+            <section aria-label={override ? '예외 취소' : '예약 취소'} className="border-t border-slate-100 pt-3">
+              <button type="button" aria-expanded={overrideOpen} aria-controls="stay-override" onClick={() => setOverrideOpen(open => !open)} disabled={busy}
+                className="flex min-h-9 w-full items-center justify-between text-sm font-semibold text-slate-600">
+                <span>더보기 · {override ? '예외 취소' : '예약 취소'}</span><span aria-hidden="true">{overrideOpen ? '▴' : '▾'}</span>
+              </button>
+              {overrideOpen && (
+                <div id="stay-override" className="mt-2 space-y-2">
+                  {override && (
+                    <>
+                      <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+                        {props.stayCompleted ? '이미 이용한 숙박이에요. ' : ''}마감이 지나 크루원은 직접 취소할 수 없어요. 꼭 필요하면 사유를 남기고 취소하세요. 처리한 운영진과 사유가 기록돼요.
+                      </p>
+                      <label className="block text-xs font-semibold text-slate-600">예외 취소 사유 (필수)
+                        <input type="text" value={reason} disabled={busy} onChange={e => setReason(e.target.value)} placeholder="예: 시설 고장으로 숙박 불가" className={field} />
+                      </label>
+                    </>
+                  )}
+                  {actionButton}
+                </div>
+              )}
+            </section>
+          );
+        })()}
       </div>
     </dialog>
   );
