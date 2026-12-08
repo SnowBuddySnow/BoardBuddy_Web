@@ -97,7 +97,7 @@ export default function PersonalCalendarPreview({
                   className="flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-lg bg-white text-xs"
                 >
                   <span
-                    className={`flex h-6 w-6 items-center justify-center rounded-full ${state === "confirmed" ? "bg-[#162660] text-white" : state === "waiting" ? "bg-slate-400 text-white" : "text-slate-700"}`}
+                    className={`flex h-6 w-6 items-center justify-center rounded-full ${state === "confirmed" ? "bg-[#162660] text-white" : state === "waiting" ? "bg-slate-400 text-[#162660]" : "text-slate-700"}`}
                   >
                     {date.getDate()}
                   </span>
