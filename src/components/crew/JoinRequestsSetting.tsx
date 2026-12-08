@@ -111,8 +111,8 @@ export function JoinRequestsSetting({ crewId, closed, onChanged }: JoinRequestsS
                 onCancel={() => setCheck(null)}
             >
                 {check && (
-                <div role="group" aria-label="가입 신청 막기 확인" className="space-y-3 text-sm text-zinc-700">
-                    <p className="font-bold text-zinc-900">승인 방식이 '무조건 승인'이면 함께 꺼져요.</p>
+                <div role="group" aria-label="가입 신청 막기 확인" className="space-y-3">
+                    <p>승인 방식이 '무조건 승인'이면 함께 꺼져요.</p>
 
                     {check.activeLinks !== 0 && (
                         <label className="flex items-start gap-2">
@@ -120,7 +120,7 @@ export function JoinRequestsSetting({ crewId, closed, onChanged }: JoinRequestsS
                                 type="checkbox"
                                 checked={revokeLinks}
                                 onChange={(event) => setRevokeLinks(event.target.checked)}
-                                className="mt-0.5 h-4 w-4 rounded border-zinc-300"
+                                className="mt-0.5 h-4 w-4"
                             />
                             <span>
                                 {check.activeLinks === null
@@ -133,7 +133,7 @@ export function JoinRequestsSetting({ crewId, closed, onChanged }: JoinRequestsS
 
                     {hasPending && (
                         <fieldset className="space-y-1.5">
-                            <legend className="font-bold">
+                            <legend>
                                 {check.pendingApplicants === null
                                     ? '승인을 기다리는 신청이 있다면 어떻게 할까요?'
                                     : `승인을 기다리는 신청이 ${check.pendingApplicants}건 있어요.`}

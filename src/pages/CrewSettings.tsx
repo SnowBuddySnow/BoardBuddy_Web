@@ -201,7 +201,7 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
     const approvalMode = approvalModeOf(formData);
     const groupTitle = 'text-xs font-black tracking-wide text-slate-500';
     return (
-        <ReservationLayout title="크루 설정" onBack={leave}>
+        <ReservationLayout title="크루 설정" onBack={leave} className="form-controls">
 
             <div data-page-main className="reservation-content reservation-settings-content">
                 {/* Grouped by what managers change most: who can apply, how they are approved, then the crew itself. */}
@@ -237,7 +237,7 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
                                     checked={formData.schoolVerificationRequired}
                                     disabled={formData.verifiedSchoolAutoJoinEnabled}
                                     onChange={(event) => handleChange('schoolVerificationRequired', event.target.checked)}
-                                    className="mt-1 h-5 w-5 shrink-0 rounded border-zinc-300 text-[#162660] focus:ring-[#162660]"
+                                    className="mt-1 h-5 w-5 shrink-0"
                                 />
                             </label>
                         ) : (
@@ -252,14 +252,14 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
                         <fieldset className="reservation-panel space-y-1">
                             <legend className="sr-only">가입 신청 승인 방식</legend>
                             <label className="flex cursor-pointer items-start gap-3 rounded-xl p-2">
-                                <input type="radio" name="crew-approval-mode" checked={approvalMode === 'manager'} onChange={() => setApprovalMode('manager')} className="mt-1 h-4 w-4 shrink-0 accent-[#162660]" />
+                                <input type="radio" name="crew-approval-mode" checked={approvalMode === 'manager'} onChange={() => setApprovalMode('manager')} className="mt-1 h-4 w-4 shrink-0" />
                                 <span className="min-w-0 flex-1">
                                     <span className="block text-sm font-bold text-zinc-900">운영진 승인</span>
                                     <span className="mt-0.5 block text-xs leading-5 text-zinc-500">모든 신청을 운영진이 검토해요.</span>
                                 </span>
                             </label>
                             <label className="flex cursor-pointer items-start gap-3 rounded-xl p-2">
-                                <input type="radio" name="crew-approval-mode" checked={approvalMode === 'school'} onChange={() => setApprovalMode('school')} className="mt-1 h-4 w-4 shrink-0 accent-[#162660]" />
+                                <input type="radio" name="crew-approval-mode" checked={approvalMode === 'school'} onChange={() => setApprovalMode('school')} className="mt-1 h-4 w-4 shrink-0" />
                                 <span className="min-w-0 flex-1">
                                     <span className="block text-sm font-bold text-zinc-900">학교 이메일 인증 시 자동 승인</span>
                                     <span className="mt-0.5 block text-xs leading-5 text-zinc-500">소속 학교 이메일 인증을 마친 사람은 신청하는 즉시 가입해요. 나머지는 운영진이 검토해요.</span>
@@ -270,7 +270,7 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
                                 <p className="mt-1">가입 신청 후 인증을 마쳐도 대기 중인 신청이 자동 승인돼요. 인증하지 않았거나 다른 학교 사람의 신청은 운영진이 검토해요. 크루에 연동된 학교가 없으면 모든 신청을 운영진이 검토해요. 끄면 이후 신청은 운영진 승인으로 처리되고, 기존 멤버는 그대로예요.</p>
                             </details>
                             <label className="flex cursor-pointer items-start gap-3 rounded-xl p-2">
-                                <input type="radio" name="crew-approval-mode" aria-describedby="crew-invite-auto-join-description" checked={approvalMode === 'all'} onChange={() => setApprovalMode('all')} className="mt-1 h-4 w-4 shrink-0 accent-red-700" />
+                                <input type="radio" name="crew-approval-mode" aria-describedby="crew-invite-auto-join-description" checked={approvalMode === 'all'} onChange={() => setApprovalMode('all')} className="mt-1 h-4 w-4 shrink-0" />
                                 <span className="min-w-0 flex-1">
                                     <span className="block text-sm font-bold text-zinc-900">무조건 승인</span>
                                     <span id="crew-invite-auto-join-description" className="mt-0.5 block text-xs leading-5 text-red-700">
@@ -296,7 +296,7 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
                                 value={formData.crewName}
                                 onChange={(e) => handleChange('crewName', e.target.value)}
                                 disabled={!isCaptain}
-                                className={`w-full px-4 py-3 rounded-xl border-none focus:ring-2 focus:ring-blue-500/20 ${!isCaptain ? 'bg-zinc-100 text-zinc-600 cursor-not-allowed' : 'bg-zinc-50'}`}
+                                className={`w-full px-4 py-3 rounded-xl border-none bg-zinc-50`}
                             />
                             {!isCaptain && <p className="text-xs text-zinc-500">크루 이름은 크루장만 바꿀 수 있어요.</p>}
                         </div>
@@ -333,7 +333,7 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
                                         <select
                                             value={selectedSchoolId}
                                             onChange={(event) => setSelectedSchoolId(event.target.value)}
-                                            className="mt-1.5 w-full rounded-xl border-none bg-zinc-50 px-3 py-3 text-sm text-zinc-900 focus:ring-2 focus:ring-blue-500/20"
+                                            className="mt-1.5 w-full rounded-xl border-none bg-zinc-50 px-3 py-3 text-sm text-zinc-900"
                                         >
                                             <option value="">학교를 선택해 주세요</option>
                                             {schools.map((school) => (

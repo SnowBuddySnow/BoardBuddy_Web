@@ -195,6 +195,27 @@ body {
   }
 }
 
+/* ConfirmDialog body: only the dialog's title and confirm button are bold. Unlayered and zero-specificity
+   on the descendants, so it beats a caller's font-bold utility; <strong> and [data-emphasis] stay as written. */
+.confirm-dialog-body :where(:not(strong, strong *, [data-emphasis], [data-emphasis] *)) { font-weight: 400; }
+
+/* Settings screens (크루 설정, 시즌방 설정) and ConfirmDialog: one place for choice-control colour, focus ring
+   and disabled look. Checked boxes and radios keep their native tick/dot, in the brand navy of the
+   가입 신청 받기 switch, instead of each control overriding the browser blue. */
+.form-controls :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--color-brand-navy); }
+.form-controls :is(input[type="checkbox"], input[type="radio"]):disabled { cursor: not-allowed; }
+.form-controls :is(input:not([type="checkbox"], [type="radio"]), select, textarea):focus-visible {
+  border-color: var(--color-brand-navy);
+  box-shadow: none;
+  outline: 2px solid var(--color-brand-navy);
+  outline-offset: 1px;
+}
+.form-controls :is(input:not([type="checkbox"], [type="radio"]), select, textarea):disabled {
+  background-color: var(--color-zinc-100);
+  color: var(--color-zinc-600);
+  cursor: not-allowed;
+}
+
 /* Event create/edit form: one type scale. Field labels 13px bold, body 14px, inputs 16px on phones (no iOS zoom) and 14px on PC. */
 .event-form { font-size: 0.875rem; line-height: 1.5; }
 .event-form :is(label, legend):not(:has(input:is([type="checkbox"], [type="radio"]))) { font-size: 0.8125rem; font-weight: 700; color: #3f3f46; }

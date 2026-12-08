@@ -340,7 +340,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
   };
 
   return (
-    <ReservationLayout title="시즌방 설정" onBack={() => { if (!hasUnsavedChanges || window.confirm('저장하지 않은 변경을 취소하고 나갈까요?')) onBack(); }}>
+    <ReservationLayout title="시즌방 설정" className="form-controls" onBack={() => { if (!hasUnsavedChanges || window.confirm('저장하지 않은 변경을 취소하고 나갈까요?')) onBack(); }}>
       {/* The settings form is its own scroll area; the shell around it does not scroll. */}
       <div className="min-h-0 flex-1 overflow-y-auto">
       <fieldset disabled={savingPolicy || savingCrewId != null || policySaving || disconnecting} className="mx-auto w-full min-w-0 max-w-3xl space-y-5 px-4 pb-16 pt-4">

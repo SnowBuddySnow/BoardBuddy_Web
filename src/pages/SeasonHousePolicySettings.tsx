@@ -108,5 +108,5 @@ export default function SeasonHousePolicySettings({ crewId, shareTitle, onBack, 
       닫으면 크루원이 새로 예약할 수 없어요. 이미 받은 예약은 그대로예요.
     </ConfirmDialog>
   </div>;
-  return embedded ? content : <ReservationLayout title="시즌방 설정" onBack={leave}>{content}</ReservationLayout>;
+  return embedded ? content : <ReservationLayout title="시즌방 설정" onBack={leave} className="form-controls">{content}</ReservationLayout>;
 }

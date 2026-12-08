@@ -6,6 +6,10 @@ import { dialogMotion, overlayMotion } from '../lib/motion';
 /**
  * In-app confirmation for irreversible actions (e.g. cancelling a booking).
  * Escape or the backdrop closes it unless `busy`; focus starts on the safe choice.
+ *
+ * Weight rule, enforced here for every caller (index.css `.confirm-dialog-body`): only the title and the
+ * confirm button are bold. Body text, lists and choice labels are regular even if a caller sets a bold class.
+ * A must-see warning (e.g. it cannot be undone) opts in with `<strong>` or a `data-emphasis` element.
  */
 export default function ConfirmDialog({
     open,
@@ -67,17 +71,17 @@ export default function ConfirmDialog({
                         role="alertdialog"
                         aria-modal="true"
                         aria-labelledby={titleId}
-                        className="w-full max-w-sm rounded-3xl bg-white p-5 shadow-2xl sm:p-6"
+                        className="form-controls w-full max-w-sm rounded-3xl bg-white p-5 shadow-2xl sm:p-6"
                     >
                         <h2 id={titleId} className="text-lg font-black text-zinc-900">{title}</h2>
-                        {children && <div className="mt-2 text-sm leading-6 text-zinc-600">{children}</div>}
+                        {children && <div className="confirm-dialog-body mt-2 text-sm font-normal leading-6 text-zinc-600">{children}</div>}
                         <div className="mt-5 flex gap-2">
                             <button
                                 ref={cancelRef}
                                 type="button"
                                 disabled={busy}
                                 onClick={onCancel}
-                                className="min-h-12 flex-1 rounded-xl border border-zinc-200 bg-white px-4 text-sm font-bold text-zinc-700 hover:bg-zinc-50 disabled:opacity-50"
+                                className="min-h-12 flex-1 rounded-xl border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50"
                             >
                                 {cancelLabel}
                             </button>
