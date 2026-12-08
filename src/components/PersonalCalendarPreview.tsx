@@ -116,7 +116,7 @@ export default function PersonalCalendarPreview({
             <span className="flex items-center gap-1">
               <i
                 aria-hidden="true"
-                className="h-2 w-2 rounded-full bg-slate-400"
+                className="h-2 w-2 rounded-full bg-slate-500"
               />
               대기
             </span>
