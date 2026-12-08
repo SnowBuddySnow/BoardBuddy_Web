@@ -11,6 +11,8 @@ import LoginLanding from './pages/LoginLanding';
 import DesktopShell, { type DesktopDestination } from './components/DesktopShell';
 import SkipToContent from './components/SkipToContent';
 import SeasonCalendar from './pages/SeasonCalendar';
+import FeatureFlagGate from './components/FeatureFlagGate';
+import { viewFeatureFlags } from './navigation/featureFlags';
 
 import PageBoundary from './components/PageBoundary';
 import DevPanel from './components/DevPanel';
@@ -971,7 +973,9 @@ function App() {
     && !isPublicGuestFlow
     && !['login', 'user_info', 'profile_type_confirmation', 'student_verification', 'organizer_invite', 'crew_invite', 'season_house_invite', 'onboarding', 'public_events', 'public_event', 'non_member_lookup'].includes(currentView);
 
-  const currentContent = renderCurrentView();
+  const currentContent = <FeatureFlagGate flag={viewFeatureFlags[currentView]} onBack={() => setCurrentView('home')}>
+    {renderCurrentView()}
+  </FeatureFlagGate>;
 
   return (
     <div className="w-full h-dvh bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center overflow-hidden">

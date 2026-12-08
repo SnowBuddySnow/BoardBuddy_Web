@@ -15,6 +15,9 @@ import {
 import { m } from 'motion/react';
 import AccountToolbar from './AccountToolbar';
 import { springSnappy } from '../lib/motion';
+import { useFeatureFlags } from '../hooks/useFeatureFlags';
+import { isFlagVisible } from '../lib/featureFlagStore';
+import { viewFeatureFlags } from '../navigation/featureFlags';
 
 export type DesktopDestination =
   | 'season_calendar'
@@ -68,6 +71,8 @@ export default function DesktopShell({
   notificationRefreshKey = 0,
   onNotificationsClick,
 }: DesktopShellProps) {
+  const flags = useFeatureFlags();
+  const navigation = primaryItems.map(item => ({ ...item, flag: viewFeatureFlags[item.id] }));
   return (
     <div className="flex h-full min-h-0 w-full bg-[#F5F4F0]">
       <aside aria-label="사이드바" className="flex min-h-0 w-64 shrink-0 flex-col overflow-y-auto border-r border-zinc-200 bg-white px-4 py-6">
@@ -81,7 +86,7 @@ export default function DesktopShell({
         </button>
 
         <nav className="flex flex-1 flex-col gap-1" aria-label="주요 메뉴">
-          {primaryItems.filter(({ id }) => {
+          {navigation.filter(item => isFlagVisible(item, flags)).filter(({ id }) => {
             if (!hasCrew && ['season_calendar', 'my_reservations', 'reservation', 'crew_detail'].includes(id)) return false;
             if (!seasonAvailable && ['my_reservations', 'reservation'].includes(id)) return false;
             if (!offSeasonAvailable && ['parties', 'my_parties'].includes(id)) return false;

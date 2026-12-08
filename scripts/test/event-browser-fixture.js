@@ -59,6 +59,10 @@ async (page) => {
             return route.abort('blockedbyclient');
         }
         if (!url.pathname.startsWith(apiPrefix)) return route.continue();
+        if (url.pathname === `${apiPrefix}/feature-flags`) return route.fulfill({
+            status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+            body: JSON.stringify({ flags: {} }),
+        });
         const path = url.pathname.slice(apiPrefix.length);
         const method = request.method();
         const body = request.postDataJSON();
