@@ -7,12 +7,12 @@ import {
   Home,
   Link2,
   RefreshCw,
-  Save,
   Trash2,
   Users,
 } from 'lucide-react';
-import { crewDraftValues, editorDirty, mergeHouseEditor, type CrewDrafts, type HouseEditor, type PolicyVersionAdvance, type SelfWrite } from '../lib/seasonHouseSettingsState';
+import { crewDraftValues, draftDirty, editorDirty, mergeHouseEditor, type CrewDrafts, type HouseEditor, type PolicyVersionAdvance, type SelfWrite } from '../lib/seasonHouseSettingsState';
 import { ErrorState } from '../components/LoadState';
+import { SaveBar } from '../components/SaveBar';
 import { ReservationLayout } from '../components/reservation/ReservationLayout';
 import { getUserInfo } from '../services/user';
 import { isCrewManagerRole } from '../constants/crewRole';
@@ -197,45 +197,59 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
     }
   };
 
-  const handleSaveCrewLink = async (crew: ConnectedCrewView) => {
-    if (!house || !editor || savingCrewId != null) return;
+  const dirtyCrewIds = house && editor ? house.crews.filter(c => editor.crews[c.crewId] && draftDirty(editor.crews[c.crewId])).map(c => c.crewId) : [];
+  // One save bar for the tab: every changed card is written in turn. Each write moves the house
+  // version on, so the next card sends the version its draft would have after that write.
+  const handleSaveCrewLinks = async () => {
+    if (!house || !editor || savingCrewId != null || dirtyCrewIds.length === 0) return;
     detailRequest.current++;
-    const expectedVersion = editor.crews[crew.crewId].version;
-    const draft = crewDrafts[crew.crewId];
-    if (!draft) return;
-    setSavingCrewId(crew.crewId);
+    const versions = new Map(dirtyCrewIds.map(id => [id, editor.crews[id].version]));
+    const saved: string[] = [];
     setError('');
     setStatusMessage('');
     setVersionConflict(false);
     try {
-      const isOwnCrew = crew.crewId === house.myCrewId;
-      const updated = await updateSeasonHouseCrewLink(house.seasonHouseId, crew.crewId, {
-        expectedVersion,
-        guaranteedCapacity: Math.max(0, parseUnsignedInt(draft.guaranteedCapacity, 0)),
-        displayLabel: draft.displayLabel.trim(),
-        clearDisplayLabel: draft.displayLabel.trim() === '',
-        badgeColor: draft.badgeColor,
-        ...(isOwnCrew
-          ? {
-              teachingEnabled: draft.teachingEnabled ?? undefined,
-              guestEnabled: draft.guestEnabled ?? undefined,
-              guestApprovalMode: draft.guestApprovalMode ?? undefined,
-              guestPerNightFeeKrw: draft.guestPerNightFeeKrw == null ? undefined : Math.max(0, parseUnsignedInt(draft.guestPerNightFeeKrw, 0)),
-            }
-          : {}),
-      });
-      acknowledgeNonPolicyWrite(updated, expectedVersion, crew.crewId);
-      setStatusMessage(`'${crew.crewName}' 설정을 저장했습니다.`);
+      for (const id of dirtyCrewIds) {
+        const crew = house.crews.find(c => c.crewId === id)!;
+        const draft = crewDrafts[id];
+        const expectedVersion = versions.get(id)!;
+        setSavingCrewId(id);
+        const isOwnCrew = id === house.myCrewId;
+        const updated = await updateSeasonHouseCrewLink(house.seasonHouseId, id, {
+          expectedVersion,
+          guaranteedCapacity: Math.max(0, parseUnsignedInt(draft.guaranteedCapacity, 0)),
+          displayLabel: draft.displayLabel.trim(),
+          clearDisplayLabel: draft.displayLabel.trim() === '',
+          badgeColor: draft.badgeColor,
+          ...(isOwnCrew
+            ? {
+                teachingEnabled: draft.teachingEnabled ?? undefined,
+                guestEnabled: draft.guestEnabled ?? undefined,
+                guestApprovalMode: draft.guestApprovalMode ?? undefined,
+                guestPerNightFeeKrw: draft.guestPerNightFeeKrw == null ? undefined : Math.max(0, parseUnsignedInt(draft.guestPerNightFeeKrw, 0)),
+              }
+            : {}),
+        });
+        acknowledgeNonPolicyWrite(updated, expectedVersion, id);
+        for (const [other, version] of versions) if (version === expectedVersion) versions.set(other, updated.version);
+        saved.push(crew.crewName);
+      }
+      setStatusMessage(`${saved.map(name => `'${name}'`).join(', ')} 설정을 저장했습니다.`);
       onSaved?.();
     } catch (err) {
       if (getApiErrorStatus(err) === 409) {
         setVersionConflict(true);
       }
+      if (saved.length) setStatusMessage(`${saved.map(name => `'${name}'`).join(', ')} 설정은 저장했습니다.`);
       setError(getApiErrorMessage(err) || '크루별 시즌방 설정 저장에 실패했습니다.');
     } finally {
       setSavingCrewId(null);
     }
   };
+  const resetCrewDrafts = () => setEditor(old => old && {
+    ...old,
+    crews: Object.fromEntries(Object.entries(old.crews).map(([id, entry]) => [id, { ...entry, value: entry.base }])),
+  });
 
   const handleCreateHouse = async () => {
     if (!crewId || creatingHouse) return;
@@ -326,7 +340,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
   };
 
   return (
-    <ReservationLayout title="시즌방 설정" onBack={() => { if (!hasUnsavedChanges || window.confirm('저장하지 않은 변경을 취소하고 나갈까요?')) onBack(); }}>
+    <ReservationLayout title="시즌방 설정" className="form-controls settings-type" onBack={() => { if (!hasUnsavedChanges || window.confirm('저장하지 않은 변경을 취소하고 나갈까요?')) onBack(); }}>
       {/* The settings form is its own scroll area; the shell around it does not scroll. */}
       <div className="min-h-0 flex-1 overflow-y-auto">
       <fieldset disabled={savingPolicy || savingCrewId != null || policySaving || disconnecting} className="mx-auto w-full min-w-0 max-w-3xl space-y-5 px-4 pb-16 pt-4">
@@ -432,7 +446,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
             <div role="tabpanel" id="sh-panel-rules" aria-labelledby="sh-tab-rules" hidden={tab !== 'rules'} className="space-y-5">
             {house.shared && (
               <section className="rounded-2xl border bg-white p-5">
-                <h2 className="font-bold">공동 시즌방 이름</h2>
+                <h2 className="settings-card-title font-bold">공동 시즌방 이름</h2>
                 <label htmlFor="season-house-name" className="mt-3 block text-sm">이름</label>
                 <div className="mt-1 flex items-center gap-2">
                   <input id="season-house-name" aria-label="시즌방 이름" value={name} onChange={e => setName(e.target.value)} maxLength={80} className="reservation-input min-w-0 flex-1" />
@@ -462,7 +476,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
             <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-base font-black text-[#162660]">참여 크루 · 보장석 · 캘린더 표시</h2>
+                  <h2 className="settings-card-title font-black text-[#162660]">참여 크루 · 보장석 · 캘린더 표시</h2>
                   <p className="text-xs text-zinc-500">
                     각 크루의 일일 보장석과 캘린더에 표시할 짧은 약칭·색상을 설정합니다. 보장석이 찬 이후에는 대기자 명단에서 운영진이 직접 승인할 수 있습니다.
                   </p>
@@ -564,7 +578,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                           />
                         </label>
 
-                        <div className="text-xs font-bold text-zinc-700">
+                        <div className="settings-label font-bold text-zinc-700">
                           배지 색상
                           <div className="mt-1.5 flex flex-wrap gap-1.5">
                             {BADGE_COLORS.map((color) => {
@@ -679,17 +693,6 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                               </select>
                             </label>
 
-                            <div className="flex items-end justify-end">
-                              <button
-                                type="button"
-                                onClick={() => void handleSaveCrewLink(crew)}
-                                disabled={savingCrewId === crew.crewId}
-                                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-zinc-900 px-4 text-xs font-bold text-white hover:bg-zinc-700 disabled:opacity-50"
-                              >
-                                <Save className="h-3.5 w-3.5" />
-                                {savingCrewId === crew.crewId ? '저장 중...' : '이 크루 저장'}
-                              </button>
-                            </div>
                           </div>
                         ) : (
                           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -697,15 +700,6 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                               <p className="font-semibold text-zinc-700">해당 크루 전용 설정 · 비공개</p>
                               <p className="text-xs text-zinc-600">강습·게스트 요금 및 승인 방식은 해당 크루 운영진만 변경할 수 있습니다.</p>
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => void handleSaveCrewLink(crew)}
-                              disabled={savingCrewId === crew.crewId}
-                              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-zinc-900 px-4 text-xs font-bold text-white hover:bg-zinc-700 disabled:opacity-50"
-                            >
-                              <Save className="h-3.5 w-3.5" />
-                              {savingCrewId === crew.crewId ? '저장 중...' : '이 크루 저장'}
-                            </button>
                           </div>
                         )}
                       </div>
@@ -714,6 +708,8 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                 })}
               </div>
             </section>
+            <SaveBar dirty={dirtyCrewIds.length > 0} changedCount={dirtyCrewIds.length} busy={savingCrewId != null}
+              saveLabel="크루 설정 저장" onSave={() => void handleSaveCrewLinks()} onReset={resetCrewDrafts} />
 
             </div>
             <div role="tabpanel" id="sh-panel-invite" aria-labelledby="sh-tab-invite" hidden={tab !== 'invite'} className="space-y-5">
@@ -721,7 +717,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
             <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
               <div className="flex items-center gap-2 text-[#162660]">
                 <Link2 className="h-5 w-5" />
-                <h2 className="text-base font-black">다른 크루 초대 링크</h2>
+                <h2 className="settings-card-title font-black">다른 크루 초대 링크</h2>
               </div>
               <p className="mt-1 text-xs text-zinc-500">
                 초대 링크를 상대 크루 운영진에게 공유하면, 수락 즉시 이 시즌방을 공동으로 사용할 수 있습니다.

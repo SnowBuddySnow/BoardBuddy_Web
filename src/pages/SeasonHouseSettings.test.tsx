@@ -197,27 +197,28 @@ describe('SeasonHouseSettings', () => {
       '강습·게스트 요금 및 승인 방식은 해당 크루 운영진만 변경할 수 있습니다.'
     );
 
-    const saveCrewButtons = Array.from(container.querySelectorAll('button')).filter((b) =>
-      b.textContent?.includes('이 크루 저장')
-    );
-    expect(saveCrewButtons).toHaveLength(2);
+    // No per-card save buttons: one save bar appears once a card changes.
+    expect(Array.from(container.querySelectorAll('button')).some(b => b.textContent?.includes('이 크루 저장'))).toBe(false);
+    expect(Array.from(container.querySelectorAll('button')).some(b => b.textContent === '크루 설정 저장')).toBe(false);
+    await edit('연세대학교 스노보드 동아리 약칭', '연대보드2');
+    await edit('고려대학교 스키보드 연합 크루 약칭', '고대스키2');
+    expect(container.textContent).toContain('2개 변경됨');
+    await click('크루 설정 저장');
 
-    // Save partner crew (index 1) -> must omit crew-local options
-    await act(async () => saveCrewButtons[1].click());
-    expect(mocks.updateSeasonHouseCrewLink).toHaveBeenCalledWith(50, 20, {
-      expectedVersion: 3,
+    // Partner crew -> must omit crew-local options; it goes second with the version after our first write.
+    expect(mocks.updateSeasonHouseCrewLink).toHaveBeenLastCalledWith(50, 20, {
+      expectedVersion: 4,
       guaranteedCapacity: 5,
-      displayLabel: '고대스키',
+      displayLabel: '고대스키2',
       clearDisplayLabel: false,
       badgeColor: 'EMERALD',
     });
 
-    // Save own crew (index 0) -> includes crew-local options and latest synced version (4)
-    await act(async () => saveCrewButtons[0].click());
-    expect(mocks.updateSeasonHouseCrewLink).toHaveBeenLastCalledWith(50, 10, {
-      expectedVersion: 4,
+    // Own crew -> includes crew-local options and the loaded version (3)
+    expect(mocks.updateSeasonHouseCrewLink).toHaveBeenNthCalledWith(1, 50, 10, {
+      expectedVersion: 3,
       guaranteedCapacity: 5,
-      displayLabel: '연대보드',
+      displayLabel: '연대보드2',
       clearDisplayLabel: false,
       badgeColor: 'BLUE',
       teachingEnabled: true,
@@ -296,9 +297,10 @@ describe('SeasonHouseSettings', () => {
     await edit('신청 대상 숙박일 수', '8'); await click('설정 저장');
     expect(container.querySelector<HTMLInputElement>('[aria-label="시즌방 이름"]')!.value).toBe('저장 전 이름');
     // A clean crew draft accepts the fetched fields + matching version5.
-    const saveCrew = Array.from(container.querySelectorAll('button')).find(b => b.textContent?.includes('이 크루 저장'))!;
-    await act(async () => saveCrew.click());
-    expect(mocks.updateSeasonHouseCrewLink).toHaveBeenCalledWith(50, 10, expect.objectContaining({ expectedVersion: 5, displayLabel: '새 약칭', guestPerNightFeeKrw: 29000 }));
+    expect(container.querySelector<HTMLInputElement>('[aria-label="연세대학교 스노보드 동아리 약칭"]')!.value).toBe('새 약칭');
+    await edit('연세대학교 스노보드 동아리 약칭', '새 약칭2');
+    await click('크루 설정 저장');
+    expect(mocks.updateSeasonHouseCrewLink).toHaveBeenCalledWith(50, 10, expect.objectContaining({ expectedVersion: 5, displayLabel: '새 약칭2', guestPerNightFeeKrw: 29000 }));
     // The dirty name base advanced only for our own policy write (3->4), never for the partner's v5 GET.
     await click('시즌방 이름 저장');
     expect(mocks.updateSeasonHousePolicy).toHaveBeenLastCalledWith(50, { expectedVersion: 4, name: '저장 전 이름' });
@@ -402,8 +404,7 @@ describe('SeasonHouseSettings', () => {
     await edit('연세대학교 스노보드 동아리 보장석', '05');
     expect(quotaInput.value).toBe('5');
 
-    const saveOwnBtn = Array.from(container.querySelectorAll('button')).find(b => b.textContent?.includes('이 크루 저장'))!;
-    await act(async () => saveOwnBtn.click());
+    await click('크루 설정 저장');
     expect(mocks.updateSeasonHouseCrewLink).toHaveBeenLastCalledWith(50, 10, expect.objectContaining({
       guaranteedCapacity: 5,
       guestPerNightFeeKrw: 20000,
