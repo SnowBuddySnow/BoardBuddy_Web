@@ -315,7 +315,7 @@ export default function Home({
                                         <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#162660] text-white"><ShieldCheck className="h-5 w-5" /></span>
                                         <span className="min-w-0">
                                             <span className="block text-sm font-black text-brand-navy">운영 센터</span>
-                                            <span className="mt-0.5 block truncate text-xs text-zinc-500">오늘 할 일과 크루 관리를 여기서 시작해요. 위쪽 방패 아이콘도 같은 곳이에요.</span>
+                                            <span className="mt-0.5 block truncate text-xs text-zinc-500">지금 할 일과 크루 관리를 여기서 시작해요. 위쪽 방패 아이콘도 같은 곳이에요.</span>
                                         </span>
                                     </span>
                                     <ChevronRight className="h-5 w-5 shrink-0 text-zinc-300" />
