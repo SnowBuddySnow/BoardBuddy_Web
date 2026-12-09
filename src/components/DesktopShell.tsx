@@ -1,15 +1,12 @@
 import type { ReactNode } from 'react';
+import { developerNavigation, type DeveloperDestination } from '../navigation/developer';
 import boardBuddyLogo from '../assets/boardbuddy-logo.svg';
 import {
   CalendarDays,
   ClipboardPenLine,
-  FlaskConical,
   Home,
   LayoutDashboard,
-  ShieldCheck,
-  School,
   Sparkles,
-  UserCog,
   UsersRound,
 } from 'lucide-react';
 import { m } from 'motion/react';
@@ -19,7 +16,7 @@ import { useFeatureFlags } from '../hooks/useFeatureFlags';
 import { isFlagVisible } from '../lib/featureFlagStore';
 import { viewFeatureFlags } from '../navigation/featureFlags';
 
-export type DesktopDestination =
+export type DesktopDestination = DeveloperDestination
   | 'season_calendar'
   | 'home'
   | 'my_reservations'
@@ -28,11 +25,7 @@ export type DesktopDestination =
   | 'parties'
   | 'my_parties'
   | 'my_page'
-  | 'operations_center'
-  | 'crew_admin'
-  | 'school_admin'
-  | 'user_admin'
-  | 'signup_audit';
+  | 'operations_center';
 
 interface DesktopShellProps {
   activeDestination: DesktopDestination;
@@ -142,54 +135,13 @@ export default function DesktopShell({
             <p className="mb-2 px-3 text-xs font-black uppercase tracking-[0.18em] text-zinc-500">
               Developer
             </p>
-            <button
-              type="button"
-              onClick={() => onNavigate('crew_admin')}
-              className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm font-black cursor-pointer ${
-                activeDestination === 'crew_admin'
-                  ? 'border-[#162660] bg-[#162660] text-white'
-                  : 'border-[#162660]/10 bg-[#162660]/5 text-[#162660] hover:bg-[#162660]/10'
-              }`}
-            >
-              <ShieldCheck className="h-4.5 w-4.5" />
-              크루 생성 검토
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('school_admin')}
-              className={`mt-1 flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm font-black cursor-pointer ${
-                activeDestination === 'school_admin'
-                  ? 'border-[#162660] bg-[#162660] text-white'
-                  : 'border-[#162660]/10 bg-[#162660]/5 text-[#162660] hover:bg-[#162660]/10'
-              }`}
-            >
-              <School className="h-4.5 w-4.5" />
-              학교 카탈로그
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('user_admin')}
-              className={`mt-1 flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm font-black cursor-pointer ${
-                activeDestination === 'user_admin'
-                  ? 'border-[#162660] bg-[#162660] text-white'
-                  : 'border-[#162660]/10 bg-[#162660]/5 text-[#162660] hover:bg-[#162660]/10'
-              }`}
-            >
-              <UserCog className="h-4.5 w-4.5" />
-              사용자 권한
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('signup_audit')}
-              className={`mt-1 flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm font-black cursor-pointer ${
-                activeDestination === 'signup_audit'
-                  ? 'border-[#162660] bg-[#162660] text-white'
-                  : 'border-[#162660]/10 bg-[#162660]/5 text-[#162660] hover:bg-[#162660]/10'
-              }`}
-            >
-              <FlaskConical className="h-4.5 w-4.5" />
-              가입 점검
-            </button>
+            {['서비스 제어', '관리 도구', '진단'].map(group => <div key={group} className="mt-3">
+              <p className="mb-1 px-2 text-xs font-bold text-slate-600">{group}</p>
+              {developerNavigation.filter(item => item.group === group).map(({ id, label, icon: Icon }) => <button
+                key={id} type="button" onClick={() => onNavigate(id)} aria-current={activeDestination === id ? 'page' : undefined}
+                className={`mt-1 flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold ${activeDestination === id ? 'bg-[#162660] text-white' : 'text-slate-700 hover:bg-slate-100'}`}
+              ><Icon aria-hidden="true" className="h-4.5 w-4.5 shrink-0" />{label}</button>)}
+            </div>)}
           </div>
         )}
       </aside>
@@ -198,7 +150,7 @@ export default function DesktopShell({
         <AccountToolbar onHome={() => onNavigate('home')} onProfile={() => onNavigate('my_page')} onNotifications={onNotificationsClick} notificationRefreshKey={notificationRefreshKey} />
         {/* The one main landmark: the account toolbar above stays the only banner and the sidebar the only navigation (#96). */}
         <main id="main-content" tabIndex={-1} data-desktop-page className={`mx-auto focus:outline-none flex flex-1 min-h-0 w-full flex-col overflow-hidden bg-[#FAF8F3] shadow-[0_0_40px_rgba(24,24,27,0.06)] ${
-          ['crew_admin', 'school_admin', 'user_admin', 'signup_audit'].includes(activeDestination) ? 'max-w-none' : 'max-w-page-wide'
+          ['developer_center', 'crew_admin', 'school_admin', 'user_admin', 'signup_audit'].includes(activeDestination) ? 'max-w-none' : 'max-w-page-wide'
         }`}>
           {children}
         </main>

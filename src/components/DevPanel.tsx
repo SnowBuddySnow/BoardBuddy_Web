@@ -3,6 +3,7 @@ import { AlertTriangle, Check, ChevronDown, RefreshCw, Search, Sliders, X } from
 import { getSchools, type SchoolOption } from '../services/schools';
 
 interface DevPanelProps {
+    onOpenDeveloperCenter: () => void;
     onOpenCrewAdmin: () => void;
     onOpenSchoolAdmin: () => void;
     onOpenUserAdmin: () => void;
@@ -41,7 +42,7 @@ const clearSimulationData = () => {
     keysToRemove.forEach(key => localStorage.removeItem(key));
 };
 
-export default function DevPanel({ onOpenCrewAdmin, onOpenSchoolAdmin, onOpenUserAdmin, deployedDeveloperAccess }: DevPanelProps) {
+export default function DevPanel({ onOpenDeveloperCenter, onOpenCrewAdmin, onOpenSchoolAdmin, onOpenUserAdmin, deployedDeveloperAccess }: DevPanelProps) {
     const [isOpen, setIsOpen] = useState(false);
     const [query, setQuery] = useState('');
     const [crewOverride, setCrewOverride] = useState(localStorage.getItem('dev_crew_override') || 'server');
@@ -281,6 +282,7 @@ export default function DevPanel({ onOpenCrewAdmin, onOpenSchoolAdmin, onOpenUse
                     <footer className="grid shrink-0 grid-cols-3 gap-2 border-t border-zinc-100 bg-white/95 px-5 py-3">
                         {deployedDeveloperAccess && (
                             <>
+                                <button type="button" onClick={() => { setIsOpen(false); onOpenDeveloperCenter(); }} className="col-span-3 min-h-11 rounded-xl bg-[#162660] px-3 text-sm font-bold text-white">기능·운영 설정</button>
                                 <button
                                     onClick={() => {
                                         setIsOpen(false);

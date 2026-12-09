@@ -44,3 +44,44 @@ cover ON/OFF screen behavior, missing keys, failed refreshes and shared cache po
 After launch, retain public retired keys until supported client versions no longer reference
 them. A generated type intentionally continues accepting public retired keys, so reference
 removal also needs a source search. Missing retired keys evaluate as OFF in older clients.
+
+## Developer center and existing controls
+
+Developers enter **기능·운영 설정** from the desktop Developer section or mobile **내 정보**.
+The `developer_center` view first checks the server's developer-only inventory endpoint;
+a direct URL does not bypass authorization. The shared `src/navigation/developer.ts` registry
+also groups user permissions, crew reviews, school catalogs and signup diagnostics.
+
+| Area | Controls | Change mechanism |
+| --- | --- | --- |
+| 출시·운영 플래그 | RELEASE registrations, SMS delivery and consent-expiration OPS, retired values | Audited operator API; exact key + reason confirmation; boolean compare-and-set |
+| 가입 정책 | Regular/student signup, 070 phone allowance | Existing signup policy API and shared version compare-and-set |
+| 배포 설정 | Existing web visibility, verification, transport and background-job settings | Read-only inventory; existing build/deployment configuration |
+| 관리 도구 | User permissions, crew creation review, school catalog, signup diagnostics | Existing authorized screens |
+
+Signup policy controls moved from user administration into the center without changing their
+storage, defaults or security rules. They are permanent domain policies, not temporary RELEASE
+registrations. Crew-scoped auto-join, guest, teaching and seasonal operating policies remain in
+their own crew-management screens.
+
+The deployment inventory shows these existing controls together so they are not mistaken for
+live flags:
+
+- Web: `VITE_EVENTS_ENABLED`, `VITE_SCHOOL_EMAIL_AUTH_AVAILABLE`, and the season-house UI constant.
+- Server: season-house API access, crew school verification, event guest verification, school
+  import, required phone verification, SOLAPI transport, school SMTP transport, and background jobs.
+
+Web values describe the running browser build; server values describe the connected instance.
+The private inventory returns only eight named booleans and the environment, never credentials.
+Event visibility is a RELEASE migration candidate; this change does not turn build settings into
+live switches. A migration needs a concrete release/removal ticket, supported-client rollout and
+server guards for the paths that must be hidden. Infrastructure and verification controls retain
+their original semantics.
+
+The flag panel reads current operator values directly, without background polling that could
+replace an edit. Every environment requires the exact key and a 1–500 code-point reason before
+saving. A 409 reloads the list and requires a new choice. An ambiguous write failure retains the
+draft and disables further writes until the current value is checked again. Success shows the
+normal propagation reminder; it is not a guarantee during outages. Retired values are read-only
+and retain their audit history. All operator requests use the authenticated client; public flag
+polling remains anonymous and contains no OPS or deployment inventory.

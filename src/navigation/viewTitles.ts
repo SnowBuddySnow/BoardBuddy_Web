@@ -5,6 +5,7 @@ export const APP_TITLE = 'BoardBuddy';
 
 /** Screen names for the document title (WCAG 2.4.2). Keep them in step with each screen's heading. */
 export const viewTitles: Record<View, string> = {
+    developer_center: '기능·운영 설정',
     login: '로그인',
     home: '홈',
     season_calendar: '크루 달력',
