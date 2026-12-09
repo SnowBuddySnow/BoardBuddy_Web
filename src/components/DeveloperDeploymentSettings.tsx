@@ -27,12 +27,12 @@ export default function DeveloperDeploymentSettings({ settings }: { settings: De
         이 설정들은 배포 후 반영됩니다. 출시 노출·검증 정책·전송 연결을 함께 살펴보고, 실시간 전환이 필요한 항목을 출시·운영 플래그로 옮깁니다.
     </div>{groups.map(group => <section key={group.title} aria-label={group.title}>
         <h2 className="text-lg font-black text-[#162660]">{group.title}</h2><p className="mt-1 text-sm text-slate-600">{group.detail}</p>
-        <dl className="mt-4 grid gap-3 lg:grid-cols-2">{group.items.map(item => <div key={item.key} className="rounded-2xl border border-zinc-200 bg-white p-5">
-            <div className="flex items-start justify-between gap-3"><dt className="font-bold text-zinc-900">{item.title}</dt>
-                <dd className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${item.enabled ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-700'}`}>{item.enabled ? 'ON' : 'OFF'}</dd></div>
-            <dd className="mt-3 text-sm leading-6 text-slate-600">{item.detail}</dd>
-            <dd className="mt-3 break-all font-mono text-xs leading-5 text-slate-600">{item.source}</dd>
-            <dd className="mt-2 text-xs font-bold text-slate-600">배포로 변경</dd>
-        </div>)}</dl>
+        <ul className="mt-4 grid gap-3 lg:grid-cols-2">{group.items.map(item => <li key={item.key} className="rounded-2xl border border-zinc-200 bg-white p-5">
+            <div className="flex items-start justify-between gap-3"><h3 className="font-bold text-zinc-900">{item.title}</h3>
+                <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${item.enabled ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-700'}`}>{item.enabled ? 'ON' : 'OFF'}</span></div>
+            <p className="mt-3 text-sm leading-6 text-slate-600">{item.detail}</p>
+            <p className="mt-3 break-all font-mono text-xs leading-5 text-slate-600">{item.source}</p>
+            <p className="mt-2 text-xs font-bold text-slate-600">배포로 변경</p>
+        </li>)}</ul>
     </section>)}</div>;
 }
