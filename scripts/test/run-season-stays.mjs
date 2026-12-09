@@ -156,6 +156,8 @@ try {
         );
         await page.goto(`${origin}/?view=season_calendar`);
         await day(16).click();
+        // Managers see their own booking folded under the roster.
+        await page.getByRole("button", { name: /^내 예약/ }).click();
         const apply = page
           .locator(".reservation-content")
           .getByRole("button", { name: "예약하기", exact: true });

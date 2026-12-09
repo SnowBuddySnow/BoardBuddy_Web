@@ -1,9 +1,10 @@
 import { useReservationAdmission, ReservationDateFailed } from '../hooks/useReservationAdmission';
 import ApplicationQueueNotice from '../components/ApplicationQueueNotice';
-import { ParticipantGenderMark, ParticipantGenderToggle } from '../components/reservation/participantGender';
+import { ParticipantGenderMark } from '../components/reservation/participantGender';
+import RosterViewMenu from '../components/reservation/RosterViewMenu';
 import { useShowParticipantGender } from '../components/reservation/useShowParticipantGender';
 import { canConfirmUnpaid, effectiveSettlement } from '../lib/settlement';
-import { hasGenderData, compareRoster, leadRole, matchesGender, ROSTER_SORTS, visibleRosterFilters, visibleToViewer, type RosterFilter, type RosterSort } from '../lib/rosterOrder';
+import { hasGenderData, compareRoster, leadRole, matchesGender, visibleRosterFilters, visibleToViewer, type RosterFilter, type RosterSort } from '../lib/rosterOrder';
 import { RoleCrown } from '../components/reservation/RoleCrown';
 import { managerCancelOverride, upsertStayCharge, type StayChargeView } from '../services/seasonHouseMatrix';
 import { parseStayDate, validStayKey, stayKey } from '../lib/stayDate';
@@ -301,7 +302,9 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
     const [checkedIds, setCheckedIds] = useState<number[]>([]);
     const [bulkBusy, setBulkBusy] = useState(false);
     const [bulkDay, setBulkDay] = useState(selectedDay);
-    if (bulkDay !== selectedDay) { setBulkDay(selectedDay); setCheckedIds([]); setMemberFilter('all'); }
+    // Managers see the roster first; their own booking for the day folds into one line (#9).
+    const [myBookingOpen, setMyBookingOpen] = useState(false);
+    if (bulkDay !== selectedDay) { setBulkDay(selectedDay); setCheckedIds([]); setMemberFilter('all'); setMyBookingOpen(false); }
     const memberMatches = (member: ReservationBookingResponse, filter: MemberFilter) =>
         filter === 'unpaid' ? canConfirmUnpaid(member)
         : filter === 'teaching' ? member.teachingRequested === true
@@ -588,17 +591,8 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
 
                                         <div className="flex-1" /> {/* Spacer */}
 
-                                        <div className="relative shrink-0">
-                                            <select
-                                                aria-label="예약자 정렬"
-                                                className="reservation-input reservation-sort appearance-none text-xs font-medium"
-                                                value={sortOrder}
-                                                onChange={(e) => setSortOrder(e.target.value as RosterSort)}
-                                            >
-                                                {ROSTER_SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                                            </select>
-                                            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-zinc-600 w-4 h-4" />
-                                        </div>
+                                        <RosterViewMenu sort={sortOrder} onSortChange={setSortOrder}
+                                            genderAvailable={genderAvailable} showGender={showGender} onShowGenderChange={setShowGender} />
                                     </div>
 
                                     {shownDetail?.shared && (shownDetail.crewSummaries?.length ?? 0) > 1 && (
@@ -631,11 +625,8 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                         </div>
                                     )}
 
-                                    {((!readOnly && shownDetail?.canManageReservations) || genderAvailable) && (
-                                        <div className="mb-3 flex items-center justify-between gap-3">
-                                            {!readOnly && shownDetail?.canManageReservations ? <p className="text-xs text-slate-600">이름을 누르면 상세 정보를 관리할 수 있어요.</p> : <span />}
-                                            {genderAvailable && <ParticipantGenderToggle checked={showGender} onChange={setShowGender} />}
-                                        </div>
+                                    {!readOnly && shownDetail?.canManageReservations && (
+                                        <p className="mb-3 text-xs text-slate-600">이름을 누르면 상세 정보를 관리할 수 있어요. 고르면 입금을 한 번에 확인할 수 있어요.</p>
                                     )}
                                     {currentMemberList.length > 0 && rosterFilters.length > 1 && (
                                         <div role="group" aria-label="명단 필터" className="mb-3 flex flex-wrap gap-1.5">
@@ -729,7 +720,9 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                     })()}
                                 </div>
 
-                                {!readOnly && <>
+                                {!readOnly && (() => {
+                                    const mineToday = confirmedDays.includes(selectedDay) ? '예약 있음' : pendingDays.includes(selectedDay) ? '대기 중' : '예약 없음';
+                                    const ownBooking = <>
                                 {/* Change Link */}
                                 {onReservationClick && <div className="-mt-1 -mb-1 flex w-full justify-end">
                                     <button
@@ -749,7 +742,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                 <ReservationWindowNotice key={formatDate(selectedDay)} value={currentDetail ?? undefined} stayDate={formatDate(selectedDay)} onOpened={() => { void fetchDetailForDay(selectedDay, true); }} />
                                 {!confirmedDays.includes(selectedDay) && !pendingDays.includes(selectedDay) && <StayPolicyConsent dates={[formatDate(selectedDay)]} checked={policyDate === formatDate(selectedDay)} onChange={checked => setPolicyDate(checked ? formatDate(selectedDay) : '')} disabled={submitting} />}
                                 {/* Action Button */}
-                                {confirmedDays.includes(selectedDay) || pendingDays.includes(selectedDay) ? (
+                                {currentDetail?.unavailableReason === 'PAST_DATE' && currentDetail?.cancellable === false && (confirmedDays.includes(selectedDay) || pendingDays.includes(selectedDay)) ? null : confirmedDays.includes(selectedDay) || pendingDays.includes(selectedDay) ? (
                                     <Button
                                         variant="outline"
                                         disabled={submitting || currentDetail?.cancellable === false}
@@ -767,7 +760,17 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                         {submitting ? '신청 중…' : !crewOpen ? '크루 예약 접수 전' : currentDetail?.unavailableReason === 'BOOKING_CLOSED' ? '신청 마감' : currentDetail?.bookable !== true ? '예약 오픈 전' : '예약하기'}
                                     </Button>
                                 )}
-                                </>}
+                                    </>;
+                                    if (!canManageRoster) return ownBooking;
+                                    return <>
+                                        <button type="button" aria-expanded={myBookingOpen} aria-controls="my-booking-for-day" onClick={() => setMyBookingOpen(value => !value)}
+                                            className="mb-3 flex min-h-11 w-full items-center justify-between rounded-xl border border-[#ebe7dd] bg-white px-3 text-sm font-bold text-zinc-800">
+                                            <span>내 예약 <span className="font-semibold text-zinc-600">· {mineToday}</span></span>
+                                            <ChevronDown aria-hidden="true" className={`h-4 w-4 text-zinc-600 transition-transform ${myBookingOpen ? 'rotate-180' : ''}`} />
+                                        </button>
+                                        <div id="my-booking-for-day" hidden={!myBookingOpen}>{ownBooking}</div>
+                                    </>;
+                                })()}
                             </div>
                         ) : (
                             /* Default Legend Section - Simplified for LOW/MEDIUM/HIGH */
