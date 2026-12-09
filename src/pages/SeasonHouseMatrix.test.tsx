@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as houseApi from '../services/seasonHouse';
 import * as matrixApi from '../services/seasonHouseMatrix';
+import * as crewApi from '../services/crew';
 import SeasonHouseMatrix from './SeasonHouseMatrix';
 import { addStayDays } from '../lib/stayDate';
 
@@ -18,6 +19,12 @@ vi.mock('../services/seasonHouseMatrix', async () => {
     updateSeasonHousePolicy: vi.fn(),
   };
 });
+
+vi.mock('../services/crew', async () => ({
+  ...await vi.importActual<typeof import('../services/crew')>('../services/crew'),
+  deleteReservation: vi.fn(),
+  getReservationDetail: vi.fn(async () => ({ reservations: [] })),
+}));
 
 vi.mock('../services/seasonHouse', async () => ({
   ...await vi.importActual<typeof import('../services/seasonHouse')>('../services/seasonHouse'),
@@ -306,6 +313,33 @@ describe('SeasonHouseMatrix', () => {
     expect(houseApi.approveWaitlistByCrew).toHaveBeenCalledWith(10, 902, false);
     expect(confirm).not.toHaveBeenCalled();
     expect(container.textContent).toContain('설정 충돌');
+  });
+
+  it('opens a stay with the same header as the crew calendar and folds the exception cancel away', async () => {
+    vi.mocked(crewApi.getReservationDetail).mockResolvedValue({ reservations: [
+      { reservationId: 700, participantGender: 'FEMALE', memberRole: 'CREW_MANAGER', participantPhoneNumber: '+821012345678' },
+    ] } as unknown as Awaited<ReturnType<typeof crewApi.getReservationDetail>>);
+    // 12/5 is past its cancellation deadline in the sample.
+    const member = { ...sampleMatrix.members[0], cells: { '2026-12-05': sampleMatrix.members[0].cells['2026-12-12'] } };
+    vi.mocked(matrixApi.getSeasonHouseMatrix).mockResolvedValue({ ...sampleMatrix, members: [member, sampleMatrix.members[1]] });
+    await act(async () => root.render(<SeasonHouseMatrix crewId={10} onBack={() => {}} />));
+    const cellButton = Array.from(container.querySelectorAll('button')).find(b => b.getAttribute('aria-label')?.includes('한지우') && b.getAttribute('aria-label')?.includes('2026-12-05'))!;
+    await act(async () => cellButton.click());
+    expect(crewApi.getReservationDetail).toHaveBeenCalledWith(10, '2026-12-05');
+    const dialog = container.querySelector<HTMLDialogElement>('dialog[aria-labelledby="stay-detail-title"]')!;
+    const title = dialog.querySelector('#stay-detail-title')!;
+    expect(title.querySelector('[data-role="CREW_MANAGER"]')).not.toBeNull();
+    expect(title.querySelector('[data-gender="FEMALE"]')).not.toBeNull();
+    expect(dialog.textContent).toContain('2026.12.05 · 운영진 · 이용 완료');
+    expect(dialog.textContent).not.toContain('크루원 ·');
+    expect(dialog.querySelector('a[href="tel:+821012345678"]')).not.toBeNull();
+    // Past the deadline: the exception cancel and its notice stay folded until asked for.
+    expect(dialog.textContent).not.toContain('운영진 예외 취소');
+    expect(dialog.textContent).not.toContain('마감이 지나');
+    const more = Array.from(dialog.querySelectorAll('button')).find(b => b.textContent?.includes('더보기'))!;
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    await act(async () => more.click());
+    expect(dialog.textContent).toContain('마감이 지나 크루원은 직접 취소할 수 없어요');
   });
 
   it('uses booking crew for a shared guest identity whose latest row belongs to our crew', async () => {
