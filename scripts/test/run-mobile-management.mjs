@@ -175,7 +175,7 @@ try {
                 await page.getByRole('heading',{name:'가상 크루와 함께하는 오늘',exact:true}).waitFor();
                 if(role==='CREW_CAPTAIN') await page.screenshot({path:`${root}/output/playwright/home-crew-settings-${name}-${width}.png`});
                 await page.getByRole('button',{name:'운영 센터',exact:true}).click();
-                await page.getByRole('button',{name:'크루 설정',exact:true}).click();
+                await page.locator('#main-content').getByRole('button',{name:'크루 설정',exact:true}).click();
                 await page.getByRole('heading',{name:'크루 설정',exact:true}).waitFor(); await fits();
                 await page.screenshot({path:`${root}/output/playwright/crew-settings-${role}-${name}-${width}.png`});
                 assert((await page.getByRole('textbox',{name:'크루 이름',exact:true}).isEnabled())===(role==='CREW_CAPTAIN'),'Manager gained captain-only controls');
@@ -184,11 +184,11 @@ try {
                 await page.getByRole('heading',{name:'운영 센터',exact:true}).waitFor();
                 await page.getByRole('navigation',{name:width>=1024?'주요 메뉴':'하단 메뉴',exact:true}).getByRole('button',{name:'나의 크루',exact:true}).click();
                 await page.getByRole('button',{name:'운영 센터로 이동',exact:true}).click();
-                await page.getByRole('button',{name:'크루 설정',exact:true}).click();
+                await page.locator('#main-content').getByRole('button',{name:'크루 설정',exact:true}).click();
                 await page.getByRole('heading',{name:'크루 설정',exact:true}).waitFor();
                 assert(!state.traffic.some(item=>item.path==='/crews/17/managers'),'Crew detail required a separate manager-list request');
                 await page.goto(`${origin}/?view=operations_center`);
-                await page.getByRole('button',{name:/^크루 설정/}).click();
+                await page.locator('#main-content').getByRole('button',{name:/^크루 설정/}).click();
                 await page.getByRole('heading',{name:'크루 설정',exact:true}).waitFor();
                 await page.getByRole('button',{name:'뒤로 가기',exact:true}).click();
                 await page.getByRole('heading',{name:'운영 센터',exact:true}).waitFor();

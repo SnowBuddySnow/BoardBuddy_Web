@@ -282,10 +282,12 @@ export default function Home({
 
                 {hasCrew && (
                     <>
-                        {seasonHouseAvailable && userInfo?.crew && <NextStayCard crewId={userInfo.crew.crewId} teachingEnabled={crewDetail?.teachingEnabled === true} onOpenCalendar={onCalendarClick} />}
-                        {seasonHouseAvailable && userInfo?.crew && <PersonalCalendarPreview crewId={userInfo.crew.crewId} onOpen={onCalendarClick} />}
+                        {/* PC: 다음 숙박 and 시즌방 예약 on the left, 나의 달력 kept at its phone size on the right like a widget. */}
                         {seasonHouseAvailable && (
-                            <section>
+                        <div className="space-y-5 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-5 lg:space-y-0">
+                        {userInfo?.crew && <div className="lg:col-start-1 lg:row-start-1"><NextStayCard crewId={userInfo.crew.crewId} teachingEnabled={crewDetail?.teachingEnabled === true} onOpenCalendar={onCalendarClick} /></div>}
+                        {userInfo?.crew && <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1"><PersonalCalendarPreview crewId={userInfo.crew.crewId} onOpen={onCalendarClick} /></div>}
+                            <section className="lg:col-start-1 lg:row-start-2">
                                 <button
                                     type="button"
                                     onClick={onMakeReservationClick}
@@ -303,6 +305,7 @@ export default function Home({
                                     <ChevronRight className="h-5 w-5 shrink-0 text-blue-200" />
                                 </button>
                             </section>
+                        </div>
                         )}
                         {/* New managers rarely recognise the top shield icon, so the home screen names it once more. */}
                         {userInfo && isCrewManagerRole(userInfo.role) && (

@@ -147,7 +147,7 @@ describe('SeasonHouseSettings', () => {
     await act(async () => root.render(<SeasonHouseSettings onBack={vi.fn()} />));
 
     expect(container.textContent).toContain('2개 크루가 공동으로 사용하는 시즌방입니다');
-    expect(container.textContent).toContain('보장석 10 / 12명 (공용 2석)');
+    expect(container.textContent).toContain('보장석 합계 10명 · 누구나 예약 2석 (정원 12명)');
     expect(container.textContent).toContain('연대보드');
     expect(container.textContent).toContain('고대스키');
     expect(container.textContent).toContain(

@@ -478,11 +478,11 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                 <div>
                   <h2 className="settings-card-title font-black text-[#162660]">참여 크루 · 보장석 · 캘린더 표시</h2>
                   <p className="text-xs text-zinc-500">
-                    각 크루의 일일 보장석과 캘린더에 표시할 짧은 약칭·색상을 설정합니다. 보장석이 찬 이후에는 대기자 명단에서 운영진이 직접 승인할 수 있습니다.
+                    보장석은 각 크루 몫으로 매일 비워 두는 자리예요. 정원에서 보장석을 뺀 나머지는 어느 크루든 먼저 예약해요. 보장석이 찬 뒤에는 대기자 명단에서 운영진이 직접 승인할 수 있어요.
                   </p>
                 </div>
                 <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-800">
-                  보장석 {totalDraftGuaranteed} / {dailyCapacity}명 (공용 {remainingSharedPool}석)
+                  보장석 합계 {totalDraftGuaranteed}명 · 누구나 예약 {remainingSharedPool}석 (정원 {dailyCapacity}명)
                 </span>
               </div>
 
@@ -514,7 +514,10 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                             <span className={`h-2 w-2 rounded-full ${style.dot}`} />
                             {draft.displayLabel.trim() || crew.effectiveShortName}
                           </span>
-                          <span className="text-sm font-black text-zinc-900">{crew.crewName}</span>
+                          {/* The badge already names the crew; repeat the full name only when the badge shortens it (#14). */}
+                          {(draft.displayLabel.trim() || crew.effectiveShortName) !== crew.crewName && (
+                            <span className="text-sm font-black text-zinc-900">{crew.crewName}</span>
+                          )}
                           <span className="rounded bg-zinc-200 px-1.5 py-0.5 text-xs font-bold text-zinc-700">
                             {crew.role === 'OWNER' ? '대표 크루' : '공동 크루'}
                           </span>
@@ -534,6 +537,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                       <div className="mt-3 grid gap-3 sm:grid-cols-3">
                         <label className="text-xs font-bold text-zinc-700">
                           일일 보장석 (명)
+                          <span className="block font-normal text-zinc-500">이 크루 몫으로 매일 비워 둘 자리</span>
                           <input
                             aria-label={`${crew.crewName} 보장석`}
                             type="text"
