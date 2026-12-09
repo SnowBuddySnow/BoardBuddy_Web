@@ -1,7 +1,12 @@
-import { PRIVACY_CONSENT, TERMS_OF_SERVICE } from './legalDocuments';
+import {
+    PRIVACY_CONSENT,
+    TERMS_OF_SERVICE,
+    THIRD_PARTY_PROVISION_CONSENT,
+} from './legalDocuments';
 
-/** Consents asked at signup: the full terms and the required collection-and-use consent. */
+/** Required agreements presented at signup (PIPA-separated collection/use and third-party provision). */
 export const SIGNUP_TERMS = {
     service: TERMS_OF_SERVICE,
     privacy: PRIVACY_CONSENT,
+    thirdParty: THIRD_PARTY_PROVISION_CONSENT,
 };

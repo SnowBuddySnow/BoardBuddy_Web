@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import {
+    LEGAL_CONTACT_EMAIL,
+    LEGAL_EFFECTIVE_DATE,
+    PRIVACY_CONSENT,
+    PRIVACY_POLICY,
+    TERMS_OF_SERVICE,
+    THIRD_PARTY_PROVISION_CONSENT,
+} from './legalDocuments';
+
+describe('finalized legal documents', () => {
+    const allDocs = [
+        TERMS_OF_SERVICE,
+        PRIVACY_POLICY,
+        PRIVACY_CONSENT,
+        THIRD_PARTY_PROVISION_CONSENT,
+    ];
+
+    it('contains zero unresolved placeholders across all legal documents', () => {
+        expect(LEGAL_EFFECTIVE_DATE).toBe('2026년 12월 9일');
+        expect(LEGAL_CONTACT_EMAIL).toBe('privacy@boardbuddy.kr');
+        for (const doc of allDocs) {
+            expect(doc.content).not.toContain('확인 필요');
+            expect(doc.content).not.toContain('【');
+        }
+    });
+
+    it('includes mandatory PIPA disclosures, processors, overseas transfer basis, and contacts', () => {
+        const text = PRIVACY_POLICY.content;
+        expect(text).toContain('김정빈');
+        expect(text).toContain('개발·운영 총책임자');
+        expect(text).toContain('privacy@boardbuddy.kr');
+        expect(text).toContain('만 14세 미만');
+        expect(text).toContain('회원 탈퇴 후 1년');
+        expect(text).toContain('발급·만료 후 7일');
+        expect(text).toContain('3개월');
+        expect(text).toContain('Cloudflare R2');
+        expect(text).toContain('90일');
+        expect(text).toContain('30일');
+        expect(text).toContain('제28조의8 제1항 제3호');
+        expect(text).toContain('privacy@digitalocean.com');
+        expect(text).toContain('dpo@cloudflare.com');
+        expect(text).toContain('privacy@vercel.com');
+        expect(text).toContain('legal@resend.com');
+        expect(text).toContain('support@glitchtip.com');
+        expect(text).toContain('내 개인정보 다운로드');
+        expect(text).toContain('User-Agent');
+        expect(text).not.toContain('크루 가입 PIN');
+    });
+
+    it('keeps third-party provision separated from optional phone sharing consent', () => {
+        expect(THIRD_PARTY_PROVISION_CONSENT.content).toContain('제공받는 자');
+        expect(THIRD_PARTY_PROVISION_CONSENT.content).toContain('보유 및 이용 기간');
+        expect(THIRD_PARTY_PROVISION_CONSENT.content).toContain('휴대전화번호는 이 동의에 포함되지 않으며');
+    });
+});
