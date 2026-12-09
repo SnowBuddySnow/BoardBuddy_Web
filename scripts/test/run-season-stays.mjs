@@ -228,16 +228,17 @@ try {
         await page.getByRole('textbox',{name:'부원 검색',exact:true}).fill('');
         await page.getByRole('list',{name:'부원 이용권 목록',exact:true}).getByText('가상 회원',{exact:true}).waitFor();
         await page.getByRole('checkbox',{name:'현재 목록 전체 선택',exact:true}).check();
-        await page.getByRole('button',{name:'풀상주 할당',exact:true}).click();
+        await page.getByRole('combobox',{name:'바꿀 이용권',exact:true}).selectOption('unlimited');
         const bulk=page.getByRole('dialog');
         assert(await bulk.locator('input[type="date"]').count()===0,'Bulk pass assignment still asks for start/end dates');
-        await bulk.getByRole('button',{name:'선택 2명에게 할당',exact:true}).click();
-        await page.getByText('2명에게 이용권을 할당했습니다.',{exact:true}).waitFor();
+        await bulk.getByRole('list',{name:'바뀌는 내용',exact:true}).waitFor();
+        await bulk.getByRole('button',{name:'2명 이용권 바꾸기',exact:true}).click();
+        await page.getByText('2명의 이용권을 바꿨어요.',{exact:true}).waitFor();
         assert(state.seasonPasses[99101].totalNights===null&&state.seasonPasses[99102].totalNights===null,'Bulk unlimited assignment failed');
         await page.getByRole('checkbox',{name:'현재 목록 전체 선택',exact:true}).check();
-        await page.getByRole('button',{name:'10박권 할당',exact:true}).click();
-        await page.getByRole('dialog').getByRole('button',{name:'선택 2명에게 할당',exact:true}).click();
-        await page.getByText('2명에게 이용권을 할당했습니다.',{exact:true}).waitFor();
+        await page.getByRole('combobox',{name:'바꿀 이용권',exact:true}).selectOption('10');
+        await page.getByRole('dialog').getByRole('button',{name:'2명 이용권 바꾸기',exact:true}).click();
+        await page.getByText('2명의 이용권을 바꿨어요.',{exact:true}).waitFor();
         // Stay announcements are on hold, so open 나의 달력 directly instead of through an announcement notification.
         await page.goto(`${origin}/?view=my_reservations`);
         await page
