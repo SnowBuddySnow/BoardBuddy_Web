@@ -101,11 +101,16 @@ it('saves and reloads matching booking and cancellation periods while keeping th
 });
 it('opens and closes booking at once without saving the rest of the form', async () => {
   api.save.mockResolvedValue({ ...policy, active: false, version: (policy as { version?: number }).version });
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+  const confirm = vi.spyOn(window, 'confirm');
   await act(async () => root.render(<SeasonHousePolicySettings crewId={17} onBack={vi.fn()} />)); await tick();
   await input('첫 숙박일까지의 일수', '19');
   await act(async () => [...container.querySelectorAll('button')].find(x => x.textContent === '예약 닫기')!.click());
-  expect(confirm).toHaveBeenCalled();
+  // Closing asks in the in-app dialog, not the browser's own confirm.
+  expect(confirm).not.toHaveBeenCalled();
+  expect(api.save).not.toHaveBeenCalled();
+  const dialog = document.body.querySelector('[role="alertdialog"]')!;
+  expect(dialog.textContent).toContain('예약을 닫을까요?');
+  await act(async () => [...dialog.querySelectorAll('button')].find(x => x.textContent === '예약 닫기')!.click());
   expect(api.save).toHaveBeenCalledWith(17, expect.not.objectContaining({ openOffsetDays: 19 }));
   expect(api.save).toHaveBeenCalledWith(17, expect.objectContaining({ active: false }));
   // The unsaved rule edit survives the switch and is still counted.

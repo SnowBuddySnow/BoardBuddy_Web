@@ -142,6 +142,9 @@ export const tabViews: Record<Tab, View> = {
   user: 'my_page',
 };
 
+/** Settings screens keep the top bar but give the lower tab bar's space to their save bar. */
+export const viewsWithoutLowerMenu: View[] = ['season_house_settings', 'crew_settings'];
+
 export const viewsWithoutBottomNav: View[] = [
   'developer_center',
   'crew_invite', 'season_house_invite', 'onboarding',

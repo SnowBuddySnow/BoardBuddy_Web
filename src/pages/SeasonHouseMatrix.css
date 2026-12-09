@@ -70,11 +70,33 @@
   }
 }
 
+/* Phones: names keep four characters and the pass shows only "8/10", so seven days fit at 390pt (#97). */
 @container (width < 480px) {
   .sh-matrix-table {
-    --col-name-w: 5.25rem;
-    --col-pass-w: 4.5rem;
+    --col-name-w: 3.5rem;
+    --col-pass-w: 2.5rem;
+    --cell-w: 2.25rem;
   }
+  .sh-matrix-table .sh-pass-value {
+    font-size: 11px;
+  }
+  /* Labels like "일별 확정 인원" or "정원 20" wrap at spaces instead of widening the frozen columns. */
+  .sh-matrix-table .sh-sticky-name,
+  .sh-matrix-table .sh-sticky-pass,
+  .sh-matrix-table .sh-sticky-span {
+    white-space: normal;
+    word-break: keep-all;
+  }
+  .sh-matrix-table .sh-sticky-name {
+    padding-inline: 0.25rem;
+  }
+}
+
+/* An unpaid pass is a red number with a corner mark, the same "!" as the legend. */
+.sh-pass-unpaid {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-end: 2px;
 }
 
 .sh-matrix-table {

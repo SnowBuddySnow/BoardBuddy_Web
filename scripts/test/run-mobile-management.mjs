@@ -69,7 +69,9 @@ try {
             assert(await page.getByText('회원 #99102', { exact: true }).count() === 0, 'Named member fell back to an internal account ID');
             assert(await page.getByRole('button', { name: /예약하기|예약 취소하기|관리 정보 저장/ }).count() === 0, 'Closed calendar exposed enabled mutations');
             assert(await page.getByRole('combobox', { name: /입금 상태/ }).count() === 0, 'Read-only calendar exposed payment edits');
-            await page.getByRole('combobox', { name: '예약자 정렬' }).selectOption('earliest');
+            await page.getByRole('button', { name: /^보기:/ }).click();
+            await page.getByRole('radio', { name: '예약순', exact: true }).check();
+            await page.keyboard.press('Escape');
             await page.screenshot({ path: `${root}/output/playwright/season-calendar-${name}-${width}.png` }); await fits();
             // Reopen the same crew: application and cancellation refresh the day and own calendar.
             state.seasonOpen = true;

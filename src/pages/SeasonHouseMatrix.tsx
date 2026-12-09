@@ -24,7 +24,10 @@ import {
   type SeasonHouseMatrixView,
   type StayChargeStatus,
 } from '../services/seasonHouseMatrix';
-import { deleteReservation } from '../services/crew';
+import { deleteReservation, getReservationDetail } from '../services/crew';
+import { useShowParticipantGender } from '../components/reservation/useShowParticipantGender';
+import { leadRole } from '../lib/rosterOrder';
+import type { ReservationBookingResponse } from '../types/api';
 import StayDetailSheet from '../components/reservation/StayDetailSheet';
 import { attachLightDismissFallback } from '../lib/dialog';
 import { approveWaitlistByCrew, getBadgeColorStyle, getSeasonHouseErrorCode } from '../services/seasonHouse';
@@ -105,6 +108,8 @@ function parseIsoDate(iso: string): Date {
  * Opening the matrix by address (or refreshing it) renders before the crew is known. Wait for the
  * crew ID instead of asking for crew 0, which the server rejects with a permission error (#93).
  */
+const SCOPE_LABELS = { all: '전체', crew: '크루원', guest: '게스트', unpaid: '미입금' } as const;
+
 export default function SeasonHouseMatrix({ crewId, crewResolved = true, ...props }: SeasonHouseMatrixEntryProps) {
   if (crewId != null && crewId > 0) return <SeasonHouseMatrixScreen crewId={crewId} {...props} />;
   if (!crewResolved) return <PageLoader label="크루 정보를 불러오는 중이에요" />;
@@ -143,6 +148,11 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
     cell: MatrixCellView;
   } | null>(null);
   const [cellBusy, setCellBusy] = useState(false);
+  // The calendar's booking for the open stay: gender, role and a shared phone number, so the sheet
+  // shows the same header from both entry points.
+  const [cellBooking, setCellBooking] = useState<ReservationBookingResponse | null>(null);
+  const [showGender] = useShowParticipantGender();
+  const openedReservation = useRef<number | null>(null);
 
   // Selected member modal state (1.3 pass charge + 1.6 private notes)
   const [selectedMember, setSelectedMember] = useState<MemberMatrixRow | null>(null);
@@ -289,6 +299,18 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
       });
   }, [matrix, scope, search]);
 
+  // What the collapsed filter button says is applied, so a narrowed table never looks complete.
+  const filterSummary = [
+    scope !== 'all' ? SCOPE_LABELS[scope] : null,
+    weekStart !== 1 ? '일~토' : null,
+    !showEvents ? '일정 숨김' : null,
+  ].filter(Boolean).join(' · ');
+  const narrowed = scope !== 'all' || search.trim() !== '';
+  const noRows = !!matrix && narrowed && filteredMembers.length === 0 && filteredGuests.length === 0;
+  const emptyMessage = search.trim()
+    ? '검색 결과가 없어요'
+    : scope === 'unpaid' ? '미입금 숙박이 없어요' : scope === 'guest' ? '게스트 숙박이 없어요' : '크루원이 없어요';
+
   const kpis = useMemo(() => {
     if (!matrix) return { totalNights: 0, guestNights: 0, unpaidCharges: 0, noteMembers: 0 };
     let totalNights = 0;
@@ -322,6 +344,15 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
 
   const openCellModal = (kind: 'MEMBER' | 'PARTNER' | 'GUEST', name: string, day: MatrixDayColumn, cell: MatrixCellView) => {
     setSelectedCell({ kind, name, date: day.date, day, cell });
+    setCellBooking(null);
+    openedReservation.current = cell.reservationId;
+    // Extra header details only: the sheet works without them if this request fails.
+    void getReservationDetail(crewId, day.date)
+      .then(detail => {
+        if (openedReservation.current !== cell.reservationId) return;
+        setCellBooking(detail.reservations.find(r => r.reservationId === cell.reservationId) ?? null);
+      })
+      .catch(() => undefined);
   };
 
   const openMemberModal = async (member: MemberMatrixRow) => {
@@ -682,10 +713,12 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
               onClick={() => setFiltersOpen(open => !open)}
               aria-expanded={filtersOpen}
               aria-controls="season-house-matrix-filters"
-              className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-semibold lg:hidden"
+              className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold lg:hidden ${
+                filterSummary ? 'border-2 border-[#162660] text-[#162660]' : 'border'
+              }`}
             >
               <SlidersHorizontal aria-hidden="true" className="h-3.5 w-3.5" />
-              {filtersOpen ? '필터 접기' : `필터${scope !== 'all' || !showEvents || weekStart !== 1 ? ' (적용됨)' : ''}`}
+              {filtersOpen ? '필터 접기' : filterSummary ? `필터 · ${filterSummary}` : '필터'}
             </button>
             <div id="season-house-matrix-filters" className={`${filtersOpen ? 'flex' : 'hidden'} w-full flex-wrap items-center gap-2 lg:flex lg:w-auto`}>
             {onOpenCalendar && <button type="button" onClick={onOpenCalendar} className="rounded-lg border px-2 py-1 text-xs">크루 달력 보기</button>}
@@ -699,7 +732,7 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
                     scope === tab ? 'bg-[#162660] text-white' : 'text-zinc-600 hover:text-zinc-900'
                   }`}
                 >
-                  {tab === 'all' ? '전체' : tab === 'crew' ? '크루원' : tab === 'guest' ? '게스트' : '미입금'}
+                  {SCOPE_LABELS[tab]}
                 </button>
               ))}
             </div>
@@ -750,6 +783,18 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
             <li className="inline-flex items-center gap-1"><span aria-hidden="true" className="inline-block h-4 w-4 rounded border-x-2 border-[#f5b82e] bg-[#f5b82e]/25" />오늘</li>
           </ul>
         )}
+        {noRows && !showSummary && (
+          <div role="status" className="flex flex-wrap items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-sm text-zinc-700">
+            <span className="font-semibold">{emptyMessage}</span>
+            <button
+              type="button"
+              onClick={() => { setScope('all'); setSearch(''); }}
+              className="rounded-lg border border-[#162660] px-2.5 py-1 text-xs font-bold text-[#162660] hover:bg-[#162660]/5"
+            >
+              전체 보기
+            </button>
+          </div>
+        )}
         {/* Matrix Table */}
         {loading && !matrix ? (
           <div className="rounded-xl border border-zinc-200 bg-white py-16 text-center text-xs text-zinc-500">
@@ -774,13 +819,13 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
                 <tr>
                   <th rowSpan={2} scope="col" className="sh-sticky-name sh-origin-cell px-2.5 py-1.5 text-xs font-bold">
                     <div className="flex h-11 flex-col justify-between leading-tight">
-                      <span className="self-end text-zinc-500">일자 →</span>
-                      <span className="self-start text-zinc-900">이름 ↓</span>
+                      <span className="self-end text-zinc-500">일자</span>
+                      <span className="self-start text-zinc-900">이름</span>
                     </div>
                   </th>
-                  <th rowSpan={2} scope="col" className="sh-sticky-pass px-1.5 text-xs font-bold text-zinc-800">
-                    이용권
-                    <div className="text-xs font-normal text-zinc-600">잔여 · 입금</div>
+                  <th rowSpan={2} scope="col" className="sh-sticky-pass px-1 text-xs font-bold leading-tight text-zinc-800">
+                    <span className="block text-[11px] font-semibold text-zinc-600">잔여</span>
+                    <span className="block">이용권</span>
                   </th>
                   {weekStructure.weeks.map((week) => (
                     <th
@@ -853,11 +898,17 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
               <tbody>
                 {filteredMembers.map((member) => {
                   const passText = !member.pass
-                    ? '미등록'
+                    ? '–'
                     : member.pass.totalNights == null
                     ? '무제한'
-                    : `잔여 ${member.pass.remainingNights ?? 0}/${member.pass.totalNights}`;
+                    : `${member.pass.remainingNights ?? 0}/${member.pass.totalNights}`;
+                  const passSpoken = !member.pass
+                    ? '이용권 없음'
+                    : member.pass.totalNights == null
+                    ? `${member.pass.name} 무제한`
+                    : `${member.pass.name} ${member.pass.totalNights}박 중 ${member.pass.remainingNights ?? 0}박 남음`;
                   const passChargeStatus = member.pass?.passCharge?.paymentStatus;
+                  const passUnpaid = passChargeStatus === 'UNPAID';
                   return (
                     <tr key={member.membershipId} className="sh-row">
                       <th scope="row" className="sh-sticky-name px-2.5 py-1.5 text-left">
@@ -883,21 +934,19 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
                           </span>
                         </button>
                       </th>
-                      <td className="sh-sticky-pass px-1.5 py-1 text-xs">
-                        <div className="font-semibold text-zinc-800">{passText}</div>
-                        {passChargeStatus && (
-                          <div
-                            className={`text-xs font-semibold ${
-                              passChargeStatus === 'UNPAID'
-                                ? 'text-rose-600'
-                                : passChargeStatus === 'PAID'
-                                ? 'text-emerald-700'
-                                : 'text-zinc-500'
-                            }`}
-                          >
-                            {CHARGE_STATUS_LABELS[passChargeStatus]}
-                          </div>
+                      <td
+                        className="sh-sticky-pass px-1 py-1 text-xs"
+                        title={`${passSpoken}${passChargeStatus ? ` · 이용권 ${CHARGE_STATUS_LABELS[passChargeStatus]}` : ''}`}
+                      >
+                        <span className={`sh-pass-value font-semibold tabular-nums ${
+                          passUnpaid ? 'text-rose-700' : member.pass ? 'text-zinc-800' : 'text-zinc-500'
+                        }`} aria-hidden="true">
+                          {passText}
+                        </span>
+                        {passUnpaid && (
+                          <span aria-hidden="true" className="sh-pass-unpaid inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-rose-600 text-[10px] font-black text-white">!</span>
                         )}
+                        <span className="sr-only">{passSpoken}{passChargeStatus ? `, 이용권 ${CHARGE_STATUS_LABELS[passChargeStatus]}` : ''}</span>
                       </td>
                       {weekStructure.daysWithWeek.map((d) => {
                         const cell = member.cells[d.date];
@@ -931,7 +980,7 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
                 })}
 
                 {/* Shared Partner Crew Members Section (real names & bookings only; passes/charges/notes private) */}
-                {matrix.shared && matrix.partnerMembers && matrix.partnerMembers.length > 0 && scope !== 'guest' && (
+                {matrix.shared && matrix.partnerMembers && matrix.partnerMembers.length > 0 && (scope === 'all' || scope === 'crew') && (
                   <>
                     <tr>
                       <td colSpan={2} className="sh-sticky-span px-2.5 py-1.5 text-left text-xs font-bold text-indigo-900">
@@ -948,7 +997,7 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
                         return (
                           <tr key={`partner-${pm.crewId}-${pm.accountId}`} className="sh-row">
                             <th scope="row" className="sh-sticky-name px-2.5 py-1.5 text-left">
-                              <div className="flex items-center gap-1.5 text-xs font-bold text-zinc-900">
+                              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-bold text-zinc-900">
                                 <span
                                   title={pm.crewName}
                                   className={`inline-flex max-w-[68px] shrink-0 items-center gap-1 truncate rounded-full border px-1.5 py-0.5 text-[11px] font-bold ${style.pill}`}
@@ -1089,6 +1138,10 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
           stayCompleted={selectedCell.cell.stayCompleted}
           guest={selectedCell.kind === 'GUEST'}
           managerMemo={selectedCell.cell.managerMemo}
+          participantGender={cellBooking?.reservationId === selectedCell.cell.reservationId ? cellBooking.participantGender : null}
+          showGender={showGender}
+          memberRole={cellBooking?.reservationId === selectedCell.cell.reservationId ? leadRole(cellBooking) : null}
+          phoneNumber={cellBooking?.reservationId === selectedCell.cell.reservationId ? cellBooking.participantPhoneNumber : null}
           settlement={selectedCell.cell.usageCharge && selectedCell.cell.usageCharge.amountKrw > 0 ? selectedCell.cell.usageCharge : null}
           suggestedFeeKrw={selectedCell.kind === 'GUEST' ? matrix?.policy.guestPerNightFeeKrw ?? undefined : undefined}
           canManage={selectedCell.kind !== 'PARTNER'}
@@ -1103,12 +1156,6 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
           }}
           onClose={() => setSelectedCell(null)}
         >
-          {selectedCell.day.pastCutoff && (
-            <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
-              <div className="font-bold">🔒 {matrix?.policy.cancelCutoffMode === 'BOOKING_PERIOD' ? '신청·취소 기간 밖' : '취소 마감 지남'}</div>
-              <p className="mt-1">크루원은 직접 취소할 수 없어요. 꼭 취소해야 하면 사유를 적고 운영진 예외 취소를 눌러 주세요.</p>
-            </div>
-          )}
           {selectedCell.kind !== 'PARTNER' && selectedCell.cell.status === 'PENDING_APPROVAL' && (
             <div className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs">
               <span className="font-semibold text-amber-900">게스트 승인 대기 중</span>
