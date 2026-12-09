@@ -28,11 +28,25 @@ it('shows what is left today and opens the matching screen', async () => {
   expect(api.today).toHaveBeenCalledWith(17);
   const buttons = Array.from(container.querySelectorAll('button'));
   expect(buttons.map(b => b.textContent)).toEqual(['가입 승인 대기2건', '미입금0건', '게스트 승인 대기1건', '오늘 숙박5명']);
-  // Nothing unpaid is calm, not an alarm.
+  expect(container.querySelector('h2')?.textContent).toBe('지금 할 일');
+  // Nothing unpaid is calm, not an alarm, and not a target.
   expect(buttons[1].className).not.toContain('rose');
+  expect(buttons[1].disabled).toBe(true);
   expect(buttons[0].className).toContain('rose');
   await act(async () => buttons[0].click());
   expect(onJoin).toHaveBeenCalled();
+});
+
+it('says there is nothing to do in one line when nothing waits', async () => {
+  api.today.mockResolvedValue({ date: '2026-12-07', pendingJoinRequests: 0, unpaidCharges: 0, pendingGuestApprovals: 0, staysTonight: 3 });
+  const onTonight = vi.fn();
+  await act(async () => root.render(<OperationsTodayCard crewId={17} showCrew showSeason onTonight={onTonight} />));
+  expect(container.textContent).toContain('지금 처리할 일이 없어요.');
+  expect(container.querySelector('ul')).toBeNull();
+  const buttons = Array.from(container.querySelectorAll('button'));
+  expect(buttons.map(b => b.textContent)).toEqual(['오늘 숙박 3명']);
+  await act(async () => buttons[0].click());
+  expect(onTonight).toHaveBeenCalled();
 });
 
 it('badges the menu cards in the operations center', async () => {
