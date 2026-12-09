@@ -52,5 +52,8 @@ describe('finalized legal documents', () => {
         expect(THIRD_PARTY_PROVISION_CONSENT.content).toContain('제공받는 자');
         expect(THIRD_PARTY_PROVISION_CONSENT.content).toContain('보유 및 이용 기간');
         expect(THIRD_PARTY_PROVISION_CONSENT.content).toContain('휴대전화번호는 이 동의에 포함되지 않으며');
+        expect(THIRD_PARTY_PROVISION_CONSENT.content).toContain('주최 크루·연합');
+        expect(PRIVACY_POLICY.content).toContain('[제3자 제공받는 자의 의무 및 제한]');
+        expect(PRIVACY_POLICY.content).toContain('내려받은 명단 파일');
     });
 });
