@@ -43,7 +43,10 @@ export interface CrewDetail {
     schoolVerificationEnforcementEnabled?: boolean;
     configuredSchoolVerificationRequired?: boolean;
     verifiedSchoolAutoJoinEnabled?: boolean;
+    /** 무조건 승인 모드: invitation links and crew search requests join at once. */
     inviteLinkAutoJoinEnabled?: boolean;
+    /** 가입 신청 불가: crew search takes no requests; invitation links still work. */
+    joinRequestsClosed?: boolean;
 }
 
 export interface CrewSimple {
@@ -68,6 +71,8 @@ export interface UserDetail {
     socialId: string;
     socialProvider: string;
     socialProviders?: string[];
+    /** 전화번호 제공 항상 동의. */
+    phoneSharingAlways?: boolean;
     isRegistered: boolean;
     createdAt: string;
     updatedAt: string;
@@ -99,6 +104,8 @@ export interface ReservationCreateRequest {
     stayPolicyVersion?: number;
     dates: string[];
     guestId?: number;
+    /** 이번만 동의: share my phone number with the house managers for these stays. */
+    phoneSharingConsent?: boolean;
 }
 
 export interface ReservationResultResponse {
@@ -132,9 +139,16 @@ export type WaitlistReason = 'CREW_QUOTA_FULL' | 'HOUSE_FULL' | 'GUEST_QUOTA_FUL
 export interface ReservationBookingResponse {
     settlementStatus?: 'UNPAID' | 'PAID' | 'WAIVED' | 'REFUNDED' | null;
     settlementUpdatedAt?: string | null;
+    /** Manager-only settlement details; absent when the stay has nothing to collect. */
+    settlementAmountKrw?: number | null;
+    settlementDepositorName?: string | null;
+    settlementNote?: string | null;
+    /** Manager-only, and only when the member agreed to share it for this stay or always. */
+    participantPhoneNumber?: string | null;
     memberRole?: string | null;
     teachingRequested?: boolean;
     participantName?: string | null;
+    participantGender?: 'MALE' | 'FEMALE' | null;
     stayCompleted?: boolean;
     reservationId: number;
     participantAccountId?: number;

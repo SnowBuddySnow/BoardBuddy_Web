@@ -34,11 +34,7 @@ describe('crew admission outcomes', () => {
     const submit = async () => {
         const join = Array.from(container.querySelectorAll('button')).find(button => button.textContent === '가입')!;
         await act(async () => join.click());
-        const input = container.querySelector<HTMLInputElement>('input[aria-label="4자리 가입 PIN"]')!;
-        await act(async () => {
-            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '0123');
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-        });
+        expect(container.querySelector('input[aria-label="4자리 가입 PIN"]')).toBeNull();
         await act(async () => container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
     };
 
@@ -54,7 +50,7 @@ describe('crew admission outcomes', () => {
     it('refreshes membership through the callback only after immediate admission', async () => {
         api.applyToCrew.mockResolvedValue({ crewId: 11, status: 'JOINED' });
         await submit();
-        expect(api.applyToCrew).toHaveBeenCalledWith(11, '0123');
+        expect(api.applyToCrew).toHaveBeenCalledWith(11);
         expect(onJoined).toHaveBeenCalledOnce();
         expect(container.textContent).toContain('크루에 가입했습니다.');
         expect(container.textContent).not.toContain('승인을 기다려');
@@ -67,11 +63,22 @@ describe('crew admission outcomes', () => {
         expect(container.textContent).toContain('크루 운영진의 승인을 기다려 주세요.');
     });
 
-    it('keeps the PIN form open after rejection without claiming success', async () => {
-        api.applyToCrew.mockRejectedValue({ isAxiosError: true, response: { data: { message: 'Invalid crew PIN' } } });
+    it('keeps the form open when the crew stopped taking requests meanwhile', async () => {
+        api.applyToCrew.mockRejectedValue({ isAxiosError: true, response: { data: { message: 'This crew is not accepting join requests' } } });
         await submit();
         expect(onJoined).not.toHaveBeenCalled();
         expect(container.querySelector('form')).not.toBeNull();
-        expect(container.textContent).toContain('가입 PIN이 올바르지 않습니다.');
+        expect(container.textContent).toContain('이 크루는 지금 가입 신청을 받지 않아요.');
+    });
+
+    it('points a closed crew to invitation links instead of offering an application', async () => {
+        api.discoverCrews.mockResolvedValue([{ crewId: 12, crewName: 'Closed Crew', crewCode: 'CR-CLOSED', schoolName: null,
+            memberCount: 3, profileImageUrl: null, schoolVerificationRequired: false, joinRequestsClosed: true }]);
+        await act(async () => root.render(<SearchCrew key="closed" onBack={vi.fn()} onJoined={onJoined} />));
+        const join = Array.from(container.querySelectorAll('button')).find(button => button.textContent === '가입')!;
+        await act(async () => join.click());
+        expect(container.textContent).toContain('초대 링크를 받아 가입해 주세요.');
+        expect(Array.from(container.querySelectorAll('button')).some(button => button.textContent === '가입 신청')).toBe(false);
+        expect(api.applyToCrew).not.toHaveBeenCalled();
     });
 });

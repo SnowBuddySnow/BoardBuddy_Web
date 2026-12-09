@@ -89,14 +89,14 @@ describe('real App management navigation with synthetic HTTP', () => {
         permissions=[];window.history.replaceState(null,'','/?view=search_crew');
         await render();await click('다음에 하기');
         expect(new URL(window.location.href).searchParams.get('view')).toBe('home');
-        await click('크루 가입하기크루를 찾아 PIN으로 가입 신청하세요.');
+        await click('크루 가입하기크루를 찾아 가입 신청하세요.');
         expect(container.querySelector('h1')?.textContent).toBe('크루 검색');
         expect(hasCrew).toBe(false);
     });
 
     it('returns crew search to Home when opened from Home', async () => {
         permissions = []; await render();
-        await click('크루 가입하기크루를 찾아 PIN으로 가입 신청하세요.');
+        await click('크루 가입하기크루를 찾아 가입 신청하세요.');
         await act(async () => (container.querySelector('[aria-label="뒤로 가기"]') as HTMLButtonElement).click());
         await settle();
         expect(new URL(window.location.href).searchParams.get('view')).toBe('home');
