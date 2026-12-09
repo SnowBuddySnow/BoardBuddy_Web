@@ -216,6 +216,14 @@ body {
   cursor: not-allowed;
 }
 
+/* Settings screens (크루 설정, 시즌방 설정 incl. 참여 크루): one type hierarchy for every card, on the
+   Tailwind type steps. Card title text-lg, field labels and checkbox/radio labels text-sm, inputs text-base
+   (16px, so iOS does not zoom on focus, iPad included). Helper text keeps its own text-xs. Unlayered, so
+   it wins over the size utilities still on individual controls. */
+.settings-type .settings-card-title { font-size: var(--text-lg); line-height: var(--text-lg--line-height); }
+.settings-type :is(label, .settings-label) { font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
+.settings-type :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { font-size: var(--text-base); line-height: var(--text-base--line-height); }
+
 /* Event create/edit form: one type scale. Field labels 13px bold, body 14px, inputs 16px on phones (no iOS zoom) and 14px on PC. */
 .event-form { font-size: 0.875rem; line-height: 1.5; }
 .event-form :is(label, legend):not(:has(input:is([type="checkbox"], [type="radio"]))) { font-size: 0.8125rem; font-weight: 700; color: #3f3f46; }

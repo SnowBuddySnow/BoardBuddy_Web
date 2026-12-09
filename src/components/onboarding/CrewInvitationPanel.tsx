@@ -49,7 +49,7 @@ export function CrewInvitationPanel({ crewId }: { crewId: number }) {
         finally { setBusy(false); }
     };
     return <section className="min-w-0 space-y-5 rounded-3xl border border-zinc-200 bg-white p-5 text-[#162660] sm:p-6" aria-label="부원 초대">
-        <div className="flex items-center gap-2"><Link2 className="h-5 w-5" /><h2 className="text-lg font-black">부원 초대하기</h2></div>
+        <div className="flex items-center gap-2"><Link2 className="h-5 w-5" /><h2 className="settings-card-title font-black">부원 초대하기</h2></div>
         <p className="text-sm leading-6 text-zinc-600">초대받은 사람은 링크나 QR에서 크루 가입을 진행할 수 있어요.</p>
         <div className="grid min-w-0 gap-4 sm:grid-cols-2">
             <label className="min-w-0 text-sm font-bold">유효 기간<select value={hours} disabled={busy} onChange={event => setHours(Number(event.target.value))} className="mt-2 h-12 w-full rounded-xl border border-zinc-300 bg-white px-3 text-base">{[24, 72, 168].map(value => <option key={value} value={value}>{value / 24}일</option>)}</select></label>

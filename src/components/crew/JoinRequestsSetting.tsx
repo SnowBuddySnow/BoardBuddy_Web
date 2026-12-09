@@ -79,7 +79,7 @@ export function JoinRequestsSetting({ crewId, closed, onChanged }: JoinRequestsS
         <section aria-labelledby="crew-join-requests-title" className="reservation-panel space-y-3">
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                    <h2 id="crew-join-requests-title" className="text-sm font-bold text-zinc-900">가입 신청 받기</h2>
+                    <h2 id="crew-join-requests-title" className="settings-card-title font-bold text-zinc-900">가입 신청 받기</h2>
                     <p className="mt-1 text-xs leading-5 text-zinc-500">
                         {closed
                             ? '지금은 크루 검색으로 가입 신청을 받지 않아요. 초대 링크로는 계속 가입할 수 있어요.'

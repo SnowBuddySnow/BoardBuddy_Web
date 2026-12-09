@@ -340,7 +340,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
   };
 
   return (
-    <ReservationLayout title="시즌방 설정" className="form-controls" onBack={() => { if (!hasUnsavedChanges || window.confirm('저장하지 않은 변경을 취소하고 나갈까요?')) onBack(); }}>
+    <ReservationLayout title="시즌방 설정" className="form-controls settings-type" onBack={() => { if (!hasUnsavedChanges || window.confirm('저장하지 않은 변경을 취소하고 나갈까요?')) onBack(); }}>
       {/* The settings form is its own scroll area; the shell around it does not scroll. */}
       <div className="min-h-0 flex-1 overflow-y-auto">
       <fieldset disabled={savingPolicy || savingCrewId != null || policySaving || disconnecting} className="mx-auto w-full min-w-0 max-w-3xl space-y-5 px-4 pb-16 pt-4">
@@ -446,7 +446,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
             <div role="tabpanel" id="sh-panel-rules" aria-labelledby="sh-tab-rules" hidden={tab !== 'rules'} className="space-y-5">
             {house.shared && (
               <section className="rounded-2xl border bg-white p-5">
-                <h2 className="font-bold">공동 시즌방 이름</h2>
+                <h2 className="settings-card-title font-bold">공동 시즌방 이름</h2>
                 <label htmlFor="season-house-name" className="mt-3 block text-sm">이름</label>
                 <div className="mt-1 flex items-center gap-2">
                   <input id="season-house-name" aria-label="시즌방 이름" value={name} onChange={e => setName(e.target.value)} maxLength={80} className="reservation-input min-w-0 flex-1" />
@@ -476,7 +476,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
             <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-base font-black text-[#162660]">참여 크루 · 보장석 · 캘린더 표시</h2>
+                  <h2 className="settings-card-title font-black text-[#162660]">참여 크루 · 보장석 · 캘린더 표시</h2>
                   <p className="text-xs text-zinc-500">
                     각 크루의 일일 보장석과 캘린더에 표시할 짧은 약칭·색상을 설정합니다. 보장석이 찬 이후에는 대기자 명단에서 운영진이 직접 승인할 수 있습니다.
                   </p>
@@ -578,7 +578,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                           />
                         </label>
 
-                        <div className="text-xs font-bold text-zinc-700">
+                        <div className="settings-label font-bold text-zinc-700">
                           배지 색상
                           <div className="mt-1.5 flex flex-wrap gap-1.5">
                             {BADGE_COLORS.map((color) => {
@@ -717,7 +717,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
             <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
               <div className="flex items-center gap-2 text-[#162660]">
                 <Link2 className="h-5 w-5" />
-                <h2 className="text-base font-black">다른 크루 초대 링크</h2>
+                <h2 className="settings-card-title font-black">다른 크루 초대 링크</h2>
               </div>
               <p className="mt-1 text-xs text-zinc-500">
                 초대 링크를 상대 크루 운영진에게 공유하면, 수락 즉시 이 시즌방을 공동으로 사용할 수 있습니다.

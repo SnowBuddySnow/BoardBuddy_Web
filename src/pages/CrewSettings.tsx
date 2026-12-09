@@ -201,7 +201,7 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
     const approvalMode = approvalModeOf(formData);
     const groupTitle = 'text-xs font-black tracking-wide text-slate-500';
     return (
-        <ReservationLayout title="크루 설정" onBack={leave} className="form-controls">
+        <ReservationLayout title="크루 설정" onBack={leave} className="form-controls settings-type">
 
             <div data-page-main className="reservation-content reservation-settings-content">
                 {/* Grouped by what managers change most: who can apply, how they are approved, then the crew itself. */}
@@ -308,7 +308,7 @@ export default function CrewSettings({ onBack, onSaved, onCaptainGuideClick }: C
                                 </div>
                                 <div className="min-w-0 flex-1">
                                     <div className="flex items-center justify-between gap-2">
-                                        <h3 className="text-sm font-bold text-zinc-900">소속 학교 연동{!isCaptain && ' · 크루장 전용'}</h3>
+                                        <h3 className="settings-card-title font-bold text-zinc-900">소속 학교 연동{!isCaptain && ' · 크루장 전용'}</h3>
                                         {affiliatedSchoolName && (
                                             <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-700">
                                                 <CheckCircle2Icon className="h-3.5 w-3.5" /> 승인 완료
