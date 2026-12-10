@@ -186,6 +186,14 @@ export interface ReservationDayResponse {
     reservations: ReservationBookingResponse[];
 }
 
+/** Whether one night can be booked right now, straight from the server's rule (KST wall time in opensAt). */
+export interface ReservationDayAvailability {
+    date: string;
+    bookable: boolean;
+    opensAt: string | null;
+    unavailableReason: string | null;
+}
+
 export interface ReservationDaysPrepareRequest {
     from: string;
     to: string;

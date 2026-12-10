@@ -12,6 +12,7 @@ import {
     MyApplication, 
     ReservationCreateRequest,
     ReservationCreateResponse,
+    ReservationDayAvailability,
     ReservationDayResponse,
     ReservationResultResponse,
     ReservationDaysPrepareRequest
@@ -273,6 +274,12 @@ export const getReservationDetail = async (crewId: number, date: string): Promis
 
 export const listReservationDays = async (crewId: number, from: string, to: string): Promise<ReservationDayResponse[]> => {
     const response = await apiClient.get<ApiResponse<ReservationDayResponse[]>>(`/crews/${crewId}/reservations/days?from=${from}&to=${to}`);
+    return response.data.data;
+};
+
+/** Booking state of every night in a range (at most 62 days) in one read-only call. */
+export const getDayAvailability = async (crewId: number, from: string, to: string): Promise<ReservationDayAvailability[]> => {
+    const response = await apiClient.get<ApiResponse<ReservationDayAvailability[]>>(`/crews/${crewId}/reservations/days/availability?from=${from}&to=${to}`);
     return response.data.data;
 };
 
