@@ -398,4 +398,16 @@ describe('SeasonHouseMatrix', () => {
     const count = Array.from(container.querySelectorAll('strong')).find(el => el.textContent === '0건' && el.parentElement?.textContent?.startsWith('미입금'))!;
     expect(count.className).not.toContain('text-rose-600');
   });
+
+  it('keeps notes and penalties out of the summary and drops the note lock, leaving the penalty badge', async () => {
+    await act(async () => root.render(<SeasonHouseMatrix crewId={10} onBack={() => {}} />));
+    const summaries = Array.from(container.querySelectorAll('section[aria-label="조회한 표의 이용 요약"]'));
+    expect(summaries).toHaveLength(2);
+    summaries.forEach(section => {
+      expect(section.textContent).toContain('미입금');
+      expect(section.textContent).not.toMatch(/메모|벌점/);
+    });
+    expect(container.querySelector('[aria-label="비공개 메모 있음"]')).toBeNull();
+    expect(container.textContent).toContain('벌1');
+  });
 });
