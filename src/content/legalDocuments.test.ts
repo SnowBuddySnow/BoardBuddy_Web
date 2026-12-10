@@ -25,6 +25,14 @@ describe('finalized legal documents', () => {
         }
     });
 
+    it('states how long season-house guest data and one-time phone sharing last', () => {
+        const text = PRIVACY_POLICY.content;
+        // Matches the backend retention job: guests are redacted a year after their last stay.
+        expect(text).toContain('시즌방 게스트 정보: 게스트의 이름과 휴대전화번호는 마지막 숙박일로부터 1년 후');
+        // Matches the backend: a one-time share ends once the stay is over and nothing is owed.
+        expect(text).toContain('숙박일이 지나고 이용금 정산이 끝나면 더 이상 제공하지 않습니다');
+    });
+
     it('includes mandatory PIPA disclosures, processors, overseas transfer basis, and contacts', () => {
         const text = PRIVACY_POLICY.content;
         expect(text).toContain('김정빈');
