@@ -16,6 +16,8 @@ import SearchField from "../components/SearchField";
 import MemberDetailSheet from "../components/MemberDetailSheet";
 import { isCrewManagerRole, PASS_PERMISSION_NOTE } from "../constants/crewRole";
 import "../components/reservation/reservation.css";
+import { useDesktopViewport } from "../hooks/useDesktopViewport";
+import { listSeasonPassMembers, type SeasonPassSummary } from "../services/seasonStays";
 
 interface CrewPermissionsProps {
   onBack: () => void;
@@ -66,6 +68,27 @@ export default function CrewPermissions({
   const [detail, setDetail] = useState<CrewMemberAccess>();
   const [changingRole, setChangingRole] = useState(false);
   const [error, setError] = useState("");
+  const isDesktop = useDesktopViewport();
+  // PC shows passes as table columns (#16). Null means not loaded or not allowed: the columns show "–".
+  const [passes, setPasses] = useState<Map<number, SeasonPassSummary> | null>(null);
+  useEffect(() => {
+    if (!isDesktop || !crewId || section !== "permissions") return;
+    let alive = true;
+    void (async () => {
+      const found = new Map<number, SeasonPassSummary>();
+      try {
+        for (let page = 0; page < 20; page += 1) {
+          const result = await listSeasonPassMembers(crewId, "", page);
+          result.items.forEach(item => found.set(item.accountId, item.pass));
+          if ((page + 1) * result.size >= result.total || result.items.length === 0) break;
+        }
+        if (alive) setPasses(found);
+      } catch {
+        if (alive) setPasses(null);
+      }
+    })();
+    return () => { alive = false; };
+  }, [isDesktop, crewId, section]);
 
   const load = async () => {
     setLoading(true);
@@ -152,6 +175,54 @@ export default function CrewPermissions({
     .sort((a, b) => sort === "joined"
       ? (b.joinedAt ?? "").localeCompare(a.joinedAt ?? "")
       : (a.displayName ?? "").localeCompare(b.displayName ?? "", "ko"));
+
+  const roleBadge = (member: CrewMemberAccess) => (
+    <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold ${
+      member.crewRole === "CREW_CAPTAIN"
+        ? "bg-[#162660] text-white"
+        : member.crewRole === "CREW_MANAGER"
+          ? "bg-blue-50 text-blue-800 ring-1 ring-blue-200"
+          : "bg-zinc-100 text-zinc-700"
+    }`}>
+      {crewRoleLabel[member.crewRole]}
+    </span>
+  );
+  const memberActions = (member: CrewMemberAccess, name: string) => {
+    const canRemove = member.accountId !== actorId && member.crewRole !== 'CREW_CAPTAIN' && (captain || member.crewRole === 'CREW_MEMBER');
+    const canToggleRole = canAssignRoles && member.crewRole !== "CREW_CAPTAIN";
+    const roleAction = member.crewRole === "CREW_MANAGER" ? "매니저 해제" : "매니저 지정";
+    if (!canRemove && !canToggleRole) return null;
+    return (
+      <div className="flex shrink-0 items-center justify-end gap-1.5">
+        {canRemove && <button type="button" aria-label={`${name} 크루에서 내보내기`} disabled={!member.membershipId || changingRole || removing} onClick={() => void inspectRemoval(member)} className="h-8 whitespace-nowrap rounded-lg border border-red-200 px-2.5 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50">내보내기</button>}
+        {canToggleRole && (
+          <button
+            type="button"
+            disabled={changingRole}
+            onClick={() => void toggleCrewManager(member)}
+            aria-label={`${name} ${roleAction}`}
+            className={`h-8 whitespace-nowrap rounded-lg border px-2.5 text-xs font-bold transition-colors disabled:opacity-50 ${
+              member.crewRole === "CREW_MANAGER"
+                ? "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50"
+                : "border-[#162660] bg-[#162660] text-white hover:bg-[#233d88]"
+            }`}
+          >
+            {roleAction}
+          </button>
+        )}
+      </div>
+    );
+  };
+  const passCells = (member: CrewMemberAccess) => {
+    const pass = passes?.get(member.accountId);
+    if (!pass) return { name: "–", remaining: "–" };
+    if (!pass.registered) return { name: "없음", remaining: "–" };
+    return {
+      name: pass.name ?? "이용권",
+      remaining: pass.totalNights == null ? "무제한" : `${pass.remainingNights ?? 0}/${pass.totalNights}박`,
+    };
+  };
+  const joinedLabel = (joinedAt?: string | null) => joinedAt ? joinedAt.slice(0, 10).replace(/-/g, ".") : "–";
 
   return (
     <div className="reservation-shell flex h-full flex-1 flex-col overflow-hidden bg-[#FAF8F3]">
@@ -246,11 +317,42 @@ export default function CrewPermissions({
             {visibleMembers.length === 0 && (
               <p role="status" className="px-5 py-6 text-center text-sm text-zinc-600">조건에 맞는 멤버가 없어요.</p>
             )}
-            {visibleMembers.map((member) => {
+            {isDesktop && visibleMembers.length > 0 ? (
+              <table className="w-full text-left text-sm">
+                <caption className="sr-only">멤버 목록: 이름, 역할, 이용권, 잔여, 가입일</caption>
+                <thead className="bg-slate-50 text-xs font-bold text-slate-600">
+                  <tr>
+                    <th scope="col" className="px-5 py-2.5">이름</th>
+                    <th scope="col" className="px-3 py-2.5">역할</th>
+                    <th scope="col" className="px-3 py-2.5">이용권</th>
+                    <th scope="col" className="px-3 py-2.5">잔여</th>
+                    <th scope="col" className="px-3 py-2.5">가입일</th>
+                    <th scope="col" className="px-5 py-2.5 text-right"><span className="sr-only">작업</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleMembers.map((member) => {
+                    const name = member.displayName || `User ${member.accountId}`;
+                    const pass = passCells(member);
+                    return (
+                      <tr key={member.accountId} className="border-t border-zinc-100">
+                        <th scope="row" className="px-5 py-2 font-normal">
+                          <button type="button" onClick={() => setDetail(member)} aria-label={`${name} 상세 보기`} className="min-h-9 max-w-48 truncate text-left text-sm font-bold text-zinc-900 underline-offset-2 hover:underline">
+                            {name}
+                          </button>
+                        </th>
+                        <td className="px-3 py-2">{roleBadge(member)}</td>
+                        <td className="px-3 py-2 text-zinc-700">{pass.name}</td>
+                        <td className="px-3 py-2 tabular-nums text-zinc-700">{pass.remaining}</td>
+                        <td className="px-3 py-2 tabular-nums text-zinc-600">{joinedLabel(member.joinedAt)}</td>
+                        <td className="px-5 py-2">{memberActions(member, name)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            ) : visibleMembers.map((member) => {
               const name = member.displayName || `User ${member.accountId}`;
-              const canRemove = member.accountId !== actorId && member.crewRole !== 'CREW_CAPTAIN' && (captain || member.crewRole === 'CREW_MEMBER');
-              const canToggleRole = canAssignRoles && member.crewRole !== "CREW_CAPTAIN";
-              const roleAction = member.crewRole === "CREW_MANAGER" ? "매니저 해제" : "매니저 지정";
               return (
               <div
                 key={member.accountId}
@@ -263,36 +365,9 @@ export default function CrewPermissions({
                       {name}
                     </button>
                   </div>
-                  <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                    member.crewRole === "CREW_CAPTAIN"
-                      ? "bg-[#162660] text-white"
-                      : member.crewRole === "CREW_MANAGER"
-                        ? "bg-blue-50 text-blue-800 ring-1 ring-blue-200"
-                        : "bg-zinc-100 text-zinc-700"
-                  }`}>
-                    {crewRoleLabel[member.crewRole]}
-                  </span>
+                  <span className="mt-1 block">{roleBadge(member)}</span>
                 </div>
-                {(canRemove || canToggleRole) && (
-                <div className="flex shrink-0 items-center gap-1.5">
-                  {canRemove && <button type="button" aria-label={`${name} 크루에서 내보내기`} disabled={!member.membershipId || changingRole || removing} onClick={() => void inspectRemoval(member)} className="h-8 whitespace-nowrap rounded-lg border border-red-200 px-2.5 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50">내보내기</button>}
-                  {canToggleRole && (
-                    <button
-                      type="button"
-                      disabled={changingRole}
-                      onClick={() => void toggleCrewManager(member)}
-                      aria-label={`${name} ${roleAction}`}
-                      className={`h-8 whitespace-nowrap rounded-lg border px-2.5 text-xs font-bold transition-colors disabled:opacity-50 ${
-                        member.crewRole === "CREW_MANAGER"
-                          ? "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50"
-                          : "border-[#162660] bg-[#162660] text-white hover:bg-[#233d88]"
-                      }`}
-                    >
-                      {roleAction}
-                    </button>
-                  )}
-                </div>
-                )}
+                {memberActions(member, name)}
               </div>
               );
             })}

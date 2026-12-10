@@ -52,6 +52,8 @@ export const viewTitles: Record<View, string> = {
     public_events: '공개 이벤트',
     public_event: '이벤트 신청',
     non_member_lookup: '비회원 신청 조회',
+    privacy_policy: '개인정보처리방침',
+    terms_of_service: '이용약관',
 };
 
 export const documentTitleFor = (view: View): string => {

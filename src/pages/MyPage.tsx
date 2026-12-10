@@ -15,6 +15,7 @@ import PersonalCalendarPreview from "../components/PersonalCalendarPreview";
 import SeasonPassCard from "../components/reservation/SeasonPassCard";
 import BuddyMascot from "../components/BuddyMascot";
 import LegalDocuments from "../components/LegalDocuments";
+import { APP_VERSION, COPYRIGHT_TEXT } from "../version";
 import { SkeletonCard } from "../components/Skeleton";
 import { getUserInfo } from "../services/user";
 import type { UserDetail } from "../types/api";
@@ -253,6 +254,10 @@ export default function MyPage({
         )}
         {/* Outside the loading/error/profile branches so the documents stay reachable in every state. */}
         <LegalDocuments />
+        <footer className="pb-2 text-center text-xs leading-5 text-zinc-500">
+          <p>{APP_VERSION}</p>
+          <p>{COPYRIGHT_TEXT}</p>
+        </footer>
       </div>
     </ReservationLayout>
   );

@@ -54,7 +54,9 @@ export type View =
   | 'organizer_invite'
   | 'public_events'
   | 'public_event'
-  | 'non_member_lookup';
+  | 'non_member_lookup'
+  | 'privacy_policy'
+  | 'terms_of_service';
 
 const knownViews = new Set<View>([
   'season_calendar',
@@ -99,9 +101,11 @@ const knownViews = new Set<View>([
   'public_events',
   'public_event',
   'non_member_lookup',
+  'privacy_policy',
+  'terms_of_service',
 ]);
 
-const publicEntryViews = new Set<View>(['login', 'guest_access', 'crew_invite', 'season_house_invite', 'public_events', 'public_event', 'non_member_lookup']);
+const publicEntryViews = new Set<View>(['login', 'guest_access', 'crew_invite', 'season_house_invite', 'public_events', 'public_event', 'non_member_lookup', 'privacy_policy', 'terms_of_service']);
 const signupViews = new Set<View>(['user_info', 'profile_type_confirmation', 'student_verification']);
 export const eventGuideEntryViews = new Set<View>(['home', 'my_page', 'operations_center', 'dashboard_groups', 'dashboard_parties']);
 
@@ -165,6 +169,8 @@ export const viewsWithoutBottomNav: View[] = [
   'public_events',
   'public_event',
   'non_member_lookup',
+  'privacy_policy',
+  'terms_of_service',
 ];
 
 export const readPublicEventCodeFromUrl = (url = window.location.href): string => {
@@ -190,6 +196,8 @@ export const getInitialView = (): View => {
   if (requestedView === 'crew_permissions' && params.get('section') === 'passes') requestedView = 'season_passes';
   if (!getAccessToken() && requestedView) rememberStayEntry(requestedView, params.get('date'));
   const hasOrganizerInvite = params.has('organizerInvite');
+  if (requestedView === 'privacy_policy' || /^\/privacy\/?$/i.test(window.location.pathname)) return 'privacy_policy';
+  if (requestedView === 'terms_of_service' || /^\/terms\/?$/i.test(window.location.pathname)) return 'terms_of_service';
   if (capturedSeasonHouseInvite) return 'season_house_invite';
   if (hasOrganizerInvite) return 'organizer_invite';
   if (readPublicEventCodeFromUrl(window.location.href) && !['public_events', 'login', 'non_member_lookup'].includes(requestedView || '')) return 'public_event';
