@@ -312,13 +312,11 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
     : scope === 'unpaid' ? '미입금 숙박이 없어요' : scope === 'guest' ? '게스트 숙박이 없어요' : '크루원이 없어요';
 
   const kpis = useMemo(() => {
-    if (!matrix) return { totalNights: 0, guestNights: 0, unpaidCharges: 0, noteMembers: 0 };
+    if (!matrix) return { totalNights: 0, guestNights: 0, unpaidCharges: 0 };
     let totalNights = 0;
     let guestNights = 0;
     let unpaidCharges = 0;
-    let noteMembers = 0;
     matrix.members.forEach((m) => {
-      if (m.noteCount > 0 || m.penaltyPoints !== 0) noteMembers += 1;
       if (m.pass?.passCharge?.paymentStatus === 'UNPAID' && m.pass.passCharge.amountKrw > 0) unpaidCharges += 1;
       Object.values(m.cells).forEach((c) => {
         if (c.status === 'CONFIRMED') totalNights += 1;
@@ -334,7 +332,7 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
         if (c.usageCharge?.paymentStatus === 'UNPAID' && c.usageCharge.amountKrw > 0) unpaidCharges += 1;
       });
     });
-    return { totalNights, guestNights, unpaidCharges, noteMembers };
+    return { totalNights, guestNights, unpaidCharges };
   }, [matrix]);
 
   const shiftMonth = (delta: number) => {
@@ -664,9 +662,8 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
           <span>확정 <strong className="font-black text-[#162660]">{kpis.totalNights}박</strong> (게스트 {kpis.guestNights})</span>
           <span>미입금 <strong className={`font-black ${kpis.unpaidCharges > 0 ? 'text-rose-600' : 'text-zinc-900'}`}>{kpis.unpaidCharges}건</strong></span>
           <span>내부 일정 <strong className="font-black text-zinc-900">{matrix?.internalEvents.length ?? 0}건</strong></span>
-          <span>메모·벌점 <strong className="font-black text-zinc-900">{kpis.noteMembers}명</strong></span>
         </section>
-        <section aria-label="조회한 표의 이용 요약" className="hidden grid-cols-4 gap-2.5 lg:grid">
+        <section aria-label="조회한 표의 이용 요약" className="hidden grid-cols-3 gap-2.5 lg:grid">
           <div className="rounded-xl border border-zinc-200 bg-white px-4 py-3">
             <div className="text-xs text-zinc-500">조회 구간 확정 숙박 (게스트 포함)</div>
             <div className="mt-1 flex items-baseline gap-2">
@@ -681,10 +678,6 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
           <div className="rounded-xl border border-zinc-200 bg-white px-4 py-3">
             <div className="text-xs text-zinc-500">내부 연계 일정 (올시즌 이벤트)</div>
             <div className="mt-1 text-lg font-black text-zinc-900 tabular-nums">{matrix?.internalEvents.length ?? 0}건</div>
-          </div>
-          <div className="rounded-xl border border-zinc-200 bg-white px-4 py-3">
-            <div className="text-xs text-zinc-500">비공개 메모 / 벌점 기록</div>
-            <div className="mt-1 text-lg font-black text-zinc-900 tabular-nums">{kpis.noteMembers}명</div>
           </div>
         </section>
 
