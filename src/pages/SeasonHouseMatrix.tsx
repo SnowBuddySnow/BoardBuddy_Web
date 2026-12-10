@@ -3,7 +3,7 @@ import { addStayDays, parseStayDate, stayKey, weekStartKey, validStayKey } from 
 import { matrixChunks, mergeSeasonMatrices } from '../lib/seasonMatrixTimeline';
 import { getReservationSeason } from '../lib/reservationSeason';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight, Download, Lock, Settings2, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Download, Settings2, SlidersHorizontal } from 'lucide-react';
 import {
   addMemberManagerNote,
   deleteMemberManagerNote,
@@ -927,9 +927,6 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
                               <span className="rounded bg-rose-100 px-1 text-xs font-bold text-rose-700">
                                 벌{member.penaltyPoints}
                               </span>
-                            )}
-                            {member.noteCount > 0 && (
-                              <Lock className="h-3 w-3 text-zinc-400" aria-label="비공개 메모 있음" />
                             )}
                           </span>
                         </button>
