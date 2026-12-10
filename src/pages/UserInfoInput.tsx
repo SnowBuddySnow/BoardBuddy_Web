@@ -32,6 +32,8 @@ import {
 } from "../services/phoneVerification";
 import { getSchools, type SchoolOption } from "../services/schools";
 import { getApiErrorMessage, getApiErrorStatus } from "../lib/apiError";
+import { cachePhoneSharing, savePhoneSharing } from "../lib/phoneSharing";
+import { useFeedback } from "../components/feedback/feedbackContext";
 import { SCHOOL_EMAIL_AUTH_AVAILABLE } from "../config/features";
 import { getSignupPolicy, type SignupPolicy } from "../services/signupPolicy";
 import { getOnboardingStatus } from "../services/onboarding";
@@ -66,6 +68,7 @@ export default function UserInfoInput({
   onSuccess,
   onLinkedExistingAccount,
 }: UserInfoInputProps) {
+  const { toast } = useFeedback();
   const [step, setStep] = useState(0);
   const [profileType, setProfileType] = useState<"GENERAL" | "STUDENT">(
     "STUDENT",
@@ -504,12 +507,26 @@ export default function UserInfoInput({
         refreshToken: string;
         universityVerificationStatus?: string;
       };
-      localStorage.setItem(
-        "phone_sharing_consent_preference",
-        phoneConsentPreference,
-      );
       saveAuthTokens(completed.accessToken, completed.refreshToken);
       clearTempAccessToken();
+      // 항상 동의 lives on the server (managers read it there); "ask each time" is the server default.
+      // The account already exists, so a failed save must not read as a failed signup.
+      if (phoneConsentPreference === "always") {
+        try {
+          await savePhoneSharing("always");
+        } catch (saveError) {
+          console.error("Failed to save phone sharing preference", saveError);
+          // Kept in this browser so the account screen can still carry it over to the server.
+          cachePhoneSharing("always");
+          toast({
+            tone: "error",
+            message:
+              "가입은 완료됐지만 '항상 동의' 설정은 저장하지 못했어요. 내 정보 > 계정 관리에서 다시 설정해 주세요.",
+          });
+        }
+      } else {
+        cachePhoneSharing("each_time");
+      }
       if (conversionToken) {
         markNonMemberConversionCompleted(
           conversionPrefill?.linkedEventCount ?? 0,
