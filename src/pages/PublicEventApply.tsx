@@ -22,7 +22,7 @@ import { PlanningModeBadge } from '../components/event/PlanningModeBadge';
 import { SchoolPicker } from '../components/SchoolPicker';
 import { participantStatusLabel } from '../constants/displayLabels';
 import { getEventActivityLabel } from '../constants/eventActivity';
-import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
+import { getApiErrorMessage, getApiErrorStatus, getRawApiErrorMessage } from '../lib/apiError';
 import { PRE_OPEN_WAIT_MS, formatEventDateTime, parseEventDateTime } from '../lib/eventDateTime';
 import {
     buildNonMemberLookupUrl,
@@ -306,7 +306,7 @@ export default function PublicEventApply({
             if (status === 403) {
                 resetPhoneVerification();
                 setError('휴대전화 인증이 만료됐어요. 다시 인증해 주세요.');
-            } else if (status === 409 && getApiErrorMessage(err)?.includes('consent changed')) {
+            } else if (status === 409 && getRawApiErrorMessage(err)?.includes('consent changed')) {
                 const fresh = await previewPublicEvent(eventCode).catch(() => null);
                 if (fresh) setPreview(fresh);
                 setConsentDrafts({}); setPrivacyAccepted(false);

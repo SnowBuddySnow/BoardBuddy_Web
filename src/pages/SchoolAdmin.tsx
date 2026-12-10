@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { getApiErrorMessage, userFacingMessage } from '../lib/apiError';
 import {
     AlertTriangle,
     CheckCircle2,
@@ -88,12 +88,8 @@ const actionStyle: Record<SchoolImportAction, { label: string; className: string
     UNCHANGED: { label: '변경 없음', className: 'bg-zinc-100 text-zinc-600 ring-zinc-200' },
 };
 
-const getErrorMessage = (error: unknown) => {
-    if (axios.isAxiosError<{ message?: string }>(error)) {
-        return error.response?.data?.message || error.message;
-    }
-    return error instanceof Error ? error.message : '학교 가져오기에 실패했습니다.';
-};
+const getErrorMessage = (error: unknown) =>
+    getApiErrorMessage(error) || userFacingMessage(error instanceof Error ? error.message : undefined) || '학교 가져오기에 실패했습니다.';
 
 export default function SchoolAdmin({ onBack }: SchoolAdminProps) {
     const [drafts, setDrafts] = useState<SchoolDraft[]>([createDraft()]);

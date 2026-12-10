@@ -37,7 +37,7 @@ import {
     ShieldCheck,
     Users,
 } from 'lucide-react';
-import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
+import { getApiErrorMessage, getApiErrorStatus, userFacingMessage } from '../lib/apiError';
 import { PlanningModeBadge } from '../components/event/PlanningModeBadge';
 import { getEventActivityLabel } from '../constants/eventActivity';
 import { canWaitForEventOpening, formatEventDateTime, getEventRegistrationLabel, getEventRegistrationState, isEventRegistrationAvailable, parseEventDateTime } from '../lib/eventDateTime';
@@ -393,7 +393,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
             await fetchEventDetail();
         } catch (error: unknown) {
             console.error('Failed to submit event consents:', error);
-            alert(getApiErrorMessage(error) || (error instanceof Error ? error.message : '동의서 제출에 실패했습니다.'));
+            alert(getApiErrorMessage(error) || userFacingMessage(error instanceof Error ? error.message : undefined) || '동의서 제출에 실패했습니다.');
             if (getApiErrorStatus(error) === 400) {
                 try {
                     // Expiry may commit cancellation while returning 400. Keep unsaved answers for

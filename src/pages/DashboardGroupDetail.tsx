@@ -23,7 +23,7 @@ import {
     OrganizerGroupMembership,
 } from '../types/api';
 import { ChevronLeft, Copy, Crown, Info, Link2, Search, Trash2, UserPlus, Users, X } from 'lucide-react';
-import { getApiErrorMessage } from '../lib/apiError';
+import { getApiErrorMessage, getRawApiErrorMessage } from '../lib/apiError';
 import { getUserInfo } from '../services/user';
 import { crewRoleLabel, eventGroupRoleLabel, inviteLinkStatusLabel } from '../constants/displayLabels';
 import { LoadingState } from '../components/LoadState';
@@ -144,7 +144,7 @@ export default function DashboardGroupDetail({ groupId, developerAccess, onBack 
         } catch (error: unknown) {
             console.error('Failed to create organizer invite link:', error);
             const apiMessage = getApiErrorMessage(error);
-            if (apiMessage?.includes('owner')) {
+            if (getRawApiErrorMessage(error)?.includes('owner')) {
                 alert('호스트 그룹 OWNER만 새 호스트를 초대할 수 있습니다.');
             } else {
                 alert(apiMessage ? `링크 생성에 실패했습니다: ${apiMessage}` : '초대 링크 생성에 실패했습니다.');

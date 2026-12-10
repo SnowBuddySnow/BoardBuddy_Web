@@ -1,4 +1,4 @@
-import { getApiErrorMessage } from '../lib/apiError';
+import { getApiErrorMessage, userFacingMessage } from '../lib/apiError';
 import { useReservationAdmission } from '../hooks/useReservationAdmission';
 import ApplicationQueueNotice from '../components/ApplicationQueueNotice';
 import { RefreshCw, RotateCw } from 'lucide-react';
@@ -85,7 +85,7 @@ export default function MyReservations({ onBack, onCrewClick, initialDate, onDat
                 await (reservation.teaching ? withdrawFromTeaching : applyForTeaching)(crewId, reservation.reservation_id);
             }
             setPolicyDate(''); setRefresh(value => value + 1);
-        } catch (cause) { if (cause instanceof Error && cause.name === 'AbortError') return; setError(getApiErrorMessage(cause) || (cause instanceof Error ? cause.message : '처리하지 못했습니다. 다시 확인해 주세요.')); }
+        } catch (cause) { if (cause instanceof Error && cause.name === 'AbortError') return; setError(getApiErrorMessage(cause) || userFacingMessage(cause instanceof Error ? cause.message : undefined) || '처리하지 못했습니다. 다시 확인해 주세요.'); }
         finally { lock.current = false; setBusy(false); }
     };
     const move = (offset: number) => { const next = new Date(month.getFullYear(), month.getMonth()+offset, 1); setMonth(next); setSelected(localDateKey(next)); onDateChange?.(localDateKey(next)); };

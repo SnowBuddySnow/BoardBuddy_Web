@@ -316,7 +316,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
       try { await disconnectSeasonHouseCrew(house.seasonHouseId, target.crewId, false, expectedVersion); }
       catch (err) {
         if (getSeasonHouseErrorCode(err) !== 'UPCOMING_BOOKINGS_EXIST') throw err;
-        if (!window.confirm(`${getApiErrorMessage(err)}\n\n예정된 예약을 일괄 취소하고 연결을 해제할까요?`)) return;
+        if (!window.confirm(`${getApiErrorMessage(err) || '이 크루에 예정된 숙박 예약이 있어요.'}\n\n예정된 예약을 일괄 취소하고 연결을 해제할까요?`)) return;
         await disconnectSeasonHouseCrew(house.seasonHouseId, target.crewId, true, expectedVersion);
       }
       // Membership/quotas changed: reload both parent and embedded policy, never patch its version.

@@ -6,7 +6,7 @@ import { getUserInfo } from '../services/user';
 import { getMyApplications } from '../services/crew';
 import { getAccessToken, getAccountId, getSignupToken } from '../lib/session';
 import { clearCrewInvitationIntent, getCrewInvitationIntent, rememberCrewApplication } from '../lib/onboardingIntent';
-import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
+import { getApiErrorMessage, getApiErrorStatus, getRawApiErrorMessage } from '../lib/apiError';
 
 interface Props { onLogin: () => void; onSignup: () => void; onDone: (eventId?: number) => void; onExit: () => void; /** Omitted while events are hidden. */ onEvents?: () => void; }
 export default function CrewInvite({ onLogin, onSignup, onDone, onExit, onEvents }: Props) {
@@ -76,7 +76,7 @@ export default function CrewInvite({ onLogin, onSignup, onDone, onExit, onEvents
             const code = getApiErrorStatus(requestError);
             if (code === 404) setUnavailable(true);
             else if (code === 429) setError('요청이 많습니다. 잠시 후 다시 시도해 주세요.');
-            else if (getApiErrorMessage(requestError) === 'Account already belongs to another crew') setError('이미 다른 크루에 가입되어 있어요. 현재 소속을 확인해 주세요.');
+            else if (getRawApiErrorMessage(requestError) === 'Account already belongs to another crew') setError('이미 다른 크루에 가입되어 있어요. 현재 소속을 확인해 주세요.');
             else setError(getApiErrorMessage(requestError) || '가입 요청을 처리하지 못했습니다. 다시 시도해 주세요.');
         }
         finally { accepting.current = false; setBusy(false); }

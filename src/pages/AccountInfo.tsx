@@ -8,7 +8,7 @@ import { clearAuthSession } from '../lib/session';
 import { signOut } from '../services/auth';
 import { isCrewCaptainRole } from '../constants/crewRole';
 import { SCHOOL_EMAIL_AUTH_AVAILABLE } from '../config/features';
-import { getApiErrorMessage } from '../lib/apiError';
+import { getRawApiErrorMessage } from '../lib/apiError';
 import { cachedPhoneSharing, savePhoneSharing, syncPhoneSharing, type PhoneSharingPreference } from '../lib/phoneSharing';
 
 interface AccountInfoProps {
@@ -284,7 +284,7 @@ export default function AccountInfo({ onBack, onStudentVerificationClick }: Acco
                                 window.location.href = '/';
                             } catch (error: unknown) {
                                 console.error('회원 탈퇴 실패:', error);
-                                const message = getApiErrorMessage(error);
+                                const message = getRawApiErrorMessage(error);
                                 setActionError(message?.includes('captain role')
                                     ? '크루장 권한을 다른 멤버에게 이전한 후 탈퇴해 주세요.'
                                     : '회원 탈퇴에 실패했습니다. 다시 시도해 주세요.');
