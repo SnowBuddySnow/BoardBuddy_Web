@@ -87,6 +87,7 @@ const OrganizerInviteAccept = lazy(() => import('./pages/OrganizerInviteAccept')
 const PublicEvents = lazy(() => import('./pages/PublicEvents'));
 const PublicEventApply = lazy(() => import('./pages/PublicEventApply'));
 const NonMemberLookup = lazy(() => import('./pages/NonMemberLookup'));
+const LegalDocumentPage = lazy(() => import('./pages/LegalDocumentPage'));
 
 function FeatureUnavailable({ title, description, onBack }: { title: string; description: string; onBack: () => void }) {
   return (
@@ -206,7 +207,7 @@ function App() {
   const [eventManagerGuideReturnVisible, setEventManagerGuideReturnVisible] = useState(false);
   const isDesktop = useDesktopViewport();
   const usedDesktopLanding = useRef(false);
-  const shouldLoadPermissions = !['login', 'user_info', 'profile_type_confirmation', 'student_verification', 'crew_invite', 'season_house_invite', 'public_events', 'public_event', 'non_member_lookup'].includes(currentView);
+  const shouldLoadPermissions = !['login', 'user_info', 'profile_type_confirmation', 'student_verification', 'crew_invite', 'season_house_invite', 'public_events', 'public_event', 'non_member_lookup', 'privacy_policy', 'terms_of_service'].includes(currentView);
   const operatingMode = getOperatingMode();
   const operatingFeatures = getOperatingFeatures(operatingMode);
   const seasonHouseAvailable = operatingFeatures.season
@@ -654,6 +655,15 @@ function App() {
             }}
           />
         );
+      case 'privacy_policy':
+      case 'terms_of_service':
+        return (
+          <LegalDocumentPage
+            documentKey={currentView === 'privacy_policy' ? 'privacy' : 'terms'}
+            onSelectDocument={(key) => setCurrentView(key === 'privacy' ? 'privacy_policy' : 'terms_of_service')}
+            onBack={() => setCurrentView(getAccessToken() ? 'home' : 'login')}
+          />
+        );
       case 'reservation':
         return <Reservation initialDate={selectedStayDate} onDateChange={setSelectedStayDate} onBack={() => openStay('season_calendar')} />;
       case 'guest_reservation':
@@ -991,7 +1001,7 @@ function App() {
   const usesDesktopShell = isDesktop
     && (!isDashboardView || desktopShellDashboardViews.includes(currentView))
     && !isPublicGuestFlow
-    && !['login', 'user_info', 'profile_type_confirmation', 'student_verification', 'organizer_invite', 'crew_invite', 'season_house_invite', 'onboarding', 'public_events', 'public_event', 'non_member_lookup'].includes(currentView);
+    && !['login', 'user_info', 'profile_type_confirmation', 'student_verification', 'organizer_invite', 'crew_invite', 'season_house_invite', 'onboarding', 'public_events', 'public_event', 'non_member_lookup', 'privacy_policy', 'terms_of_service'].includes(currentView);
 
   const currentContent = renderCurrentView();
 

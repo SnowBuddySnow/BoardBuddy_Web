@@ -4,7 +4,6 @@ import { ReservationLayout } from '../components/reservation/ReservationLayout';
 import { getUserInfo, deleteAccount, downloadPersonalData } from '../services/user';
 import { leaveCrew } from '../services/crew';
 import { UserDetail } from '../types/api';
-import { APP_VERSION, COPYRIGHT_TEXT } from '../version';
 import { clearAuthSession } from '../lib/session';
 import { signOut } from '../services/auth';
 import { isCrewCaptainRole } from '../constants/crewRole';
@@ -304,11 +303,6 @@ export default function AccountInfo({ onBack, onStudentVerificationClick }: Acco
                     {actionError && <p className="rounded-xl border border-red-100 bg-red-50 p-3 text-xs font-bold text-red-600">{actionError}</p>}
                 </section>
 
-                {/* Version Info */}
-                <div className="pb-4 text-center">
-                    <p className="text-xs text-zinc-500 dark:text-zinc-600">{APP_VERSION}</p>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-600 mt-0.5">{COPYRIGHT_TEXT}</p>
-                </div>
             </div>
         </ReservationLayout>
     );
