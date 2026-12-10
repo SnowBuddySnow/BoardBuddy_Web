@@ -1,4 +1,4 @@
-import { getApiErrorMessage } from '../lib/apiError';
+import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
 import { useReservationAdmission } from '../hooks/useReservationAdmission';
 import { PRE_OPEN_WAIT_MS } from '../lib/eventDateTime';
 import ApplicationQueueNotice from '../components/ApplicationQueueNotice';
@@ -213,6 +213,14 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
         return remaining > 0 && remaining <= PRE_OPEN_WAIT_MS;
     };
     const canSelectDay = (day: number) => isDayAvailable(day) || opensSoon(day);
+    // A date carried over from another screen (crew calendar, my calendar, an old link) may not be
+    // bookable here; drop it once the opening rule is known instead of offering to submit it.
+    const unselectableDays = crew ? selectedDays.filter(day => !canSelectDay(day)).join(',') : '';
+    useEffect(() => {
+        if (!unselectableDays) return;
+        const drop = unselectableDays.split(',').map(Number);
+        setSelectedDays(days => days.filter(day => !drop.includes(day)));
+    }, [unselectableDays]);
     const waitsForOpening = selectedDays.some(opensSoon);
 
     // The earliest not-yet-open date in view and when it opens, for the countdown banner.
@@ -388,7 +396,9 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
             await fetchReservations();
             if (error instanceof Error && error.name === 'AbortError') return;
             console.error("Reservation creation failed:", error);
-            const reason = getApiErrorMessage(error) || '연결 상태를 확인한 뒤 다시 시도해 주세요.';
+            const reason = getApiErrorMessage(error) || (getApiErrorStatus(error)
+                ? '선택한 날짜를 지금은 신청할 수 없어요. 날짜를 확인한 뒤 다시 시도해 주세요.'
+                : '연결 상태를 확인한 뒤 다시 시도해 주세요.');
             showResult({ tone: 'error', title: '예약 신청을 마치지 못했어요', body: reason });
         } finally { stayLock.current = false; setSubmittingStay(false); }
     };

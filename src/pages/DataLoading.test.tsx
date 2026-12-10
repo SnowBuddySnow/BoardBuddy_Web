@@ -295,6 +295,29 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
         }
     });
 
+    it('does not keep a carried-over date that cannot be booked yet, but keeps a bookable one', async () => {
+        // 2026-02-21 opens on Saturday 00:00 (crew default), after the faked "now" of 2026-02-19.
+        await act(async () => root.render(<Reservation initialDate="2026-02-21" onBack={vi.fn()} />));
+        expect(container.textContent).not.toContain('1일 선택');
+        expect(container.textContent).not.toContain('2/21');
+        await act(async () => root.unmount());
+        root = createRoot(container);
+        await act(async () => root.render(<Reservation initialDate="2026-02-19" onBack={vi.fn()} />));
+        expect(container.textContent).toContain('1일 선택');
+        expect(container.textContent).toContain('2/19');
+    });
+
+    it('shows Korean instead of an English server reason when a booking is refused', async () => {
+        localStorage.setItem('phone_sharing_consent_preference', 'always');
+        http.post.mockRejectedValue({ isAxiosError: true, message: 'Request failed with status code 400',
+            response: { status: 400, data: { message: 'The waiting room opens 30 minutes before applications open' } } });
+        await act(async () => root.render(<Reservation initialDate="2026-02-19" onBack={vi.fn()} />));
+        await agree(); await click('1일 예약 신청');
+        const shown = [container.textContent, ...vi.mocked(alert).mock.calls.map(([text]) => String(text))].join('\n');
+        expect(shown).not.toMatch(/waiting room|Request failed/);
+        expect(shown).toContain('선택한 날짜를 지금은 신청할 수 없어요.');
+    });
+
     it('books every selected date in one admitted request and shows the server reason for a failed date', async () => {
         localStorage.setItem('phone_sharing_consent_preference', 'always');
         http.bookingPost.mockResolvedValue(result({ results: [
