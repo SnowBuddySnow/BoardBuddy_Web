@@ -1,22 +1,22 @@
 import type { ReactNode } from 'react';
+import { developerNavigation, type DeveloperDestination } from '../navigation/developer';
 import boardBuddyLogo from '../assets/boardbuddy-logo.svg';
 import {
   CalendarDays,
   ClipboardPenLine,
-  FlaskConical,
   Home,
   LayoutDashboard,
-  ShieldCheck,
-  School,
   Sparkles,
-  UserCog,
   UsersRound,
 } from 'lucide-react';
 import { m } from 'motion/react';
 import AccountToolbar from './AccountToolbar';
 import { springSnappy } from '../lib/motion';
+import { useFeatureFlags } from '../hooks/useFeatureFlags';
+import { isFlagVisible } from '../lib/featureFlagStore';
+import { viewFeatureFlags } from '../navigation/featureFlags';
 
-export type DesktopDestination =
+export type DesktopDestination = DeveloperDestination
   | 'season_calendar'
   | 'home'
   | 'my_reservations'
@@ -25,11 +25,7 @@ export type DesktopDestination =
   | 'parties'
   | 'my_parties'
   | 'my_page'
-  | 'operations_center'
-  | 'crew_admin'
-  | 'school_admin'
-  | 'user_admin'
-  | 'signup_audit';
+  | 'operations_center';
 
 /** One 운영 센터 screen listed under the parent in the PC sidebar (#5). */
 export interface OperationsLink {
@@ -82,6 +78,8 @@ export default function DesktopShell({
   notificationRefreshKey = 0,
   onNotificationsClick,
 }: DesktopShellProps) {
+  const flags = useFeatureFlags();
+  const navigation = primaryItems.map(item => ({ ...item, flag: viewFeatureFlags[item.id] }));
   return (
     <div className="flex h-full min-h-0 w-full bg-[#F5F4F0]">
       <aside aria-label="사이드바" className="flex min-h-0 w-64 shrink-0 flex-col overflow-y-auto border-r border-zinc-200 bg-white px-4 py-6">
@@ -95,7 +93,7 @@ export default function DesktopShell({
         </button>
 
         <nav className="flex flex-1 flex-col gap-1" aria-label="주요 메뉴">
-          {primaryItems.filter(({ id }) => {
+          {navigation.filter(item => isFlagVisible(item, flags)).filter(({ id }) => {
             if (!hasCrew && ['season_calendar', 'my_reservations', 'reservation', 'crew_detail'].includes(id)) return false;
             if (!seasonAvailable && ['my_reservations', 'reservation'].includes(id)) return false;
             if (!offSeasonAvailable && ['parties', 'my_parties'].includes(id)) return false;
@@ -185,54 +183,13 @@ export default function DesktopShell({
             <p className="mb-2 px-3 text-xs font-black uppercase tracking-[0.18em] text-zinc-500">
               Developer
             </p>
-            <button
-              type="button"
-              onClick={() => onNavigate('crew_admin')}
-              className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm font-black cursor-pointer ${
-                activeDestination === 'crew_admin'
-                  ? 'border-[#162660] bg-[#162660] text-white'
-                  : 'border-[#162660]/10 bg-[#162660]/5 text-[#162660] hover:bg-[#162660]/10'
-              }`}
-            >
-              <ShieldCheck className="h-4.5 w-4.5" />
-              크루 생성 검토
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('school_admin')}
-              className={`mt-1 flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm font-black cursor-pointer ${
-                activeDestination === 'school_admin'
-                  ? 'border-[#162660] bg-[#162660] text-white'
-                  : 'border-[#162660]/10 bg-[#162660]/5 text-[#162660] hover:bg-[#162660]/10'
-              }`}
-            >
-              <School className="h-4.5 w-4.5" />
-              학교 카탈로그
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('user_admin')}
-              className={`mt-1 flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm font-black cursor-pointer ${
-                activeDestination === 'user_admin'
-                  ? 'border-[#162660] bg-[#162660] text-white'
-                  : 'border-[#162660]/10 bg-[#162660]/5 text-[#162660] hover:bg-[#162660]/10'
-              }`}
-            >
-              <UserCog className="h-4.5 w-4.5" />
-              사용자 권한
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('signup_audit')}
-              className={`mt-1 flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm font-black cursor-pointer ${
-                activeDestination === 'signup_audit'
-                  ? 'border-[#162660] bg-[#162660] text-white'
-                  : 'border-[#162660]/10 bg-[#162660]/5 text-[#162660] hover:bg-[#162660]/10'
-              }`}
-            >
-              <FlaskConical className="h-4.5 w-4.5" />
-              가입 점검
-            </button>
+            {['서비스 제어', '관리 도구', '진단'].map(group => <div key={group} className="mt-3">
+              <p className="mb-1 px-2 text-xs font-bold text-slate-600">{group}</p>
+              {developerNavigation.filter(item => item.group === group).map(({ id, label, icon: Icon }) => <button
+                key={id} type="button" onClick={() => onNavigate(id)} aria-current={activeDestination === id ? 'page' : undefined}
+                className={`mt-1 flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold ${activeDestination === id ? 'bg-[#162660] text-white' : 'text-slate-700 hover:bg-slate-100'}`}
+              ><Icon aria-hidden="true" className="h-4.5 w-4.5 shrink-0" />{label}</button>)}
+            </div>)}
           </div>
         )}
       </aside>

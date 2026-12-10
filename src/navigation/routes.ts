@@ -36,6 +36,7 @@ export type View =
   | 'crew_admin'
   | 'school_admin'
   | 'user_admin'
+  | 'developer_center'
   | 'signup_audit'
   | 'crew_permissions'
   | 'role_guide'
@@ -81,6 +82,7 @@ const knownViews = new Set<View>([
   'crew_admin',
   'school_admin',
   'user_admin',
+  'developer_center',
   'signup_audit',
   'crew_permissions',
   'role_guide',
@@ -148,6 +150,7 @@ export const tabViews: Record<Tab, View> = {
 export const viewsWithoutLowerMenu: View[] = ['season_house_settings', 'crew_settings'];
 
 export const viewsWithoutBottomNav: View[] = [
+  'developer_center',
   'crew_invite', 'season_house_invite', 'onboarding',
   'event_detail',
   'login',

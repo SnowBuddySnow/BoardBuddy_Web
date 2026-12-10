@@ -12,7 +12,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '../components/Button';
 import AdminCrewApplications from '../components/AdminCrewApplications';
 import StudentProfileDialog from '../components/StudentProfileDialog';
-import SignupPolicySettings from '../components/SignupPolicySettings';
 import { getApiErrorMessage } from '../lib/apiError';
 import {
     searchAdminUsers,
@@ -267,7 +266,6 @@ export default function UserAdmin({ onBack }: UserAdminProps) {
 
             <div data-page-main className="min-h-0 flex-1 overflow-y-auto">
                 <div className="mx-auto max-w-7xl space-y-5 p-4 pb-28 lg:p-8">
-                    <SignupPolicySettings />
                     <section className="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
                         <p className="font-black">권한 범위를 분리해서 관리합니다</p>
                         <p className="mt-1 leading-6 text-blue-800">

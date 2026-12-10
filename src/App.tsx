@@ -12,6 +12,8 @@ import DesktopShell, { type DesktopDestination, type OperationsLink } from './co
 import { useOperationsToday } from './hooks/useOperationsToday';
 import SkipToContent from './components/SkipToContent';
 import SeasonCalendar from './pages/SeasonCalendar';
+import FeatureFlagGate from './components/FeatureFlagGate';
+import { viewFeatureFlags } from './navigation/featureFlags';
 
 import PageBoundary from './components/PageBoundary';
 import DevPanel from './components/DevPanel';
@@ -68,6 +70,7 @@ const AccountInfo = lazy(() => import('./pages/AccountInfo'));
 const CrewAdmin = lazy(() => import('./pages/CrewAdmin'));
 const SchoolAdmin = lazy(() => import('./pages/SchoolAdmin'));
 const UserAdmin = lazy(() => import('./pages/UserAdmin'));
+const DeveloperCenter = lazy(() => import('./pages/DeveloperCenter'));
 const SignupAudit = lazy(() => import('./pages/SignupAudit'));
 const Notifications = lazy(() => import('./pages/Notifications'));
 const Parties = lazy(() => import('./pages/Parties'));
@@ -426,6 +429,7 @@ function App() {
   const showBottomNav = !viewsWithoutBottomNav.includes(currentView) && (!isDashboardView || desktopShellDashboardViews.includes(currentView)) && !isPublicGuestFlow;
 
   const getDesktopDestination = (): DesktopDestination => {
+    if (currentView === 'developer_center') return 'developer_center';
     if (currentView === 'season_calendar') return 'season_calendar';
     if (currentView === 'crew_admin') return 'crew_admin';
     if (currentView === 'school_admin') return 'school_admin';
@@ -830,6 +834,7 @@ function App() {
         return (
           <MyPage
             onBack={() => setCurrentView('home')}
+            onDeveloperCenterClick={canReviewCrews ? () => setCurrentView('developer_center') : undefined}
             onCalendarClick={() => setCurrentView('my_reservations')}
             seasonAvailable={seasonHouseAvailable}
             onAccountInfoClick={() => setCurrentView('account_info')}
@@ -846,7 +851,9 @@ function App() {
       case 'role_guide':
         return <RoleGuide onBack={() => setCurrentView('my_page')} />;
       case 'crew_admin':
-        return <CrewAdmin mode="review" onBack={() => setCurrentView('home')} />;
+        return <CrewAdmin mode="review" onBack={() => setCurrentView('developer_center')} />;
+      case 'developer_center':
+        return <DeveloperCenter onBack={() => setCurrentView('home')} onNavigate={destination => setCurrentView(destination)} />;
       case 'crew_create':
         return <CrewAdmin mode="create" onBack={() => setCurrentView(crewCreateReturnView)} onSearch={() => openCrewSearch('crew_create')} onCreated={() => {
           setCrewAccessRevision(value => value + 1);
@@ -862,11 +869,11 @@ function App() {
           onEvents={operatingFeatures.offSeason ? () => setCurrentView('parties') : undefined} onFirstEvent={operatingFeatures.offSeason ? (hasGroup) => setCurrentView(hasGroup ? 'dashboard_event_new' : 'dashboard_groups') : undefined}
           onCrew={(eventId) => { setCrewAccessRevision(value => value + 1); setManagementRefreshKey(value => value + 1); if (eventId) openEventDetail(eventId); else setCurrentView('crew_detail'); }} />;
       case 'school_admin':
-        return <SchoolAdmin onBack={() => setCurrentView('home')} />;
+        return <SchoolAdmin onBack={() => setCurrentView('developer_center')} />;
       case 'user_admin':
-        return <UserAdmin onBack={() => setCurrentView('home')} />;
+        return <UserAdmin onBack={() => setCurrentView('developer_center')} />;
       case 'signup_audit':
-        return <SignupAudit onBack={() => setCurrentView('home')} />;
+        return <SignupAudit onBack={() => setCurrentView('developer_center')} />;
       case 'crew_permissions':
         return (
           <CrewPermissions
@@ -1003,13 +1010,15 @@ function App() {
     && !isPublicGuestFlow
     && !['login', 'user_info', 'profile_type_confirmation', 'student_verification', 'organizer_invite', 'crew_invite', 'season_house_invite', 'onboarding', 'public_events', 'public_event', 'non_member_lookup', 'privacy_policy', 'terms_of_service'].includes(currentView);
 
-  const currentContent = renderCurrentView();
+  const currentContent = <FeatureFlagGate flag={viewFeatureFlags[currentView]} onBack={() => setCurrentView('home')}>
+    {renderCurrentView()}
+  </FeatureFlagGate>;
 
   return (
     <div className="w-full h-dvh bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center overflow-hidden">
       <SkipToContent />
       {seasonGuideOpen && <ManagerFeatureOnboarding open={seasonGuideOpen} crewName={crewDetail?.name ?? '내 크루'} onClose={() => setSeasonGuideOpen(false)} onOpenMatrix={() => { setSeasonGuideOpen(false); setCurrentView('season_house_matrix'); }} />}
-      <div className={isDesktop || isDashboardView || usesDesktopShell || ['login', 'user_info', 'crew_invite', 'season_house_invite', 'onboarding'].includes(currentView) || (['crew_admin', 'school_admin', 'user_admin', 'signup_audit'].includes(currentView) && canReviewCrews)
+      <div className={isDesktop || isDashboardView || usesDesktopShell || ['login', 'user_info', 'crew_invite', 'season_house_invite', 'onboarding'].includes(currentView) || (['developer_center', 'crew_admin', 'school_admin', 'user_admin', 'signup_audit'].includes(currentView) && canReviewCrews)
         ? "w-full h-full bg-brand-cream relative overflow-hidden flex flex-col" 
         : 'w-full h-full bg-[#FAF8F3] relative overflow-hidden flex flex-col'
       }>
@@ -1092,6 +1101,7 @@ function App() {
       </div>
       {import.meta.env.DEV && (
         <DevPanel
+          onOpenDeveloperCenter={() => setCurrentView('developer_center')}
           onOpenCrewAdmin={() => setCurrentView('crew_admin')}
           onOpenSchoolAdmin={() => setCurrentView('school_admin')}
           onOpenUserAdmin={() => setCurrentView('user_admin')}

@@ -63,7 +63,7 @@ export default function SignupPolicySettings() {
                                 </p>
                             </div>
                             <button type="button" disabled={saving} onClick={() => { setPending(item.type); setError(''); setNotice(''); }}
-                                className="rounded-lg border border-zinc-200 px-3 py-2 text-xs font-black text-[#162660] disabled:opacity-40">
+                                className="min-h-11 rounded-lg border border-zinc-200 px-3 py-2 text-xs font-black text-[#162660] disabled:opacity-40">
                                 {item.type === 'PHONE_070' ? `070 번호 ${policy.phone070Enabled ? '차단' : '허용'}` : `${item.label} 가입 ${policy[item.key] ? '중단' : '재개'}`}
                             </button>
                         </div>
@@ -76,14 +76,14 @@ export default function SignupPolicySettings() {
                         ? `070 번호의 신규 인증·가입·신청을 ${policy.phone070Enabled ? '차단' : '허용'}합니다. 기존 회원의 로그인과 신청 내역 조회는 유지됩니다.`
                         : `${types.find(item => item.type === pending)!.label} 신규 가입을 ${policy[pending === 'REGULAR' ? 'regularEnabled' : 'studentEnabled'] ? '중단' : '재개'}합니다. 기존 회원은 계속 이용할 수 있습니다.`}</p>
                     <div className="mt-3 flex gap-2">
-                        <button type="button" disabled={saving} onClick={() => void save()} className="rounded-lg bg-[#162660] px-4 py-2 text-sm font-black text-white disabled:opacity-40">{saving ? '저장 중...' : '설정 변경 확인'}</button>
-                        <button type="button" disabled={saving} onClick={() => setPending(null)} className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-bold">취소</button>
+                        <button type="button" disabled={saving} onClick={() => void save()} className="min-h-11 rounded-lg bg-[#162660] px-4 py-2 text-sm font-black text-white disabled:opacity-40">{saving ? '저장 중...' : '설정 변경 확인'}</button>
+                        <button type="button" disabled={saving} onClick={() => setPending(null)} className="min-h-11 rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-bold">취소</button>
                     </div>
                 </div>
             )}
             {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
             {notice && <p role="status" className="mt-3 text-sm font-bold text-emerald-700">{notice}</p>}
-            {error && !policy && <button type="button" onClick={() => { setError(''); setAttempt(value => value + 1); }} className="mt-3 text-sm font-bold text-[#162660] underline">가입 허용 설정 다시 불러오기</button>}
+            {error && !policy && <button type="button" onClick={() => { setError(''); setAttempt(value => value + 1); }} className="mt-3 min-h-11 text-sm font-bold text-[#162660] underline">가입 허용 설정 다시 불러오기</button>}
         </section>
     );
 }
