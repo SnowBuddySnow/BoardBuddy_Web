@@ -197,9 +197,6 @@ export default function DesktopShell({
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <AccountToolbar showLogo={false} onHome={() => onNavigate('home')} onProfile={() => onNavigate('my_page')} onNotifications={onNotificationsClick} notificationRefreshKey={notificationRefreshKey} />
         {/* The one main landmark: the account toolbar above stays the only banner and the sidebar the only navigation (#96). */}
-        <main id="main-content" tabIndex={-1} data-desktop-page className={`mx-auto focus:outline-none flex flex-1 min-h-0 w-full flex-col overflow-hidden bg-[#FAF8F3] shadow-[0_0_40px_rgba(24,24,27,0.06)] ${
-          ['developer_center', 'crew_admin', 'school_admin', 'user_admin', 'signup_audit'].includes(activeDestination) ? 'max-w-none' : 'max-w-page-wide'
-        }`}>
         {/* Fills the space beside the sidebar: a centred, capped page left empty gutters on both sides. Pages cap their own content. */}
         <main id="main-content" tabIndex={-1} data-desktop-page className="focus:outline-none flex flex-1 min-h-0 w-full flex-col overflow-hidden bg-[#FAF8F3]">
           {children}
