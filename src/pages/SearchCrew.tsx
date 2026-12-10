@@ -3,7 +3,7 @@ import { BadgeCheck, ChevronLeftIcon, ShieldCheck, UsersRound, X } from 'lucide-
 import SearchField from '../components/SearchField';
 import { Button } from '../components/Button';
 import { applyToCrew, discoverCrews, type DiscoverableCrew } from '../services/crew';
-import { getApiErrorMessage } from '../lib/apiError';
+import { getApiErrorMessage, getRawApiErrorMessage } from '../lib/apiError';
 import { isCrewSchoolVerificationRequired } from '../lib/crewSchoolVerification';
 import { consumeNonMemberPostSignupBanner } from '../lib/nonMemberConversion';
 import { LoadingState } from '../components/LoadState';
@@ -71,12 +71,12 @@ export default function SearchCrew({ onBack, onJoined, onApplied, onSkip }: Sear
             if (result.status === 'JOINED') onJoined?.();
             else onApplied?.();
         } catch (requestError) {
-            const message = getApiErrorMessage(requestError);
+            const message = getRawApiErrorMessage(requestError);
             setError(message === 'This crew is not accepting join requests'
                 ? '이 크루는 지금 가입 신청을 받지 않아요. 운영진에게 초대 링크를 받아 주세요.'
                 : message === 'School verification is required to join this crew'
                     ? '이 크루에 가입하려면 먼저 학교 인증을 완료해야 합니다.'
-                : message || '가입 신청에 실패했습니다.');
+                : getApiErrorMessage(requestError) || '가입 신청에 실패했습니다.');
         } finally {
             setSubmitting(false);
         }

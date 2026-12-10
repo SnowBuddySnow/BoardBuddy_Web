@@ -2,7 +2,7 @@ import { ParticipantGenderMark } from './participantGender';
 import { RoleCrown } from './RoleCrown';
 import type { CrewLeadRole } from '../../lib/rosterOrder';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { getApiErrorMessage } from '../../lib/apiError';
+import { getApiErrorMessage, userFacingMessage } from '../../lib/apiError';
 import { attachLightDismissFallback, closeDialog, openModalDialog } from '../../lib/dialog';
 import { formatPhoneNumber } from '../../lib/phoneSharing';
 import { settlementLabel } from '../../lib/settlement';
@@ -119,7 +119,7 @@ export default function StayDetailSheet(props: StayDetailSheetProps) {
     try {
       await work();
     } catch (error) {
-      setMessage(getApiErrorMessage(error) || (error instanceof Error ? error.message : '처리하지 못했습니다. 입력은 유지됩니다.'));
+      setMessage(getApiErrorMessage(error) || userFacingMessage(error instanceof Error ? error.message : undefined) || '처리하지 못했습니다. 입력은 유지됩니다.');
     } finally {
       lock.current = false;
       setBusy(false);

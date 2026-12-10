@@ -984,7 +984,7 @@ function App() {
       default:
         return (
           <Home
-            onMakeReservationClick={() => setCurrentView('reservation')}
+            onMakeReservationClick={() => { setSelectedStayDate(null); setCurrentView('reservation'); }}
             onGuestReservationClick={() => setCurrentView(hasCrew ? 'guest_invite_send' : 'guest_access')}
             onCalendarClick={() => setCurrentView('my_reservations')}
             onTeamClick={() => setCurrentView('crew_detail')}
