@@ -200,6 +200,8 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
   const dirtyCrewIds = house && editor ? house.crews.filter(c => editor.crews[c.crewId] && draftDirty(editor.crews[c.crewId])).map(c => c.crewId) : [];
   // One save bar for the tab: every changed card is written in turn. Each write moves the house
   // version on, so the next card sends the version its draft would have after that write.
+  // The server checks each write alone (other crews' seats + this one <= house capacity), so
+  // crews giving seats up are written before crews taking them: a move at full capacity then fits.
   const handleSaveCrewLinks = async () => {
     if (!house || !editor || savingCrewId != null || dirtyCrewIds.length === 0) return;
     detailRequest.current++;
@@ -209,7 +211,10 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
     setStatusMessage('');
     setVersionConflict(false);
     try {
-      for (const id of dirtyCrewIds) {
+      const seatChange = (id: number) =>
+        parseUnsignedInt(crewDrafts[id].guaranteedCapacity, 0) - (house.crews.find(c => c.crewId === id)?.guaranteedCapacity ?? 0);
+      const writeOrder = [...dirtyCrewIds].sort((a, b) => seatChange(a) - seatChange(b));
+      for (const id of writeOrder) {
         const crew = house.crews.find(c => c.crewId === id)!;
         const draft = crewDrafts[id];
         const expectedVersion = versions.get(id)!;

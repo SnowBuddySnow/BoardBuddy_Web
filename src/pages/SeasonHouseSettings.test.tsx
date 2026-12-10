@@ -228,6 +228,29 @@ describe('SeasonHouseSettings', () => {
     });
   });
 
+  it('saves a seat move between crews at full capacity by writing the decrease first', async () => {
+    // Full house: 5 + 5 of 10 seats. Move 2 seats from the partner crew (listed second) to ours.
+    const full = { ...sharedHouseSample, dailyCapacity: 10, totalGuaranteedCapacity: 10, sharedPoolCapacity: 0 };
+    mocks.getSeasonHouseForCrew.mockResolvedValue(full);
+    // The server checks each write alone: the other crews' seats plus the new value must fit the house.
+    const server: Record<number, number> = { 10: 5, 20: 5 };
+    mocks.updateSeasonHouseCrewLink.mockImplementation(async (_house: number, crewId: number, body: { guaranteedCapacity: number }) => {
+      const others = Object.entries(server).filter(([id]) => Number(id) !== crewId).reduce((sum, [, seats]) => sum + seats, 0);
+      if (others + body.guaranteedCapacity > 10) throw new Error('보장석 합계가 방 총 정원을 넘을 수 없습니다.');
+      server[crewId] = body.guaranteedCapacity;
+      return { ...full, version: full.version + Object.keys(server).length };
+    });
+    await act(async () => root.render(<SeasonHouseSettings onBack={vi.fn()} />));
+    await edit('연세대학교 스노보드 동아리 보장석', '7');
+    await edit('고려대학교 스키보드 연합 크루 보장석', '3');
+    expect(container.textContent).toContain('보장석 합계 10명');
+    await click('크루 설정 저장');
+
+    expect(mocks.updateSeasonHouseCrewLink.mock.calls.map(call => call[1])).toEqual([20, 10]);
+    expect(server).toEqual({ 10: 7, 20: 3 });
+    expect(container.textContent).not.toContain('방 총 정원을 넘을 수 없습니다');
+  });
+
   it('keeps unsaved common policy when navigating back is declined', async () => {
     const onBack = vi.fn();
     vi.spyOn(window, 'confirm').mockReturnValue(false);
