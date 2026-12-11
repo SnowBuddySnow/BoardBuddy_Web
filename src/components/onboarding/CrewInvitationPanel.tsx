@@ -52,7 +52,7 @@ export function CrewInvitationPanel({ crewId }: { crewId: number }) {
         <div className="flex items-center gap-2"><Link2 className="h-5 w-5" /><h2 className="settings-card-title text-lg font-black">부원 초대하기</h2></div>
         <p className="text-sm leading-6 text-zinc-600">초대받은 사람은 링크나 QR에서 크루 가입을 진행할 수 있어요.</p>
         <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-            <label className="min-w-0 text-sm font-bold">유효 기간<select value={hours} disabled={busy} onChange={event => setHours(Number(event.target.value))} className="mt-2 h-12 w-full rounded-xl border border-zinc-300 bg-white px-3 text-base">{[24, 72, 168].map(value => <option key={value} value={value}>{value / 24}일</option>)}</select></label>
+            <label className="min-w-0 text-sm font-bold">유효 기간<select value={hours} disabled={busy} onChange={event => setHours(Number(event.target.value))} className="mt-2 h-12 w-full rounded-xl border border-zinc-300 bg-white px-3 text-base">{[24, 72, 168, 336].map(value => <option key={value} value={value}>{value / 24}일</option>)}</select></label>
             <label className="min-w-0 text-sm font-bold">최대 사용 횟수<input type="number" min={1} max={500} inputMode="numeric" value={maxUses} disabled={busy} onChange={event => setMaxUses(event.target.value)} className="mt-2 h-12 w-full min-w-0 rounded-xl border border-zinc-300 px-3 text-base" /></label>
         </div>
         <Button type="button" disabled={busy || loading} onClick={() => void create()} className="min-h-12 w-full rounded-2xl border-[#162660] bg-[#162660] hover:bg-[#243878]">{busy ? '처리 중...' : '새 초대 링크 만들기'}</Button>
