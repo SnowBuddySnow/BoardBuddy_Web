@@ -8,16 +8,19 @@ import AccountToolbar from './components/AccountToolbar';
 import { LowerMenuBar } from './components/LowerMenuBar';
 import Home from './pages/Home';
 import LoginLanding from './pages/LoginLanding';
-import DesktopShell, { type DesktopDestination } from './components/DesktopShell';
+import DesktopShell, { type DesktopDestination, type OperationsLink } from './components/DesktopShell';
+import { useOperationsToday } from './hooks/useOperationsToday';
 import SkipToContent from './components/SkipToContent';
 import SeasonCalendar from './pages/SeasonCalendar';
+import FeatureFlagGate from './components/FeatureFlagGate';
+import { viewFeatureFlags } from './navigation/featureFlags';
 
 import PageBoundary from './components/PageBoundary';
 import DevPanel from './components/DevPanel';
 import CaptainOnboarding, { CaptainOnboardingReturnButton, type CaptainOnboardingDestination } from './components/CaptainOnboarding';
 import { getAccessToken } from './lib/session';
 import { useDocumentTitle } from './navigation/viewTitles';
-import { getInitialView, viewTabs, tabViews, viewsWithoutBottomNav, seasonMemberViews, offSeasonViews, eventGuideEntryViews, type View } from './navigation/routes';
+import { getInitialView, viewTabs, tabViews, viewsWithoutBottomNav, viewsWithoutLowerMenu, seasonMemberViews, offSeasonViews, eventGuideEntryViews, type View } from './navigation/routes';
 import { readNavigation, useBrowserNavigation } from './navigation/useBrowserNavigation';
 import { claimCaptainOnboarding, completeCaptainOnboarding, dismissCaptainOnboarding } from './lib/captainOnboarding';
 import { getOperationsContext, type OperationPermission } from './services/operations';
@@ -67,6 +70,7 @@ const AccountInfo = lazy(() => import('./pages/AccountInfo'));
 const CrewAdmin = lazy(() => import('./pages/CrewAdmin'));
 const SchoolAdmin = lazy(() => import('./pages/SchoolAdmin'));
 const UserAdmin = lazy(() => import('./pages/UserAdmin'));
+const DeveloperCenter = lazy(() => import('./pages/DeveloperCenter'));
 const SignupAudit = lazy(() => import('./pages/SignupAudit'));
 const Notifications = lazy(() => import('./pages/Notifications'));
 const Parties = lazy(() => import('./pages/Parties'));
@@ -83,8 +87,10 @@ const CrewPermissions = lazy(() => import('./pages/CrewPermissions'));
 const RoleGuide = lazy(() => import('./pages/RoleGuide'));
 const GuestAccess = lazy(() => import('./pages/GuestAccess'));
 const OrganizerInviteAccept = lazy(() => import('./pages/OrganizerInviteAccept'));
+const PublicEvents = lazy(() => import('./pages/PublicEvents'));
 const PublicEventApply = lazy(() => import('./pages/PublicEventApply'));
 const NonMemberLookup = lazy(() => import('./pages/NonMemberLookup'));
+const LegalDocumentPage = lazy(() => import('./pages/LegalDocumentPage'));
 
 function FeatureUnavailable({ title, description, onBack }: { title: string; description: string; onBack: () => void }) {
   return (
@@ -140,6 +146,7 @@ function App() {
   );
   const [publicEventCode, setPublicEventCode] = useState(() => readNavigation().publicEventCode || '');
   const [lookupReceiptCode, setLookupReceiptCode] = useState(() => readNavigation().receiptCode || '');
+  const [matrixInitialScope, setMatrixInitialScope] = useState<'all' | 'unpaid'>('all');
   const [crewManagementSection, setCrewManagementSection] = useState<'permissions'|'passes'|'applicants'>(() => readNavigation().managementSection === 'applicants' ? 'applicants' : 'permissions');
   useBrowserNavigation({
     view: currentView,
@@ -203,7 +210,7 @@ function App() {
   const [eventManagerGuideReturnVisible, setEventManagerGuideReturnVisible] = useState(false);
   const isDesktop = useDesktopViewport();
   const usedDesktopLanding = useRef(false);
-  const shouldLoadPermissions = !['login', 'user_info', 'profile_type_confirmation', 'student_verification', 'crew_invite', 'season_house_invite', 'public_event', 'non_member_lookup'].includes(currentView);
+  const shouldLoadPermissions = !['login', 'user_info', 'profile_type_confirmation', 'student_verification', 'crew_invite', 'season_house_invite', 'public_events', 'public_event', 'non_member_lookup', 'privacy_policy', 'terms_of_service'].includes(currentView);
   const operatingMode = getOperatingMode();
   const operatingFeatures = getOperatingFeatures(operatingMode);
   const seasonHouseAvailable = operatingFeatures.season
@@ -212,6 +219,27 @@ function App() {
     && crewDetail !== null
     && crewDetail.seasonHouseActive !== false;
 
+  // PC sidebar: the 운영 센터 screens sit under the parent so managers move between them directly (#5).
+  const seasonOps = operationPermissions.includes('RESERVATIONS_MANAGE');
+  const crewOps = operationPermissions.some(x => x === 'CREW_MEMBERS_MANAGE' || x === 'CREW_MANAGERS_ASSIGN');
+  const opsCrewId = crewDetail?.crew_id ?? null;
+  const operationsToday = useOperationsToday(opsCrewId, isDesktop && canManage && (seasonOps || crewOps), currentView);
+  const operationsLinks: OperationsLink[] = ([
+    { key: 'matrix', label: '이용 현황', show: seasonOps && opsCrewId != null, active: currentView === 'season_house_matrix',
+      badge: seasonHouseAvailable && operationsToday ? operationsToday.unpaidCharges + operationsToday.pendingGuestApprovals : 0, badgeLabel: '처리할 입금·승인',
+      onSelect: () => { setMatrixInitialScope('all'); setCurrentView('season_house_matrix'); } },
+    { key: 'passes', label: '이용권 관리', show: seasonOps, active: currentView === 'season_passes', onSelect: () => openCrewManagement('passes', 'operations_center') },
+    { key: 'members', label: '멤버·권한', show: crewOps, active: currentView === 'crew_permissions',
+      badge: operationsToday?.pendingJoinRequests ?? 0, badgeLabel: '가입 승인 대기', onSelect: () => openCrewManagement('permissions', 'operations_center') },
+    { key: 'house', label: '시즌방 설정', show: seasonOps && opsCrewId != null, active: currentView === 'season_house_settings', onSelect: () => openSeasonHouseSettings('operations_center') },
+    { key: 'crew', label: '크루 설정', show: crewOps, active: currentView === 'crew_settings', onSelect: () => openCrewSettings('operations_center') },
+    { key: 'events', label: '이벤트 관리', show: operatingFeatures.offSeason && operationPermissions.some(x => x === 'PARTIES_CREATE' || x === 'PARTIES_MANAGE'),
+      active: currentView === 'dashboard_parties' || currentView.startsWith('dashboard_event'), onSelect: () => setCurrentView('dashboard_parties') },
+    { key: 'groups', label: '호스트 그룹', show: operatingFeatures.offSeason && operationPermissions.some(x => x.startsWith('EVENT_GROUPS_')),
+      active: currentView === 'dashboard_groups' || currentView === 'dashboard_group_detail', onSelect: () => setCurrentView('dashboard_groups') },
+  ] satisfies (OperationsLink & { show: boolean })[]).filter(link => link.show);
+
+  useEffect(() => { if (currentView === 'public_events' && !eventsEnabled()) setCurrentView('login'); }, [currentView]);
   useEffect(() => { if (currentView === 'home' && hasCrew && crewAccessResolved) { const intent = consumeStayEntry(); if (intent) { usedDesktopLanding.current = true; setSelectedStayDate(intent.date); setCurrentView(intent.view); } } }, [currentView, hasCrew, crewAccessResolved]);
 
   const canUseEventManagerGuide = shouldLoadPermissions
@@ -395,11 +423,13 @@ function App() {
     || currentView === 'guest_reservation'
     || (currentView === 'event_detail' && isGuestEventApplication)
   );
-  const activeTab = isManagementView ? null : viewTabs[currentView] || 'home';
+  // Guest invite is a tool, not a place under one tab: no bottom tab looks selected there (#14).
+  const activeTab = isManagementView || currentView === 'guest_invite_send' ? null : viewTabs[currentView] || 'home';
   // Event and host group lists are 운영 센터 screens, so phones keep the account bar and bottom menu there too.
   const showBottomNav = !viewsWithoutBottomNav.includes(currentView) && (!isDashboardView || desktopShellDashboardViews.includes(currentView)) && !isPublicGuestFlow;
 
   const getDesktopDestination = (): DesktopDestination => {
+    if (currentView === 'developer_center') return 'developer_center';
     if (currentView === 'season_calendar') return 'season_calendar';
     if (currentView === 'crew_admin') return 'crew_admin';
     if (currentView === 'school_admin') return 'school_admin';
@@ -561,6 +591,7 @@ function App() {
       case 'login':
         return (
           <LoginLanding
+            onBrowseEvents={eventsEnabled() ? () => setCurrentView('public_events') : undefined}
             organizerInviteToken={organizerInviteToken}
             onLogin={async (restoredOrganizerInviteToken) => {
               const effectiveOrganizerInvite = restoredOrganizerInviteToken || organizerInviteToken;
@@ -596,10 +627,16 @@ function App() {
             onDebugUserInfo={() => setCurrentView('user_info')}
           />
         );
+      case 'public_events':
+        // Event discovery stays hidden for every visitor until events launch.
+        if (!eventsEnabled()) return null;
+        return <PublicEvents onLogin={() => setCurrentView('login')} onOpenEvent={code => { setPublicEventCode(code); setCurrentView('public_event'); }} />;
       case 'public_event':
         return (
           <PublicEventApply
+            key={publicEventCode}
             eventCode={publicEventCode}
+            onBrowseEvents={eventsEnabled() ? () => setCurrentView('public_events') : undefined}
             onLoginClick={() => setCurrentView('login')}
             onLookupClick={(receipt) => {
               setLookupReceiptCode(receipt || '');
@@ -620,6 +657,15 @@ function App() {
               saveNonMemberConversionIntent(conversionToken, crewName);
               setCurrentView('login');
             }}
+          />
+        );
+      case 'privacy_policy':
+      case 'terms_of_service':
+        return (
+          <LegalDocumentPage
+            documentKey={currentView === 'privacy_policy' ? 'privacy' : 'terms'}
+            onSelectDocument={(key) => setCurrentView(key === 'privacy' ? 'privacy_policy' : 'terms_of_service')}
+            onBack={() => setCurrentView(getAccessToken() ? 'home' : 'login')}
           />
         );
       case 'reservation':
@@ -649,6 +695,8 @@ function App() {
       case 'season_house_matrix':
         return (
           <SeasonHouseMatrix
+            key={matrixInitialScope}
+            initialScope={matrixInitialScope}
             crewId={crewDetail?.crew_id ?? null}
             crewResolved={crewAccessResolved}
             onOpenCalendar={() => openStay('season_calendar')}
@@ -786,6 +834,7 @@ function App() {
         return (
           <MyPage
             onBack={() => setCurrentView('home')}
+            onDeveloperCenterClick={canReviewCrews ? () => setCurrentView('developer_center') : undefined}
             onCalendarClick={() => setCurrentView('my_reservations')}
             seasonAvailable={seasonHouseAvailable}
             onAccountInfoClick={() => setCurrentView('account_info')}
@@ -802,7 +851,9 @@ function App() {
       case 'role_guide':
         return <RoleGuide onBack={() => setCurrentView('my_page')} />;
       case 'crew_admin':
-        return <CrewAdmin mode="review" onBack={() => setCurrentView('home')} />;
+        return <CrewAdmin mode="review" onBack={() => setCurrentView('developer_center')} />;
+      case 'developer_center':
+        return <DeveloperCenter onBack={() => setCurrentView('home')} onNavigate={destination => setCurrentView(destination)} />;
       case 'crew_create':
         return <CrewAdmin mode="create" onBack={() => setCurrentView(crewCreateReturnView)} onSearch={() => openCrewSearch('crew_create')} onCreated={() => {
           setCrewAccessRevision(value => value + 1);
@@ -818,11 +869,11 @@ function App() {
           onEvents={operatingFeatures.offSeason ? () => setCurrentView('parties') : undefined} onFirstEvent={operatingFeatures.offSeason ? (hasGroup) => setCurrentView(hasGroup ? 'dashboard_event_new' : 'dashboard_groups') : undefined}
           onCrew={(eventId) => { setCrewAccessRevision(value => value + 1); setManagementRefreshKey(value => value + 1); if (eventId) openEventDetail(eventId); else setCurrentView('crew_detail'); }} />;
       case 'school_admin':
-        return <SchoolAdmin onBack={() => setCurrentView('home')} />;
+        return <SchoolAdmin onBack={() => setCurrentView('developer_center')} />;
       case 'user_admin':
-        return <UserAdmin onBack={() => setCurrentView('home')} />;
+        return <UserAdmin onBack={() => setCurrentView('developer_center')} />;
       case 'signup_audit':
-        return <SignupAudit onBack={() => setCurrentView('home')} />;
+        return <SignupAudit onBack={() => setCurrentView('developer_center')} />;
       case 'crew_permissions':
         return (
           <CrewPermissions
@@ -845,7 +896,7 @@ function App() {
           />
         );
       case 'event_detail':
-        return <EventDetail eventId={selectedEventId || 0} onBack={() => setCurrentView(isGuestEventApplication ? 'guest_access' : 'parties')} isGuestApplication={isGuestEventApplication} onOpenEvent={(id) => openEventDetail(id)} />;
+        return <EventDetail key={selectedEventId} eventId={selectedEventId || 0} onBack={() => setCurrentView(isGuestEventApplication ? 'guest_access' : 'parties')} isGuestApplication={isGuestEventApplication} onOpenEvent={(id) => openEventDetail(id)} />;
       case 'my_parties':
         return <MyParties onBack={() => setCurrentView('home')} onEventClick={(id) => openEventDetail(id)} />;
       case 'operations_center':
@@ -859,7 +910,11 @@ function App() {
             onEventManagerOnboardingClick={canUseEventManagerGuide ? openEventManagerOnboarding : undefined}
             onSeasonGuideClick={operationPermissions.includes('RESERVATIONS_MANAGE') ? () => setSeasonGuideOpen(true) : undefined}
             onCaptainGuideClick={isCaptain ? openCaptainOnboarding : undefined}
-            onSeasonMatrixClick={crewDetail?.crew_id ? () => setCurrentView('season_house_matrix') : undefined}
+            onSeasonMatrixClick={crewDetail?.crew_id ? () => { setMatrixInitialScope('all'); setCurrentView('season_house_matrix'); } : undefined}
+            crewId={crewDetail?.crew_id ?? null}
+            onJoinRequestsClick={() => { setCrewManagementSection('applicants'); setCrewManagementReturnView('operations_center'); setCurrentView('crew_permissions'); }}
+            onUnpaidClick={crewDetail?.crew_id ? () => { setMatrixInitialScope('unpaid'); setCurrentView('season_house_matrix'); } : undefined}
+            onTonightClick={() => { const now = new Date(); openStay('season_calendar', `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`); }}
             onSeasonHouseSettingsClick={crewDetail?.crew_id ? () => openSeasonHouseSettings('operations_center') : undefined}
             onPartiesClick={() => setCurrentView('dashboard_parties')}
             onGroupsClick={() => setCurrentView('dashboard_groups')}
@@ -929,7 +984,7 @@ function App() {
       default:
         return (
           <Home
-            onMakeReservationClick={() => setCurrentView('reservation')}
+            onMakeReservationClick={() => { setSelectedStayDate(null); setCurrentView('reservation'); }}
             onGuestReservationClick={() => setCurrentView(hasCrew ? 'guest_invite_send' : 'guest_access')}
             onCalendarClick={() => setCurrentView('my_reservations')}
             onTeamClick={() => setCurrentView('crew_detail')}
@@ -953,26 +1008,29 @@ function App() {
   const usesDesktopShell = isDesktop
     && (!isDashboardView || desktopShellDashboardViews.includes(currentView))
     && !isPublicGuestFlow
-    && !['login', 'user_info', 'profile_type_confirmation', 'student_verification', 'organizer_invite', 'crew_invite', 'season_house_invite', 'onboarding', 'public_event', 'non_member_lookup'].includes(currentView);
+    && !['login', 'user_info', 'profile_type_confirmation', 'student_verification', 'organizer_invite', 'crew_invite', 'season_house_invite', 'onboarding', 'public_events', 'public_event', 'non_member_lookup', 'privacy_policy', 'terms_of_service'].includes(currentView);
 
-  const currentContent = renderCurrentView();
+  const currentContent = <FeatureFlagGate flag={viewFeatureFlags[currentView]} onBack={() => setCurrentView('home')}>
+    {renderCurrentView()}
+  </FeatureFlagGate>;
 
   return (
     <div className="w-full h-dvh bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center overflow-hidden">
       <SkipToContent />
       {seasonGuideOpen && <ManagerFeatureOnboarding open={seasonGuideOpen} crewName={crewDetail?.name ?? '내 크루'} onClose={() => setSeasonGuideOpen(false)} onOpenMatrix={() => { setSeasonGuideOpen(false); setCurrentView('season_house_matrix'); }} />}
-      <div className={isDesktop || isDashboardView || usesDesktopShell || ['login', 'user_info', 'crew_invite', 'season_house_invite', 'onboarding'].includes(currentView) || (['crew_admin', 'school_admin', 'user_admin', 'signup_audit'].includes(currentView) && canReviewCrews)
+      <div className={isDesktop || isDashboardView || usesDesktopShell || ['login', 'user_info', 'crew_invite', 'season_house_invite', 'onboarding'].includes(currentView) || (['developer_center', 'crew_admin', 'school_admin', 'user_admin', 'signup_audit'].includes(currentView) && canReviewCrews)
         ? "w-full h-full bg-brand-cream relative overflow-hidden flex flex-col" 
         : 'w-full h-full bg-[#FAF8F3] relative overflow-hidden flex flex-col'
       }>
         {showBottomNav && !isDesktop && <AccountToolbar onHome={() => setCurrentView('home')} onProfile={() => setCurrentView('my_page')}
             managementActive={getDesktopDestination() === 'operations_center'} onManage={canManage ? () => setCurrentView('operations_center') : undefined}
-            notificationRefreshKey={notificationRefreshKey} onNotifications={() => { setNotificationReturnView(currentView); setCurrentView('notifications'); }} />}
+            notificationRefreshKey={notificationRefreshKey} onNotifications={() => { if (currentView === 'notifications') return; setNotificationReturnView(currentView); setCurrentView('notifications'); }} />}
         {invalidStayEntry && <p role="alert" className="bg-amber-50 px-4 py-2 text-sm text-amber-900">숙박일을 확인할 수 없어 기본 날짜를 표시합니다. <button onClick={() => setInvalidStayEntry(false)}>닫기</button></p>}
         {/* One main landmark per screen; screens render their content in a plain [data-page-main] block (#96). */}
         {usesDesktopShell ? (
           <DesktopShell
             activeDestination={getDesktopDestination()}
+            operationsLinks={operationsLinks}
             canManage={canManage}
             canReviewCrews={canReviewCrews}
             hasCrew={hasCrew && !hasPendingCrewApplication}
@@ -990,7 +1048,7 @@ function App() {
           </DesktopShell>
         ) : <main id="main-content" tabIndex={-1} className="min-h-0 flex-1 flex flex-col focus:outline-none"><PageBoundary key={currentView} onBack={() => setCurrentView('home')}>{currentContent}</PageBoundary></main>}
 
-        {showBottomNav && !isDesktop && (
+        {showBottomNav && !isDesktop && !viewsWithoutLowerMenu.includes(currentView) && (
           <LowerMenuBar
             activeTab={activeTab}
             availableEventCount={availableEventCount}
@@ -1043,6 +1101,7 @@ function App() {
       </div>
       {import.meta.env.DEV && (
         <DevPanel
+          onOpenDeveloperCenter={() => setCurrentView('developer_center')}
           onOpenCrewAdmin={() => setCurrentView('crew_admin')}
           onOpenSchoolAdmin={() => setCurrentView('school_admin')}
           onOpenUserAdmin={() => setCurrentView('user_admin')}

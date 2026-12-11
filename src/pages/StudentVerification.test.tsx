@@ -62,10 +62,10 @@ describe('school email verification entry and availability', () => {
     });
     it('allows leaving an expired or invalid activation link', async () => {
         window.history.replaceState(null, '', '/?view=student_verification&token=expired-proof');
-        api.activateSchoolEmailLink.mockRejectedValue({ isAxiosError: true, response: { data: { message: 'Expired proof' } } });
+        api.activateSchoolEmailLink.mockRejectedValue({ isAxiosError: true, response: { data: { message: '만료된 인증 링크입니다.' } } });
         const done = vi.fn();
         await act(async () => root.render(<StudentVerification onDone={done} />));
-        expect(container.querySelector('[role="alert"]')?.textContent).toContain('Expired proof');
+        expect(container.querySelector('[role="alert"]')?.textContent).toContain('만료된 인증 링크입니다.');
         const back = Array.from(container.querySelectorAll('button')).find(node => node.textContent === '서비스로 돌아가기')!;
         await act(async () => back.click());
         expect(done).toHaveBeenCalledOnce();

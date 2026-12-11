@@ -22,7 +22,7 @@ function deferred() {
     const promise = new Promise<ReturnType<typeof result>>(done => { resolve = done; });
     return { promise, resolve };
 }
-const httpError = (status?: number) => ({ isAxiosError: true, response: status ? { status, data: { message: 'Synthetic failure' } } : undefined });
+const httpError = (status?: number) => ({ isAxiosError: true, response: status ? { status, data: { message: '서버가 보낸 저장 실패 사유' } } : undefined });
 
 describe('rendered create/edit forms with real save orchestration and synthetic HTTP (not live acceptance)', () => {
     let root: Root;
@@ -143,7 +143,7 @@ describe('rendered create/edit forms with real save orchestration and synthetic 
     it('allows correcting an explicit create validation error without inventing a draft ID', async () => {
         http.post.mockRejectedValueOnce(httpError(400)).mockResolvedValue(result(event));
         await renderNew(); await submit();
-        expect(container.querySelector('[role="alert"]')?.textContent).toContain('Synthetic failure');
+        expect(container.querySelector('[role="alert"]')?.textContent).toContain('서버가 보낸 저장 실패 사유');
         expect(button('준비 중으로 저장하기').disabled).toBe(false);
         await submit(); expect(success).toHaveBeenCalledWith(1);
     });

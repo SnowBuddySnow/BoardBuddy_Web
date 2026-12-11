@@ -80,6 +80,13 @@ afterEach(async () => {
 });
 const render = async () =>
   act(async () => root.render(<SeasonPassManager crewId={17} />));
+const choosePass = async (value: string) => {
+  const select = container.querySelector('select') as HTMLSelectElement;
+  await act(async () => {
+    select.value = value;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+};
 const button = (label: string) =>
   Array.from(container.querySelectorAll("button")).find(
     (node) => node.textContent?.trim() === label,
@@ -111,20 +118,45 @@ it("keeps bulk selection after a rejected assignment and retries the same member
       ) as HTMLInputElement
     ).click(),
   );
-  await act(async () => button("풀상주 할당").click());
+  await choosePass("unlimited");
   api.assign
     .mockRejectedValueOnce(new Error("quota"))
     .mockResolvedValueOnce({ updated: 2 });
-  await act(async () => button("선택 2명에게 할당").click());
+  await act(async () => button("2명 이용권 바꾸기").click());
   expect(container.querySelector('[role="dialog"]')).not.toBeNull();
-  await act(async () => button("선택 2명에게 할당").click());
+  await act(async () => button("2명 이용권 바꾸기").click());
   expect(api.assign).toHaveBeenCalledWith(
     17,
     [1, 2],
     { name: "풀상주권", totalNights: null },
   );
   expect(container.querySelector('[role="dialog"]')).toBeNull();
-  expect(container.textContent).toContain("2명에게 이용권을 할당했습니다.");
+  expect(container.textContent).toContain("2명의 이용권을 바꿨어요.");
+});
+it("asks to pick members first, then shows what each pass change does before saving", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-12-10T03:00:00Z"));
+  await render();
+  expect(container.textContent).toContain("이용권을 바꿀 부원을 먼저 고르세요.");
+  await act(async () => (container.querySelector('[aria-label="김버디 선택"]') as HTMLInputElement).click());
+  expect(container.textContent).toContain("1명 선택");
+  await choosePass("10");
+  const changes = container.querySelector('[aria-label="바뀌는 내용"]')!;
+  // One night used and one booked stay counted: 10 - 2 = 8 left.
+  expect(changes.textContent).toBe("김버디5박권 → 10박권 · 잔여 3박 → 8박");
+  expect(api.assign).not.toHaveBeenCalled();
+});
+it("previews a member whose only pass has ended as a new pass, with the nights not carried over", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-12-10T03:00:00Z"));
+  const lastSeason = { ...pass, startsOn: "2025-10-01", endsOn: "2026-03-31", usedNights: 2, reservedNights: 0, remainingNights: 3 };
+  api.list.mockResolvedValue({
+    items: [{ accountId: 1, name: "김버디", role: "CREW_MEMBER", studentNumber: "20260001", pass: lastSeason, completedNights: 2 }],
+    total: 1, page: 0, size: 30,
+  });
+  await render();
+  await act(async () => (container.querySelector('[aria-label="김버디 선택"]') as HTMLInputElement).click());
+  await choosePass("10");
+  expect(container.querySelector('[aria-label="바뀌는 내용"]')!.textContent)
+    .toBe("김버디5박권 → 10박권 · 잔여 3박 → 10박지난 시즌 이용권이라 새 시즌 이용권으로 새로 만들어져요.");
 });
 it("debounces member search and clears the prior selection", async () => {
   vi.useFakeTimers();

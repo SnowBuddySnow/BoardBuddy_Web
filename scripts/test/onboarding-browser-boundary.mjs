@@ -6,7 +6,8 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
     state.participants = [{ id: 71, userId: 99102, userName: '가상 부원', status: 'PENDING', createdAt: '2026-11-13T00:00:00', paymentStatus: null, managerMemo: '' }];
     state.writes = [];
     state.crewOverrides = {};
-    state.seedReservation = { participantName: '가상 부원', reservationId: 77, participantAccountId: 99102, status: 'CONFIRMED', paymentStatus: 'UNPAID', settlementStatus:'UNPAID',settlementUpdatedAt:'2026-11-13T00:00:00', managerMemo: null };
+    // A pass holder's stay has nothing to collect, so it carries no settlement.
+    state.seedReservation = { participantName: '가상 부원', reservationId: 77, participantAccountId: 99102, status: 'CONFIRMED', paymentStatus: null, settlementStatus: null, settlementUpdatedAt: null, managerMemo: null };
     state.signupEmailProofs = {};
     state.seasonPasses = {}; state.stayAnnouncements = []; state.notifications = [];
     state.delayBookingMs = 0;
@@ -37,6 +38,10 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
         if (request.url().includes(state.token)) state.credentialInUrl = true;
         const path = url.pathname.slice('/__scenario_api'.length); const method = request.method();
         state.traffic.push({ path, method });
+        if (path === '/feature-flags' && method === 'GET') return route.fulfill({
+            status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+            body: JSON.stringify({ flags: {} }),
+        });
         const respond = (data, status = 200, message = 'Synthetic scenario') => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify({ code: status, message, data }) });
         if (path === '/public/crew-invitations/preview') {
             if (request.headers().authorization) state.publicAuth = true;
@@ -90,6 +95,8 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
             item.settlementStatus=body.paymentStatus;item.paymentStatus=['PAID','UNPAID'].includes(body.paymentStatus)?body.paymentStatus:null;item.settlementUpdatedAt=`2026-11-13T00:00:${String(state.writes.length+1).padStart(2,'0')}`;
             state.writes.push({path,body});return respond({id:1,chargeKind:'STAY_USAGE_FEE',reservationId:item.reservationId,amountKrw:25000,paymentStatus:item.settlementStatus,updatedAt:item.settlementUpdatedAt});
         }
+        if (path === '/crews/17/operations/today' && method === 'GET') return respond({ date: '2026-11-15', pendingJoinRequests: 0, unpaidCharges: 0, pendingGuestApprovals: 0, staysTonight: state.bookings.filter(item => item.status === 'CONFIRMED').length });
+        if (/^\/crews\/17\/operations\/members\/\d+\/unpaid$/.test(path) && method === 'GET') return respond({ unpaidCount: 0 });
         if (path === '/crews/17/applications' && method === 'GET') return respond([]);
         if (path === '/crews/17/season-house/usage-summary') return respond({from:url.searchParams.get('from'),to:url.searchParams.get('to'),members:[],guests:[]});
         if (path.startsWith('/crews/17/memberships/102/removal')) {
@@ -193,6 +200,11 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
         if (path === '/dashboard/events/9101/consents') return respond({ items: [], consentWindowMinutes: null, configurationLocked: true });
         if (path === '/dashboard/events/9101/refund-policy') return respond({ refundPolicy: '' });
         if (path === '/dashboard/events/9101/consent-responses') return respond({ eventId: 9101, eventTitle: state.managedEvent.title, items: [], participants: [], canRevealSensitive: false, canExport: false, privateValuesRevealed: false });
+        if (path === '/crews/17/reservations/admission' && method === 'POST') {
+            // The house's room has space, so the synthetic member is admitted at once with a ticket.
+            const leaving = request.postDataJSON()?.action === 'LEAVE';
+            return respond({ status: leaving ? 'LEFT' : 'ADMITTED', sequence: 1, position: null, expiresAt: leaving ? null : Date.now() + 600000, pollAfterMs: 30000, ticket: leaving ? null : 'v1.synthetic.ticket', opensAt: null });
+        }
         if (path === '/crews/17/reservations' && method === 'POST') {
             if (state.bookingGate) await state.bookingGate;
             if (state.delayBookingMs) await new Promise(resolve => setTimeout(resolve, state.delayBookingMs));
@@ -214,6 +226,15 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
             booking.teaching = method === 'POST'; return respond(booking);
         }
         if (path === '/users/me/reservations') return respond([]);
+        if (path === '/users/me/phone-sharing' && method === 'PUT') return respond({ always: request.postDataJSON().always === true });
+        if (path === '/crews/17/reservations/days/availability') {
+            const from = new Date(`${url.searchParams.get('from')}T00:00:00Z`), to = new Date(`${url.searchParams.get('to')}T00:00:00Z`), days = [];
+            for (const day = new Date(from); day <= to; day.setUTCDate(day.getUTCDate() + 1)) {
+                const date = day.toISOString().slice(0, 10), closed = date === state.closedDate;
+                days.push({ date, bookable: !closed, opensAt: closed ? '2026-11-18T18:00:00' : null, unavailableReason: closed ? 'NOT_OPEN_YET' : null });
+            }
+            return respond(days);
+        }
         if (path.startsWith('/crews/17/reservations/days/')) return respond({ bookable: !path.endsWith(state.closedDate ?? 'unmatched'), opensAt: path.endsWith(state.closedDate ?? 'unmatched') ? '2026-11-18T18:00:00' : null, reservationDayId: 1, crewId: 17, reservationDate: path.split('/').pop(), capacityLimited: true, capacity: 20, confirmedCount: 1 + state.bookings.filter(item => item.date === path.split('/').pop() && item.status === 'CONFIRMED').length, waitingCount: state.bookings.filter(item => item.date === path.split('/').pop() && item.status === 'WAITING').length, canManageReservations: state.role === 'CREW_CAPTAIN', reservations: [...state.bookings.filter(item => item.date === path.split('/').pop()), state.seedReservation] });
         if (path === '/crews/17/calendar') { const month = url.searchParams.get('date').slice(0, 7); return respond({ calendar: [{ date: `${month}-13`, occupancy_status: 'LOW' }, { date: `${month}-14`, occupancy_status: 'MEDIUM' }, { date: `${month}-15`, occupancy_status: 'HIGH' }], my_reservations: state.bookings.map(item => ({ date: item.date, status: item.status.toLowerCase(), reservation_id: item.reservationId })) }); }
         if (path === '/events/9101') return respond({ id: 9101, title: '가상 초대 행사', description: 'Synthetic event', activityType: 'EVENT', planningMode: 'MANAGER_PLANNED', startsAt: '2027-01-01T09:00:00', capacity: 20, joinedCount: 0, status: 'OPEN', visibilityType: 'PUBLIC', joinPolicy: 'APPROVAL_REQUIRED', organizerGroupId: 1, organizerGroupName: 'Synthetic hosts', kusbfAssociated: false, paymentRequired: false, currentUserStatus: null });

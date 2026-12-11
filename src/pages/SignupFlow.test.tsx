@@ -173,6 +173,59 @@ describe('signup school, phone and consent flow', () => {
         await act(async () => { container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
         expect(mocks.put).not.toHaveBeenCalled();
     });
+    it('requires separate third-party provision consent and under-14 confirmation before submit', async () => {
+        await render(); await toTerms();
+        const checkboxes = Array.from(container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
+        expect(checkboxes).toHaveLength(5);
+        // Check service, privacy, and thirdParty only — missing 만 14세 이상 confirmation
+        await click(checkboxes[1]);
+        await click(checkboxes[2]);
+        await click(checkboxes[3]);
+        expect(button('전체 동의 후 가입 완료').disabled).toBe(true);
+        expect(checkboxes[0].indeterminate).toBe(true);
+        // Check 만 14세 이상 — all required consents complete
+        await click(checkboxes[4]);
+        expect(checkboxes[0].checked).toBe(true);
+        expect(button('전체 동의 후 가입 완료').disabled).toBe(false);
+        await click(button('전체 동의 후 가입 완료'));
+        expect(success).toHaveBeenCalledOnce();
+    });
+    describe('전화번호 제공 방식 chosen at signup', () => {
+        const tokens = { data: { data: { accessToken: 'synthetic-active', refreshToken: 'synthetic-refresh' } } };
+        const finish = async (always: boolean) => {
+            await render(); await toTerms();
+            await click(container.querySelector<HTMLInputElement>('input[type="checkbox"]')!);
+            if (always) await click(container.querySelectorAll<HTMLInputElement>('input[name="phoneConsentPref"]')[1]);
+            await click(button('전체 동의 후 가입 완료'));
+        };
+        it('saves 항상 동의 on the server once the account exists, not only in the browser', async () => {
+            mocks.put.mockResolvedValueOnce(tokens).mockResolvedValueOnce({ data: { data: { always: true } } });
+            await finish(true);
+            expect(mocks.put).toHaveBeenCalledTimes(2);
+            expect(mocks.put.mock.calls[0][0]).toBe('/accounts/99101/profile');
+            expect(mocks.put).toHaveBeenNthCalledWith(2, '/users/me/phone-sharing', { always: true });
+            expect(getAccessToken()).toBe('synthetic-active');
+            expect(localStorage.getItem('phone_sharing_consent_preference')).toBe('always');
+            expect(success).toHaveBeenCalledOnce();
+        });
+        it('sends nothing for 제공할 때마다 확인, which is the server default', async () => {
+            await finish(false);
+            expect(mocks.put).toHaveBeenCalledTimes(1);
+            expect(localStorage.getItem('phone_sharing_consent_preference')).toBe('each_time');
+            expect(success).toHaveBeenCalledOnce();
+        });
+        it('still completes signup but tells the member when 항상 동의 could not be saved', async () => {
+            vi.stubGlobal('alert', vi.fn());
+            mocks.put.mockResolvedValueOnce(tokens).mockRejectedValueOnce(new Error('offline'));
+            await finish(true);
+            expect(success).toHaveBeenCalledOnce();
+            expect(getAccessToken()).toBe('synthetic-active');
+            expect(alert).toHaveBeenCalledWith(expect.stringContaining('항상 동의'));
+            expect(alert).not.toHaveBeenCalledWith(expect.stringContaining('가입을 완료하지 못했습니다'));
+            // The choice stays in the browser, so the account screen can still carry it over to the server.
+            expect(localStorage.getItem('phone_sharing_consent_preference')).toBe('always');
+        });
+    });
     it('retries a failed school load without substituting fake choices', async () => {
         mocks.getSchools.mockRejectedValueOnce(new Error('offline'));
         await render(); expect(container.textContent).toContain('학교 목록을 불러오지 못했습니다');
@@ -192,7 +245,7 @@ describe('signup school, phone and consent flow', () => {
         mocks.put.mockRejectedValueOnce(new Error('offline'));
         await render(); await toTerms(); await click(container.querySelector<HTMLInputElement>('input[type="checkbox"]')!);
         await click(button('전체 동의 후 가입 완료'));
-        expect(container.querySelectorAll('input[type="checkbox"]:checked')).toHaveLength(3);
+        expect(container.querySelectorAll('input[type="checkbox"]:checked')).toHaveLength(5);
         expect(container.querySelector('[role="alert"]')).not.toBeNull();
         await click(button('전체 동의 후 가입 완료')); expect(success).toHaveBeenCalledOnce();
     });

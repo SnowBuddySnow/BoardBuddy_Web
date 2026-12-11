@@ -1,7 +1,7 @@
 import { overlayMotion, dialogMotion } from '../../lib/motion';
 import { m } from 'motion/react';
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import SearchField from '../SearchField';
 import PageNav from '../PageNav';
 import {
@@ -13,6 +13,7 @@ import {
   type StayHistoryItem,
 } from "../../services/seasonStays";
 import { getApiErrorMessage } from "../../lib/apiError";
+import { PASS_KINDS, passChange, passKindName } from "../../lib/passChange";
 import SeasonPassEditor from "./SeasonPassEditor";
 import { CREW_MANAGER_LABEL, PASS_PERMISSION_NOTE } from "../../constants/crewRole";
 
@@ -249,10 +250,10 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
     setError("");
     try {
       const result = await assignSeasonPasses(crewId, selected, {
-        name: kind === "unlimited" ? "풀상주권" : `${kind}박권`,
+        name: passKindName(kind),
         totalNights: kind === "unlimited" ? null : Number(kind),
       });
-      setMessage(`${result.updated}명에게 이용권을 할당했습니다.`);
+      setMessage(`${result.updated}명의 이용권을 바꿨어요.`);
       setKind(null);
       setSelected([]);
       setRevision((value) => value + 1);
@@ -306,26 +307,32 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
             {selected.length}명 선택 · 전체 {data?.total ?? 0}명
           </span>
         </div>
-        <div className="mt-2 grid grid-cols-3 gap-2">
-          {[
-            ["5", "5박권 할당"],
-            ["10", "10박권 할당"],
-            ["unlimited", "풀상주 할당"],
-          ].map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              disabled={busy || pending || !selected.length}
-              onClick={() => {
-                setError("");
-                setKind(value);
-              }}
-              className="min-h-11 rounded-xl border border-slate-200 px-1 text-xs font-semibold text-[#162660] disabled:opacity-40"
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        {/* One change menu once someone is picked; before that, say what to do instead of greyed buttons (#12). */}
+        {selected.length ? (
+          <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-[#162660] px-3 py-2 text-white">
+            <span className="mr-auto text-sm font-bold">{selected.length}명 선택</span>
+            <label className="relative">
+              <span className="sr-only">바꿀 이용권</span>
+              <select
+                value=""
+                disabled={busy || pending}
+                onChange={(event) => {
+                  if (!event.target.value) return;
+                  setError("");
+                  setKind(event.target.value);
+                }}
+                className="min-h-10 appearance-none rounded-lg bg-white py-1.5 pl-3 pr-8 text-sm font-bold text-[#162660] disabled:opacity-60"
+              >
+                <option value="">이용권 바꾸기</option>
+                {PASS_KINDS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+              <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#162660]" />
+            </label>
+            <button type="button" disabled={busy} onClick={() => setSelected([])} className="min-h-10 rounded-lg px-2 text-xs font-bold text-white/85">선택 해제</button>
+          </div>
+        ) : (
+          <p className="mt-2 rounded-xl bg-slate-50 px-3 py-2.5 text-sm text-slate-600">이용권을 바꿀 부원을 먼저 고르세요.</p>
+        )}
       </div>
       {message && (
         <p role="status" className="my-3 text-sm text-blue-700">
@@ -427,7 +434,7 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
       )}
       {kind && (
         <ManagementDialog
-          title={`${selected.length}명 이용권 할당`}
+          title={`${selected.length}명 이용권 바꾸기`}
           blocked={busy}
           onClose={() => {
             setKind(null);
@@ -435,19 +442,29 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
           }}
         >
           <p className="text-sm font-semibold text-[#162660]">
-            {kind === "unlimited" ? "풀상주권" : `${kind}박권`}
+            {passKindName(kind)}으로 바꿔요
           </p>
           <p className="mt-2 text-xs leading-5 text-slate-500">
-            선택한 부원의 이용권을 등록하거나 변경해요.
-            <br />
-            이미 확정된 박수가 새 이용권보다 많아도 그대로 적용되며, 잔여 박수는 0박으로 표시돼요.
+            이번 시즌 이용권은 이미 쓰거나 예약한 박수는 그대로 두고 남은 박수를 다시 계산해요. 쓴 박수가 새 이용권보다 많으면 잔여는 0박이에요.
           </p>
-          <p className="my-3 text-xs">
+          <ul aria-label="바뀌는 내용" className="my-3 max-h-56 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200 text-xs">
             {rows
               .filter((row) => selected.includes(row.accountId))
-              .map((row) => row.name)
-              .join(", ")}
-          </p>
+              .map((row) => {
+                const change = passChange(row.pass, kind);
+                return (
+                  <li key={row.accountId} className="px-3 py-2">
+                    <span className="font-bold text-slate-900">{row.name}</span>
+                    <span className="mt-0.5 block text-slate-600">
+                      {change.from} → <b className="text-[#162660]">{change.to}</b> · 잔여 {change.remainingFrom} → <b className="text-[#162660]">{change.remainingTo}</b>
+                    </span>
+                    {change.renewal && (
+                      <span className="mt-0.5 block text-slate-500">지난 시즌 이용권이라 새 시즌 이용권으로 새로 만들어져요.</span>
+                    )}
+                  </li>
+                );
+              })}
+          </ul>
           {error && (
             <p role="alert" className="mt-3 text-sm text-red-700">
               {error}
@@ -459,7 +476,7 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
             onClick={() => void assign()}
             className="reservation-primary mt-4 min-h-11 w-full"
           >
-            {busy ? "할당 중…" : `선택 ${selected.length}명에게 할당`}
+            {busy ? "바꾸는 중…" : `${selected.length}명 이용권 바꾸기`}
           </button>
         </ManagementDialog>
       )}

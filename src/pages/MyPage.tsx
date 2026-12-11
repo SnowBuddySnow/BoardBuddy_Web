@@ -8,11 +8,14 @@ import {
   UserRound,
   CalendarDays,
   LogOut,
+  SlidersHorizontal,
 } from "lucide-react";
 import { ReservationLayout } from "../components/reservation/ReservationLayout";
 import PersonalCalendarPreview from "../components/PersonalCalendarPreview";
 import SeasonPassCard from "../components/reservation/SeasonPassCard";
 import BuddyMascot from "../components/BuddyMascot";
+import LegalDocuments from "../components/LegalDocuments";
+import { APP_VERSION, COPYRIGHT_TEXT } from "../version";
 import { SkeletonCard } from "../components/Skeleton";
 import { getUserInfo } from "../services/user";
 import type { UserDetail } from "../types/api";
@@ -25,6 +28,7 @@ import {
 } from "../constants/operatingSeason";
 
 interface MyPageProps {
+  onDeveloperCenterClick?: () => void;
   onBack: () => void;
   onAccountInfoClick?: () => void;
   onRoleGuideClick?: () => void;
@@ -57,6 +61,7 @@ function MenuRow({
   );
 }
 export default function MyPage({
+  onDeveloperCenterClick,
   onBack,
   onAccountInfoClick,
   onRoleGuideClick,
@@ -197,6 +202,7 @@ export default function MyPage({
               aria-label="계정과 이용 안내"
               className="rounded-2xl border border-slate-200 bg-white p-1 sm:p-2"
             >
+              {onDeveloperCenterClick && <MenuRow title="기능·운영 설정" icon={<SlidersHorizontal className="h-4 w-4" />} onClick={onDeveloperCenterClick} />}
               {onAccountInfoClick && (
                 <MenuRow
                   title="계정 관리"
@@ -246,6 +252,12 @@ export default function MyPage({
             </button>
           </>
         )}
+        {/* Outside the loading/error/profile branches so the documents stay reachable in every state. */}
+        <LegalDocuments />
+        <footer className="pb-2 text-center text-xs leading-5 text-zinc-500">
+          <p>{APP_VERSION}</p>
+          <p>{COPYRIGHT_TEXT}</p>
+        </footer>
       </div>
     </ReservationLayout>
   );

@@ -1,6 +1,6 @@
 import { overlayMotion, dialogMotion } from '../lib/motion';
 import { m, AnimatePresence } from 'motion/react';
-import axios from 'axios';
+import { getApiErrorMessage, getRawApiErrorMessage, userFacingMessage } from '../lib/apiError';
 import {
     CheckCircle2,
     ChevronLeftIcon,
@@ -42,10 +42,10 @@ const approvalCopy: Record<AdminCrew['approvalStatus'], { label: string; classNa
 };
 
 const getErrorMessage = (error: unknown) => {
-    if (axios.isAxiosError<{ message?: string }>(error)) {
-        return error.response?.data?.message || error.message;
-    }
-    return error instanceof Error ? error.message : '요청을 처리하지 못했습니다.';
+    // Older servers send this reason in English; say it in Korean rather than hiding it.
+    const raw = getRawApiErrorMessage(error) ?? (error instanceof Error ? error.message : '');
+    if (raw.startsWith('A crew with this name already exists')) return '같은 이름의 크루가 이미 있어요. 기존 크루에 가입하거나 다른 이름을 써 주세요.';
+    return getApiErrorMessage(error) || userFacingMessage(error instanceof Error ? error.message : undefined) || '요청을 처리하지 못했습니다.';
 };
 
 const formatDate = (value: string | null) => {
@@ -483,7 +483,7 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onCreated
                             <PlusIcon className="h-4 w-4" />
                             <div>
                                 <h2 className="font-black">새 크루 만들기</h2>
-                                <p className="mt-0.5 text-xs text-zinc-500">가입 PIN은 자동 생성되며 생성 후 크루 설정에서 확인할 수 있습니다.</p>
+                                <p className="mt-0.5 text-xs text-zinc-500">만든 뒤 크루 설정에서 가입 방식을 정할 수 있습니다.</p>
                             </div>
                         </div>
 

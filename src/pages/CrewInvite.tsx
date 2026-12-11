@@ -6,7 +6,7 @@ import { getUserInfo } from '../services/user';
 import { getMyApplications } from '../services/crew';
 import { getAccessToken, getAccountId, getSignupToken } from '../lib/session';
 import { clearCrewInvitationIntent, getCrewInvitationIntent, rememberCrewApplication } from '../lib/onboardingIntent';
-import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
+import { getApiErrorMessage, getApiErrorStatus, getRawApiErrorMessage } from '../lib/apiError';
 
 interface Props { onLogin: () => void; onSignup: () => void; onDone: (eventId?: number) => void; onExit: () => void; /** Omitted while events are hidden. */ onEvents?: () => void; }
 export default function CrewInvite({ onLogin, onSignup, onDone, onExit, onEvents }: Props) {
@@ -76,7 +76,7 @@ export default function CrewInvite({ onLogin, onSignup, onDone, onExit, onEvents
             const code = getApiErrorStatus(requestError);
             if (code === 404) setUnavailable(true);
             else if (code === 429) setError('요청이 많습니다. 잠시 후 다시 시도해 주세요.');
-            else if (getApiErrorMessage(requestError) === 'Account already belongs to another crew') setError('이미 다른 크루에 가입되어 있어요. 현재 소속을 확인해 주세요.');
+            else if (getRawApiErrorMessage(requestError) === 'Account already belongs to another crew') setError('이미 다른 크루에 가입되어 있어요. 현재 소속을 확인해 주세요.');
             else setError(getApiErrorMessage(requestError) || '가입 요청을 처리하지 못했습니다. 다시 시도해 주세요.');
         }
         finally { accepting.current = false; setBusy(false); }
@@ -98,7 +98,7 @@ export default function CrewInvite({ onLogin, onSignup, onDone, onExit, onEvents
                         <ol className="my-7 space-y-4 text-sm leading-6">
                             <li><strong>1. 내 계정 확인</strong><p className="text-zinc-600">기존 회원은 로그인만, 처음이라면 본인 확인과 가입을 진행해요.</p></li>
                             {approvalRequired ? <>
-                                <li><strong>2. 크루 가입 신청</strong><p className="text-zinc-600">다시 검색하거나 PIN을 입력할 필요가 없어요.</p></li>
+                                <li><strong>2. 크루 가입 신청</strong><p className="text-zinc-600">크루를 다시 검색할 필요가 없어요.</p></li>
                                 <li><strong>3. 운영진 승인</strong><p className="text-zinc-600">승인 후 크루의 멤버 기능을 이용할 수 있어요.</p></li>
                             </> : (
                                 <li><strong>2. 크루 바로 가입</strong><p className="text-zinc-600">학교 이메일 인증과 운영진 승인 없이 바로 멤버가 돼요.</p></li>

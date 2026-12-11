@@ -1,4 +1,10 @@
+import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
+import { useReservationAdmission } from '../hooks/useReservationAdmission';
+import { PRE_OPEN_WAIT_MS } from '../lib/eventDateTime';
+import { kstToDate } from '../lib/calendarReminder';
+import ApplicationQueueNotice from '../components/ApplicationQueueNotice';
 import { parseStayDate, validStayKey, stayKey } from '../lib/stayDate';
+import { cachedPhoneSharing, savePhoneSharing } from '../lib/phoneSharing';
 import '../components/reservation/crew-calendar.css';
 import { overlayMotion, dialogMotion } from '../lib/motion';
 import { m, AnimatePresence } from 'motion/react';
@@ -10,14 +16,16 @@ import { ReservationLayout } from '../components/reservation/ReservationLayout';
 import { useRef, useState, useEffect, useCallback } from 'react';
 import { Button } from '../components/Button';
 import { Calendar } from '../components/Calendar';
-import { createReservation, cancelReservation, getCrewInfo, getMyCrewCalendar, getReservationDetail } from '../services/crew';
+import { cancelReservation, getCrewInfo, getDayAvailability, getMyCrewCalendar, getReservationDetail } from '../services/crew';
 import { getUserInfo } from '../services/user';
 import { reservationState } from '../lib/personalCalendar';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { useFeedback } from '../components/feedback/feedbackContext';
 import { registerGuest, GuestDetail } from '../services/guest';
-import { CrewDetail, MyReservation } from '../types/api';
+import { CrewDetail, MyReservation, ReservationDayAvailability } from '../types/api';
 
+
+const NO_AVAILABILITY: Record<string, ReservationDayAvailability> = {};
 
 interface ReservationProps {
     onBack: () => void;
@@ -61,6 +69,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
     const [policyDates, setPolicyDates] = useState('');
     const selectionKey = `${currentYear}-${currentMonthIndex}-${[...selectedDays].sort((a,b)=>a-b).join(',')}`;
     const [submittingStay, setSubmittingStay] = useState(false);
+    const admission = useReservationAdmission();
     const stayLock = useRef(false);
 
     // Guest State
@@ -149,73 +158,97 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
     const shownWithdrawDay = useRef<number | null>(null);
     if (withdrawDay !== null) shownWithdrawDay.current = withdrawDay;
 
-    // Reservation Rules Calculation
-    /** When booking for `day` opens, from the crew's weekly opening rule (null without crew info). */
-    const openDateFor = (day: number) => {
-        if (!crew) return null;
-        const targetDate = new Date(currentYear, currentMonthIndex, day);
-        targetDate.setHours(0, 0, 0, 0);
+    // Which nights can be booked comes from the server, which applies the season house's own opening
+    // policy (weekly, always open, rolling window, closing cutoff). The crew's legacy weekly fields do not
+    // describe that policy, so nothing here re-derives it.
+    const [availabilityByCrew, setAvailabilityByCrew] = useState<{ crewId: number | null; days: Record<string, ReservationDayAvailability> }>({ crewId: null, days: {} });
+    const [availabilityFailed, setAvailabilityFailed] = useState(false);
+    const [availabilityReload, setAvailabilityReload] = useState(0);
+    const availability = availabilityByCrew.crewId === crewId ? availabilityByCrew.days : NO_AVAILABILITY;
+    useEffect(() => {
+        if (!crewId) return;
+        let cancelled = false;
+        void getDayAvailability(crewId, `${monthKey}-01`, `${monthKey}-${String(daysInMonth).padStart(2, '0')}`)
+            .then(list => {
+                if (cancelled) return;
+                setAvailabilityFailed(false);
+                setAvailabilityByCrew(previous => ({
+                    crewId,
+                    days: { ...(previous.crewId === crewId ? previous.days : {}), ...Object.fromEntries(list.map(item => [item.date, item])) },
+                }));
+            })
+            .catch(error => { console.error('Failed to load day availability:', error); if (!cancelled) setAvailabilityFailed(true); });
+        return () => { cancelled = true; };
+    }, [crewId, monthKey, daysInMonth, availabilityReload]);
 
-        // 2. Identify Batch Start (Previous or Same 'reservation_day')
-        // JS getDay(): 0=Sun, 1=Mon, ..., 6=Sat
-        const dayMap: { [key: string]: number } = {
-            "SUNDAY": 0, "MONDAY": 1, "TUESDAY": 2, "WEDNESDAY": 3, "THURSDAY": 4, "FRIDAY": 5, "SATURDAY": 6
-        };
-        const reservationDay = crew.reservation_day || crew.reservationOpenDay || 'SATURDAY';
-        const desiredDayIndex = dayMap[reservationDay.toUpperCase()] ?? 6; // Default Sat
-        const targetDayIndex = targetDate.getDay();
-
-        // Calculate difference to rewind to the most recent desired day
-        let diff = targetDayIndex - desiredDayIndex;
-        if (diff < 0) {
-            diff += 7;
-        }
-
-        // batchStartDate = targetDate - diff days
-        const batchStartDate = new Date(targetDate);
-        batchStartDate.setDate(targetDate.getDate() - diff);
-        batchStartDate.setHours(0, 0, 0, 0);
-
-        // 3. Apply Offset to get Open DateTime
-        const offset = crew.reservation_offset ?? crew.reservationOpenOffsetDays ?? 0;
-        const openDate = new Date(batchStartDate);
-        openDate.setDate(batchStartDate.getDate() - offset);
-
-        // Set Open Time
-        const [openHour, openMinute] = (crew.reservation_time || crew.reservationOpenTime || "00:00").split(':').map(Number);
-        openDate.setHours(openHour, openMinute, 0, 0);
-
-        return openDate;
+    const dayKey = (day: number) => `${monthKey}-${String(day).padStart(2, '0')}`;
+    const availabilityOf = (day: number) => availability[dayKey(day)];
+    /** When `day` opens (epoch ms), or null when it is open, closed for good, or not known yet. */
+    const opensAtMs = (day: number) => {
+        const known = availabilityOf(day);
+        return known && !known.bookable && known.opensAt ? kstToDate(known.opensAt).getTime() : null;
     };
+    const isDayAvailable = (day: number) => availabilityOf(day)?.bookable === true;
 
-    const isDayAvailable = (day: number) => {
-        const openDate = openDateFor(day);
-        if (!openDate) return false;
-        const today = new Date();
-        if (new Date(currentYear, currentMonthIndex, day) < new Date(today.getFullYear(), today.getMonth(), today.getDate())) {
-            return false; // Past dates unavailable
-        }
-        return new Date() >= openDate;
+    // Shortly before opening a date can be chosen to wait in the waiting room; the server shuffles
+    // everyone who waits before opening at the opening instant.
+    const opensSoon = (day: number) => {
+        const at = opensAtMs(day);
+        if (at == null) return false;
+        const remaining = at - Date.now();
+        return remaining > 0 && remaining <= PRE_OPEN_WAIT_MS;
     };
+    const canSelectDay = (day: number) => isDayAvailable(day) || opensSoon(day);
+    // The opening instant has passed but the answer on screen is still "not open yet": the server's
+    // newer answer is on its way, so the date is neither droppable nor submittable until it arrives.
+    const awaitsFreshAnswer = (day: number) => {
+        const at = opensAtMs(day);
+        return at != null && at <= Date.now();
+    };
+    // A date carried over from another screen (crew calendar, my calendar, an old link) may not be
+    // bookable here; drop it once the server has said so instead of offering to submit it.
+    const unselectableDays = selectedDays.filter(day => availabilityOf(day) && !canSelectDay(day) && !awaitsFreshAnswer(day)).join(',');
+    useEffect(() => {
+        if (!unselectableDays) return;
+        const drop = unselectableDays.split(',').map(Number);
+        setSelectedDays(days => days.filter(day => !drop.includes(day)));
+    }, [unselectableDays]);
+    // Until the server has answered for a selected night, submitting it would only be a guess.
+    const selectionUnconfirmed = selectedDays.some(day => !availabilityOf(day) || awaitsFreshAnswer(day));
+    // Ask again right after the earliest selected night opens, instead of waiting for the banner.
+    const nextSelectedOpenMs = selectedDays.reduce<number | null>((soonest, day) => {
+        const at = opensAtMs(day);
+        return at != null && (soonest == null || at < soonest) ? at : soonest;
+    }, null);
+    useEffect(() => {
+        if (nextSelectedOpenMs == null) return;
+        const timer = window.setTimeout(() => setAvailabilityReload(value => value + 1), Math.max(nextSelectedOpenMs - Date.now(), 0) + 1000);
+        return () => window.clearTimeout(timer);
+    }, [nextSelectedOpenMs, availabilityByCrew]);
+    const waitsForOpening = selectedDays.some(opensSoon);
 
     // The earliest not-yet-open date in view and when it opens, for the countdown banner.
     const [, setOpenTick] = useState(0);
     const nextOpening = (() => {
-        if (!crew) return null;
         const today = new Date(); today.setHours(0, 0, 0, 0);
         for (let day = 1; day <= daysInMonth; day++) {
-            if (new Date(currentYear, currentMonthIndex, day) < today || isDayAvailable(day)) continue;
-            const openDate = openDateFor(day);
-            if (!openDate || openDate <= new Date()) continue;
-            const pad = (n: number) => String(n).padStart(2, '0');
-            return {
-                day,
-                stayDate: `${monthKey}-${pad(day)}`,
-                opensAt: `${openDate.getFullYear()}-${pad(openDate.getMonth() + 1)}-${pad(openDate.getDate())}T${pad(openDate.getHours())}:${pad(openDate.getMinutes())}:00`,
-            };
+            if (new Date(currentYear, currentMonthIndex, day) < today) continue;
+            const opensAt = availabilityOf(day) && !availabilityOf(day)!.bookable ? availabilityOf(day)!.opensAt : null;
+            if (!opensAt || kstToDate(opensAt).getTime() <= Date.now()) continue;
+            return { day, stayDate: dayKey(day), opensAt };
         }
         return null;
     })();
+
+    // Re-render when the next opening's waiting room opens, so its dates become selectable.
+    const nextOpeningAt = nextOpening?.opensAt;
+    useEffect(() => {
+        if (!nextOpeningAt) return;
+        const enter = kstToDate(nextOpeningAt).getTime() - PRE_OPEN_WAIT_MS - Date.now();
+        if (enter <= 0) return;
+        const id = window.setTimeout(() => setOpenTick(value => value + 1), Math.min(enter + 100, 2_147_483_647));
+        return () => window.clearTimeout(id);
+    }, [nextOpeningAt]);
 
     const isPastDay = (day: number) => {
         const now = new Date();
@@ -231,7 +264,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
         }
 
         // Selection logic for NEW reservation
-        if (!isDayAvailable(day)) return;
+        if (!canSelectDay(day)) return;
 
         onDateChange?.(stayKey(new Date(currentYear, currentMonthIndex, day)));
         setSelectedDays(prev =>
@@ -296,7 +329,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
 
     // Submit Reservation
     const handleSubmit = async () => {
-        if (outsideSeason || selectedDays.length === 0 || policyDates !== selectionKey || stayLock.current) return;
+        if (outsideSeason || selectedDays.length === 0 || selectionUnconfirmed || policyDates !== selectionKey || stayLock.current) return;
 
         if (!crewId) {
             alert("크루 정보를 불러오는 중입니다. 잠시 후 다시 시도해주세요.");
@@ -309,17 +342,16 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
 
         // Check phone sharing consent preference if NOT guest
         if (!isGuest) {
-            const consentPref = localStorage.getItem('phone_sharing_consent_preference') || 'each_time';
-            if (consentPref !== 'always') {
+            if (cachedPhoneSharing() !== 'always') {
                 setShowPhoneConsentModal(true);
                 return;
             }
         }
 
-        await executeSubmitReservation();
+        await executeSubmitReservation(!isGuest);
     };
 
-    const executeSubmitReservation = async () => {
+    const executeSubmitReservation = async (sharePhone: boolean) => {
         if (stayLock.current || policyDates !== selectionKey) return;
         if (crewId == null) {
             alert("크루 정보를 불러오는 중입니다. 잠시 후 다시 시도해주세요.");
@@ -332,10 +364,14 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
         });
 
         const guestId = isGuest && guestDetail ? guestDetail.id : undefined;
+        // The date that opens last decides whether the member waits before opening.
+        const lastOpening = [...selectedDays].sort((a, b) => (opensAtMs(b) ?? 0) - (opensAtMs(a) ?? 0))[0];
+        const waitDate = formattedDates[selectedDays.indexOf(lastOpening)] ?? formattedDates[0];
 
         try {
             stayLock.current = true; setSubmittingStay(true);
-            const result = await createReservation(crewId, formattedDates, guestId, 1);
+            // One waiting-room admission covers every selected date and preserves this booking's consent.
+            const result = await admission.reserveDates(crewId, formattedDates, guestId, waitDate, sharePhone && guestId === undefined);
             const failed = result.results?.filter(item => !item.success) ?? [];
             if (!result.results?.length || failed.length) {
                 const reason = failed.find(item => item.message)?.message;
@@ -355,17 +391,23 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
             await fetchReservations();
             // Optional: onBack(); 
         } catch (error) {
+            await fetchReservations();
+            if (error instanceof Error && error.name === 'AbortError') return;
             console.error("Reservation creation failed:", error);
-            showResult({ tone: 'error', title: '예약 신청에 실패했어요', body: '연결 상태를 확인한 뒤 다시 시도해 주세요.' });
+            const reason = getApiErrorMessage(error) || (getApiErrorStatus(error)
+                ? '선택한 날짜를 지금은 신청할 수 없어요. 날짜를 확인한 뒤 다시 시도해 주세요.'
+                : '연결 상태를 확인한 뒤 다시 시도해 주세요.');
+            showResult({ tone: 'error', title: '예약 신청을 마치지 못했어요', body: reason });
         } finally { stayLock.current = false; setSubmittingStay(false); }
     };
 
     const handleConfirmConsent = async (always: boolean) => {
         if (always) {
-            localStorage.setItem('phone_sharing_consent_preference', 'always');
+            // The stay still carries this consent if saving the standing choice fails.
+            await savePhoneSharing('always').catch(error => console.error('Failed to save phone sharing', error));
         }
         setShowPhoneConsentModal(false);
-        await executeSubmitReservation();
+        await executeSubmitReservation(true);
     };
 
     return (
@@ -373,16 +415,23 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
 
             {/* Content */}
             <div data-page-main className="reservation-content">
+                <ApplicationQueueNotice view={admission.view} onCancel={admission.cancel} />
 
                 <div className="mb-3 flex items-center justify-between gap-3">
                     <p className="text-xs leading-5 text-slate-500">{isGuest ? '게스트로 이용할 날짜를 선택하세요.' : '예약 가능한 날짜를 여러 개 선택할 수 있어요.'}</p>
                     {crew?.name && <span className="shrink-0 text-xs font-bold text-brand-navy">{crew.name}</span>}
                 </div>
                 {!isGuest && crewId && <SeasonPassCard crewId={crewId} refreshKey={passRevision} compact />}
+                {availabilityFailed && (
+                    <div role="alert" className="mb-3 flex items-center justify-between gap-3 rounded-xl bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
+                        <span>예약 가능한 날짜를 불러오지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.</span>
+                        <button type="button" onClick={() => setAvailabilityReload(value => value + 1)} className="shrink-0 rounded-lg border border-amber-700 px-2.5 py-1 font-bold">다시 시도</button>
+                    </div>
+                )}
                 {nextOpening && (
                     <div className="mb-3">
                         <p className="mb-1 px-1 text-xs font-black text-brand-navy">{currentMonthIndex + 1}월 {nextOpening.day}일부터 다음 예약 오픈</p>
-                        <ReservationWindowNotice key={nextOpening.opensAt} value={{ bookable: false, opensAt: nextOpening.opensAt }} stayDate={nextOpening.stayDate} crewName={crew?.name} onOpened={() => setOpenTick(value => value + 1)} />
+                        <ReservationWindowNotice key={nextOpening.opensAt} value={{ bookable: false, opensAt: nextOpening.opensAt }} stayDate={nextOpening.stayDate} crewName={crew?.name} onOpened={() => setAvailabilityReload(value => value + 1)} />
                     </div>
                 )}
                 <div className="reservation-workspace">
@@ -408,7 +457,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
                             // Recalculate availability here or pass it in. Check if day is valid.
                             // Ideally we compute full availability in logic above to keep render clean,
                             // but local logic 'isDayAvailable' calls are fine if not too heavy.
-                            const isAvailable = isDayAvailable(day);
+                            const isAvailable = canSelectDay(day);
 
                             // "Today" check
                             // We highlight today specifically if needed, but for availability:
@@ -463,11 +512,11 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
                         <StayPolicyConsent dates={selectedDays.map(day => `${currentYear}-${String(currentMonthIndex+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`)} checked={policyDates === selectionKey} onChange={checked => setPolicyDates(checked ? selectionKey : '')} disabled={submittingStay} />
                         <div className="w-full flex justify-center">
                             <Button
-                                disabled={outsideSeason || submittingStay || policyDates !== selectionKey || selectedDays.length === 0 || (isGuest && (!guestName || !guestPhone))}
+                                disabled={outsideSeason || submittingStay || policyDates !== selectionKey || selectedDays.length === 0 || selectionUnconfirmed || (isGuest && (!guestName || !guestPhone))}
                                 onClick={handleSubmit}
                                 className="reservation-primary w-full h-14 text-base"
                             >
-                                {selectedDays.length ? `${selectedDays.length}일 예약 신청` : '날짜를 선택해주세요'}
+                                {selectedDays.length ? (waitsForOpening ? `오픈 대기 · ${selectedDays.length}일 예약 신청` : `${selectedDays.length}일 예약 신청`) : '날짜를 선택해주세요'}
                             </Button>
                         </div>
                         </div>
@@ -483,11 +532,11 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
                             <p className="truncate text-xs text-zinc-500">{selectedDays.length ? [...selectedDays].sort((a, b) => a - b).map(day => `${currentMonthIndex + 1}/${day}`).join(', ') : '예약 가능한 날짜를 눌러 고를 수 있어요'}</p>
                         </div>
                         <Button
-                            disabled={outsideSeason || submittingStay || selectedDays.length === 0 || (isGuest && (!guestName || !guestPhone))}
+                            disabled={outsideSeason || submittingStay || selectedDays.length === 0 || selectionUnconfirmed || (isGuest && (!guestName || !guestPhone))}
                             onClick={() => { if (policyDates === selectionKey) void handleSubmit(); else setConsentSheetOpen(true); }}
                             className="reservation-primary h-12 shrink-0 px-5 text-sm"
                         >
-                            {selectedDays.length ? `${selectedDays.length}일 예약 신청` : '예약 신청'}
+                            {selectedDays.length ? (waitsForOpening ? `오픈 대기 · ${selectedDays.length}일` : `${selectedDays.length}일 예약 신청`) : '예약 신청'}
                         </Button>
                     </div>
                 </div>

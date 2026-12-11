@@ -59,6 +59,10 @@ async (page) => {
             return route.abort('blockedbyclient');
         }
         if (!url.pathname.startsWith(apiPrefix)) return route.continue();
+        if (url.pathname === `${apiPrefix}/feature-flags`) return route.fulfill({
+            status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+            body: JSON.stringify({ flags: {} }),
+        });
         const path = url.pathname.slice(apiPrefix.length);
         const method = request.method();
         const body = request.postDataJSON();
@@ -87,6 +91,13 @@ async (page) => {
             items, responses: event.responses, drafts: event.drafts });
         if (suffix === '' && method === 'GET') return respond(event);
         if (suffix === '/refund-policy') return respond({ refundPolicy: 'Synthetic policy; no real bank transfer.' });
+        if (suffix === '/admission' && method === 'POST') {
+            // The room has space, so a single synthetic applicant is admitted at once with a ticket.
+            const leaving = body?.action === 'LEAVE';
+            return respond({ status: leaving ? 'LEFT' : 'ADMITTED', sequence: 1, position: null,
+                expiresAt: leaving ? null : Date.now() + 600_000, pollAfterMs: 30_000,
+                ticket: leaving ? null : 'v1.synthetic.ticket', opensAt: null });
+        }
         if (suffix === '/join' && method === 'POST') {
             event.currentUserStatus = 'CONSENT_PENDING';
             event.joinedCount = event.joinPolicy === 'INSTANT' ? 1 : 0;

@@ -28,11 +28,12 @@
 .reservation-shell.crew-calendar-screen .crew-calendar-legend { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; padding: 12px 0 0; color: #56698a; font-size: 12px; }
 .reservation-shell.crew-calendar-screen .crew-calendar-legend > span { display: inline-flex; align-items: center; gap: 5px; }
 .reservation-shell.crew-calendar-screen .reservation-panel { border: 0; border-radius: 20px; padding: 16px; background: var(--color-brand-navy-tint); box-shadow: none; }
-.reservation-shell.crew-calendar-screen .reservation-member-row { padding: 7px 0; border: 0; border-radius: 0; background: transparent; }
+.reservation-shell.crew-calendar-screen .reservation-member-row { padding: 3px 0; border: 0; border-radius: 0; background: transparent; }
 .reservation-shell.crew-calendar-screen .reservation-member-controls .reservation-input { background: #fff; }
 .reservation-shell.crew-calendar-screen .reservation-input.reservation-sort { min-height: 36px; border-color: transparent; background: #fff; }
 @media (min-width: 768px) {
     .reservation-shell.crew-calendar-screen .reservation-content { padding-top: 8px; }
+    .reservation-shell.crew-calendar-screen .reservation-member-row { padding: 7px 0; }
     .reservation-shell.crew-calendar-screen .reservation-calendar.is-classic { padding: 18px; }
     .reservation-calendar.is-classic .calendar-card { padding-inline: 14px; }
     .reservation-shell.crew-calendar-screen .is-classic .calendar-week { min-height: 64px; }
@@ -41,7 +42,7 @@
 
 .reservation-shell.crew-calendar-screen .is-classic .reservation-date-cell.has-personal-reservation { gap: 5px; }
 .reservation-shell.crew-calendar-screen .reservation-date-cell > :is(.reservation-confirmed, .reservation-pending) { width: 26px; height: 26px; margin-top: 0; font-size: 12px; }
-.reservation-shell.crew-calendar-screen .reservation-pending { background: #a1aab7; color: #fff; box-shadow: none; }
+.reservation-shell.crew-calendar-screen .reservation-pending { background: #64748b; color: #fff; box-shadow: none; }
 
 /* 예약하기: same look as 크루 달력, but cells are real buttons (bookable dates only, multi-select). */
 .reservation-shell.reservation-picker .is-classic .reservation-day { width: 100%; min-width: 0; height: 46px; border-radius: 10px; color: #26344b; font-size: 14px; font-weight: 700; background: transparent; box-shadow: none; }

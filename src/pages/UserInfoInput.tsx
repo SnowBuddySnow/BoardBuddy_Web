@@ -32,6 +32,8 @@ import {
 } from "../services/phoneVerification";
 import { getSchools, type SchoolOption } from "../services/schools";
 import { getApiErrorMessage, getApiErrorStatus } from "../lib/apiError";
+import { cachePhoneSharing, savePhoneSharing } from "../lib/phoneSharing";
+import { useFeedback } from "../components/feedback/feedbackContext";
 import { SCHOOL_EMAIL_AUTH_AVAILABLE } from "../config/features";
 import { getSignupPolicy, type SignupPolicy } from "../services/signupPolicy";
 import { getOnboardingStatus } from "../services/onboarding";
@@ -66,6 +68,7 @@ export default function UserInfoInput({
   onSuccess,
   onLinkedExistingAccount,
 }: UserInfoInputProps) {
+  const { toast } = useFeedback();
   const [step, setStep] = useState(0);
   const [profileType, setProfileType] = useState<"GENERAL" | "STUDENT">(
     "STUDENT",
@@ -103,13 +106,18 @@ export default function UserInfoInput({
     linkedProviders: Array<"KAKAO" | "NAVER">;
   } | null>(null);
   const [showPausedAccountLink, setShowPausedAccountLink] = useState(false);
-  const [terms, setTerms] = useState({ service: false, privacy: false });
+  const [terms, setTerms] = useState({
+    service: false,
+    privacy: false,
+    thirdParty: false,
+    over14: false,
+  });
   const [phoneConsentPreference, setPhoneConsentPreference] = useState<
     "each_time" | "always"
   >("each_time");
-  const [activeModal, setActiveModal] = useState<"service" | "privacy" | null>(
-    null,
-  );
+  const [activeModal, setActiveModal] = useState<
+    keyof typeof SIGNUP_TERMS | null
+  >(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [schools, setSchools] = useState<SchoolOption[]>([]);
@@ -278,10 +286,15 @@ export default function UserInfoInput({
     scrollRef.current?.scrollTo?.({ top: 0 });
     titleRef.current?.focus({ preventScroll: true });
   }, [step]);
+  const allRequiredTermsChecked =
+    terms.service && terms.privacy && terms.thirdParty && terms.over14;
+  const someRequiredTermsChecked =
+    terms.service || terms.privacy || terms.thirdParty || terms.over14;
   useEffect(() => {
     if (allTermsRef.current)
-      allTermsRef.current.indeterminate = terms.service !== terms.privacy;
-  }, [step, terms]);
+      allTermsRef.current.indeterminate =
+        someRequiredTermsChecked && !allRequiredTermsChecked;
+  }, [step, allRequiredTermsChecked, someRequiredTermsChecked]);
 
   const personalError = () => {
     if (!name.trim())
@@ -454,8 +467,8 @@ export default function UserInfoInput({
       move(1);
       return;
     }
-    if (!terms.service || !terms.privacy) {
-      setError("필수 약관 두 가지에 모두 동의해 주세요.");
+    if (!allRequiredTermsChecked) {
+      setError("필수 약관, 개인정보 동의 및 만 14세 이상 확인을 모두 완료해 주세요.");
       return;
     }
     const token = getSignupToken();
@@ -494,12 +507,26 @@ export default function UserInfoInput({
         refreshToken: string;
         universityVerificationStatus?: string;
       };
-      localStorage.setItem(
-        "phone_sharing_consent_preference",
-        phoneConsentPreference,
-      );
       saveAuthTokens(completed.accessToken, completed.refreshToken);
       clearTempAccessToken();
+      // 항상 동의 lives on the server (managers read it there); "ask each time" is the server default.
+      // The account already exists, so a failed save must not read as a failed signup.
+      if (phoneConsentPreference === "always") {
+        try {
+          await savePhoneSharing("always");
+        } catch (saveError) {
+          console.error("Failed to save phone sharing preference", saveError);
+          // Kept in this browser so the account screen can still carry it over to the server.
+          cachePhoneSharing("always");
+          toast({
+            tone: "error",
+            message:
+              "가입은 완료됐지만 '항상 동의' 설정은 저장하지 못했어요. 내 정보 > 계정 관리에서 다시 설정해 주세요.",
+          });
+        }
+      } else {
+        cachePhoneSharing("each_time");
+      }
       if (conversionToken) {
         markNonMemberConversionCompleted(
           conversionPrefill?.linkedEventCount ?? 0,
@@ -1148,22 +1175,24 @@ export default function UserInfoInput({
                     ref={allTermsRef}
                     type="checkbox"
                     aria-checked={
-                      terms.service !== terms.privacy
+                      someRequiredTermsChecked && !allRequiredTermsChecked
                         ? "mixed"
-                        : terms.service && terms.privacy
+                        : allRequiredTermsChecked
                     }
-                    checked={terms.service && terms.privacy}
+                    checked={allRequiredTermsChecked}
                     onChange={(event) =>
                       setTerms({
                         service: event.target.checked,
                         privacy: event.target.checked,
+                        thirdParty: event.target.checked,
+                        over14: event.target.checked,
                       })
                     }
                     className="h-5 w-5 shrink-0 accent-[#162660]"
                   />
                   필수 약관 모두 동의
                 </label>
-                {(["service", "privacy"] as const).map((key) => (
+                {(["service", "privacy", "thirdParty"] as const).map((key) => (
                   <div
                     key={key}
                     className="rounded-2xl border border-zinc-200 p-4"
@@ -1197,12 +1226,36 @@ export default function UserInfoInput({
                     </button>
                   </div>
                 ))}
+                <div className="rounded-2xl border border-zinc-200 p-4">
+                  <label className="flex min-h-11 items-start gap-3 text-sm font-semibold leading-6">
+                    <input
+                      type="checkbox"
+                      checked={terms.over14}
+                      onChange={(event) =>
+                        setTerms((current) => ({
+                          ...current,
+                          over14: event.target.checked,
+                        }))
+                      }
+                      className="mt-0.5 h-5 w-5 shrink-0 accent-[#162660]"
+                    />
+                    <span>
+                      만 14세 이상입니다{" "}
+                      <span className="font-normal text-zinc-600">
+                        (필수)
+                      </span>
+                    </span>
+                  </label>
+                  <p className="ml-8 text-xs leading-5 text-zinc-600">
+                    만 14세 미만은 회원으로 가입할 수 없습니다.
+                  </p>
+                </div>
                 <fieldset className="border-t border-zinc-200 pt-5">
                   <legend className="text-sm font-bold text-[#162660]">
                     전화번호 제공 방식 (선택)
                   </legend>
                   <p className="mt-2 text-xs leading-6 text-zinc-600">
-                    모임 관리자에게 번호를 제공하는 방식을 정해요.
+                    가입한 크루 및 시즌방 운영진에게 휴대전화번호를 제공하는 방식을 정해요. 내 정보 &gt; 계정 관리에서 언제든지 바꿀 수 있어요.
                   </p>
                   {(["each_time", "always"] as const).map((value) => (
                     <label
@@ -1237,7 +1290,7 @@ export default function UserInfoInput({
               disabled={
                 busy ||
                 !signupAllowed ||
-                (step === 1 && (!terms.service || !terms.privacy))
+                (step === 1 && !allRequiredTermsChecked)
               }
               className="min-h-14 w-full rounded-2xl border-[#162660] bg-[#162660] font-bold hover:bg-[#243878]"
             >

@@ -16,8 +16,17 @@ it('shows the server date example and preserves all supported cancellation value
   await act(async () => root.render(<SeasonHousePolicySettings crewId={17} onBack={vi.fn()} />)); await tick();
   expect(container.querySelector<HTMLSelectElement>('[aria-label="취소 마감 기준일"]')!.value).toBe('-7');
   expect(container.querySelector<HTMLInputElement>('[aria-label="일일 게스트 수"]')!.value).toBe('0');
-  expect(container.textContent).toContain('A · 예약 오픈'); expect(container.textContent).toContain('마지막 숙박');
+  expect(container.textContent).toContain('예약 시작'); expect(container.textContent).toContain('예약 가능 일자'); expect(container.textContent).toContain('예약 끝'); expect(container.textContent).not.toMatch(/[ABC] · /);
+  expect([...container.querySelectorAll('button')].some(b => b.textContent?.includes('이미지로 저장'))).toBe(true);
   expect(api.preview).toHaveBeenCalledWith(17, expect.objectContaining({ windowCountVersion: 2, bookingWindowDays: 7, guestDailyCapacity: 0, clearGuestDailyCapacity: false }));
+});
+it('only lets a saved schedule be shared as an image', async () => {
+  await act(async () => root.render(<SeasonHousePolicySettings crewId={17} onBack={vi.fn()} />)); await tick();
+  const saveImage = () => [...container.querySelectorAll('button')].find(b => b.textContent?.includes('이미지로 저장'))!;
+  expect(saveImage().disabled).toBe(false);
+  await input('첫 숙박일까지의 일수', '19'); await tick();
+  expect(saveImage().disabled).toBe(true);
+  expect(container.textContent).toContain('설정을 저장한 뒤 이미지로 공유할 수 있어요.');
 });
 it('keeps unsaved inputs after preview failure and retry without fetching saved values again', async () => {
   await act(async () => root.render(<SeasonHousePolicySettings crewId={17} onBack={vi.fn()} />)); await tick();
@@ -89,4 +98,23 @@ it('saves and reloads matching booking and cancellation periods while keeping th
   expect(container.querySelector<HTMLSelectElement>('[aria-label="취소 마감 방식"]')!.value).toBe('BOOKING_PERIOD');
   await select('취소 마감 방식', 'STAY_DATE');
   expect(container.querySelector<HTMLSelectElement>('[aria-label="취소 마감 기준일"]')!.value).toBe('-7');
+});
+it('opens and closes booking at once without saving the rest of the form', async () => {
+  api.save.mockResolvedValue({ ...policy, active: false, version: (policy as { version?: number }).version });
+  const confirm = vi.spyOn(window, 'confirm');
+  await act(async () => root.render(<SeasonHousePolicySettings crewId={17} onBack={vi.fn()} />)); await tick();
+  await input('첫 숙박일까지의 일수', '19');
+  await act(async () => [...container.querySelectorAll('button')].find(x => x.textContent === '예약 닫기')!.click());
+  // Closing asks in the in-app dialog, not the browser's own confirm.
+  expect(confirm).not.toHaveBeenCalled();
+  expect(api.save).not.toHaveBeenCalled();
+  const dialog = document.body.querySelector('[role="alertdialog"]')!;
+  expect(dialog.textContent).toContain('예약을 닫을까요?');
+  await act(async () => [...dialog.querySelectorAll('button')].find(x => x.textContent === '예약 닫기')!.click());
+  expect(api.save).toHaveBeenCalledWith(17, expect.not.objectContaining({ openOffsetDays: 19 }));
+  expect(api.save).toHaveBeenCalledWith(17, expect.objectContaining({ active: false }));
+  // The unsaved rule edit survives the switch and is still counted.
+  expect(container.querySelector<HTMLInputElement>('[aria-label="첫 숙박일까지의 일수"]')!.value).toBe('19');
+  expect(container.textContent).toContain('1개 변경됨');
+  expect([...container.querySelectorAll('button')].some(x => x.textContent === '예약 열기')).toBe(true);
 });

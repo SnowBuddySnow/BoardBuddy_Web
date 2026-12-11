@@ -13,6 +13,7 @@ import { UserPlus, Sparkles, Users, Calendar as CalendarIcon, ChevronRight, Cloc
 import { getWeather, WeatherData } from '../services/weather';
 import { getEventActivityLabel } from '../constants/eventActivity';
 import { getOperatingFeatures, OperatingMode } from '../constants/operatingSeason';
+import { isCrewManagerRole } from '../constants/crewRole';
 import { PendingCrewVerificationNotice } from '../components/PendingCrewVerificationNotice';
 import { formatEventDateTime, isEventRegistrationAvailable, parseEventDateTime } from '../lib/eventDateTime';
 import { ErrorState } from '../components/LoadState';
@@ -50,6 +51,7 @@ export default function Home({
     onSeeAllPartiesClick,
     onMyPlansClick,
     onStudentVerificationClick,
+    onDashboardClick,
     operatingMode,
     crewDetail,
 }: HomeProps) {
@@ -236,7 +238,7 @@ export default function Home({
                                 <span>
                                     <span className="mb-3 flex h-11 w-11 -rotate-6 items-center justify-center rounded-2xl border border-white/20 bg-white/15 shadow-sm"><Sparkles className="h-5 w-5 text-amber-200" /></span>
                                     <span className="block text-base font-black">크루 가입하기</span>
-                                    <span className="mt-1.5 block text-xs font-medium text-blue-100">크루를 찾아 PIN으로 가입 신청하세요.</span>
+                                    <span className="mt-1.5 block text-xs font-medium text-blue-100">크루를 찾아 가입 신청하세요.</span>
                                 </span>
                                 <span className="flex h-11 w-11 rotate-6 items-center justify-center rounded-full bg-white/10"><ChevronRight className="h-5 w-5 text-blue-100" /></span>
                             </button>
@@ -266,7 +268,7 @@ export default function Home({
                                     <X className="h-5 w-5" />
                                 </button>
                             </div>
-                            <p className="mt-3 text-sm leading-6 text-zinc-500">철회하면 승인 대기 목록에서 사라집니다. 다시 가입하려면 크루를 검색하고 PIN을 입력해 새로 신청해야 해요.</p>
+                            <p className="mt-3 text-sm leading-6 text-zinc-500">철회하면 승인 대기 목록에서 사라집니다. 다시 가입하려면 크루를 검색해 새로 신청해야 해요.</p>
                             {withdrawError && <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-bold text-red-600">{withdrawError}</p>}
                             <div className="mt-5 flex gap-2">
                                 <button type="button" onClick={() => setApplicationToWithdraw(null)} disabled={isWithdrawing} className="flex-1 rounded-xl bg-zinc-100 px-4 py-3 text-sm font-black text-zinc-700 hover:bg-zinc-200 disabled:opacity-50">계속 기다리기</button>
@@ -280,10 +282,12 @@ export default function Home({
 
                 {hasCrew && (
                     <>
-                        {seasonHouseAvailable && userInfo?.crew && <NextStayCard crewId={userInfo.crew.crewId} teachingEnabled={crewDetail?.teachingEnabled === true} onOpenCalendar={onCalendarClick} onBook={onMakeReservationClick} />}
-                        {seasonHouseAvailable && userInfo?.crew && <PersonalCalendarPreview crewId={userInfo.crew.crewId} onOpen={onCalendarClick} />}
+                        {/* PC: 다음 숙박 and 시즌방 예약 on the left, 나의 달력 kept at its phone size on the right like a widget. */}
                         {seasonHouseAvailable && (
-                            <section>
+                        <div className="space-y-5 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-5 lg:space-y-0">
+                        {userInfo?.crew && <div className="lg:col-start-1 lg:row-start-1"><NextStayCard crewId={userInfo.crew.crewId} teachingEnabled={crewDetail?.teachingEnabled === true} onOpenCalendar={onCalendarClick} /></div>}
+                        {userInfo?.crew && <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1"><PersonalCalendarPreview crewId={userInfo.crew.crewId} onOpen={onCalendarClick} /></div>}
+                            <section className="lg:col-start-1 lg:row-start-2">
                                 <button
                                     type="button"
                                     onClick={onMakeReservationClick}
@@ -299,6 +303,22 @@ export default function Home({
                                         </span>
                                     </span>
                                     <ChevronRight className="h-5 w-5 shrink-0 text-blue-200" />
+                                </button>
+                            </section>
+                        </div>
+                        )}
+                        {/* New managers rarely recognise the top shield icon, so the home screen names it once more. */}
+                        {userInfo && isCrewManagerRole(userInfo.role) && (
+                            <section>
+                                <button type="button" onClick={onDashboardClick} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[#162660]/20 bg-white p-4 text-left shadow-sm hover:bg-blue-50/40">
+                                    <span className="flex min-w-0 items-center gap-3">
+                                        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#162660] text-white"><ShieldCheck className="h-5 w-5" /></span>
+                                        <span className="min-w-0">
+                                            <span className="block text-sm font-black text-brand-navy">운영 센터</span>
+                                            <span className="mt-0.5 block truncate text-xs text-zinc-500">지금 할 일과 크루 관리를 여기서 시작해요. 위쪽 방패 아이콘도 같은 곳이에요.</span>
+                                        </span>
+                                    </span>
+                                    <ChevronRight className="h-5 w-5 shrink-0 text-zinc-300" />
                                 </button>
                             </section>
                         )}

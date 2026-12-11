@@ -3,7 +3,7 @@ import { BadgeCheck, ChevronLeftIcon, ShieldCheck, UsersRound, X } from 'lucide-
 import SearchField from '../components/SearchField';
 import { Button } from '../components/Button';
 import { applyToCrew, discoverCrews, type DiscoverableCrew } from '../services/crew';
-import { getApiErrorMessage } from '../lib/apiError';
+import { getApiErrorMessage, getRawApiErrorMessage } from '../lib/apiError';
 import { isCrewSchoolVerificationRequired } from '../lib/crewSchoolVerification';
 import { consumeNonMemberPostSignupBanner } from '../lib/nonMemberConversion';
 import { LoadingState } from '../components/LoadState';
@@ -20,7 +20,6 @@ export default function SearchCrew({ onBack, onJoined, onApplied, onSkip }: Sear
     const [crews, setCrews] = useState<DiscoverableCrew[]>([]);
     const [query, setQuery] = useState(() => conversionBanner?.crewHint ?? '');
     const [selectedCrew, setSelectedCrew] = useState<DiscoverableCrew | null>(null);
-    const [pin, setPin] = useState('');
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState('');
@@ -56,30 +55,28 @@ export default function SearchCrew({ onBack, onJoined, onApplied, onSkip }: Sear
 
     const openApplication = (crew: DiscoverableCrew) => {
         setSelectedCrew(crew);
-        setPin('');
         setError('');
     };
 
     const submitApplication = async (event: FormEvent) => {
         event.preventDefault();
-        if (!selectedCrew || pin.length !== 4) return;
+        if (!selectedCrew || selectedCrew.joinRequestsClosed) return;
         setSubmitting(true);
         setError('');
         try {
-            const result = await applyToCrew(selectedCrew.crewId, pin);
+            const result = await applyToCrew(selectedCrew.crewId);
             setAppliedCrewId(selectedCrew.crewId);
             setJoined(result.status === 'JOINED');
             setSelectedCrew(null);
-            setPin('');
             if (result.status === 'JOINED') onJoined?.();
             else onApplied?.();
         } catch (requestError) {
-            const message = getApiErrorMessage(requestError);
-            setError(message === 'Invalid crew PIN'
-                ? '가입 PIN이 올바르지 않습니다.'
+            const message = getRawApiErrorMessage(requestError);
+            setError(message === 'This crew is not accepting join requests'
+                ? '이 크루는 지금 가입 신청을 받지 않아요. 운영진에게 초대 링크를 받아 주세요.'
                 : message === 'School verification is required to join this crew'
                     ? '이 크루에 가입하려면 먼저 학교 인증을 완료해야 합니다.'
-                : message || '가입 신청에 실패했습니다.');
+                : getApiErrorMessage(requestError) || '가입 신청에 실패했습니다.');
         } finally {
             setSubmitting(false);
         }
@@ -111,8 +108,8 @@ export default function SearchCrew({ onBack, onJoined, onApplied, onSkip }: Sear
                     <section className="mb-6 rounded-3xl bg-white p-5 shadow-sm sm:p-7">
                         <p className="text-xs font-bold text-zinc-500">크루 연결 · 1 / 3</p>
                         <h2 className="mt-2 text-2xl font-black text-[#162660]">내 동아리를 찾아볼까요?</h2>
-                        <ol aria-label="크루 가입 단계" className="mt-4 flex flex-wrap gap-3 text-sm text-[#162660]"><li className="font-bold">1. 크루 찾기</li><li>2. PIN 확인·신청</li><li>3. 가입 상태 확인</li></ol>
-                        <p className="mt-4 text-sm leading-6 text-zinc-600">초대 링크 없이도 가입할 수 있어요. 크루를 선택하고 운영진에게 받은 4자리 PIN을 입력해 주세요. 크루 정책에 따라 운영진 승인이나 학교 인증이 필요할 수 있어요.</p>
+                        <ol aria-label="크루 가입 단계" className="mt-4 flex flex-wrap gap-3 text-sm text-[#162660]"><li className="font-bold">1. 크루 찾기</li><li>2. 가입 신청</li><li>3. 가입 상태 확인</li></ol>
+                        <p className="mt-4 text-sm leading-6 text-zinc-600">초대 링크 없이도 가입할 수 있어요. 크루를 선택해 가입 신청하면 돼요. 크루 정책에 따라 운영진 승인이나 학교 인증이 필요할 수 있어요.</p>
                     </section>
                     <SearchField
                             aria-label="크루 검색"
@@ -214,7 +211,7 @@ export default function SearchCrew({ onBack, onJoined, onApplied, onSkip }: Sear
                         {selectedCrew.verifiedSchoolAutoJoinEnabled ? (
                             <div className="mt-5 flex items-start gap-2 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-xs leading-5 text-emerald-800">
                                 <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0" />
-                                <span>크루 소속 학교 인증을 완료했다면 PIN 확인 후 바로 가입합니다. 미인증 또는 다른 학교 멤버의 신청은 운영진이 검토합니다. 가입 신청 후 같은 학교 이메일 인증을 완료하면 자동 승인이 켜져 있는 동안 대기 중인 신청이 자동 승인됩니다.</span>
+                                <span>크루 소속 학교 인증을 완료했다면 신청하는 즉시 가입합니다. 미인증 또는 다른 학교 멤버의 신청은 운영진이 검토합니다. 가입 신청 후 같은 학교 이메일 인증을 완료하면 자동 승인이 켜져 있는 동안 대기 중인 신청이 자동 승인됩니다.</span>
                             </div>
                         ) : isCrewSchoolVerificationRequired(selectedCrew) && (
                             <div className="mt-5 flex items-start gap-2 rounded-2xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs leading-5 text-[#162660]">
@@ -222,31 +219,23 @@ export default function SearchCrew({ onBack, onJoined, onApplied, onSkip }: Sear
                                 <span>이 크루는 학교 인증을 완료한 계정만 가입할 수 있습니다.</span>
                             </div>
                         )}
-                        <label className="mt-6 block text-sm font-bold text-zinc-700">
-                            4자리 가입 PIN *
-                            <span className="mt-2 flex gap-2">
-                                <input
-                                    autoFocus
-                                    inputMode="numeric"
-                                    enterKeyHint="done"
-                                    autoComplete="one-time-code"
-                                    maxLength={4}
-                                    value={pin}
-                                    onChange={(event) => setPin(event.target.value.replace(/\D/g, '').slice(0, 4))}
-                                    placeholder="0000"
-                                    aria-label="4자리 가입 PIN"
-                                    className="h-14 min-w-0 flex-1 rounded-2xl border border-zinc-200 px-4 text-center text-2xl font-black tracking-[0.4em] text-zinc-900 outline-none focus:border-[#162660] focus:ring-2 focus:ring-[#162660]/10"
-                                />
+                        {selectedCrew.joinRequestsClosed ? (
+                            <p role="status" className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">
+                                이 크루는 지금 가입 신청을 받지 않아요. 운영진에게 크루 초대 링크를 받아 가입해 주세요.
+                            </p>
+                        ) : (
+                            <>
+                                <p className="mt-6 text-sm leading-6 text-zinc-600">신청하면 크루 운영진이 확인한 뒤 가입돼요. 크루 설정에 따라 바로 가입될 수도 있어요.</p>
                                 <Button
                                     type="submit"
-                                    disabled={pin.length !== 4 || submitting}
-                                    className="h-14 shrink-0 rounded-2xl border-[#162660] bg-[#162660] px-4 text-sm font-black hover:bg-[#0f1b48] sm:px-5"
+                                    autoFocus
+                                    disabled={submitting}
+                                    className="mt-4 h-14 w-full rounded-2xl border-[#162660] bg-[#162660] text-sm font-black hover:bg-[#0f1b48]"
                                 >
                                     {submitting ? '신청 중' : '가입 신청'}
                                 </Button>
-                            </span>
-                        </label>
-                        <p className="mt-2 text-xs text-zinc-500">크루 운영진에게 전달받은 PIN을 입력해 주세요.</p>
+                            </>
+                        )}
                         {error && <p className="mt-3 text-sm font-semibold text-red-600">{error}</p>}
                     </form>
                 </div>

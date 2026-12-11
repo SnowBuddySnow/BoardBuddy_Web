@@ -32,6 +32,14 @@ describe('reservation calendar interaction', () => {
         expect(container.querySelector('[aria-label="이전 달"]')?.hasAttribute('disabled')).toBe(true);
     });
 
+    it('tells screen readers how a custom date stands without changing its name', async () => {
+        await act(async () => root.render(<Calendar month="11월" year={2026} totalDays={30} startDayOfWeek={0}
+            selectedDays={[]} onDayClick={vi.fn()} dayDescription={day => day === 3 ? '확정 1명, 여유, 내 예약 있음' : ''}
+            renderDay={day => <span>{day}</span>} />));
+        expect(container.querySelector('[aria-label="2026년 11월 3일"]')?.getAttribute('aria-description')).toBe('확정 1명, 여유, 내 예약 있음');
+        expect(container.querySelector('[aria-label="2026년 11월 4일"]')?.hasAttribute('aria-description')).toBe(false);
+    });
+
     it('keeps collapsed weeks out of keyboard navigation and restores the full month', async () => {
         await act(async () => root.render(<Calendar month="11월" year={2026} totalDays={30} startDayOfWeek={0}
             selectedDays={[14]} expandable renderDay={day => <span>{day}</span>} />));

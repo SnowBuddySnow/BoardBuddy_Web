@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as houseApi from '../services/seasonHouse';
 import * as matrixApi from '../services/seasonHouseMatrix';
+import * as crewApi from '../services/crew';
 import SeasonHouseMatrix from './SeasonHouseMatrix';
 import { addStayDays } from '../lib/stayDate';
 
@@ -18,6 +19,12 @@ vi.mock('../services/seasonHouseMatrix', async () => {
     updateSeasonHousePolicy: vi.fn(),
   };
 });
+
+vi.mock('../services/crew', async () => ({
+  ...await vi.importActual<typeof import('../services/crew')>('../services/crew'),
+  deleteReservation: vi.fn(),
+  getReservationDetail: vi.fn(async () => ({ reservations: [] })),
+}));
 
 vi.mock('../services/seasonHouse', async () => ({
   ...await vi.importActual<typeof import('../services/seasonHouse')>('../services/seasonHouse'),
@@ -213,9 +220,11 @@ describe('SeasonHouseMatrix', () => {
     expect(text).toContain('12-07 ~ 12-13');
     expect(text).toContain('대청소');
     expect(text).toContain('서게스트');
-    expect(text).toContain('초대: 강민준');
+    expect(text).toContain('게스트 · 강민준');
     expect(text).toContain('벌1');
-    expect(text).toContain('잔여 9/10');
+    expect(text).toContain('9/10');
+    expect(text).not.toContain('잔여 9/10');
+    expect(text).toContain('10박 중 9박 남음');
   });
   it('waits for the crew instead of requesting crew 0, then loads without an error banner (#93)', async () => {
     await act(async () => root.render(<SeasonHouseMatrix crewId={null} crewResolved={false} onBack={() => {}} />));
@@ -277,24 +286,24 @@ describe('SeasonHouseMatrix', () => {
     const name = guest ? '상대게스트' : '파트너';
     const cellButton = Array.from(container.querySelectorAll('button')).find(b => b.getAttribute('aria-label')?.includes(name) && b.getAttribute('aria-label')?.includes('2026-12-12'))!;
     await act(async () => cellButton.click());
-    return container.querySelector<HTMLDialogElement>('dialog[aria-labelledby="sh-cell-dialog-title"]')!;
+    return container.querySelector<HTMLDialogElement>('dialog[aria-labelledby="stay-detail-title"]')!;
   };
 
   it.each(['PENDING_APPROVAL', 'CONFIRMED', 'WAITING'] as const)('keeps partner member %s modal read-only except shared waitlist approval', async status => {
     const dialog = await renderPartnerCell(status, false);
     expect(dialog.open).toBe(true);
-    expect(dialog.textContent).not.toMatch(/운영진 예외 취소|숙박 완료 처리|숙박 완료 해제|실제 이용금 저장/);
+    expect(dialog.textContent).not.toMatch(/운영진 예외 취소|예약 취소|관리 정보 저장|이용금 입력/);
     const actions = Array.from(dialog.querySelectorAll('button')).map(b => b.textContent?.trim());
     expect(actions).not.toContain('승인'); expect(actions).not.toContain('반려');
     expect(actions.includes('대기자 직접 승인')).toBe(status === 'WAITING');
   });
   it.each(['PENDING_APPROVAL', 'CONFIRMED', 'WAITING'] as const)('treats partner guest %s cells as partner cells too', async status => {
     const dialog = await renderPartnerCell(status, true);
-    expect(dialog.textContent).not.toMatch(/운영진 예외 취소|숙박 완료 처리|실제 이용금 저장/);
+    expect(dialog.textContent).not.toMatch(/운영진 예외 취소|예약 취소|관리 정보 저장|이용금 입력/);
     const actions = Array.from(dialog.querySelectorAll('button')).map(b => b.textContent?.trim());
     expect(actions).not.toContain('승인'); expect(actions).not.toContain('반려');
     expect(actions.includes('대기자 직접 승인')).toBe(status === 'WAITING');
-    expect(container.textContent).toContain('연락처 비공개');
+    expect(container.querySelector('[title*="연락처 비공개"]')).not.toBeNull();
   });
   it('does not reinterpret an unrelated 409 as permission to override capacity', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
@@ -308,9 +317,97 @@ describe('SeasonHouseMatrix', () => {
     expect(container.textContent).toContain('설정 충돌');
   });
 
-  it('uses booking crew for a shared guest identity whose latest row belongs to our crew', async () => {
-    const dialog = await renderPartnerCell('CONFIRMED', true, 10);
-    expect(dialog.textContent).not.toMatch(/운영진 예외 취소|숙박 완료 처리|실제 이용금 저장/);
+  it('opens a stay with the same header as the crew calendar and folds the exception cancel away', async () => {
+    vi.mocked(crewApi.getReservationDetail).mockResolvedValue({ reservations: [
+      { reservationId: 700, participantGender: 'FEMALE', memberRole: 'CREW_MANAGER', participantPhoneNumber: '+821012345678' },
+    ] } as unknown as Awaited<ReturnType<typeof crewApi.getReservationDetail>>);
+    // 12/5 is past its cancellation deadline in the sample.
+    const member = { ...sampleMatrix.members[0], cells: { '2026-12-05': sampleMatrix.members[0].cells['2026-12-12'] } };
+    vi.mocked(matrixApi.getSeasonHouseMatrix).mockResolvedValue({ ...sampleMatrix, members: [member, sampleMatrix.members[1]] });
+    await act(async () => root.render(<SeasonHouseMatrix crewId={10} onBack={() => {}} />));
+    const cellButton = Array.from(container.querySelectorAll('button')).find(b => b.getAttribute('aria-label')?.includes('한지우') && b.getAttribute('aria-label')?.includes('2026-12-05'))!;
+    await act(async () => cellButton.click());
+    expect(crewApi.getReservationDetail).toHaveBeenCalledWith(10, '2026-12-05');
+    const dialog = container.querySelector<HTMLDialogElement>('dialog[aria-labelledby="stay-detail-title"]')!;
+    const title = dialog.querySelector('#stay-detail-title')!;
+    expect(title.querySelector('[data-role="CREW_MANAGER"]')).not.toBeNull();
+    expect(title.querySelector('[data-gender="FEMALE"]')).not.toBeNull();
+    expect(dialog.textContent).toContain('2026.12.05 · 운영진 · 이용 완료');
+    expect(dialog.textContent).not.toContain('크루원 ·');
+    expect(dialog.querySelector('a[href="tel:+821012345678"]')).not.toBeNull();
+    // Past the deadline: the exception cancel and its notice stay folded until asked for.
+    expect(dialog.textContent).not.toContain('운영진 예외 취소');
+    expect(dialog.textContent).not.toContain('마감이 지나');
+    const more = Array.from(dialog.querySelectorAll('button')).find(b => b.textContent?.includes('더보기'))!;
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    await act(async () => more.click());
+    expect(dialog.textContent).toContain('마감이 지나 크루원은 직접 취소할 수 없어요');
   });
 
+  it('uses booking crew for a shared guest identity whose latest row belongs to our crew', async () => {
+    const dialog = await renderPartnerCell('CONFIRMED', true, 10);
+    expect(dialog.textContent).not.toMatch(/운영진 예외 취소|예약 취소|관리 정보 저장|이용금 입력/);
+  });
+
+  it('shows the guide marks in a fixed legend, shades today and keeps names to four characters', async () => {
+    await act(async () => root.render(<SeasonHouseMatrix crewId={10} onBack={() => {}} />));
+    const legend = container.querySelector('[aria-label="표 기호"]')!;
+    expect(legend.textContent).toMatch(/●.*숙박.*△.*대기.*◇.*승인 대기.*!.*미입금.*오늘/);
+    const origin = container.querySelector('thead .sh-origin-cell')!;
+    expect(origin.textContent).toBe('일자이름');
+    expect(container.querySelector('thead .sh-sticky-pass')?.textContent).toBe('잔여이용권');
+    expect(container.textContent).not.toContain('크루원(가나다)');
+    const names = Array.from(container.querySelectorAll('tbody th[scope="row"] button > span:first-child')).map(el => el.textContent ?? '');
+    expect(names.every(name => Array.from(name).length <= 4)).toBe(true);
+  });
+
+  it('names the applied filter on the button and offers a way back when nothing is unpaid', async () => {
+    const clean = { ...sampleMatrix, members: sampleMatrix.members.map(m => ({ ...m, pass: m.pass ? { ...m.pass, passCharge: null } : m.pass,
+      cells: Object.fromEntries(Object.entries(m.cells).map(([k, c]) => [k, { ...c, usageCharge: null }])) })),
+      guests: sampleMatrix.guests.map(g => ({ ...g, cells: Object.fromEntries(Object.entries(g.cells).map(([k, c]) => [k, { ...c, usageCharge: null }])) })) };
+    vi.mocked(matrixApi.getSeasonHouseMatrix).mockResolvedValue(clean);
+    await act(async () => root.render(<SeasonHouseMatrix crewId={10} initialScope="unpaid" onBack={() => {}} />));
+    const toggle = container.querySelector<HTMLButtonElement>('[aria-controls="season-house-matrix-filters"]')!;
+    expect(toggle.textContent).toBe('필터 · 미입금');
+    expect(toggle.className).toContain('border-2');
+    expect(container.textContent).toContain('미입금 숙박이 없어요');
+    const all = Array.from(container.querySelectorAll('button')).find(b => b.textContent === '전체 보기')!;
+    await act(async () => all.click());
+    expect(container.textContent).not.toContain('미입금 숙박이 없어요');
+    expect(toggle.textContent).toBe('필터');
+    expect(container.querySelectorAll('tbody th[scope="row"]').length).toBeGreaterThan(0);
+  });
+
+  it('marks an unpaid pass with a red number and the legend mark', async () => {
+    const unpaid = { ...sampleMatrix, members: sampleMatrix.members.map((m, i) => i === 0 && m.pass
+      ? { ...m, pass: { ...m.pass, passCharge: { ...(m.pass.passCharge ?? { amountKrw: 50000 }), paymentStatus: 'UNPAID' as const } } } : m) };
+    vi.mocked(matrixApi.getSeasonHouseMatrix).mockResolvedValue(unpaid as typeof sampleMatrix);
+    await act(async () => root.render(<SeasonHouseMatrix crewId={10} onBack={() => {}} />));
+    const cell = container.querySelector('tbody .sh-sticky-pass:has(.sh-pass-unpaid)');
+    expect(cell).not.toBeNull();
+    expect(cell!.querySelector('.sh-pass-value')!.className).toContain('text-rose-700');
+    expect(cell!.textContent).toContain('이용권 미입금');
+  });
+
+  it('highlights the unpaid count only when something is unpaid', async () => {
+    const clean = { ...sampleMatrix, members: sampleMatrix.members.map(m => ({ ...m, pass: m.pass ? { ...m.pass, passCharge: null } : m.pass,
+      cells: Object.fromEntries(Object.entries(m.cells).map(([k, c]) => [k, { ...c, usageCharge: null }])) })),
+      guests: sampleMatrix.guests.map(g => ({ ...g, cells: Object.fromEntries(Object.entries(g.cells).map(([k, c]) => [k, { ...c, usageCharge: null }])) })) };
+    vi.mocked(matrixApi.getSeasonHouseMatrix).mockResolvedValue(clean);
+    await act(async () => root.render(<SeasonHouseMatrix crewId={10} onBack={() => {}} />));
+    const count = Array.from(container.querySelectorAll('strong')).find(el => el.textContent === '0건' && el.parentElement?.textContent?.startsWith('미입금'))!;
+    expect(count.className).not.toContain('text-rose-600');
+  });
+
+  it('keeps notes and penalties out of the summary and drops the note lock, leaving the penalty badge', async () => {
+    await act(async () => root.render(<SeasonHouseMatrix crewId={10} onBack={() => {}} />));
+    const summaries = Array.from(container.querySelectorAll('section[aria-label="조회한 표의 이용 요약"]'));
+    expect(summaries).toHaveLength(2);
+    summaries.forEach(section => {
+      expect(section.textContent).toContain('미입금');
+      expect(section.textContent).not.toMatch(/메모|벌점/);
+    });
+    expect(container.querySelector('[aria-label="비공개 메모 있음"]')).toBeNull();
+    expect(container.textContent).toContain('벌1');
+  });
 });

@@ -30,6 +30,13 @@ export const getMyReservations = async (): Promise<MyReservation[]> => {
     return response.data.data;
 };
 
+/** 항상 동의 (true) or ask each time I book (false). Returns what the server kept. */
+export const updatePhoneSharing = async (always: boolean): Promise<boolean> => {
+    if (isDevMode()) return always;
+    const response = await apiClient.put<ApiResponse<{ always: boolean }>>('/users/me/phone-sharing', { always });
+    return response.data.data.always;
+};
+
 export const deleteAccount = async (): Promise<void> => {
     await apiClient.delete<ApiResponse<null>>('/users/me');
 };

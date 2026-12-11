@@ -42,7 +42,8 @@ describe('immediate crew creation', () => {
         await render(); await submit();
         expect(onCreated).not.toHaveBeenCalled();
         expect(container.querySelector('input')!.value).toBe('  New Crew  ');
-        expect(container.textContent).toContain('A crew with this name already exists');
+        expect(container.textContent).toContain('같은 이름의 크루가 이미 있어요.');
+        expect(container.textContent).not.toContain('A crew with this name already exists');
     });
     it('preserves the existing pending request safeguard', async () => {
         api.getCrewAdminData.mockResolvedValue({ crews: [{ id: 1, name: 'Beta Crew', approvalStatus: 'PENDING' }], schools: [], developerAccess: false });
