@@ -24,3 +24,12 @@ it('reveals the new link once and removes its QR and proof immediately after rev
     expect(api.revokeCrewInvitation).toHaveBeenCalledWith(17, 'synthetic-id');
     expect(container.querySelector('textarea')).toBeNull(); expect(container.querySelector('img')).toBeNull();
 });
+it('sends 336 hours for fourteen days while retaining the existing default', async () => {
+    api.createCrewInvitation.mockResolvedValue({ token: 'b'.repeat(43), invitation: { id: 'fourteen', expiresAt: '2027-01-01T12:00:00', maxUses: 50, useCount: 0, revokedAt: null } });
+    await act(async () => root.render(<CrewInvitationPanel crewId={17} />));
+    const select = container.querySelector('select')!;
+    expect(select.value).toBe('72');
+    await act(async () => { select.value = '336'; select.dispatchEvent(new Event('change', { bubbles: true })); });
+    await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === '새 초대 링크 만들기')!.click());
+    expect(api.createCrewInvitation).toHaveBeenCalledWith(17, 336, 50);
+});
