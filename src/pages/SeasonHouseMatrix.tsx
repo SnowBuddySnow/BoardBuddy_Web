@@ -1,4 +1,5 @@
 import SeasonUsageSummary from '../components/reservation/SeasonUsageSummary';
+import ManagerNoteEditor from '../components/ManagerNoteEditor';
 import { addStayDays, parseStayDate, stayKey, weekStartKey, validStayKey } from '../lib/stayDate';
 import { matrixChunks, mergeSeasonMatrices } from '../lib/seasonMatrixTimeline';
 import { getReservationSeason } from '../lib/reservationSeason';
@@ -1266,7 +1267,7 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
                           )}
                           <span className="text-zinc-500">{note.authorName}</span>
                         </div>
-                        <p className="mt-1 text-zinc-800">{note.content}</p>
+                        <ManagerNoteEditor crewId={crewId} membershipId={selectedMember.membershipId} note={note} onSaved={saved => { setMemberNotes(current => current.map(item => item.id === saved.id ? saved : item)); void loadMatrix(); }} />
                       </div>
                       <button type="button" onClick={() => void handleDeletePrivateNote(note.id)} className="shrink-0 text-zinc-500 hover:text-rose-600 cursor-pointer" aria-label="메모 삭제">
                         삭제
