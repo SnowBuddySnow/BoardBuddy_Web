@@ -19,12 +19,20 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
     let root: Root;
     let container: HTMLDivElement;
     let dayData: unknown;
+    type Night = { bookable: boolean; opensAt: string | null; unavailableReason: string | null };
+    // What the server says about each night (default: today and tomorrow bookable, the rest opens on the 21st).
+    let nightFor: (date: string) => Night;
+    let availabilityFails: boolean;
     const result = (data: unknown) => ({ data: { data } });
     beforeEach(() => {
         vi.resetAllMocks(); vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); vi.stubGlobal('alert', vi.fn());
         vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-02-19T09:00:00Z'));
         localStorage.clear(); sessionStorage.clear();
         dayData = { bookable: true, date: '2026-02-19', confirmedCount: 0, reservations: [] };
+        availabilityFails = false;
+        nightFor = date => date < '2026-02-19' ? { bookable: false, opensAt: null, unavailableReason: 'PAST_DATE' }
+            : date <= '2026-02-20' ? { bookable: true, opensAt: null, unavailableReason: null }
+                : { bookable: false, opensAt: '2026-02-21T00:00:00', unavailableReason: 'NOT_OPEN_YET' };
         http.get.mockImplementation(async (path: string) => {
             if (path.endsWith('/season-stays/pass')) return result({ registered: false });
             if (path === '/users/me') return result({ userId: 7, crew: { crewId: 1 } });
@@ -33,6 +41,16 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
             if (/\/(usage-statistics|managers|members)$/.test(path)) return result([]);
             if (path.includes('/calendar/my?')) return result({ my_reservations: [], usage_count: 0 });
             if (path.includes('/calendar?')) return result({ calendar: [], my_reservations: [] });
+            if (path.includes('/reservations/days/availability?')) {
+                if (availabilityFails) throw new Error('availability unavailable');
+                const query = new URLSearchParams(path.split('?')[1]);
+                const nights: Array<Night & { date: string }> = [];
+                for (let day = new Date(`${query.get('from')}T00:00:00Z`); day <= new Date(`${query.get('to')}T00:00:00Z`); day = new Date(day.getTime() + 86_400_000)) {
+                    const date = day.toISOString().slice(0, 10);
+                    nights.push({ date, ...nightFor(date) });
+                }
+                return result(nights);
+            }
             if (path.includes('/reservations/days/')) return result(dayData);
             throw new Error(`Unexpected synthetic GET: ${path}`);
         });
@@ -142,11 +160,14 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
     });
 
     it('reloads guest reservation settings for a new crew without fetching a member identity', async () => {
+        const crewReads = () => http.get.mock.calls.map(([path]) => String(path)).filter(path => /^\/crews\/\d+$/.test(path));
         await act(async () => root.render(<Reservation isGuest guestCrewId={1} onBack={vi.fn()} />));
         await act(async () => root.render(<Reservation isGuest guestCrewId={1} onBack={vi.fn()} />));
-        expect(http.get).toHaveBeenCalledTimes(1);
+        expect(crewReads()).toEqual(['/crews/1']); expect(countGets('/users/me')).toBe(0);
+        expect(countGets('/crews/1/reservations/days/availability')).toBe(1);
         await act(async () => root.render(<Reservation isGuest guestCrewId={2} onBack={vi.fn()} />));
-        expect(http.get).toHaveBeenCalledTimes(2); expect(http.get).toHaveBeenLastCalledWith('/crews/2');
+        expect(crewReads()).toEqual(['/crews/1', '/crews/2']); expect(countGets('/users/me')).toBe(0);
+        expect(countGets('/crews/2/reservations/days/availability')).toBe(1);
     });
 
     it('fetches the initial personal calendar once after resolving the crew', async () => {
@@ -296,7 +317,7 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
     });
 
     it('does not keep a carried-over date that cannot be booked yet, but keeps a bookable one', async () => {
-        // 2026-02-21 opens on Saturday 00:00 (crew default), after the faked "now" of 2026-02-19.
+        // The server says 2026-02-21 opens at its 00:00, after the faked "now" of 2026-02-19.
         await act(async () => root.render(<Reservation initialDate="2026-02-21" onBack={vi.fn()} />));
         expect(container.textContent).not.toContain('1일 선택');
         expect(container.textContent).not.toContain('2/21');
@@ -305,6 +326,85 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
         await act(async () => root.render(<Reservation initialDate="2026-02-19" onBack={vi.fn()} />));
         expect(container.textContent).toContain('1일 선택');
         expect(container.textContent).toContain('2/19');
+    });
+
+    describe('which nights can be chosen comes from the server, not from the crew\'s weekly fields', () => {
+        const night = (label: string) => container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+        // An always-open house: the crew has no weekly opening fields (the old code read that as Saturday 00:00).
+        const alwaysOpenFrom1213 = (date: string): Night => date < '2026-12-13' ? { bookable: false, opensAt: null, unavailableReason: 'PAST_DATE' }
+            : date <= '2026-12-19' ? { bookable: true, opensAt: null, unavailableReason: null }
+                : { bookable: false, opensAt: '2026-12-14T00:00:00', unavailableReason: 'NOT_OPEN_YET' };
+
+        it('keeps a carried-over night the server allows and offers it, although the crew has no weekly opening day', async () => {
+            vi.setSystemTime(new Date('2026-12-13T03:00:00Z')); // Sunday noon KST
+            nightFor = alwaysOpenFrom1213;
+            await act(async () => root.render(<Reservation initialDate="2026-12-19" onBack={vi.fn()} />));
+            expect(night('2026년 12월 19일').disabled).toBe(false);
+            expect(container.textContent).toContain('1일 선택');
+            expect(container.textContent).toContain('12월 19일');
+            expect(countGets('/crews/1/reservations/days/availability?from=2026-12-01&to=2026-12-31')).toBe(1);
+        });
+
+        it('disables and drops a night the server says opens later, and shows when', async () => {
+            vi.setSystemTime(new Date('2026-12-13T03:00:00Z'));
+            nightFor = alwaysOpenFrom1213;
+            await act(async () => root.render(<Reservation initialDate="2026-12-20" onBack={vi.fn()} />));
+            expect(night('2026년 12월 20일').disabled).toBe(true);
+            expect(container.textContent).not.toContain('1일 선택');
+            expect(container.textContent).toContain('12월 20일부터 다음 예약 오픈');
+            expect(container.textContent).toContain('2026.12.14 00:00 오픈 예정');
+        });
+
+        it('lets a member wait for a night that opens within the waiting-room window', async () => {
+            vi.setSystemTime(new Date('2026-12-13T14:40:00Z')); // 23:40 KST, 20 minutes before the 20th opens
+            nightFor = alwaysOpenFrom1213;
+            await act(async () => root.render(<Reservation initialDate="2026-12-20" onBack={vi.fn()} />));
+            expect(night('2026년 12월 20일').disabled).toBe(false);
+            expect(container.textContent).toContain('1일 선택');
+            expect(container.textContent).toContain('오픈 대기 · 1일 예약 신청');
+        });
+
+        it('refetches the nights when the opening countdown ends', async () => {
+            vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
+            vi.setSystemTime(new Date('2026-12-13T14:59:58Z')); // 2 seconds before 2026-12-14 00:00 KST
+            nightFor = alwaysOpenFrom1213;
+            await act(async () => root.render(<Reservation initialDate="2026-12-19" onBack={vi.fn()} />));
+            const before = countGets('/reservations/days/availability');
+            nightFor = date => ({ ...alwaysOpenFrom1213(date), ...(date === '2026-12-20' ? { bookable: true, opensAt: null, unavailableReason: null } : {}) });
+            await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+            expect(countGets('/reservations/days/availability')).toBeGreaterThan(before);
+            expect(night('2026년 12월 20일').disabled).toBe(false);
+        });
+
+        it('keeps a night selected through its opening instant and only submits after the server confirms', async () => {
+            vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
+            vi.setSystemTime(new Date('2026-12-13T14:59:58Z')); // 2 seconds before 2026-12-14 00:00 KST
+            nightFor = alwaysOpenFrom1213;
+            await act(async () => root.render(<Reservation initialDate="2026-12-20" onBack={vi.fn()} />));
+            expect(container.textContent).toContain('1일 선택');
+            // Past the opening instant the screen still holds the old answer: keep the night, lock submitting.
+            await act(async () => { await vi.advanceTimersByTimeAsync(2500); });
+            expect(container.textContent).toContain('1일 선택');
+            expect(Array.from(container.querySelectorAll('button')).filter(b => /예약 신청$/.test(b.textContent ?? '')).every(b => b.disabled)).toBe(true);
+            // The server now says it is open: the night stays selected and can be submitted.
+            nightFor = date => ({ ...alwaysOpenFrom1213(date), ...(date === '2026-12-20' ? { bookable: true, opensAt: null, unavailableReason: null } : {}) });
+            await act(async () => { await vi.advanceTimersByTimeAsync(1500); });
+            expect(container.textContent).toContain('1일 선택');
+            expect(night('2026년 12월 20일').disabled).toBe(false);
+        });
+
+        it('says so and offers a retry when the nights cannot be loaded, and never submits an unconfirmed night', async () => {
+            vi.setSystemTime(new Date('2026-12-13T03:00:00Z'));
+            availabilityFails = true;
+            await act(async () => root.render(<Reservation initialDate="2026-12-19" onBack={vi.fn()} />));
+            expect(container.querySelector('[role="alert"]')?.textContent).toContain('예약 가능한 날짜를 불러오지 못했어요');
+            expect(night('2026년 12월 19일').disabled).toBe(true);
+            expect(Array.from(container.querySelectorAll('button')).filter(b => /예약 신청$/.test(b.textContent ?? '')).every(b => b.disabled)).toBe(true);
+            availabilityFails = false; nightFor = alwaysOpenFrom1213;
+            await click('다시 시도');
+            expect(container.querySelector('[role="alert"]')).toBeNull();
+            expect(night('2026년 12월 19일').disabled).toBe(false);
+        });
     });
 
     it('shows Korean instead of an English server reason when a booking is refused', async () => {

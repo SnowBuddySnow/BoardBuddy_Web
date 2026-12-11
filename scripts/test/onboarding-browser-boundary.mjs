@@ -227,6 +227,14 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
         }
         if (path === '/users/me/reservations') return respond([]);
         if (path === '/users/me/phone-sharing' && method === 'PUT') return respond({ always: request.postDataJSON().always === true });
+        if (path === '/crews/17/reservations/days/availability') {
+            const from = new Date(`${url.searchParams.get('from')}T00:00:00Z`), to = new Date(`${url.searchParams.get('to')}T00:00:00Z`), days = [];
+            for (const day = new Date(from); day <= to; day.setUTCDate(day.getUTCDate() + 1)) {
+                const date = day.toISOString().slice(0, 10), closed = date === state.closedDate;
+                days.push({ date, bookable: !closed, opensAt: closed ? '2026-11-18T18:00:00' : null, unavailableReason: closed ? 'NOT_OPEN_YET' : null });
+            }
+            return respond(days);
+        }
         if (path.startsWith('/crews/17/reservations/days/')) return respond({ bookable: !path.endsWith(state.closedDate ?? 'unmatched'), opensAt: path.endsWith(state.closedDate ?? 'unmatched') ? '2026-11-18T18:00:00' : null, reservationDayId: 1, crewId: 17, reservationDate: path.split('/').pop(), capacityLimited: true, capacity: 20, confirmedCount: 1 + state.bookings.filter(item => item.date === path.split('/').pop() && item.status === 'CONFIRMED').length, waitingCount: state.bookings.filter(item => item.date === path.split('/').pop() && item.status === 'WAITING').length, canManageReservations: state.role === 'CREW_CAPTAIN', reservations: [...state.bookings.filter(item => item.date === path.split('/').pop()), state.seedReservation] });
         if (path === '/crews/17/calendar') { const month = url.searchParams.get('date').slice(0, 7); return respond({ calendar: [{ date: `${month}-13`, occupancy_status: 'LOW' }, { date: `${month}-14`, occupancy_status: 'MEDIUM' }, { date: `${month}-15`, occupancy_status: 'HIGH' }], my_reservations: state.bookings.map(item => ({ date: item.date, status: item.status.toLowerCase(), reservation_id: item.reservationId })) }); }
         if (path === '/events/9101') return respond({ id: 9101, title: '가상 초대 행사', description: 'Synthetic event', activityType: 'EVENT', planningMode: 'MANAGER_PLANNED', startsAt: '2027-01-01T09:00:00', capacity: 20, joinedCount: 0, status: 'OPEN', visibilityType: 'PUBLIC', joinPolicy: 'APPROVAL_REQUIRED', organizerGroupId: 1, organizerGroupName: 'Synthetic hosts', kusbfAssociated: false, paymentRequired: false, currentUserStatus: null });
