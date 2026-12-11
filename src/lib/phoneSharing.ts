@@ -13,7 +13,8 @@ export function cachedPhoneSharing(): PhoneSharingPreference {
     }
 }
 
-function cache(preference: PhoneSharingPreference) {
+/** Remember the choice in this browser; the server copy (if any) is saved separately. */
+export function cachePhoneSharing(preference: PhoneSharingPreference) {
     try {
         localStorage.setItem(CACHE_KEY, preference);
     } catch {
@@ -25,7 +26,7 @@ function cache(preference: PhoneSharingPreference) {
 export async function savePhoneSharing(preference: PhoneSharingPreference): Promise<PhoneSharingPreference> {
     const always = await updatePhoneSharing(preference === 'always');
     const saved: PhoneSharingPreference = always ? 'always' : 'each_time';
-    cache(saved);
+    cachePhoneSharing(saved);
     return saved;
 }
 
@@ -37,7 +38,7 @@ export async function syncPhoneSharing(serverAlways: boolean | undefined): Promi
     if (serverAlways === undefined) return cachedPhoneSharing();
     if (!serverAlways && cachedPhoneSharing() === 'always') return savePhoneSharing('always');
     const preference: PhoneSharingPreference = serverAlways ? 'always' : 'each_time';
-    cache(preference);
+    cachePhoneSharing(preference);
     return preference;
 }
 
