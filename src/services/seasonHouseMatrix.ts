@@ -274,6 +274,10 @@ export async function addMemberManagerNote(
   return res.data.data;
 }
 
+export async function updateMemberManagerNote(crewId: number, membershipId: number, noteId: number, payload: { content: string; expectedContent: string }): Promise<ManagerNoteView> {
+  return (await apiClient.patch<ApiResponse<ManagerNoteView>>(`/crews/${crewId}/season-house/members/${membershipId}/notes/${noteId}`, payload)).data.data;
+}
+
 export async function deleteMemberManagerNote(
   crewId: number,
   membershipId: number,

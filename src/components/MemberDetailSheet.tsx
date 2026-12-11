@@ -13,6 +13,7 @@ import { effectiveSettlement } from '../lib/settlement';
 import { leadRole } from '../lib/rosterOrder';
 import SeasonPassEditor from './reservation/SeasonPassEditor';
 import StayDetailSheet from './reservation/StayDetailSheet';
+import ManagerNoteEditor from './ManagerNoteEditor';
 
 interface Props {
   crewId: number;
@@ -163,7 +164,7 @@ export default function MemberDetailSheet({ crewId, member, showSeason, canChang
               <section aria-labelledby="member-notes-title">
                 <h3 id="member-notes-title" className="text-sm font-bold">운영 메모</h3>
                 <ul className="mt-2 space-y-1.5 text-sm">
-                  {notes.slice(0, 5).map(note => <li key={note.id} className="rounded-lg bg-slate-50 px-3 py-2"><span className="text-xs text-slate-500">{(note.occurredOn ?? note.createdAt ?? '').slice(0, 10).replace(/-/g, '.')} · {note.authorName}</span><p>{note.content}</p></li>)}
+                  {notes.slice(0, 5).map(note => <li key={note.id} className="rounded-lg bg-slate-50 px-3 py-2"><span className="text-xs text-slate-500">{(note.occurredOn ?? note.createdAt ?? '').slice(0, 10).replace(/-/g, '.')} · {note.authorName}</span><ManagerNoteEditor crewId={crewId} membershipId={member.membershipId!} note={note} onSaved={saved => setNotes(current => current?.map(item => item.id === saved.id ? saved : item))} /></li>)}
                 </ul>
               </section>
             )}
