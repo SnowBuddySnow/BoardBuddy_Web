@@ -337,14 +337,16 @@ describe('session recovery (synthetic adapters only; no network or real credenti
             expect(seen).toEqual([`Bearer ${fresh}`]);
         });
 
-        it('falls back to the current token when the early refresh fails in transit', async () => {
+        it('does not send an expired token or rotate twice after an interrupted preflight', async () => {
             const expired = jwt(nowSeconds() - 60);
             session.saveAuthTokens(expired, 'synthetic-old-refresh');
             refresh.mockRejectedValue(new axios.AxiosError('offline', 'ERR_NETWORK'));
             const seen: string[] = [];
             install(async config => { seen.push(String(config.headers.Authorization)); return success(config); });
-            await expect(client.get('/events')).resolves.toMatchObject({ status: 200 });
-            expect(seen).toEqual([`Bearer ${expired}`]);
+            await expect(client.post('/events', { title: 'Retained draft' })).rejects.toThrow('offline');
+            expect(seen).toEqual([]);
+            expect(refresh).toHaveBeenCalledOnce();
+            expect(session.getAccessToken()).toBe(expired);
             expect(session.getRefreshToken()).toBe('synthetic-old-refresh');
         });
 

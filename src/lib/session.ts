@@ -3,6 +3,7 @@ export const SESSION_KEYS = {
     refreshToken: 'refreshToken',
     tempAccessToken: 'tempAccessToken',
     autoLogin: 'autoLogin',
+    signInNotice: 'boardbuddy_sign_in_notice',
     accountId: 'accountId',
     devCrewOverride: 'dev_crew_override',
     devSchoolOverride: 'dev_school_override',
@@ -58,6 +59,7 @@ export const clearAccountId = () => {
 };
 
 export const saveAuthTokens = (accessToken?: string, refreshToken?: string) => {
+    localStorage.removeItem(SESSION_KEYS.signInNotice);
     authSessionRevision += 1;
     localStorage.removeItem(SESSION_KEYS.tempAccessToken);
     if (accessToken) {
@@ -83,6 +85,7 @@ export const clearTempAccessToken = () => {
 };
 
 export const clearAuthSession = () => {
+    localStorage.removeItem(SESSION_KEYS.signInNotice);
     authSessionRevision += 1;
     localStorage.removeItem(SESSION_KEYS.accessToken);
     localStorage.removeItem(SESSION_KEYS.refreshToken);
@@ -92,6 +95,17 @@ export const clearAuthSession = () => {
     localStorage.removeItem('phone_sharing_consent_preference');
     localStorage.removeItem(PHONE_CONSENT_OWNER);
 };
+
+/** Expiration removes credentials, while retaining the user's login preference. */
+export const expireAuthSession = () => {
+    const autoLogin = isAutoLoginEnabled();
+    clearAuthSession();
+    setAutoLoginPreference(autoLogin);
+    localStorage.setItem(SESSION_KEYS.signInNotice, 'expired');
+};
+
+export const getSignInNotice = () => localStorage.getItem(SESSION_KEYS.signInNotice) === 'expired'
+    ? '로그인 시간이 만료되었어요. 다시 로그인해 주세요.' : null;
 
 export const getDevCrewOverride = () => localStorage.getItem(SESSION_KEYS.devCrewOverride);
 
