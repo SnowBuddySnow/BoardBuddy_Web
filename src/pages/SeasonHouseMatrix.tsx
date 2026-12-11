@@ -1,5 +1,6 @@
 import SeasonUsageSummary from '../components/reservation/SeasonUsageSummary';
 import ManagerNoteEditor from '../components/ManagerNoteEditor';
+import CleaningDrawPanel from '../components/reservation/CleaningDrawPanel';
 import { addStayDays, parseStayDate, stayKey, weekStartKey, validStayKey } from '../lib/stayDate';
 import { matrixChunks, mergeSeasonMatrices } from '../lib/seasonMatrixTimeline';
 import { getReservationSeason } from '../lib/reservationSeason';
@@ -125,6 +126,7 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
   const today = useMemo(() => new Date(), []);
   const [range, setRange] = useState(() => { const from = weekStartKey(stayKey(getReservationSeason().initialDate)); return { from, to: addStayDays(from, 41) }; });
   const [showSummary, setShowSummary] = useState(false);
+  const [cleaningOpen, setCleaningOpen] = useState(false);
   const chunks = useRef(new Map<string, SeasonHouseMatrixView>());
   const requestRevision = useRef(0);
   const pendingAnchor = useRef<{ date: string; left: number } | null>(null);
@@ -702,6 +704,7 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
 
             <button type="button" onClick={() => jumpTo(stayKey(today))} className="rounded-lg border px-2 py-1 text-xs">오늘</button>
             <button type="button" onClick={() => setShowSummary(v => !v)} className="rounded-lg border px-2 py-1 text-xs">{showSummary ? '이용표 보기' : '기간별 이용 요약'}</button>
+            <button type="button" onClick={() => setCleaningOpen(true)} className="min-h-11 rounded-lg border px-3 text-xs font-bold">청소 뽑기</button>
             <button
               type="button"
               onClick={() => setFiltersOpen(open => !open)}
@@ -1167,6 +1170,7 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
         </StayDetailSheet>
       )}
 
+      {cleaningOpen && <CleaningDrawPanel crewId={crewId} initialDate={selectedCell?.date ?? todayKey} onClose={() => setCleaningOpen(false)} />}
       {/* Member Pass Charge & Private Manager Notes Dialog (1.3 + 1.6) */}
       <dialog
         ref={memberDialogRef}
