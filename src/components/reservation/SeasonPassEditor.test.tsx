@@ -47,19 +47,12 @@ it("discards a canceled edit and refreshes the authoritative summary after save"
   await act(async () => button("이용권 수정").click());
   const change = async (value: string) =>
     act(async () => {
-      const kind = container.querySelector(
-        '[aria-label="이용권 종류"]',
-      ) as HTMLSelectElement;
-      kind.value = value;
-      kind.dispatchEvent(new Event("change", { bubbles: true }));
+      button(value === '10' ? '10박권' : value === '15' ? '15박권' : '5박권').click();
     });
   await change("10");
   await act(async () => button("수정 취소").click());
   await act(async () => button("이용권 수정").click());
-  expect(
-    (container.querySelector('[aria-label="이용권 종류"]') as HTMLSelectElement)
-      .value,
-  ).toBe("5");
+  expect(button('5박권').getAttribute('aria-pressed')).toBe('true');
   await change("10");
   api.save.mockResolvedValue({
     ...pass,
@@ -82,4 +75,19 @@ it("clears the previous member balance before a new lookup finishes", async () =
   expect(
     container.querySelector('[aria-label="선택한 부원 이용권"]'),
   ).toBeNull();
+});
+
+it('saves 15 nights and restores a custom pass without changing its label', async () => {
+  await render();
+  await act(async () => button('이용권 수정').click());
+  await act(async () => button('15박권').click());
+  api.save.mockResolvedValue({ ...pass, name: '15박권', totalNights: 15, remainingNights: 13 });
+  await act(async () => button('이용권 저장').click());
+  expect(api.save).toHaveBeenLastCalledWith(17, 1, { name: '15박권', totalNights: 15 });
+  api.get.mockResolvedValue({ ...pass, name: '주말 이용권', totalNights: 17, remainingNights: 15 });
+  await render(2);
+  await act(async () => button('이용권 수정').click());
+  expect(button('직접 입력').getAttribute('aria-pressed')).toBe('true');
+  expect((container.querySelector('[aria-label="이용권 이름"]') as HTMLInputElement).value).toBe('주말 이용권');
+  expect((container.querySelector('[aria-label="이용권 총 박수"]') as HTMLInputElement).value).toBe('17');
 });
