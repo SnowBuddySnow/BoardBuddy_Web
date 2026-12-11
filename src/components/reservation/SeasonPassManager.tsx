@@ -445,7 +445,7 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
             {passKindName(kind)}으로 바꿔요
           </p>
           <p className="mt-2 text-xs leading-5 text-slate-500">
-            이미 쓰거나 예약한 박수는 그대로 두고 남은 박수를 다시 계산해요. 쓴 박수가 새 이용권보다 많으면 잔여는 0박이에요.
+            이번 시즌 이용권은 이미 쓰거나 예약한 박수는 그대로 두고 남은 박수를 다시 계산해요. 쓴 박수가 새 이용권보다 많으면 잔여는 0박이에요.
           </p>
           <ul aria-label="바뀌는 내용" className="my-3 max-h-56 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200 text-xs">
             {rows
@@ -458,6 +458,9 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
                     <span className="mt-0.5 block text-slate-600">
                       {change.from} → <b className="text-[#162660]">{change.to}</b> · 잔여 {change.remainingFrom} → <b className="text-[#162660]">{change.remainingTo}</b>
                     </span>
+                    {change.renewal && (
+                      <span className="mt-0.5 block text-slate-500">지난 시즌 이용권이라 새 시즌 이용권으로 새로 만들어져요.</span>
+                    )}
                   </li>
                 );
               })}
