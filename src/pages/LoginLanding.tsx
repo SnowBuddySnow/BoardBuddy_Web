@@ -27,6 +27,7 @@ import {
 } from '../lib/naverOAuth';
 import {
     isAutoLoginEnabled,
+    getSignInNotice,
     saveAuthTokens,
     saveTempAccessToken,
     setAutoLoginPreference,
@@ -66,6 +67,7 @@ export default function LoginLanding({
     onBrowseEvents,
 }: LoginLandingProps) {
     const [autoLogin, setAutoLogin] = useState(isAutoLoginEnabled());
+    const [signInNotice] = useState(getSignInNotice);
     const [loggingInProvider, setLoggingInProvider] = useState<'kakao' | 'naver' | null>(null);
     const [hasNonMemberConversion, setHasNonMemberConversion] = useState(() => Boolean(getNonMemberConversionToken()));
     const nonMemberCrewHint = getNonMemberCrewHint();
@@ -355,6 +357,7 @@ export default function LoginLanding({
                             {loggingInProvider === 'naver' && <span role="status" className="absolute inset-0 flex items-center justify-center bg-[#03C75A] text-sm font-bold text-zinc-950">네이버 로그인 처리 중...</span>}
                         </m.button>
                     </div>
+                    {signInNotice && <p role="status" className="mt-3 rounded-xl bg-amber-50 p-3 text-sm leading-6 text-amber-900">{signInNotice}</p>}
                     <label className="mt-3 flex min-h-11 cursor-pointer items-center justify-center gap-2.5 text-sm font-semibold text-zinc-700"><input type="checkbox" checked={autoLogin} onChange={event => setAutoLogin(event.target.checked)} className="h-5 w-5 accent-brand-navy" />자동 로그인</label>
                     <p className="mt-3 flex items-start gap-2 rounded-2xl bg-brand-cream px-3 py-2.5 text-xs leading-5 text-zinc-600"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-navy" />가입만으로 크루 운영 권한이 생기지는 않아요. 크루 연결과 승인 상태를 차례대로 안내할게요.</p>
                     {onBrowseEvents && <button type="button" onClick={onBrowseEvents} className="mt-3 min-h-11 w-full rounded-xl border border-zinc-200 text-sm font-bold text-brand-navy">로그인 없이 이벤트 둘러보기</button>}
