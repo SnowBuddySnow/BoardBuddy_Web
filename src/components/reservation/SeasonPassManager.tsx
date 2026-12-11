@@ -1,9 +1,10 @@
-import { overlayMotion, dialogMotion } from '../../lib/motion';
+import { dialogMotion } from '../../lib/motion';
 import { m } from 'motion/react';
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, X } from "lucide-react";
 import SearchField from '../SearchField';
 import PageNav from '../PageNav';
+import { openModalDialog } from '../../lib/dialog';
 import {
   assignSeasonPasses,
   getMemberStayHistory,
@@ -30,79 +31,30 @@ function ManagementDialog({
   children: ReactNode;
   blocked?: boolean;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
+    openModalDialog(ref.current);
     ref.current?.focus();
     return () => previous?.focus();
   }, []);
   return (
-    <m.div {...overlayMotion}
-      className="absolute inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-3"
-      onClick={() => {
-        if (!blocked) onClose();
-      }}
-    >
-      <m.div {...dialogMotion}
-        ref={ref}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={id}
-        tabIndex={-1}
-        className="reservation-modal max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto outline-none"
-        onClick={(event) => event.stopPropagation()}
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && !blocked) {
-            event.stopPropagation();
-            onClose();
-          }
-          if (event.key !== "Tab") return;
-          const nodes = ref.current?.querySelectorAll<HTMLElement>(
-            "button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)",
-          );
-          if (!nodes?.length) {
-            event.preventDefault();
-            return;
-          }
-          const first = nodes[0],
-            last = nodes[nodes.length - 1];
-          if (
-            event.shiftKey &&
-            (document.activeElement === first ||
-              document.activeElement === ref.current)
-          ) {
-            event.preventDefault();
-            last.focus();
-          } else if (
-            !event.shiftKey &&
-            (document.activeElement === last ||
-              document.activeElement === ref.current)
-          ) {
-            event.preventDefault();
-            first.focus();
-          }
-        }}
-      >
+    <dialog ref={ref} role="dialog" aria-modal="true" aria-labelledby={id} tabIndex={-1}
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-xl overflow-y-auto bg-transparent p-0 outline-none backdrop:bg-slate-950/40"
+      onCancel={event => { event.preventDefault(); if (!blocked) onClose(); }}
+      onClick={event => { if (event.target === event.currentTarget && !blocked) onClose(); }}>
+      <m.div {...dialogMotion} className="reservation-modal w-full outline-none" onClick={event => event.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 id={id} className="text-lg font-bold text-[#162660]">
-            {title}
-          </h2>
-          <button
-            type="button"
-            disabled={blocked}
-            onClick={onClose}
-            aria-label="닫기"
-            className="flex h-10 w-10 shrink-0 items-center justify-center"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <h2 id={id} className="text-lg font-bold text-[#162660]">{title}</h2>
+          <button type="button" disabled={blocked} onClick={onClose} aria-label="닫기" className="flex h-11 w-11 shrink-0 items-center justify-center"><X className="h-5 w-5" /></button>
         </div>
         {children}
       </m.div>
-    </m.div>
+    </dialog>
   );
 }
+
 function StayHistory({
   crewId,
   memberId,
