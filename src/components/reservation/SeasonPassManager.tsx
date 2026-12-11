@@ -13,8 +13,10 @@ import {
   type StayHistoryItem,
 } from "../../services/seasonStays";
 import { getApiErrorMessage } from "../../lib/apiError";
-import { PASS_KINDS, passChange, passKindName } from "../../lib/passChange";
+import { PASS_KINDS, passChange } from "../../lib/passChange";
 import SeasonPassEditor from "./SeasonPassEditor";
+import PassFields from "./PassFields";
+import { draftForKind, passInput, validPassDraft, type PassDraft } from "../../lib/passDraft";
 import { CREW_MANAGER_LABEL, PASS_PERMISSION_NOTE } from "../../constants/crewRole";
 
 function ManagementDialog({
@@ -212,6 +214,7 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
     [person, setPerson] = useState<SeasonPassMember | null>(null);
   const [kind, setKind] = useState<string | null>(null),
     [busy, setBusy] = useState(false);
+  const [draft, setDraft] = useState<PassDraft>(draftForKind("5"));
   const lock = useRef(false);
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -244,14 +247,13 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
   const rows = data?.items ?? [];
   const pending = loading || query !== search.trim();
   const assign = async () => {
-    if (lock.current || !kind || !selected.length) return;
+    if (lock.current || !kind || !selected.length || !validPassDraft(draft)) return;
     lock.current = true;
     setBusy(true);
     setError("");
     try {
       const result = await assignSeasonPasses(crewId, selected, {
-        name: passKindName(kind),
-        totalNights: kind === "unlimited" ? null : Number(kind),
+        ...passInput(draft),
       });
       setMessage(`${result.updated}명의 이용권을 바꿨어요.`);
       setKind(null);
@@ -320,11 +322,12 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
                   if (!event.target.value) return;
                   setError("");
                   setKind(event.target.value);
+                  setDraft(draftForKind(event.target.value));
                 }}
                 className="min-h-10 appearance-none rounded-lg bg-white py-1.5 pl-3 pr-8 text-sm font-bold text-[#162660] disabled:opacity-60"
               >
                 <option value="">이용권 바꾸기</option>
-                {PASS_KINDS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                {[...PASS_KINDS, ["custom", "직접 입력"]].map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
               <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#162660]" />
             </label>
@@ -441,8 +444,9 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
             setError("");
           }}
         >
-          <p className="text-sm font-semibold text-[#162660]">
-            {passKindName(kind)}으로 바꿔요
+          <PassFields value={draft} onChange={setDraft} disabled={busy} />
+          <p className="mt-3 text-sm font-semibold text-[#162660]">
+            {draft.name.trim() || "이용권"}으로 바꿔요
           </p>
           <p className="mt-2 text-xs leading-5 text-slate-500">
             이번 시즌 이용권은 이미 쓰거나 예약한 박수는 그대로 두고 남은 박수를 다시 계산해요. 쓴 박수가 새 이용권보다 많으면 잔여는 0박이에요.
@@ -451,13 +455,14 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
             {rows
               .filter((row) => selected.includes(row.accountId))
               .map((row) => {
-                const change = passChange(row.pass, kind);
+                const change = passChange(row.pass, passInput(draft));
                 return (
                   <li key={row.accountId} className="px-3 py-2">
                     <span className="font-bold text-slate-900">{row.name}</span>
                     <span className="mt-0.5 block text-slate-600">
                       {change.from} → <b className="text-[#162660]">{change.to}</b> · 잔여 {change.remainingFrom} → <b className="text-[#162660]">{change.remainingTo}</b>
                     </span>
+                    {change.overCommitted && <span className="mt-1 block text-amber-800">사용·확정 박수가 새 한도보다 많습니다. 잔여 0박, 기존 예약 유지.</span>}
                     {change.renewal && (
                       <span className="mt-0.5 block text-slate-500">지난 시즌 이용권이라 새 시즌 이용권으로 새로 만들어져요.</span>
                     )}
@@ -472,7 +477,7 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
           )}
           <button
             type="button"
-            disabled={busy || !selected.length}
+            disabled={busy || !selected.length || !validPassDraft(draft)}
             onClick={() => void assign()}
             className="reservation-primary mt-4 min-h-11 w-full"
           >
