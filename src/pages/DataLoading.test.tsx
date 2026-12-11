@@ -376,6 +376,23 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
             expect(night('2026년 12월 20일').disabled).toBe(false);
         });
 
+        it('keeps a night selected through its opening instant and only submits after the server confirms', async () => {
+            vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
+            vi.setSystemTime(new Date('2026-12-13T14:59:58Z')); // 2 seconds before 2026-12-14 00:00 KST
+            nightFor = alwaysOpenFrom1213;
+            await act(async () => root.render(<Reservation initialDate="2026-12-20" onBack={vi.fn()} />));
+            expect(container.textContent).toContain('1일 선택');
+            // Past the opening instant the screen still holds the old answer: keep the night, lock submitting.
+            await act(async () => { await vi.advanceTimersByTimeAsync(2500); });
+            expect(container.textContent).toContain('1일 선택');
+            expect(Array.from(container.querySelectorAll('button')).filter(b => /예약 신청$/.test(b.textContent ?? '')).every(b => b.disabled)).toBe(true);
+            // The server now says it is open: the night stays selected and can be submitted.
+            nightFor = date => ({ ...alwaysOpenFrom1213(date), ...(date === '2026-12-20' ? { bookable: true, opensAt: null, unavailableReason: null } : {}) });
+            await act(async () => { await vi.advanceTimersByTimeAsync(1500); });
+            expect(container.textContent).toContain('1일 선택');
+            expect(night('2026년 12월 20일').disabled).toBe(false);
+        });
+
         it('says so and offers a retry when the nights cannot be loaded, and never submits an unconfirmed night', async () => {
             vi.setSystemTime(new Date('2026-12-13T03:00:00Z'));
             availabilityFails = true;

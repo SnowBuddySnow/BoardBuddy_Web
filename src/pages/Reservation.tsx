@@ -199,16 +199,32 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
         return remaining > 0 && remaining <= PRE_OPEN_WAIT_MS;
     };
     const canSelectDay = (day: number) => isDayAvailable(day) || opensSoon(day);
+    // The opening instant has passed but the answer on screen is still "not open yet": the server's
+    // newer answer is on its way, so the date is neither droppable nor submittable until it arrives.
+    const awaitsFreshAnswer = (day: number) => {
+        const at = opensAtMs(day);
+        return at != null && at <= Date.now();
+    };
     // A date carried over from another screen (crew calendar, my calendar, an old link) may not be
     // bookable here; drop it once the server has said so instead of offering to submit it.
-    const unselectableDays = selectedDays.filter(day => availabilityOf(day) && !canSelectDay(day)).join(',');
+    const unselectableDays = selectedDays.filter(day => availabilityOf(day) && !canSelectDay(day) && !awaitsFreshAnswer(day)).join(',');
     useEffect(() => {
         if (!unselectableDays) return;
         const drop = unselectableDays.split(',').map(Number);
         setSelectedDays(days => days.filter(day => !drop.includes(day)));
     }, [unselectableDays]);
     // Until the server has answered for a selected night, submitting it would only be a guess.
-    const selectionUnconfirmed = selectedDays.some(day => !availabilityOf(day));
+    const selectionUnconfirmed = selectedDays.some(day => !availabilityOf(day) || awaitsFreshAnswer(day));
+    // Ask again right after the earliest selected night opens, instead of waiting for the banner.
+    const nextSelectedOpenMs = selectedDays.reduce<number | null>((soonest, day) => {
+        const at = opensAtMs(day);
+        return at != null && (soonest == null || at < soonest) ? at : soonest;
+    }, null);
+    useEffect(() => {
+        if (nextSelectedOpenMs == null) return;
+        const timer = window.setTimeout(() => setAvailabilityReload(value => value + 1), Math.max(nextSelectedOpenMs - Date.now(), 0) + 1000);
+        return () => window.clearTimeout(timer);
+    }, [nextSelectedOpenMs, availabilityByCrew]);
     const waitsForOpening = selectedDays.some(opensSoon);
 
     // The earliest not-yet-open date in view and when it opens, for the countdown banner.
