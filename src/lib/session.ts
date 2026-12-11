@@ -1,3 +1,4 @@
+export const AUTH_SESSION_EXPIRED = 'boardbuddy:session-expired';
 export const SESSION_KEYS = {
     accessToken: 'accessToken',
     refreshToken: 'refreshToken',
@@ -102,6 +103,7 @@ export const expireAuthSession = () => {
     clearAuthSession();
     setAutoLoginPreference(autoLogin);
     localStorage.setItem(SESSION_KEYS.signInNotice, 'expired');
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event(AUTH_SESSION_EXPIRED));
 };
 
 export const getSignInNotice = () => localStorage.getItem(SESSION_KEYS.signInNotice) === 'expired'
