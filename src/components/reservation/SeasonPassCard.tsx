@@ -158,6 +158,10 @@ export default function SeasonPassCard({
           </p>
         ) : (
           <>
+            <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+              <div><p className="text-xs font-semibold text-slate-500">잔여 박수</p><p className="mt-1 text-3xl font-black text-brand-navy">{pass.remainingNights == null ? '무제한' : `${pass.remainingNights}박`}</p></div>
+              <dl className="grid grid-cols-2 gap-4 text-xs text-slate-600"><div><dt>이용 완료</dt><dd className="mt-1 text-sm font-bold text-brand-navy">{pass.usedNights}박</dd></div><div><dt>확정 예약</dt><dd className="mt-1 text-sm font-bold text-brand-navy">{pass.reservedNights}박</dd></div></dl>
+            </div>
             <PassUsage pass={pass} />
             <p className="mt-2.5 text-xs leading-5 text-slate-500">
               {pass.endsOn ? `${dateLabel(pass.endsOn)}까지 사용할 수 있어요. ` : ""}대기는 차감하지 않으며, 잔여 박수가 없으면 승격이 보류돼요.
