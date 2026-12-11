@@ -1,5 +1,6 @@
 import { overlayMotion } from '../lib/motion';
 import PersonalCalendarPreview from '../components/PersonalCalendarPreview';
+import ResortShortcuts from '../components/ResortShortcuts';
 import NextStayCard from '../components/reservation/NextStayCard';
 import { m, AnimatePresence } from 'motion/react';
 import KpiStat from '../components/KpiStat';
@@ -190,6 +191,7 @@ export default function Home({
                                     </span>
                                     <span className="text-xl font-black text-zinc-800">{weather ? Math.round(weather.temperature) : '--'}°</span>
                                 </div>
+                                <ResortShortcuts />
                             </section>
                         )}
 
