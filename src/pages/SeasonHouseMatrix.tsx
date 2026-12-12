@@ -506,7 +506,7 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
       '크루원',
       m.name,
       '',
-      m.pass ? `${m.pass.name}(${m.pass.remainingNights ?? '무제한'})` : '미등록',
+      m.pass ? `${m.pass.name}(${m.pass.passType === 'PAYG' ? '방문 시 정산' : m.pass.remainingNights ?? '무제한'})` : '미등록',
       m.pass?.passCharge ? CHARGE_STATUS_LABELS[m.pass.passCharge.paymentStatus] : '',
       String(m.penaltyPoints),
       ...weekStructure.daysWithWeek.map((d) => {
@@ -893,12 +893,12 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
                 {filteredMembers.map((member) => {
                   const passText = !member.pass
                     ? '–'
-                    : member.pass.totalNights == null
+                    : member.pass.passType === 'PAYG' ? '방문형' : member.pass.totalNights == null
                     ? '무제한'
                     : `${member.pass.remainingNights ?? 0}/${member.pass.totalNights}`;
                   const passSpoken = !member.pass
                     ? '이용권 없음'
-                    : member.pass.totalNights == null
+                    : member.pass.passType === 'PAYG' ? `${member.pass.name} 1박 ${member.pass.perNightFeeKrw.toLocaleString()}원` : member.pass.totalNights == null
                     ? `${member.pass.name} 무제한`
                     : `${member.pass.name} ${member.pass.totalNights}박 중 ${member.pass.remainingNights ?? 0}박 남음`;
                   const passChargeStatus = member.pass?.passCharge?.paymentStatus;

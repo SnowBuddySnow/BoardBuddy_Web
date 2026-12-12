@@ -232,6 +232,7 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                 guestEnabled: draft.guestEnabled ?? undefined,
                 guestApprovalMode: draft.guestApprovalMode ?? undefined,
                 guestPerNightFeeKrw: draft.guestPerNightFeeKrw == null ? undefined : Math.max(0, parseUnsignedInt(draft.guestPerNightFeeKrw, 0)),
+                paygPerNightFeeKrw: draft.paygPerNightFeeKrw == null ? undefined : Math.max(0, parseUnsignedInt(draft.paygPerNightFeeKrw, 0)),
               }
             : {}),
         });
@@ -678,6 +679,35 @@ export default function SeasonHouseSettings({ onBack, onSaved }: SeasonHouseSett
                                 className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs"
                               />
                             </label>
+                            <label className="text-xs font-semibold text-zinc-700">
+                              방문형 이용권 1박 이용금 (원)
+                              <input
+                                aria-label="방문형 이용권 1박 이용금 (원)"
+                                type="text"
+                                inputMode="numeric"
+                                value={draft.paygPerNightFeeKrw ?? '0'}
+                                onChange={(e) =>
+                                  setCrewDrafts((prev) => ({
+                                    ...prev,
+                                    [crew.crewId]: {
+                                      ...draft,
+                                      paygPerNightFeeKrw: sanitizeUnsignedInt(e.target.value),
+                                    },
+                                  }))
+                                }
+                                onBlur={() =>
+                                  setCrewDrafts((prev) => ({
+                                    ...prev,
+                                    [crew.crewId]: {
+                                      ...draft,
+                                      paygPerNightFeeKrw: String(Math.max(0, parseUnsignedInt(draft.paygPerNightFeeKrw ?? '', 0))),
+                                    },
+                                  }))
+                                }
+                                className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs"
+                              />
+                            </label>
+                            <p className="text-xs leading-5 text-zinc-500 sm:col-span-3">방문형은 선불 박수 없이 이용할 때마다 정산하는 부원용 이용권이에요. 요금 변경은 새 예약부터 적용되며, 이미 기록된 정산 금액은 유지돼요.</p>
 
                             <label className="text-xs font-semibold text-zinc-700 sm:col-span-2">
                               게스트 승인 방식

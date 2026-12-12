@@ -54,6 +54,7 @@ export interface StayChargeView {
 }
 
 export interface PassCellSummary {
+  passType?: "ALLOWANCE" | "PAYG";
   passId: number;
   planId: number | null;
   name: string;

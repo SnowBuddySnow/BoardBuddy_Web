@@ -9,6 +9,7 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
     // A pass holder's stay has nothing to collect, so it carries no settlement.
     state.seedReservation = { participantName: '가상 부원', reservationId: 77, participantAccountId: 99102, status: 'CONFIRMED', paymentStatus: null, settlementStatus: null, settlementUpdatedAt: null, managerMemo: null };
     state.signupEmailProofs = {};
+    state.paygNightFeeKrw = 17000;
     state.seasonPasses = {}; state.stayAnnouncements = []; state.notifications = [];
     state.delayBookingMs = 0;
     state.policy = {version:0,active:true, dailyCapacity:20, capacityLimited:true, teachingEnabled:true, openDayOfWeek:'WEDNESDAY',openTimeKst:'20:00:00',openOffsetDays:7,bookingWindowDays:7,windowCountVersion:2,cancelCutoffDayOffset:0,cancelCutoffTimeKst:'04:00:00',guestEnabled:true,guestApprovalMode:'INVITE_REQUIRED',guestDailyCapacity:3,guestPerNightFeeKrw:25000};
@@ -19,7 +20,7 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
         const pass=state.seasonPasses[id];if(!pass)return {registered:false,name:null,startsOn:null,endsOn:null,totalNights:null,usedNights:0,reservedNights:0,remainingNights:null};
         const committed=state.bookings.filter(item=>item.participantAccountId===id&&item.status==='CONFIRMED');
         const usedNights=committed.filter(item=>item.stayCompleted).length,reservedNights=committed.length-usedNights;
-        return {...pass,usedNights,reservedNights,remainingNights:pass.totalNights==null?null:Math.max(0,pass.totalNights-usedNights-reservedNights)};
+        return {...pass,passType:pass.passType??'ALLOWANCE',paygPerNightFeeKrw:state.paygNightFeeKrw,perNightFeeKrw:pass.passType==='PAYG'?state.paygNightFeeKrw:0,usedNights,reservedNights,remainingNights:pass.totalNights==null?null:Math.max(0,pass.totalNights-usedNights-reservedNights)};
     };
     const savePass = (id, body) => { const existing = state.seasonPasses[id]; return { ...body, registered: true, startsOn: body.startsOn ?? existing?.startsOn ?? '2026-10-01', endsOn: body.endsOn ?? existing?.endsOn ?? '2027-03-31' }; };
     // WebKit reports a same-origin fetch it cancelled (the page navigated or re-rendered mid-request) as a page
@@ -109,19 +110,19 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
         if (path === '/notifications/unread-count') return respond({ count: 0 });
         if (path === '/notifications') return respond({ items: state.notifications, unreadCount: state.notifications.filter(item=>!item.read).length });
         if (/^\/notifications\/\d+\/read$/.test(path) && method === 'PATCH') { state.notifications.find(item=>item.id===Number(path.split('/')[2])).read=true; state.stayAnnouncements.filter(item=>item.id===Number(path.split('/')[2])).forEach(item=>item.recipients.filter(recipient=>recipient.accountId===99101).forEach(recipient=>recipient.read=true)); return respond(null); }
-        if (path === '/crews/17/season-stays/passes') {
+        if (path === '/crews/17/season-stays/passes' || path === '/crews/17/season-stays/passes/payg') {
             if (!['CREW_CAPTAIN','CREW_MANAGER'].includes(state.role)) return respond(null,403);
             if(method==='PUT') {
                 const body=request.postDataJSON();
                 if(state.passAssignmentError)return respond(null,400,'이미 확정된 박수보다 적게 설정할 수 없습니다.');
                 if(!body.memberIds.length||body.memberIds.some(id=>![99101,99102].includes(id)))return respond(null,403);
-                body.memberIds.forEach(id=>{state.seasonPasses[id]=savePass(id,{name:body.name,totalNights:body.totalNights});});
+                body.memberIds.forEach(id=>{state.seasonPasses[id]=savePass(id,{name:body.name,totalNights:body.totalNights,passType:body.passType});});
                 state.writes.push({path,body});return respond({updated:body.memberIds.length});
             }
             const all=[{accountId:99101,name:'가상 회원',studentNumber:'20260001',role:state.role},{accountId:99102,name:'가상 부원',studentNumber:'20260002',role:'CREW_MEMBER'}];
             const query=url.searchParams.get('query')??'';const page=Number(url.searchParams.get('page')??0),size=Number(url.searchParams.get('size')??30);
             const filtered=all.filter(item=>item.name.includes(query)||item.studentNumber.includes(query));
-            return respond({items:filtered.slice(page*size,(page+1)*size).map(item=>({...item,pass:passView(item.accountId),completedNights:state.bookings.filter(booking=>booking.participantAccountId===item.accountId&&booking.status==='CONFIRMED'&&booking.stayCompleted).length})),total:filtered.length,page,size});
+            return respond({paygPerNightFeeKrw:state.paygNightFeeKrw,items:filtered.slice(page*size,(page+1)*size).map(item=>({...item,pass:passView(item.accountId),completedNights:state.bookings.filter(booking=>booking.participantAccountId===item.accountId&&booking.status==='CONFIRMED'&&booking.stayCompleted).length})),total:filtered.length,page,size});
         }
         if (/^\/crews\/17\/season-stays\/passes\/\d+\/history$/.test(path)) {
             if(!['CREW_CAPTAIN','CREW_MANAGER'].includes(state.role))return respond(null,403);
@@ -130,13 +131,13 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
             return respond({items:items.slice(page*size,(page+1)*size),total:items.length,page,size});
         }
         if (path.includes('/season-stays/pass')) {
-            const id = path.endsWith('/pass') ? 99101 : Number(path.split('/').pop());
+            const id = path.endsWith('/pass') ? 99101 : Number(path.split('/').at(path.endsWith('/payg') ? -2 : -1));
             if (method === 'PUT') { if(!['CREW_CAPTAIN','CREW_MANAGER'].includes(state.role))return respond(null,403); state.seasonPasses[id] = savePass(id,request.postDataJSON()); }
             const pass = state.seasonPasses[id];
             if (!pass) return respond({registered:false});
             const usedNights=state.bookings.filter(item=>item.participantAccountId===id&&item.status==='CONFIRMED'&&item.stayCompleted).length;
             const reservedNights=state.bookings.filter(item=>item.participantAccountId===id&&item.status==='CONFIRMED'&&!item.stayCompleted).length;
-            return respond({...pass, usedNights, reservedNights, remainingNights:pass.totalNights==null?null:Math.max(0,pass.totalNights-usedNights-reservedNights)});
+            return respond(passView(id));
         }
         if (path === '/crews/17/season-stays/announcements') {
             if (state.role !== 'CREW_CAPTAIN') return respond(null,403);

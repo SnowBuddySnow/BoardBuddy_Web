@@ -434,4 +434,17 @@ describe('SeasonHouseSettings', () => {
     }));
   });
 
+  it('saves the crew PAYG rate with its version and never exposes a partner rate editor', async () => {
+    await act(async () => root.render(<SeasonHouseSettings onBack={vi.fn()} />));
+    const inputs = container.querySelectorAll<HTMLInputElement>('[aria-label="방문형 이용권 1박 이용금 (원)"]');
+    expect(inputs).toHaveLength(1);
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(inputs[0], '17000');
+      inputs[0].dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const save = Array.from(container.querySelectorAll('button')).find(b => b.textContent?.trim() === '크루 설정 저장')!;
+    await act(async () => save.click());
+    expect(mocks.updateSeasonHouseCrewLink).toHaveBeenLastCalledWith(50, 10, expect.objectContaining({ expectedVersion: 3, paygPerNightFeeKrw: 17000 }));
+  });
+
 });

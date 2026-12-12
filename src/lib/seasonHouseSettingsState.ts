@@ -4,6 +4,7 @@ export type CrewDraft = Pick<ConnectedCrewView, 'badgeColor' | 'teachingEnabled'
   guaranteedCapacity: string;
   displayLabel: string;
   guestPerNightFeeKrw: string | null;
+  paygPerNightFeeKrw: string | null;
 };
 export type CrewDrafts = Record<number, CrewDraft>;
 interface Draft<T> { base: T; value: T; version: number }
@@ -22,6 +23,7 @@ const crewDraft = (c: ConnectedCrewView): CrewDraft => ({
   guestEnabled: c.guestEnabled,
   guestApprovalMode: c.guestApprovalMode,
   guestPerNightFeeKrw: c.guestPerNightFeeKrw == null ? null : String(c.guestPerNightFeeKrw),
+  paygPerNightFeeKrw: c.paygPerNightFeeKrw == null ? null : String(c.paygPerNightFeeKrw),
 });
 const draft = <T>(value: T, version: number): Draft<T> => ({ base: value, value, version });
 export const draftDirty = <T>(d: Draft<T>): boolean => JSON.stringify(d.base) !== JSON.stringify(d.value);
