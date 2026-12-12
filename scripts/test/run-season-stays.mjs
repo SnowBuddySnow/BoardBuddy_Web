@@ -218,6 +218,11 @@ try {
         await page.getByRole('group',{name:'이용권 종류',exact:true}).getByRole('button',{name:'방문형 이용권',exact:true}).click();
         await page.getByText('우리 크루 1박 이용금 17,000원 · 시즌방 설정에서 변경할 수 있어요.',{exact:true}).waitFor();
         await fits();
+        await page.waitForFunction(() => {
+          const modal = document.querySelector('dialog .reservation-modal');
+          return modal && Number(getComputedStyle(modal).opacity) > 0.99;
+        });
+        await fits();
         await page.screenshot({path:`${root}/output/playwright/payg-pass-editor-${name}-${width}.png`});
         await page.getByRole('button',{name:'이용권 저장',exact:true}).click();
         await page.getByText('이용권을 저장했습니다.',{exact:true}).waitFor();
@@ -246,12 +251,14 @@ try {
         await bulk.getByRole('button',{name:'2명 이용권 바꾸기',exact:true}).click();
         await page.getByText('2명의 이용권을 바꿨어요.',{exact:true}).waitFor();
         assert(state.seasonPasses[99101].totalNights===null&&state.seasonPasses[99102].totalNights===null,'Bulk unlimited assignment failed');
+        await page.getByRole('list',{name:'부원 이용권 목록',exact:true}).getByText('풀상주권',{exact:true}).first().waitFor();
         await page.getByRole('checkbox',{name:'현재 목록 전체 선택',exact:true}).check();
         await page.getByRole('combobox',{name:'바꿀 이용권',exact:true}).selectOption('payg');
         await page.getByRole('dialog').getByText('우리 크루 1박 이용금 17,000원 · 시즌방 설정에서 변경할 수 있어요.',{exact:true}).waitFor();
         await page.getByRole('dialog').getByRole('button',{name:'2명 이용권 바꾸기',exact:true}).click();
         await page.getByText('2명의 이용권을 바꿨어요.',{exact:true}).waitFor();
         assert([99101,99102].every(id=>state.seasonPasses[id].passType==='PAYG'),'Bulk PAYG assignment failed');
+        await page.getByRole('list',{name:'부원 이용권 목록',exact:true}).getByText('방문형 이용권',{exact:true}).first().waitFor();
 
         await page.getByRole('checkbox',{name:'현재 목록 전체 선택',exact:true}).check();
         await page.getByRole('combobox',{name:'바꿀 이용권',exact:true}).selectOption('10');
