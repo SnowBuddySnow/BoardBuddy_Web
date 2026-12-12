@@ -73,4 +73,12 @@ describe('season guest self booking', () => {
         await act(async () => button('예약 결과 새로고침').click());
         expect(day(14)).toBeNull(); expect(container.textContent).toContain('같은 휴대전화로 다시 인증');
     });
+    it('accepts an international-format Korean number from mobile autofill', async () => {
+        await fill('휴대전화번호', '+82 10-1234-5678');
+        await act(async () => container.querySelector<HTMLInputElement>('input[type=checkbox]')!.click());
+        expect(button('인증번호 받기').disabled).toBe(false);
+        await act(async () => button('인증번호 받기').click());
+        expect(api.startSeasonGuestPhone).toHaveBeenCalledExactlyOnceWith(token, '+82 10-1234-5678', true);
+    });
+
 });
