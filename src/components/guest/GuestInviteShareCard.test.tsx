@@ -179,4 +179,16 @@ describe('GuestInviteShareCard', () => {
         );
         expect(container.querySelector('img')!.getAttribute('src')).toBe('data:image/png;base64,synthetic-guest-qr');
     });
+    it('lets the sender revoke a season invitation after its guest verified', async () => {
+        api.listMyGuestInvitations.mockResolvedValue([{ id: 'used-season', targetType: 'SEASON', status: 'USED', expiresAt: '2026-12-15T12:00:00', usedAt: '2026-12-12T12:00:00' }]);
+        api.revokeGuestInvitation.mockResolvedValue(undefined);
+        await act(async () => root.render(<GuestInviteShareCard destination={{ type: 'SEASON', id: 12 }} title="시즌방 초대" description="게스트 직접 예약" />));
+        const button = (text: string) => Array.from(container.querySelectorAll('button')).find(node => node.textContent?.includes(text))!;
+        await act(async () => button('내가 만든 초대 링크 보기').click());
+        expect(container.textContent).toContain('사용 완료');
+        await act(async () => button('회수').click());
+        expect(api.revokeGuestInvitation).toHaveBeenCalledExactlyOnceWith('used-season');
+        expect(container.textContent).toContain('회수됨');
+    });
+
 });

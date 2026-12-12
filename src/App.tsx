@@ -50,6 +50,7 @@ import { linkNonMemberConversion } from './services/nonMemberEvent';
 
 // Keep login/home immediate; fetch heavier screens only when their existing route is entered.
 const Reservation = lazy(() => import('./pages/Reservation'));
+const SeasonGuestReservation = lazy(() => import('./pages/SeasonGuestReservation'));
 const SeasonHouseMatrix = lazy(() => import('./pages/SeasonHouseMatrix'));
 const SeasonHouseSettings = lazy(() => import('./pages/SeasonHouseSettings'));
 const SeasonHouseInvite = lazy(() => import('./pages/SeasonHouseInvite'));
@@ -144,7 +145,7 @@ function App() {
   const [selectedEventId, setSelectedEventId] = useState<number | null>(() => {
     return readNavigation().eventId;
   });
-  const [guestCrewId, setGuestCrewId] = useState<number | null>(null);
+  const [guestInviteToken, setGuestInviteToken] = useState<string | null>(null);
   const [pendingGuestCode, setPendingGuestCode] = useState<string | null>(() => readGuestInvitationEntryFromUrl());
   const [isGuestEventApplication, setIsGuestEventApplication] = useState(false);
   const [selectedGroupId, setSelectedGroupId] = useState<number | null>(() => readNavigation().groupId);
@@ -217,7 +218,7 @@ function App() {
   const [eventManagerGuideReturnVisible, setEventManagerGuideReturnVisible] = useState(false);
   const isDesktop = useDesktopViewport();
   const usedDesktopLanding = useRef(false);
-  const shouldLoadPermissions = !['login', 'user_info', 'profile_type_confirmation', 'student_verification', 'crew_invite', 'season_house_invite', 'public_events', 'public_event', 'non_member_lookup', 'privacy_policy', 'terms_of_service'].includes(currentView);
+  const shouldLoadPermissions = !['guest_access', 'guest_reservation', 'login', 'user_info', 'profile_type_confirmation', 'student_verification', 'crew_invite', 'season_house_invite', 'public_events', 'public_event', 'non_member_lookup', 'privacy_policy', 'terms_of_service'].includes(currentView);
   const operatingMode = getOperatingMode();
   const operatingFeatures = getOperatingFeatures(operatingMode);
   const seasonHouseAvailable = operatingFeatures.season
@@ -425,11 +426,8 @@ function App() {
   // Event management and host groups are 운영 센터 work: on PC they keep the same sidebar layout (#95, A01·A18).
   const desktopShellDashboardViews: View[] = ['dashboard_parties', 'dashboard_groups'];
   const isManagementView = isDashboardView || ['operations_center', 'crew_permissions', 'crew_settings', 'season_house_matrix', 'season_house_settings', 'season_passes'].includes(currentView);
-  const isPublicGuestFlow = !getAccessToken() && (
-    currentView === 'guest_access'
-    || currentView === 'guest_reservation'
-    || (currentView === 'event_detail' && isGuestEventApplication)
-  );
+  const isPublicGuestFlow = currentView === 'guest_access' || currentView === 'guest_reservation'
+    || (!getAccessToken() && currentView === 'event_detail' && isGuestEventApplication);
   // Guest invite is a tool, not a place under one tab: no bottom tab looks selected there (#14).
   const activeTab = isManagementView || currentView === 'guest_invite_send' ? null : viewTabs[currentView] || 'home';
   // Event and host group lists are 운영 센터 screens, so phones keep the account bar and bottom menu there too.
@@ -552,16 +550,6 @@ function App() {
       );
     }
 
-    if (currentView === 'guest_reservation' && crewDetail?.seasonHouseGuestEnabled === false) {
-      return (
-        <FeatureUnavailable
-          title="시즌방 게스트 예약을 이용할 수 없습니다"
-          description="이 크루는 현재 시즌방 게스트 예약을 사용하지 않습니다."
-          onBack={() => setCurrentView('guest_access')}
-        />
-      );
-    }
-
     if (offSeasonViews.includes(currentView) && !operatingFeatures.offSeason) {
       return (
         <FeatureUnavailable
@@ -678,16 +666,14 @@ function App() {
       case 'reservation':
         return <Reservation initialDate={selectedStayDate} onDateChange={setSelectedStayDate} onBack={() => openStay('season_calendar')} />;
       case 'guest_reservation':
-        return <Reservation initialDate={selectedStayDate} onDateChange={setSelectedStayDate} onBack={() => setCurrentView('guest_access')} isGuest={true} guestCrewId={guestCrewId ?? undefined} />;
+        return <SeasonGuestReservation key={guestInviteToken} token={guestInviteToken} onBack={() => setCurrentView('guest_access')} />;
       case 'guest_access':
         return <GuestAccess
           onBack={() => setCurrentView(getAccessToken() ? 'home' : 'login')}
-          onSeasonHouseAccess={(crewId) => { setGuestCrewId(crewId); setCurrentView('guest_reservation'); }}
+          onSeasonHouseAccess={(token) => { setGuestInviteToken(token); setCurrentView('guest_reservation'); }}
           onEventAccess={openGuestEventApplication}
           seasonAvailable={operatingFeatures.season}
           offSeasonAvailable={operatingFeatures.offSeason}
-          seasonBookingCrewId={hasCrew && !hasPendingCrewApplication ? crewDetail?.crew_id ?? null : null}
-          seasonGuestEnabled={crewDetail?.seasonHouseGuestEnabled !== false}
           initialCode={pendingGuestCode}
           accessResolved={crewAccessResolved}
           onInitialCodeConsumed={() => setPendingGuestCode(null)}
@@ -698,7 +684,7 @@ function App() {
       case 'season_passes':
         return <SeasonPasses onBack={() => setCurrentView('operations_center')} />;
       case 'guest_invite_send':
-        return <GuestInviteSend crewId={crewDetail?.crew_id ?? null} enabled={seasonHouseAvailable && crewDetail?.seasonHouseGuestEnabled !== false} onBack={() => setCurrentView('home')} onProxyBook={() => { setGuestCrewId(crewDetail?.crew_id ?? null); setCurrentView('guest_reservation'); }} />;
+        return <GuestInviteSend crewId={crewDetail?.crew_id ?? null} enabled={seasonHouseAvailable && crewDetail?.seasonHouseGuestEnabled !== false} onBack={() => setCurrentView('home')} />;
       case 'season_house_matrix':
         return (
           <SeasonHouseMatrix
