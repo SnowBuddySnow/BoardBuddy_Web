@@ -40,7 +40,7 @@ export const installOnboardingBoundary = async (page, { origin = 'http://127.0.0
         state.traffic.push({ path, method });
         if (path === '/feature-flags' && method === 'GET') return route.fulfill({
             status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
-            body: JSON.stringify({ flags: {} }),
+            body: JSON.stringify({ flags: { 'season-guest-self-booking': true } }),
         });
         const respond = (data, status = 200, message = 'Synthetic scenario') => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify({ code: status, message, data }) });
         if (path === '/public/crew-invitations/preview') {
