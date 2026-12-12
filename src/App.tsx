@@ -115,7 +115,8 @@ function App() {
 
   const [currentView, setCurrentView] = useState<View>(() => getInitialView());
   useEffect(() => {
-    const expired = () => setCurrentView('login');
+    // Guest OTP proofs and drafts are independent of account sessions in other tabs.
+    const expired = () => setCurrentView(view => view === 'guest_access' || view === 'guest_reservation' ? view : 'login');
     const storage = (event: StorageEvent) => { if (event.storageArea === localStorage && event.key === 'accessToken' && event.newValue === null) expired(); };
     window.addEventListener('boardbuddy:session-expired', expired);
     window.addEventListener('storage', storage);
