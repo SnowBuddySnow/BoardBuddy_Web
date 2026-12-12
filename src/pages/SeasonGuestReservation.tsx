@@ -101,6 +101,7 @@ export default function SeasonGuestReservation({ token, onBack }: { token: strin
         setReceipts(current => [...current.filter(item => !result.some(next => next.success && next.date === item.date)),
             ...result.filter(item => item.success).map(item => ({ date: item.date, reservationCode: item.reservationCode ?? '', status: item.status ?? '', waitlistPosition: item.waitlistPosition ?? null }))]);
         setSelected(failed.map(item => item.date)); setConsentKey('');
+        if (failed.some(item => item.verificationRequired)) setExpired(true);
         if (failed.length) setError(failed.map(item => `${item.date}: ${item.message || '예약 실패'}`).join('\n'));
         setNotice(result.some(item => item.success) ? '예약 결과를 확인해 주세요. 대기·승인 대기는 확정 예약이 아니에요.' : '접수된 날짜가 없어요. 안내를 확인한 뒤 다시 신청해 주세요.');
     });
@@ -149,13 +150,13 @@ export default function SeasonGuestReservation({ token, onBack }: { token: strin
                     <StayPolicyConsent dates={selected} checked={consentKey === selectionKey && selected.length > 0} onChange={checked => setConsentKey(checked ? selectionKey : '')} disabled={busy} />
                     <button type="button" className="reservation-primary min-h-12 w-full" disabled={busy || !selected.length || consentKey !== selectionKey || availability?.month !== monthStart} onClick={() => void book()}>{busy ? '예약 처리 중…' : `${selected.length}박 예약 신청`}</button>
                 </section>
-                <section className="reservation-panel space-y-3" aria-label="내 게스트 예약 결과">
+            </>}
+            {verified && <section className="reservation-panel space-y-3" aria-label="내 게스트 예약 결과">
                     <h2 className="font-bold">예약 결과</h2>
                     {receipts.length === 0 ? <p className="text-sm text-slate-600">아직 신청한 숙박일이 없어요.</p> : <ul className="space-y-3">{receipts.slice().sort((a, b) => a.date.localeCompare(b.date)).map(item => <li key={item.reservationCode} className="rounded-xl bg-slate-50 p-3 text-sm"><strong>{item.date} · {labels[item.status] || item.status}</strong>{item.waitlistPosition && <span> · 대기 {item.waitlistPosition}번</span>}<p className="mt-1 text-slate-500">예약번호 {item.reservationCode}</p></li>)}</ul>}
-                    <button type="button" className="reservation-secondary min-h-12 w-full" disabled={busy} onClick={() => void perform(async () => setReceipts(await getSeasonGuestReservations(verified.bookingToken)))}>예약 결과 새로고침</button>
+                    <button type="button" className="reservation-secondary min-h-12 w-full" disabled={busy || expired} onClick={() => void perform(async () => setReceipts(await getSeasonGuestReservations(verified.bookingToken)))}>예약 결과 새로고침</button>
                     <p className="text-xs leading-5 text-slate-500">예약 결과를 보관해 주세요. 변경·취소는 초대한 크루 운영진에게 예약번호와 함께 문의해 주세요. 이 링크에서 같은 휴대전화로 다시 인증하면 결과를 확인할 수 있어요.</p>
-                </section>
-            </>}
+                </section>}
         </div>
         <ApplicationQueueNotice view={admission.view} onCancel={admission.cancel} />
     </ReservationLayout>;

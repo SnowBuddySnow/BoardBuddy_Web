@@ -67,6 +67,22 @@ describe('season guest self booking', () => {
         expect(day(15).getAttribute('aria-pressed')).toBe('true'); expect(day(14).disabled).toBe(true);
         expect(button('1박 예약 신청').disabled).toBe(true);
     });
+    it('keeps successful receipts visible when verification expires between dates', async () => {
+        await verify(); await act(async () => { day(14).click(); day(15).click(); });
+        await act(async () => container.querySelector<HTMLInputElement>('input[type=checkbox]')!.click());
+        api.reserveSeasonGuest.mockResolvedValue([
+            { date: '2026-12-14', success: true, status: 'CONFIRMED', reservationCode: 'RE-before-expiry' },
+            { date: '2026-12-15', success: false, message: '인증 만료', verificationRequired: true },
+        ]);
+        await act(async () => button('2박 예약 신청').click());
+        expect(day(14)).toBeNull();
+        expect(container.textContent).toContain('같은 휴대전화로 다시 인증');
+        expect(container.textContent).toContain('예약번호 RE-before-expiry');
+        expect(container.textContent).toContain('2026-12-15: 인증 만료');
+        expect(button('예약 결과 새로고침').disabled).toBe(true);
+        // An unsuccessful lookup after expiry must not replace the visible successful result.
+        expect(api.getSeasonGuestReservations).toHaveBeenCalledTimes(1);
+    });
     it('returns to verification on an expired proof instead of allowing another booking', async () => {
         await verify();
         api.getSeasonGuestReservations.mockRejectedValue({ isAxiosError: true, response: { status: 403, data: { message: '인증 만료' } } });
