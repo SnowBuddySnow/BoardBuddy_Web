@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { transferCrewCaptain } from '../services/crewPermissions';
 import { getApiErrorMessage } from '../lib/apiError';
 
@@ -6,17 +6,22 @@ interface Props { crewId: number; accountId: number; name: string; onTransferred
 
 export default function CrewCaptainTransfer({ crewId, accountId, name, onTransferred }: Props) {
   const [confirming, setConfirming] = useState(false);
+  const submitting = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const transfer = async () => {
-    if (busy) return;
+    if (submitting.current) return;
+    submitting.current = true;
     setBusy(true); setError('');
     try {
       await transferCrewCaptain(crewId, accountId);
       onTransferred();
     } catch (cause) {
       setError(getApiErrorMessage(cause) || '크루장을 넘기지 못했어요. 현재 역할을 확인한 뒤 다시 시도해 주세요.');
-    } finally { setBusy(false); }
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
   };
   if (!confirming) return <button type="button" onClick={() => setConfirming(true)} className="min-h-10 rounded-xl border border-amber-300 px-3 text-sm font-bold text-amber-900">크루장 넘기기</button>;
   return <section aria-labelledby="captain-transfer-title" className="w-full space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-3">

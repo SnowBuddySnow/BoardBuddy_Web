@@ -16,7 +16,9 @@ it('requires confirmation, can cancel, and prevents duplicate requests while pen
   await click('크루장 넘기기'); expect(transfer).not.toHaveBeenCalled();
   expect(host.textContent).toContain('나는 크루 매니저로 남아요');
   await click('취소'); expect(transfer).not.toHaveBeenCalled();
-  await click('크루장 넘기기'); await click('확인하고 넘기기');
+  await click('크루장 넘기기');
+  const confirm = [...host.querySelectorAll('button')].find(b => b.textContent === '확인하고 넘기기')!;
+  await act(async () => { confirm.click(); confirm.click(); });
   expect(transfer).toHaveBeenCalledExactlyOnceWith(17, 2);
   expect([...host.querySelectorAll('button')].every(button => button.disabled)).toBe(true);
   await act(async () => finish()); expect(done).toHaveBeenCalledOnce();
