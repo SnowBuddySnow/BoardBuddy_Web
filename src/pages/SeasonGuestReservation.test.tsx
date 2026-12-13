@@ -47,6 +47,19 @@ describe('season guest self booking', () => {
         expect(api.reserveSeasonGuest).toHaveBeenCalledExactlyOnceWith(proof, ['2026-12-14'], 'ticket');
         expect(container.textContent).toContain('운영진 승인 대기'); expect(container.textContent).toContain('예약번호 RE-1');
     });
+    it('keeps dates and consent for retry without an error when the guest leaves the queue', async () => {
+        await verify();
+        await act(async () => day(14).click());
+        await act(async () => container.querySelector<HTMLInputElement>('input[type=checkbox]')!.click());
+        admission.run.mockRejectedValueOnce(new DOMException('Cancelled', 'AbortError'));
+        await act(async () => button('1박 예약 신청').click());
+        expect(container.querySelector('[role="alert"]')).toBeNull();
+        expect(api.reserveSeasonGuest).not.toHaveBeenCalled();
+        expect(button('1박 예약 신청').disabled).toBe(false);
+        api.reserveSeasonGuest.mockResolvedValue([{ date: '2026-12-14', success: true, status: 'CONFIRMED', reservationCode: 'RE-retry' }]);
+        await act(async () => button('1박 예약 신청').click());
+        expect(api.reserveSeasonGuest).toHaveBeenCalledExactlyOnceWith(proof, ['2026-12-14'], 'ticket');
+    });
     it('invalidates an OTP when the phone changes and keeps calendar hidden on invalid verification', async () => {
         await fill('이름', '게스트'); await fill('휴대전화번호', '01012345678');
         await act(async () => container.querySelector<HTMLInputElement>('input[type=checkbox]')!.click());
