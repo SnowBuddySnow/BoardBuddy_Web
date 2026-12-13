@@ -74,11 +74,18 @@ try {
         memberState.approved = true; memberState.newUser = false; memberState.role = 'CREW_MEMBER';
         const userLoaded = member.waitForResponse(response => response.url().includes('/__scenario_api/users/me'));
         await member.goto(`${origin}/?view=home`); await userLoaded;
+        const privacy = await context.newPage();
+        await installOnboardingBoundary(privacy, { origin, installClock: false });
+        await privacy.goto(`${origin}/privacy`);
+        const policyTitle = privacy.getByText('보드버디 개인정보처리방침', { exact: true }).first();
+        await policyTitle.waitFor();
         const peer = await context.newPage();
         await peer.route('**/__storage_peer', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Storage peer</title>' }));
         await peer.goto(`${origin}/__storage_peer`);
         await peer.evaluate(() => { localStorage.removeItem('accessToken'); localStorage.removeItem('refreshToken'); });
         await member.waitForURL(url => url.searchParams.get('view') === 'login');
+        await privacy.evaluate(() => window.dispatchEvent(new Event('boardbuddy:session-expired')));
+        assert(await policyTitle.isVisible(), 'Account logout interrupted the public privacy policy');
         assert(new URL(guest.url()).searchParams.get('view') === 'guest_reservation', 'Account logout redirected the verified anonymous guest to onboarding');
         await guest.evaluate(() => window.dispatchEvent(new Event('boardbuddy:session-expired')));
         assert(await date.getAttribute('aria-pressed') === 'true', 'Account expiry lost the selected guest date');
