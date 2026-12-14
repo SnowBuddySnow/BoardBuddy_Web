@@ -20,7 +20,7 @@ import DevPanel from './components/DevPanel';
 import CaptainOnboarding, { CaptainOnboardingReturnButton, type CaptainOnboardingDestination } from './components/CaptainOnboarding';
 import { getAccessToken } from './lib/session';
 import { useDocumentTitle } from './navigation/viewTitles';
-import { getInitialView, viewTabs, tabViews, viewsWithoutBottomNav, viewsWithoutLowerMenu, seasonMemberViews, offSeasonViews, eventGuideEntryViews, type View } from './navigation/routes';
+import { getInitialView, viewAfterSessionExpiry, viewTabs, tabViews, viewsWithoutBottomNav, viewsWithoutLowerMenu, seasonMemberViews, offSeasonViews, eventGuideEntryViews, type View } from './navigation/routes';
 import { readNavigation, useBrowserNavigation } from './navigation/useBrowserNavigation';
 import { claimCaptainOnboarding, completeCaptainOnboarding, dismissCaptainOnboarding } from './lib/captainOnboarding';
 import { getOperationsContext, type OperationPermission } from './services/operations';
@@ -115,7 +115,8 @@ function App() {
 
   const [currentView, setCurrentView] = useState<View>(() => getInitialView());
   useEffect(() => {
-    const expired = () => setCurrentView('login');
+    // Guest OTP proofs and drafts are independent of account sessions in other tabs.
+    const expired = () => setCurrentView(viewAfterSessionExpiry);
     const storage = (event: StorageEvent) => { if (event.storageArea === localStorage && event.key === 'accessToken' && event.newValue === null) expired(); };
     window.addEventListener('boardbuddy:session-expired', expired);
     window.addEventListener('storage', storage);
