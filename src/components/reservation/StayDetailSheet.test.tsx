@@ -74,7 +74,7 @@ it('saves only the memo when only the memo changed', async () => {
   await type(container.querySelector('textarea')!, '체크인 확인');
   await act(async () => button('관리 정보 저장')!.click());
   expect(api.charge).not.toHaveBeenCalled();
-  expect(api.update).toHaveBeenCalledWith(17, 77, null, '체크인 확인');
+  expect(api.update).toHaveBeenCalledWith(17, 77, null, '체크인 확인', '');
   expect(onSaved).toHaveBeenCalledWith({ managerMemo: '체크인 확인' });
 });
 

@@ -2,8 +2,9 @@
 import { act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+const history = vi.hoisted(() => vi.fn());
 const update = vi.hoisted(() => vi.fn());
-vi.mock('../services/seasonHouseMatrix', () => ({ updateMemberManagerNote: update }));
+vi.mock('../services/seasonHouseMatrix', () => ({ updateMemberManagerNote: update, getMemoHistory: history }));
 import ManagerNoteEditor from './ManagerNoteEditor';
 import type { ManagerNoteView } from '../services/seasonHouseMatrix';
 const original = { id: 4, membershipId: 12, category: 'PENALTY' as const, penaltyDelta: 2, content: '원래 메모', authorName: '작성자', createdAt: '2026-12-01', occurredOn: null };
@@ -30,4 +31,16 @@ it('keeps the original conflict precondition if a background response changes th
   await click('메모 저장');
   expect(update).toHaveBeenCalledWith(17, 12, 4, { content: '내가 작성 중인 초안', expectedContent: '원래 메모' });
   expect(container.querySelector('textarea')!.value).toBe('내가 작성 중인 초안');
+});
+
+it('loads only on request, shows both revisions and clears the panel on close', async () => {
+  expect(history).not.toHaveBeenCalled();
+  history.mockResolvedValue([{ id: 10, editorName: '운영진 A', editedAt: '2026-12-14T00:02:00', previousContent: '첫 기록', newContent: '두 번째 기록' }]);
+  await click('수정 이력 보기');
+  expect(history).toHaveBeenCalledWith({ crewId: 17, membershipId: 12, noteId: 4 });
+  expect(container.textContent).toContain('운영진 A');
+  expect(container.textContent).toContain('첫 기록');
+  expect(container.textContent).toContain('두 번째 기록');
+  await click('수정 이력 닫기');
+  expect(container.textContent).not.toContain('첫 기록');
 });

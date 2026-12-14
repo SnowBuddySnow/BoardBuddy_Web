@@ -1,3 +1,4 @@
+import MemoHistory from '../MemoHistory';
 import { ParticipantGenderMark } from './participantGender';
 import { RoleCrown } from './RoleCrown';
 import type { CrewLeadRole } from '../../lib/rosterOrder';
@@ -151,7 +152,7 @@ export default function StayDetailSheet(props: StayDetailSheetProps) {
       });
     }
     if (memoChanged) {
-      const updated = await updateReservationManagement(crewId, reservationId, null, memo.trim() || null);
+      const updated = await updateReservationManagement(crewId, reservationId, null, memo.trim() || null, savedMemo);
       saved.managerMemo = updated.managerMemo ?? null;
       setSavedMemo(updated.managerMemo ?? '');
       setMemo(updated.managerMemo ?? '');
@@ -243,6 +244,7 @@ export default function StayDetailSheet(props: StayDetailSheetProps) {
             <label className="block text-sm font-bold">관리자 메모 (선택)
               <textarea aria-label="예약 관리자 메모" rows={2} maxLength={500} value={memo} disabled={busy} onChange={e => { setMemo(e.target.value); setMessage(''); }} className={`${field} resize-none`} />
             </label>
+            {savedMemo && <MemoHistory key={savedMemo} crewId={crewId} reservationId={reservationId} />}
             {memoChanged && <button type="button" disabled={busy} onClick={() => { setMemo(savedMemo); setMessage(''); }} className="min-h-11 rounded-xl border border-slate-300 px-3 text-sm">메모 수정 취소</button>}
             <button type="button" onClick={() => void save()} disabled={busy || (!paymentChanged && !memoChanged)} className="min-h-11 w-full rounded-xl bg-[#162660] text-sm font-bold text-white disabled:opacity-50">
               {busy ? '저장 중…' : '관리 정보 저장'}

@@ -317,3 +317,23 @@ export interface UsageSummary { from: string; to: string; members: UsageSummaryR
 export async function getSeasonUsageSummary(crewId: number, from: string, to: string, sort: 'name' | 'completed'): Promise<UsageSummary> {
   return (await apiClient.get<ApiResponse<UsageSummary>>(`/crews/${crewId}/season-house/usage-summary`, { params: { from, to, sort } })).data.data;
 }
+
+export interface MemoRevision {
+  id: number;
+  editorName: string;
+  editedAt: string;
+  previousContent: string | null;
+  newContent: string;
+}
+
+export type MemoSource = { crewId: number } & ({ reservationId: number } | { membershipId: number; noteId: number });
+
+export async function getMemoHistory(source: MemoSource): Promise<MemoRevision[]> {
+  const { crewId } = source;
+  if ('reservationId' in source) {
+    const { reservationId } = source;
+    return (await apiClient.get<ApiResponse<MemoRevision[]>>(`/crews/${crewId}/reservations/${reservationId}/memo-history`)).data.data;
+  }
+  const { membershipId, noteId } = source;
+  return (await apiClient.get<ApiResponse<MemoRevision[]>>(`/crews/${crewId}/season-house/members/${membershipId}/notes/${noteId}/history`)).data.data;
+}
