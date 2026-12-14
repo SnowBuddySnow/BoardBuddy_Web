@@ -202,8 +202,9 @@ try {
         await page.getByRole('button',{name:'이용권 수정',exact:true}).click();
         assert(await page.getByRole('dialog').locator('input[type="date"]').count()===0,'Pass editor still asks for start/end dates');
         await page
-          .getByRole("combobox", { name: "이용권 종류" })
-          .selectOption("10");
+          .getByRole("group", { name: "이용권 종류", exact: true })
+          .getByRole("button", { name: "10박권", exact: true })
+          .click();
         await page
           .getByRole("button", { name: "이용권 저장", exact: true })
           .click();

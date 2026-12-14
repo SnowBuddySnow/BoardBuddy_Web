@@ -1,6 +1,6 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import {
-    clearAuthSession,
+    expireAuthSession,
     getAuthSessionRevision,
     getRefreshToken,
     getSignupToken,
@@ -38,7 +38,7 @@ const sameSession = (left: AuthSessionSnapshot, right: AuthSessionSnapshot) => (
 
 const invalidateSession = (session: AuthSessionSnapshot) => {
     if (!sameSession(session, currentSession())) return;
-    clearAuthSession();
+    expireAuthSession();
     if (window.location.pathname !== '/') window.location.href = '/';
 };
 
@@ -139,11 +139,13 @@ apiClient.interceptors.request.use(async (config: SessionRequest) => {
     // before sending them instead of letting each fail with 401 and replay (#102). Explicit credentials
     // (onboarding, Kakao) and replays are left alone.
     if (!config._authRetry && !config.headers.has('Authorization') && needsRefreshBeforeSending(session)) {
+        // A failed preflight must not send the expired credential and start a
+        // second rotation. The server may have consumed a timed-out refresh.
         try {
             session = await getRefreshedSession(session);
         } catch (error) {
-            if (axios.isCancel(error)) throw error;
-            // Transient failures may fall back only to the original session, never another login.
+            if (!sameSession(session, currentSession())) throw new axios.CanceledError('Authentication session changed');
+            throw error;
         }
         if (!sameSession(session, currentSession())) {
             throw new axios.CanceledError('Authentication session changed');

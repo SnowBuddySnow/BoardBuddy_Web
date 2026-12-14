@@ -10,6 +10,7 @@ vi.mock('./services/devMocks', async original => ({
 }));
 vi.mock('./components/DevPanel', () => ({ default: () => null }));
 import App from './App';
+import { expireAuthSession } from './lib/session';
 
 describe('real App management navigation with synthetic HTTP', () => {
     let root: Root;
@@ -72,6 +73,14 @@ describe('real App management navigation with synthetic HTTP', () => {
         await act(async () => listeners.forEach(listener => listener({ matches: width >= 1024 })));
         await settle();
     };
+
+    it('opens the expiration explanation immediately without requiring a page reload', async () => {
+        permissions = []; await render();
+        await act(async () => expireAuthSession()); await settle();
+        expect(new URL(window.location.href).searchParams.get('view')).toBe('login');
+        expect(container.textContent).toContain('로그인 시간이 만료되었어요. 다시 로그인해 주세요.');
+        expect((container.querySelector('input[type="checkbox"]') as HTMLInputElement).checked).toBe(true);
+    });
 
     it('keeps only core destinations below and opens profile from the top right', async () => {
         hasCrew = true; permissions = []; localStorage.setItem('dev_operating_mode', 'BOTH');

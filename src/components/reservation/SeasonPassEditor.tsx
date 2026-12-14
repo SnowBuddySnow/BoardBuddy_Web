@@ -6,6 +6,10 @@ import {
   type SeasonPassSummary,
 } from "../../services/seasonStays";
 
+import PassFields from "./PassFields";
+import { passInput, validPassDraft } from "../../lib/passDraft";
+import { passChange } from "../../lib/passChange";
+
 export default function SeasonPassEditor({
   crewId,
   memberId,
@@ -30,7 +34,7 @@ export default function SeasonPassEditor({
         ? "5"
         : value.totalNights == null
           ? "unlimited"
-          : [5, 10].includes(value.totalNights)
+          : [5, 10, 15].includes(value.totalNights) && value.name === `${value.totalNights}박권`
             ? String(value.totalNights)
             : "custom",
     );
@@ -67,14 +71,13 @@ export default function SeasonPassEditor({
     };
   }, [crewId, memberId, restoreDraft]);
   const save = async () => {
-    if (lock.current || !pass || !memberId) return;
+    if (lock.current || !pass || !memberId || !validPassDraft({ kind, name, nights })) return;
     lock.current = true;
     setBusy(true);
     setMessage("");
     try {
       const value = await saveSeasonPass(crewId, Number(memberId), {
-        name,
-        totalNights: kind === "unlimited" ? null : Number(nights),
+        ...passInput({ kind, name, nights }),
       });
       setPass(value);
       setEditing(false);
@@ -149,62 +152,11 @@ export default function SeasonPassEditor({
         )}
         {pass && editing && (
           <div className="space-y-3 border-t border-slate-100 pt-3">
-            <label className="block">
-              이용권 *
-              <select
-                aria-label="이용권 종류"
-                value={kind}
-                onChange={(event) => {
-                  const value = event.target.value;
-                  setKind(value);
-                  setNights(
-                    value === "custom"
-                      ? "1"
-                      : value === "unlimited"
-                        ? ""
-                        : value,
-                  );
-                  setName(
-                    value === "custom"
-                      ? "이용권"
-                      : value === "unlimited"
-                        ? "풀상주권"
-                        : `${value}박권`,
-                  );
-                }}
-                className="reservation-input mt-1 w-full"
-              >
-                <option value="5">5박권</option>
-                <option value="10">10박권</option>
-                <option value="unlimited">풀상주권</option>
-                <option value="custom">직접 입력</option>
-              </select>
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              <label>
-                이용권 이름 *
-                <input
-                  aria-label="이용권 이름"
-                  className="reservation-input mt-1 w-full"
-                  maxLength={60}
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                />
-              </label>
-              <label>
-                총 박수 {kind === "unlimited" ? "(제한 없음)" : "*"}
-                <input
-                  aria-label="이용권 총 박수"
-                  type="number"
-                  min={1}
-                  max={366}
-                  className="reservation-input mt-1 w-full"
-                  disabled={kind === "unlimited"}
-                  value={nights}
-                  onChange={(event) => setNights(event.target.value)}
-                />
-              </label>
-            </div>
+            <PassFields value={{ kind, name, nights }} disabled={busy} onChange={draft => { setKind(draft.kind); setName(draft.name); setNights(draft.nights); }} />
+            {validPassDraft({ kind, name, nights }) && <div className="rounded-xl bg-slate-50 p-3 text-sm leading-6" aria-label="이용권 변경 미리보기">
+              <p>{pass.name || '이용권 없음'} → {name.trim()} · 잔여 {passChange(pass, passInput({ kind, name, nights })).remainingTo}</p>
+              {passChange(pass, passInput({ kind, name, nights })).overCommitted && <p className="text-amber-800">이미 이용하거나 확정한 박수가 한도보다 많아 잔여는 0박입니다. 기존 예약은 유지돼요.</p>}
+            </div>}
             <p className="leading-5 text-slate-500">
               이용 {pass.usedNights}박 · 확정 예약 {pass.reservedNights}박
               <br />
@@ -212,14 +164,7 @@ export default function SeasonPassEditor({
             </p>
             <button
               onClick={() => void save()}
-              disabled={
-                busy ||
-                !name.trim() ||
-                (kind !== "unlimited" &&
-                  (!Number.isInteger(Number(nights)) ||
-                    Number(nights) < 1 ||
-                    Number(nights) > 366))
-              }
+              disabled={busy || !validPassDraft({ kind, name, nights })}
               className="reservation-primary min-h-10 w-full px-3 py-2"
             >
               {busy ? "저장 중…" : "이용권 저장"}

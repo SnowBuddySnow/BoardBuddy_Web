@@ -113,6 +113,13 @@ function App() {
   const openStay = (view: View, date?: string) => { if (date) setSelectedStayDate(date); setCurrentView(view); };
 
   const [currentView, setCurrentView] = useState<View>(() => getInitialView());
+  useEffect(() => {
+    const expired = () => setCurrentView('login');
+    const storage = (event: StorageEvent) => { if (event.storageArea === localStorage && event.key === 'accessToken' && event.newValue === null) expired(); };
+    window.addEventListener('boardbuddy:session-expired', expired);
+    window.addEventListener('storage', storage);
+    return () => { window.removeEventListener('boardbuddy:session-expired', expired); window.removeEventListener('storage', storage); };
+  }, []);
   useDocumentTitle(currentView);
   const [crewInviteRevision, setCrewInviteRevision] = useState(0);
   const [seasonHouseInviteRevision, setSeasonHouseInviteRevision] = useState(0);
