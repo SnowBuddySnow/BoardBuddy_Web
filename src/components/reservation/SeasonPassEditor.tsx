@@ -32,6 +32,8 @@ export default function SeasonPassEditor({
     setKind(
       !value.registered
         ? "5"
+        : value.passType === "PAYG"
+          ? "payg"
         : value.totalNights == null
           ? "unlimited"
           : [5, 10, 15].includes(value.totalNights) && value.name === `${value.totalNights}박권`
@@ -115,7 +117,7 @@ export default function SeasonPassEditor({
                   {[
                     [
                       "총 박수",
-                      pass.totalNights == null
+                      pass.passType === "PAYG" ? "선불 박수 없음" : pass.totalNights == null
                         ? "무제한"
                         : `${pass.totalNights}박`,
                     ],
@@ -123,7 +125,7 @@ export default function SeasonPassEditor({
                     ["확정 예약", `${pass.reservedNights}박`],
                     [
                       "잔여",
-                      pass.remainingNights == null
+                      pass.passType === "PAYG" ? "방문 시 정산" : pass.remainingNights == null
                         ? "무제한"
                         : `${pass.remainingNights}박`,
                     ],
@@ -152,9 +154,9 @@ export default function SeasonPassEditor({
         )}
         {pass && editing && (
           <div className="space-y-3 border-t border-slate-100 pt-3">
-            <PassFields value={{ kind, name, nights }} disabled={busy} onChange={draft => { setKind(draft.kind); setName(draft.name); setNights(draft.nights); }} />
+            <PassFields paygNightFeeKrw={pass.paygPerNightFeeKrw} value={{ kind, name, nights }} disabled={busy} onChange={draft => { setKind(draft.kind); setName(draft.name); setNights(draft.nights); }} />
             {validPassDraft({ kind, name, nights }) && <div className="rounded-xl bg-slate-50 p-3 text-sm leading-6" aria-label="이용권 변경 미리보기">
-              <p>{pass.name || '이용권 없음'} → {name.trim()} · 잔여 {passChange(pass, passInput({ kind, name, nights })).remainingTo}</p>
+              <p>{pass.name || '이용권 없음'} → {name.trim()} · {kind === "payg" ? "이용 방식 " : "잔여 "}{passChange(pass, passInput({ kind, name, nights })).remainingTo}</p>
               {passChange(pass, passInput({ kind, name, nights })).overCommitted && <p className="text-amber-800">이미 이용하거나 확정한 박수가 한도보다 많아 잔여는 0박입니다. 기존 예약은 유지돼요.</p>}
             </div>}
             <p className="leading-5 text-slate-500">

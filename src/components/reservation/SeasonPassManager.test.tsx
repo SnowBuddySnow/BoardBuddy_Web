@@ -128,7 +128,7 @@ it("keeps bulk selection after a rejected assignment and retries the same member
   expect(api.assign).toHaveBeenCalledWith(
     17,
     [1, 2],
-    { name: "풀상주권", totalNights: null },
+    { name: "풀상주권", totalNights: null, passType: "ALLOWANCE" },
   );
   expect(container.querySelector('[role="dialog"]')).toBeNull();
   expect(container.textContent).toContain("2명의 이용권을 바꿨어요.");
@@ -200,5 +200,5 @@ it('keeps the custom bulk draft on failure and submits the same name and quota o
   await act(async () => button('1명 이용권 바꾸기').click());
   expect((container.querySelector('[aria-label="이용권 이름"]') as HTMLInputElement).value).toBe('주말 17박');
   await act(async () => button('1명 이용권 바꾸기').click());
-  expect(api.assign).toHaveBeenLastCalledWith(17, [1], { name: '주말 17박', totalNights: 17 });
+  expect(api.assign).toHaveBeenLastCalledWith(17, [1], { name: '주말 17박', totalNights: 17, passType: 'ALLOWANCE' });
 });

@@ -347,7 +347,7 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
                   <span title={row.studentNumber || undefined} className="truncate text-xs tabular-nums text-slate-500">{row.studentNumber || "—"}</span>
                   <span title={row.pass.registered ? row.pass.name ?? "이용권" : "미등록"} className="truncate text-xs font-medium text-[#162660] sm:text-xs">{row.pass.registered ? row.pass.name ?? "이용권" : "미등록"}</span>
                   <span className="whitespace-nowrap text-center font-semibold tabular-nums text-slate-900">
-                    {!row.pass.registered ? "—" : row.pass.remainingNights == null ? "무제한" : `${row.pass.remainingNights}박`}
+                    {!row.pass.registered ? "—" : row.pass.passType === "PAYG" ? "방문 시 정산" : row.pass.remainingNights == null ? "무제한" : `${row.pass.remainingNights}박`}
                   </span>
                 </button>
               </li>
@@ -396,7 +396,7 @@ export default function SeasonPassManager({ crewId }: { crewId: number }) {
             setError("");
           }}
         >
-          <PassFields value={draft} onChange={setDraft} disabled={busy} />
+          <PassFields paygNightFeeKrw={data?.paygPerNightFeeKrw} value={draft} onChange={setDraft} disabled={busy} />
           <p className="mt-3 text-sm font-semibold text-[#162660]">
             {draft.name.trim() || "이용권"}으로 바꿔요
           </p>

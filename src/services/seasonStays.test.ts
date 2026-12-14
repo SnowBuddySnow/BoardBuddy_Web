@@ -50,6 +50,15 @@ describe('seasonStays service', () => {
         });
     });
 
+    it('uses distinct PAYG routes so an older backend cannot silently issue an unlimited allowance', async () => {
+        const input = { name: '방문형 이용권', totalNights: null, passType: 'PAYG' as const };
+        vi.mocked(apiClient.put).mockResolvedValue({ data: { data: { updated: 1, ...input } } });
+        await assignSeasonPasses(5, [10], input);
+        expect(apiClient.put).toHaveBeenLastCalledWith('/crews/5/season-stays/passes/payg', { ...input, memberIds: [10] });
+        await saveSeasonPass(5, 10, input);
+        expect(apiClient.put).toHaveBeenLastCalledWith('/crews/5/season-stays/passes/10/payg', input);
+    });
+
     it('routes self vs member pass fetches, updates pass/completion, and manages stay announcements', async () => {
         vi.mocked(apiClient.get)
             .mockResolvedValueOnce({ data: { data: { registered: true, name: '무제한' } } })
