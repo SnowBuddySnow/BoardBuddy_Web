@@ -14,6 +14,7 @@ import { leadRole } from '../lib/rosterOrder';
 import SeasonPassEditor from './reservation/SeasonPassEditor';
 import StayDetailSheet from './reservation/StayDetailSheet';
 import ManagerNoteEditor from './ManagerNoteEditor';
+import CrewCaptainTransfer from './CrewCaptainTransfer';
 
 interface Props {
   crewId: number;
@@ -23,6 +24,7 @@ interface Props {
   /** Captain only: 매니저 지정/해제 from the sheet. */
   canChangeRole?: boolean;
   roleBusy?: boolean;
+  onTransferCaptain?: () => void;
   onToggleRole?: () => void;
   onClose: () => void;
 }
@@ -39,7 +41,7 @@ const stayStatus = (item: StayHistoryItem) =>
  * and private notes. Regular members never reach this sheet. The phone number appears only for
  * members who chose 항상 동의; the server leaves it out otherwise.
  */
-export default function MemberDetailSheet({ crewId, member, showSeason, canChangeRole = false, roleBusy = false, onToggleRole, onClose }: Props) {
+export default function MemberDetailSheet({ crewId, member, showSeason, canChangeRole = false, roleBusy = false, onToggleRole, onTransferCaptain, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [pass, setPass] = useState<SeasonPassSummary | null>();
   const [stays, setStays] = useState<StayHistoryItem[]>();
@@ -184,6 +186,7 @@ export default function MemberDetailSheet({ crewId, member, showSeason, canChang
                 {member.crewRole === 'CREW_MANAGER' ? '매니저 해제' : '매니저 지정'}
               </button>}
             </div>
+            {onTransferCaptain && <CrewCaptainTransfer crewId={crewId} accountId={member.accountId} name={name} onTransferred={onTransferCaptain} />}
             {panel === 'pass' && <SeasonPassEditor crewId={crewId} memberId={member.accountId} onSaved={() => { setNotice('이용권을 바꿨어요.'); setReload(value => value + 1); }} />}
             {panel === 'note' && (
               <div className="space-y-2 rounded-xl bg-slate-50 p-3">
