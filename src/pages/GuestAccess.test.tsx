@@ -9,8 +9,10 @@ const guestInvitationApi = vi.hoisted(() => ({
     listMyGuestInvitations: vi.fn(),
     revokeGuestInvitation: vi.fn(),
     redeemGuestInvitation: vi.fn(),
+    previewGuestInvitation: vi.fn(),
 }));
 vi.mock('../services/guestInvitation', () => guestInvitationApi);
+vi.mock('../services/seasonGuest', () => ({ previewGuestInvitation: guestInvitationApi.previewGuestInvitation }));
 
 import GuestAccess from './GuestAccess';
 
@@ -54,7 +56,7 @@ describe('guest-code entry with crew season availability disabled', () => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         container = document.createElement('div'); document.body.append(container); root = createRoot(container);
         // Closed/off-season crews must not admit season guest codes.
-        await act(async () => root.render(<GuestAccess onBack={vi.fn()} onSeasonHouseAccess={season} onEventAccess={event} seasonAvailable={false} offSeasonAvailable seasonBookingCrewId={null} />));
+        await act(async () => root.render(<GuestAccess onBack={vi.fn()} onSeasonHouseAccess={season} onEventAccess={event} seasonAvailable={false} offSeasonAvailable />));
     });
     afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.unstubAllGlobals(); });
     it.each(['BB:SEASON:1', 'https://example.test/?type=SEASON&id=1', 'BB:EVENT:0', 'BB:EVENT:99999999999999999999'])('blocks season/invalid code %s', async code => {
@@ -78,21 +80,20 @@ describe('guest-code entry with crew season availability disabled', () => {
         expect(season).not.toHaveBeenCalled();
     });
 
-    it.each([null, 99, 12])('admits season guest entry only for the active crew member (%s)', async crewId => {
-        await act(async () => root.render(<GuestAccess onBack={vi.fn()} onSeasonHouseAccess={season} onEventAccess={event} seasonAvailable offSeasonAvailable seasonBookingCrewId={crewId} />));
+    it.each([null, 99, 12])('blocks legacy season crew-number codes for every membership (%s)', async () => {
+        await act(async () => root.render(<GuestAccess onBack={vi.fn()} onSeasonHouseAccess={season} onEventAccess={event} seasonAvailable offSeasonAvailable />));
         const input = container.querySelector('input')!;
         await act(async () => {
             Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'BB:SEASON:12');
             input.dispatchEvent(new Event('input', { bubbles: true }));
         });
         await act(async () => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
-        if (crewId === 12) expect(season).toHaveBeenCalledExactlyOnceWith(12);
-        else { expect(season).not.toHaveBeenCalled(); expect(container.textContent).toContain('크루 운영진이나 초대한 부원에게 요청'); }
+        expect(season).not.toHaveBeenCalled(); expect(container.textContent).toContain('게스트 전용 초대 링크를 요청');
         expect(event).not.toHaveBeenCalled();
     });
 
     it('blocks season guest codes when the crew disabled season house guests while keeping event guest access open', async () => {
-        await act(async () => root.render(<GuestAccess onBack={vi.fn()} onSeasonHouseAccess={season} onEventAccess={event} seasonAvailable offSeasonAvailable seasonBookingCrewId={12} seasonGuestEnabled={false} />));
+        await act(async () => root.render(<GuestAccess onBack={vi.fn()} onSeasonHouseAccess={season} onEventAccess={event} seasonAvailable offSeasonAvailable />));
         const input = container.querySelector('input')!;
         await act(async () => {
             Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'BB:SEASON:12');
@@ -100,7 +101,7 @@ describe('guest-code entry with crew season availability disabled', () => {
         });
         await act(async () => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
         expect(season).not.toHaveBeenCalled();
-        expect(container.textContent).toContain('이 크루는 현재 시즌방 게스트 예약을 사용하지 않습니다.');
+        expect(container.textContent).toContain('게스트 전용 초대 링크를 요청');
 
         await act(async () => {
             Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'BB:EVENT:34');
@@ -110,7 +111,7 @@ describe('guest-code entry with crew season availability disabled', () => {
         expect(event).toHaveBeenCalledExactlyOnceWith(34);
     });
 
-    it('auto-opens a guest invitation link once crew access resolves, with the same effect as scanning QR', async () => {
+    it('cleans legacy season links and asks for a secure guest invitation', async () => {
         window.history.replaceState(null, '', '/?view=guest_access&type=SEASON&id=12');
         const consumed = vi.fn();
 
@@ -122,7 +123,6 @@ describe('guest-code entry with crew season availability disabled', () => {
                 onEventAccess={event}
                 seasonAvailable
                 offSeasonAvailable
-                seasonBookingCrewId={null}
                 initialCode="BB:SEASON:12"
                 accessResolved={false}
                 onInitialCodeConsumed={consumed}
@@ -139,13 +139,13 @@ describe('guest-code entry with crew season availability disabled', () => {
                 onEventAccess={event}
                 seasonAvailable
                 offSeasonAvailable
-                seasonBookingCrewId={12}
                 initialCode="BB:SEASON:12"
                 accessResolved
                 onInitialCodeConsumed={consumed}
             />
         ));
-        expect(season).toHaveBeenCalledExactlyOnceWith(12);
+        expect(season).not.toHaveBeenCalled();
+        expect(container.textContent).toContain('게스트 전용 초대 링크를 요청');
         expect(consumed).toHaveBeenCalledOnce();
         expect(window.location.search).toBe('?view=guest_access');
     });
@@ -159,7 +159,6 @@ describe('guest-code entry with crew season availability disabled', () => {
                 onEventAccess={event}
                 seasonAvailable
                 offSeasonAvailable
-                seasonBookingCrewId={12}
                 initialCode="BB:EVENT:34"
                 accessResolved
                 onInitialCodeConsumed={consumed}
@@ -171,37 +170,30 @@ describe('guest-code entry with crew season availability disabled', () => {
         expect(container.textContent).not.toContain('1회용 초대 링크 만들기');
     });
 
-    it('redeems a single-use guest invitation token link and shows an error if already used', async () => {
+    it('opens a season invitation for a non-member without account redemption, then surfaces an expired link', async () => {
         const token = 'c'.repeat(43);
-        guestInvitationApi.redeemGuestInvitation
-            .mockResolvedValueOnce({ invitationId: 'inv-1', targetType: 'SEASON', crewId: 12, eventId: null })
-            .mockRejectedValueOnce({ isAxiosError: true, response: { status: 400, data: { message: '이미 사용된 게스트 초대 링크입니다. 초대한 부원에게 새 링크를 요청해 주세요.' } } });
+        guestInvitationApi.previewGuestInvitation.mockResolvedValueOnce({ targetType: 'SEASON', crewName: 'Crew' })
+            .mockRejectedValueOnce({ isAxiosError: true, response: { status: 404, data: { message: '게스트 초대 링크가 만료되었습니다.' } } });
         window.history.replaceState(null, '', `/?view=guest_access#guestInvite=${token}`);
-        const consumed = vi.fn();
-
-        await act(async () => root.render(
-            <GuestAccess
-                onBack={vi.fn()}
-                onSeasonHouseAccess={season}
-                onEventAccess={event}
-                seasonAvailable
-                offSeasonAvailable
-                seasonBookingCrewId={12}
-                initialCode={`BB:GUEST:${token}`}
-                accessResolved
-                onInitialCodeConsumed={consumed}
-            />
-        ));
-        expect(guestInvitationApi.redeemGuestInvitation).toHaveBeenCalledWith(token);
-        expect(season).toHaveBeenCalledExactlyOnceWith(12);
+        await act(async () => root.render(<GuestAccess onBack={vi.fn()} onSeasonHouseAccess={season} onEventAccess={event}
+            seasonAvailable offSeasonAvailable initialCode={`BB:GUEST:${token}`} />));
+        expect(guestInvitationApi.previewGuestInvitation).toHaveBeenCalledWith(token);
+        expect(guestInvitationApi.redeemGuestInvitation).not.toHaveBeenCalled();
+        expect(season).toHaveBeenCalledExactlyOnceWith(token);
         expect(window.location.hash).toBe('');
+        const button = Array.from(container.querySelectorAll('button')).find(button => button.textContent?.trim() === '확인')!;
+        await act(async () => button.click());
+        expect(container.textContent).toContain('게스트 초대 링크가 만료되었습니다.');
+    });
 
-        // Re-submitting the same single-use token shows the server's already-used error.
-        const confirmButton = Array.from(container.querySelectorAll('button')).find(button => button.textContent?.trim() === '확인')!;
-        await act(async () => {
-            confirmButton.click();
-        });
-        expect(container.textContent).toContain('이미 사용된 게스트 초대 링크입니다.');
+    it('preserves the event invitation account redemption flow', async () => {
+        const token = 'd'.repeat(43);
+        guestInvitationApi.previewGuestInvitation.mockResolvedValueOnce({ targetType: 'EVENT' });
+        guestInvitationApi.redeemGuestInvitation.mockResolvedValueOnce({ invitationId: 'event-invite', targetType: 'EVENT', eventId: 34 });
+        await act(async () => root.render(<GuestAccess onBack={vi.fn()} onSeasonHouseAccess={season} onEventAccess={event}
+            seasonAvailable offSeasonAvailable initialCode={`BB:GUEST:${token}`} />));
+        expect(event).toHaveBeenCalledExactlyOnceWith(34);
+        expect(guestInvitationApi.redeemGuestInvitation).toHaveBeenCalledExactlyOnceWith(token);
     });
 });
 
@@ -243,7 +235,6 @@ describe('guest QR scanner', () => {
                     onEventAccess={event}
                     seasonAvailable
                     offSeasonAvailable
-                    seasonBookingCrewId={12}
                 />
             );
         });
@@ -310,7 +301,9 @@ describe('guest QR scanner', () => {
             return Promise.resolve();
         });
 
-        const qrImage = renderQrImageData('BB:SEASON:12');
+        const token = 'q'.repeat(43);
+        guestInvitationApi.previewGuestInvitation.mockResolvedValueOnce({ targetType: 'SEASON' });
+        const qrImage = renderQrImageData(`BB:GUEST:${token}`);
         vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
             drawImage: vi.fn(),
             getImageData: vi.fn().mockReturnValue(qrImage),
@@ -322,7 +315,7 @@ describe('guest QR scanner', () => {
         });
         await act(async () => {
             await vi.waitFor(() => {
-                expect(season).toHaveBeenCalledExactlyOnceWith(12);
+                expect(season).toHaveBeenCalledExactlyOnceWith(token);
             });
             await flushMicrotasks();
         });

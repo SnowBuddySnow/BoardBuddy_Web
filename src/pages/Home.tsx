@@ -1,3 +1,4 @@
+import { useFeatureFlags } from '../hooks/useFeatureFlags';
 import { overlayMotion } from '../lib/motion';
 import PersonalCalendarPreview from '../components/PersonalCalendarPreview';
 import ResortShortcuts from '../components/ResortShortcuts';
@@ -70,6 +71,7 @@ export default function Home({
 
     // Small gathering related states
     const [parties, setParties] = useState<Event[]>([]);
+    const guestSelfBookingEnabled = useFeatureFlags()['season-guest-self-booking'] === true;
     const operatingFeatures = getOperatingFeatures(operatingMode);
 
     useEffect(() => {
@@ -249,11 +251,11 @@ export default function Home({
                                 <span className="block text-base font-black text-zinc-900">크루 만들기</span>
                                 <span className="mt-1.5 block text-xs leading-4 font-medium text-zinc-500">새 크루를 등록하고 운영을 시작하세요.</span>
                             </button>
-                            <button type="button" onClick={onGuestReservationClick} className="min-h-[164px] sm:min-h-48 rounded-3xl border border-rose-100 bg-rose-50 p-5 text-left transition-colors hover:bg-rose-100 active:scale-[0.99]">
+                            {(!operatingFeatures.season || guestSelfBookingEnabled) && <button type="button" onClick={onGuestReservationClick} className="min-h-[164px] sm:min-h-48 rounded-3xl border border-rose-100 bg-rose-50 p-5 text-left transition-colors hover:bg-rose-100 active:scale-[0.99]">
                                 <span className="mb-4 flex h-11 w-11 -rotate-3 items-center justify-center rounded-2xl border border-rose-100 bg-white text-rose-500 shadow-sm"><CalendarHeart className="h-5 w-5" /></span>
                                 <span className="block text-base font-black text-zinc-900">{operatingFeatures.season ? '게스트 예약하기' : '게스트 이벤트 참여'}</span>
                                 <span className="mt-1.5 block text-xs leading-4 font-medium text-zinc-600">{operatingFeatures.season ? '게스트 신청 방법을 확인해 보세요.' : '초대 코드로 이벤트에 참여할 수 있어요.'}</span>
-                            </button>
+                            </button>}
                         </div>
                     </section>
                 )}
@@ -434,7 +436,7 @@ export default function Home({
                         <section>
                             <h2 className="mb-2.5 text-xs font-black text-zinc-500">바로가기</h2>
                             {(() => {
-                                const seasonHouseGuestAvailable = seasonHouseAvailable && crewDetail?.seasonHouseGuestEnabled !== false;
+                                const seasonHouseGuestAvailable = seasonHouseAvailable && crewDetail?.seasonHouseGuestEnabled !== false && guestSelfBookingEnabled;
                                 const gridColumns = !seasonHouseAvailable ? 'grid-cols-1' : seasonHouseGuestAvailable ? 'grid-cols-3' : 'grid-cols-2';
                                 return (
                             <div className={`grid gap-2 ${gridColumns}`}>

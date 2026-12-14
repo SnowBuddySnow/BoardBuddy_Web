@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import apiClient from '../lib/axios';
+import type { AxiosInstance } from 'axios';
 import { getApiErrorStatus } from '../lib/apiError';
 import type { ApiResponse } from '../types/api';
 
@@ -34,7 +35,7 @@ function pause(ms: number, signal: AbortSignal): Promise<void> {
  * The room only queues when it is full, so outside bursts this admits on the first call.
  * Queue identity and order are held by the server, so reconnecting needs no browser token.
  */
-export function useApplicationAdmission() {
+export function useApplicationAdmission(client: AxiosInstance = apiClient) {
     const [view, setView] = useState<(AdmissionView & { label?: string; submitting?: boolean }) | null>(null);
     const active = useRef<{ controller: AbortController; request: Request; submitting: boolean } | null>(null);
     const mounted = useRef(true);
@@ -56,7 +57,7 @@ export function useApplicationAdmission() {
         try {
             while (true) {
                 controller.signal.throwIfAborted();
-                const response = await apiClient.post<ApiResponse<AdmissionView>>(request.path,
+                const response = await client.post<ApiResponse<AdmissionView>>(request.path,
                     { ...request.payload, action }, { signal: controller.signal, timeout: 15_000 });
                 controller.signal.throwIfAborted();
                 const data = response.data.data;
@@ -87,7 +88,7 @@ export function useApplicationAdmission() {
             // Free the place for the next applicant once this one is done, whatever the outcome.
             // A disconnected poll keeps the place instead. LEAVE never cancels an application.
             if (mounted.current && (admitted || controller.signal.aborted)) {
-                await apiClient.post(request.path, { ...request.payload, action: 'LEAVE' }, { timeout: 5000 }).catch(() => {});
+                await client.post(request.path, { ...request.payload, action: 'LEAVE' }, { timeout: 5000 }).catch(() => {});
             }
             active.current = null;
             update(null);

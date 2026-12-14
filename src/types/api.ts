@@ -116,6 +116,7 @@ export interface ReservationResultResponse {
     attempts: number;
     success: boolean;
     message?: string;
+    verificationRequired?: boolean;
 }
 
 export interface ReservationCreateResponse {
