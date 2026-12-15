@@ -15,6 +15,7 @@ vi.mock('../services/seasonHouseMatrix', async () => {
     getSeasonHouseMatrix: vi.fn(),
     listMemberManagerNotes: vi.fn(),
     addMemberManagerNote: vi.fn(),
+    deleteMemberManagerNote: vi.fn(),
     upsertStayCharge: vi.fn(),
     updateSeasonHousePolicy: vi.fn(),
   };
@@ -409,5 +410,27 @@ describe('SeasonHouseMatrix', () => {
     });
     expect(container.querySelector('[aria-label="비공개 메모 있음"]')).toBeNull();
     expect(container.textContent).toContain('벌1');
+  });
+
+  it('replaces the "recorded" banner after a private note is deleted', async () => {
+    const note: matrixApi.ManagerNoteView = { id: 7, membershipId: 2, category: 'GENERAL', occurredOn: null, penaltyDelta: 0, content: '테스트 메모', authorName: '운영진', createdAt: '2026-12-10T11:10:00' };
+    vi.mocked(matrixApi.listMemberManagerNotes).mockResolvedValue([]);
+    vi.mocked(matrixApi.addMemberManagerNote).mockResolvedValue(note);
+    vi.mocked(matrixApi.deleteMemberManagerNote).mockResolvedValue(undefined);
+    await act(async () => root.render(<SeasonHouseMatrix crewId={10} onBack={() => {}} />));
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="한지우 이용권과 메모 관리"]')!.click());
+    const textarea = container.querySelector<HTMLTextAreaElement>('textarea[placeholder^="벌점 사유"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(textarea, '테스트 메모');
+      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => Array.from(container.querySelectorAll('button')).find(b => b.textContent?.includes('메모 추가'))!.click());
+    expect(container.textContent).toContain('운영진 비공개 메모를 기록했습니다.');
+
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="메모 삭제"]')!.click());
+
+    expect(matrixApi.deleteMemberManagerNote).toHaveBeenCalledWith(10, 2, 7);
+    expect(container.textContent).toContain('운영진 비공개 메모를 삭제했습니다.');
+    expect(container.textContent).not.toContain('운영진 비공개 메모를 기록했습니다.');
   });
 });
