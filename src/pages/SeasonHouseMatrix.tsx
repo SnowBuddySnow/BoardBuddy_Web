@@ -130,6 +130,12 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
   const [cleaningOpen, setCleaningOpen] = useState(false);
   // Held for redesign: hidden unless the cleaning-draw release flag is ON (staging default).
   const cleaningDrawEnabled = useFeatureFlags()['cleaning-draw'] === true;
+  // Forget an open panel when the flag turns off, so turning it back on never reopens it unprompted.
+  const [cleaningFlagSeen, setCleaningFlagSeen] = useState(cleaningDrawEnabled);
+  if (cleaningFlagSeen !== cleaningDrawEnabled) {
+    setCleaningFlagSeen(cleaningDrawEnabled);
+    if (!cleaningDrawEnabled) setCleaningOpen(false);
+  }
   const chunks = useRef(new Map<string, SeasonHouseMatrixView>());
   const requestRevision = useRef(0);
   const pendingAnchor = useRef<{ date: string; left: number } | null>(null);

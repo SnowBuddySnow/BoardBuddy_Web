@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as houseApi from '../services/seasonHouse';
 import * as matrixApi from '../services/seasonHouseMatrix';
 import * as crewApi from '../services/crew';
+import * as cleaningApi from '../services/cleaningDraw';
 import SeasonHouseMatrix from './SeasonHouseMatrix';
 import { addStayDays } from '../lib/stayDate';
 
@@ -451,6 +452,28 @@ describe('SeasonHouseMatrix', () => {
     flagState.flags = {};
     await act(async () => root.render(<SeasonHouseMatrix crewId={10} onBack={() => {}} />));
     expect(Array.from(container.querySelectorAll('button')).some(b => b.textContent === '청소 뽑기')).toBe(false);
+    expect(cleaningApi.getCleaningDay).not.toHaveBeenCalled();
+  });
+
+  it('closes an open draw when the flag turns off and does not reopen it when the flag returns', async () => {
+    const render = () => act(async () => root.render(<SeasonHouseMatrix crewId={10} onBack={() => {}} />));
+    const drawButton = () => Array.from(container.querySelectorAll('button')).find(b => b.textContent === '청소 뽑기');
+    flagState.flags = { 'cleaning-draw': true };
+    await render();
+    await act(async () => drawButton()!.click());
+    expect(container.querySelector('dialog[open]')).not.toBeNull();
+    expect(cleaningApi.getCleaningDay).toHaveBeenCalledTimes(1);
+
+    flagState.flags = { 'cleaning-draw': false };
+    await render();
+    expect(container.querySelector('dialog[open]')).toBeNull();
+    expect(drawButton()).toBeUndefined();
+
+    flagState.flags = { 'cleaning-draw': true };
+    await render();
+    expect(drawButton()).toBeDefined();
+    expect(container.querySelector('dialog[open]')).toBeNull();
+    expect(cleaningApi.getCleaningDay).toHaveBeenCalledTimes(1);
   });
 
   it('offers the cleaning draw when its release flag is on', async () => {
