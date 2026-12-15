@@ -485,6 +485,7 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
     try {
       await deleteMemberManagerNote(crewId, selectedMember.membershipId, noteId);
       setMemberNotes((prev) => prev.filter((n) => n.id !== noteId));
+      setStatusMessage('운영진 비공개 메모를 삭제했습니다.');
       await loadMatrix();
     } catch (err) {
       setError(getApiErrorMessage(err) || '메모 삭제에 실패했습니다.');
@@ -1271,7 +1272,7 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
                           )}
                           <span className="text-zinc-500">{note.authorName}</span>
                         </div>
-                        <ManagerNoteEditor crewId={crewId} membershipId={selectedMember.membershipId} note={note} onSaved={saved => { setMemberNotes(current => current.map(item => item.id === saved.id ? saved : item)); void loadMatrix(); }} />
+                        <ManagerNoteEditor crewId={crewId} membershipId={selectedMember.membershipId} note={note} onSaved={saved => { setMemberNotes(current => current.map(item => item.id === saved.id ? saved : item)); setStatusMessage('운영진 비공개 메모를 수정했습니다.'); void loadMatrix(); }} />
                       </div>
                       <button type="button" onClick={() => void handleDeletePrivateNote(note.id)} className="shrink-0 text-zinc-500 hover:text-rose-600 cursor-pointer" aria-label="메모 삭제">
                         삭제
