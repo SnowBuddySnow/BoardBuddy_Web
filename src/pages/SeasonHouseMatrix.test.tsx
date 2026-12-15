@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as houseApi from '../services/seasonHouse';
 import * as matrixApi from '../services/seasonHouseMatrix';
 import * as crewApi from '../services/crew';
+import * as cleaningApi from '../services/cleaningDraw';
 import SeasonHouseMatrix from './SeasonHouseMatrix';
 import { addStayDays } from '../lib/stayDate';
 
@@ -20,6 +21,15 @@ vi.mock('../services/seasonHouseMatrix', async () => {
     updateSeasonHousePolicy: vi.fn(),
   };
 });
+
+const flagState = vi.hoisted(() => ({ flags: {} as Record<string, boolean> }));
+vi.mock('../hooks/useFeatureFlags', () => ({ useFeatureFlags: () => flagState.flags }));
+
+vi.mock('../services/cleaningDraw', () => ({
+  getCleaningDay: vi.fn(async () => ({ date: '2026-12-10', eligibleMembers: [], draws: [] })),
+  previewCleaningDraw: vi.fn(),
+  confirmCleaningDraw: vi.fn(),
+}));
 
 vi.mock('../services/crew', async () => ({
   ...await vi.importActual<typeof import('../services/crew')>('../services/crew'),
@@ -190,6 +200,7 @@ describe('SeasonHouseMatrix', () => {
     Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value: function (this: HTMLDialogElement) { this.setAttribute('open', ''); } });
     Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value: function (this: HTMLDialogElement) { this.removeAttribute('open'); this.dispatchEvent(new Event('close')); } });
     vi.mocked(matrixApi.getSeasonHouseMatrix).mockResolvedValue(sampleMatrix);
+    flagState.flags = {};
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
@@ -432,5 +443,45 @@ describe('SeasonHouseMatrix', () => {
     expect(matrixApi.deleteMemberManagerNote).toHaveBeenCalledWith(10, 2, 7);
     expect(container.textContent).toContain('운영진 비공개 메모를 삭제했습니다.');
     expect(container.textContent).not.toContain('운영진 비공개 메모를 기록했습니다.');
+  });
+
+  it('hides the cleaning draw while its release flag is off or missing', async () => {
+    flagState.flags = { 'cleaning-draw': false };
+    await act(async () => root.render(<SeasonHouseMatrix crewId={10} onBack={() => {}} />));
+    expect(Array.from(container.querySelectorAll('button')).some(b => b.textContent === '청소 뽑기')).toBe(false);
+    flagState.flags = {};
+    await act(async () => root.render(<SeasonHouseMatrix crewId={10} onBack={() => {}} />));
+    expect(Array.from(container.querySelectorAll('button')).some(b => b.textContent === '청소 뽑기')).toBe(false);
+    expect(cleaningApi.getCleaningDay).not.toHaveBeenCalled();
+  });
+
+  it('closes an open draw when the flag turns off and does not reopen it when the flag returns', async () => {
+    const render = () => act(async () => root.render(<SeasonHouseMatrix crewId={10} onBack={() => {}} />));
+    const drawButton = () => Array.from(container.querySelectorAll('button')).find(b => b.textContent === '청소 뽑기');
+    flagState.flags = { 'cleaning-draw': true };
+    await render();
+    await act(async () => drawButton()!.click());
+    expect(container.querySelector('dialog[open]')).not.toBeNull();
+    expect(cleaningApi.getCleaningDay).toHaveBeenCalledTimes(1);
+
+    flagState.flags = { 'cleaning-draw': false };
+    await render();
+    expect(container.querySelector('dialog[open]')).toBeNull();
+    expect(drawButton()).toBeUndefined();
+
+    flagState.flags = { 'cleaning-draw': true };
+    await render();
+    expect(drawButton()).toBeDefined();
+    expect(container.querySelector('dialog[open]')).toBeNull();
+    expect(cleaningApi.getCleaningDay).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers the cleaning draw when its release flag is on', async () => {
+    flagState.flags = { 'cleaning-draw': true };
+    await act(async () => root.render(<SeasonHouseMatrix crewId={10} onBack={() => {}} />));
+    const open = Array.from(container.querySelectorAll('button')).find(b => b.textContent === '청소 뽑기');
+    expect(open).toBeDefined();
+    await act(async () => open!.click());
+    expect(container.querySelector('dialog[open]')).not.toBeNull();
   });
 });
