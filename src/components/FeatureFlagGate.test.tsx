@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import FeatureFlagGate from './FeatureFlagGate';
 import { useFeatureFlagState } from '../hooks/useFeatureFlags';
-import type { PublicFlagKey } from '../types/featureFlags.generated';
+import { publicFlagKeys, type PublicFlagKey } from '../types/featureFlags.generated';
 import { createFeatureFlagStore } from '../lib/featureFlagStore';
 
 vi.mock('../hooks/useFeatureFlags', () => ({ useFeatureFlagState: vi.fn() }));
@@ -19,17 +19,17 @@ it('blocks OFF values at the shared screen boundary without mounting the screen'
     const mounted = vi.fn();
     function Screen() { mounted(); return <h1>Released screen</h1>; }
     try {
-        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: { 'season-guest-self-booking': false }, status: 'ready' });
+        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: { 'season-guest-self-booking': false, 'cleaning-draw': false }, status: 'ready' });
         const render = () => root.render(<FeatureFlagGate flag={'season-guest-self-booking' as PublicFlagKey} onBack={back}><Screen /></FeatureFlagGate>);
         await act(async () => render());
         expect(node.textContent).toContain('페이지를 찾을 수 없습니다');
         expect(mounted).not.toHaveBeenCalled();
         await act(async () => node.querySelector('button')!.click());
         expect(back).toHaveBeenCalledOnce();
-        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: { 'season-guest-self-booking': true }, status: 'ready' });
+        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: { 'season-guest-self-booking': true, 'cleaning-draw': false }, status: 'ready' });
         await act(async () => render());
         expect(node.textContent).toBe('Released screen');
-        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: { 'season-guest-self-booking': false }, status: 'ready' });
+        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: { 'season-guest-self-booking': false, 'cleaning-draw': false }, status: 'ready' });
         await act(async () => render());
         expect(node.textContent).toContain('페이지를 찾을 수 없습니다');
     } finally { await act(async () => root.unmount()); }
@@ -42,7 +42,7 @@ it('shows initial loading instead of not-found without blocking an unflagged scr
     const mounted = vi.fn();
     function Screen() { mounted(); return <h1>Released screen</h1>; }
     try {
-        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: { 'season-guest-self-booking': false }, status: 'loading' });
+        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: { 'season-guest-self-booking': false, 'cleaning-draw': false }, status: 'loading' });
         const render = (flag?: PublicFlagKey) => root.render(<FeatureFlagGate flag={flag} onBack={vi.fn()}><Screen /></FeatureFlagGate>);
         await act(async () => render('season-guest-self-booking' as PublicFlagKey));
         expect(node.querySelector('[role="status"]')).not.toBeNull();
@@ -50,7 +50,7 @@ it('shows initial loading instead of not-found without blocking an unflagged scr
         expect(mounted).not.toHaveBeenCalled();
         await act(async () => render());
         expect(node.textContent).toBe('Released screen');
-        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: { 'season-guest-self-booking': false }, status: 'unavailable' });
+        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: { 'season-guest-self-booking': false, 'cleaning-draw': false }, status: 'unavailable' });
         await act(async () => render('season-guest-self-booking' as PublicFlagKey));
         expect(node.textContent).toContain('페이지를 찾을 수 없습니다');
     } finally { await act(async () => root.unmount()); }
@@ -61,7 +61,7 @@ it('keeps the current form mounted through a failed refresh and closes it on con
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     const load = vi.fn().mockResolvedValueOnce({ 'season-guest-self-booking': true })
         .mockRejectedValueOnce(new Error('mobile timeout')).mockResolvedValue({ 'season-guest-self-booking': false });
-    const store = createFeatureFlagStore(['season-guest-self-booking'], load);
+    const store = createFeatureFlagStore(publicFlagKeys, load);
     function useScenarioFlags() {
         return useSyncExternalStore(store.subscribe, store.getState, store.getState);
     }
