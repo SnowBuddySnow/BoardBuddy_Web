@@ -1,10 +1,12 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const canonical = value => value.split('?')[0].replace(/\$\{[^}]+\}/g, '{}').replace(/\{[^}]*\}/g, '{}');
-const snapshot = JSON.parse(readFileSync(path.join(root, 'contracts/backend-routes.json'), 'utf8'));
+const snapshotPath = createRequire(import.meta.url).resolve('@boardbuddy/contracts/backend-routes.json');
+const snapshot = JSON.parse(readFileSync(snapshotPath, 'utf8'));
 const routes = new Set(snapshot.routes.map(route => {
     const [method, endpoint] = route.split(' ');
     return `${method} ${canonical(endpoint)}`;

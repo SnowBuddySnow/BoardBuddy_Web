@@ -45,7 +45,7 @@ The Axios client prefixes service paths with `/api`; paths below show their comp
 
 ## Change Discipline
 
-`contracts/backend-routes.json` is copied from the backend's `docs/contracts/http-routes.json`.
+`packages/contracts/backend-routes.json` is copied from the backend's `docs/contracts/http-routes.json`.
 Backend HTTP integration tests compare that snapshot against the actual Spring mappings. Run
 `pnpm check:contracts` to check literal client method/path calls against it. This is route-contract
 validation, not automatic DTO schema validation. When routes change, export with

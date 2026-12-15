@@ -49,14 +49,14 @@ jobs:
         run: pnpm run build
       - name: Verify release metadata
         run: |
-          jq --exit-status --arg revision "$GITHUB_SHA" '.revision == $revision' dist/build-info.json
-          entry=$(jq --exit-status --raw-output '.entry' dist/build-info.json)
-          test -f "dist${entry}"
+          jq --exit-status --arg revision "$GITHUB_SHA" '.revision == $revision' apps/web/dist/build-info.json
+          entry=$(jq --exit-status --raw-output '.entry' apps/web/dist/build-info.json)
+          test -f "apps/web/dist${entry}"
       - name: Smoke-test the proposed production revision on staging
         if: github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'develop' && github.event.pull_request.head.repo.full_name == github.repository
         env:
           BOARDBUDDY_STAGING_REVISION: ${{ github.event.pull_request.head.sha }}
-        run: node scripts/verify-staging.mjs
+        run: node apps/web/scripts/verify-staging.mjs
 
   unit:
     name: Web Unit and Component Tests
@@ -78,7 +78,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: web-unit-results
-          path: output/test-results/
+          path: apps/web/output/test-results/
 
   browser-smoke:
     name: Synthetic Browser Journeys
@@ -116,7 +116,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: synthetic-browser-evidence
-          path: output/playwright/
+          path: apps/web/output/playwright/
 
   a11y:
     name: Accessibility (WCAG 2.2 AA, axe)
@@ -144,7 +144,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: a11y-axe-report
-          path: output/a11y/
+          path: apps/web/output/a11y/
 
   deploy-staging:
     name: Deploy and Verify Vercel Staging
@@ -197,4 +197,4 @@ jobs:
           echo "Triggered Vercel staging deployment job: $job_id"
       - name: Verify the exact revision and built app on staging
         if: steps.candidate.outputs.current == 'true'
-        run: node scripts/verify-staging.mjs
+        run: node apps/web/scripts/verify-staging.mjs

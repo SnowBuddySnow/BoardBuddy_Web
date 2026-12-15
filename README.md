@@ -1,6 +1,15 @@
 # BoardBuddy Web
 
-BoardBuddy Web is the frontend client for the BoardBuddy application. It is built using React, TypeScript, and Vite.
+BoardBuddy's frontend workspace, a pnpm monorepo. The native app will be added as `apps/mobile`.
+
+| Path | Contents |
+| --- | --- |
+| `apps/web` | The web client (React, TypeScript, Vite, Tailwind), deployed on Vercel |
+| `packages/contracts` | Snapshot of the backend HTTP routes, checked by `check:contracts` |
+| `packages/shared` | Platform-neutral TypeScript for web and mobile (filled in Phase 2) |
+
+Run the commands below from the repository root. Root scripts forward to `apps/web`; to run any
+other web script, use `pnpm --filter @boardbuddy/web run <script>`.
 
 ## Getting Started
 
@@ -12,9 +21,9 @@ BoardBuddy Web is the frontend client for the BoardBuddy application. It is buil
    ```
 
 2. Set up environment variables:
-   Copy `.env.example` to `.env` and configure any necessary keys.
+   Copy `apps/web/.env.example` to `apps/web/.env` and configure any necessary keys.
    ```bash
-   test -e .env || cp .env.example .env
+   test -e apps/web/.env || cp apps/web/.env.example apps/web/.env
    ```
 
 3. Start the development server:
@@ -28,11 +37,12 @@ BoardBuddy Web is the frontend client for the BoardBuddy application. It is buil
 - `pnpm run typecheck`: Type-checks the app.
 - `pnpm run build`: Builds the app for production.
 - `pnpm run lint`: Lints the source code using ESLint.
-- `pnpm run preview`: Locally previews the production build.
+- `pnpm --filter @boardbuddy/web run preview`: Locally previews the production build.
 
 ## Hosting policy
 
-Hosted web deployments use Vercel only. `Dockerfile` and `nginx/` are retained historical tooling,
+Hosted web deployments use Vercel only. `apps/web/Dockerfile` and `apps/web/nginx/` are retained historical tooling
+(build with `docker build -f apps/web/Dockerfile .` from the root),
 not production instructions. Do not add web containers on backend hosts.
 
 ## Vercel environments
@@ -52,6 +62,10 @@ Set `VITE_KAKAO_JAVASCRIPT_KEY` separately for Production and for the `develop` 
 Assign `boardbuddy.kr` and `www.boardbuddy.kr` only to Production. A persistent domain such as
 `stg.boardbuddy.kr` can be assigned to `develop`; feature branches keep their generated Preview
 URLs.
+
+The Vercel project's Root Directory stays the repository root. `vercel.json` installs the whole
+workspace, builds with `pnpm --filter @boardbuddy/web run build` and publishes `apps/web/dist`, so
+the monorepo layout needs no Vercel dashboard change.
 
 `vercel.json` disables automatic Git-push deployments for all non-`main` branches
 (`git.deploymentEnabled`), while Vercel Preview deployments remain enabled so pushes to `develop`
@@ -74,5 +88,5 @@ the same smoke test against the PR's head SHA.
 Use Node.js 22.13 or newer and the `pnpm@11.9.0` version pinned in `package.json`.
 Run `pnpm test`, `pnpm typecheck`, `pnpm lint`, and `pnpm build` before submitting changes.
 Start with the sibling backend's [service onboarding guide](https://github.com/SnowBuddySnow/BoardBuddy_Backend/blob/develop/docs/onboarding.md)
-and [the HTTP endpoint contract](docs/endpoint-migration.md). `src/services` owns HTTP calls;
-`src/types/api.ts` describes their payloads. The web never connects to MySQL directly.
+and [the HTTP endpoint contract](docs/endpoint-migration.md). `apps/web/src/services` owns HTTP calls;
+`apps/web/src/types/api.ts` describes their payloads. The web never connects to MySQL directly.

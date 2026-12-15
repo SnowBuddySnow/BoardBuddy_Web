@@ -13,9 +13,9 @@ yarn.lock
 node_modules
 dist
 dist-ssr
-output/playwright/
-output/test-results/
-output/design/
+**/output/playwright/
+**/output/test-results/
+**/output/design/
 .playwright-cli/
 *.local
 .env
@@ -32,4 +32,4 @@ output/design/
 *.njsproj
 *.sln
 *.sw?
-output/a11y/
+**/output/a11y/
