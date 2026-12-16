@@ -1,10 +1,11 @@
 # BoardBuddy Web
 
-BoardBuddy's frontend workspace, a pnpm monorepo. The native app will be added as `apps/mobile`.
+BoardBuddy's frontend workspace, a pnpm monorepo for the web and native apps.
 
 | Path | Contents |
 | --- | --- |
 | `apps/web` | The web client (React, TypeScript, Vite, Tailwind), deployed on Vercel |
+| `apps/mobile` | The iOS and Android app (Expo, React Native); see `apps/mobile/README.md` |
 | `packages/contracts` | Snapshot of the backend HTTP routes, checked by `check:contracts` |
 | `packages/shared` | Platform-neutral TypeScript for web and mobile: API client, session, services, types and domain helpers |
 
@@ -37,7 +38,7 @@ script, use `pnpm --filter @boardbuddy/web run <script>`.
 ## Scripts
 
 - `pnpm run dev`: Starts the Vite development server.
-- `pnpm run typecheck`: Type-checks the web app and `packages/shared`.
+- `pnpm run typecheck`: Type-checks the web app, the mobile app and `packages/shared`.
 - `pnpm test`: Runs the unit tests of the web app and `packages/shared`.
 - `pnpm run build`: Builds the app for production.
 - `pnpm run lint`: Lints with ESLint. In `packages/shared` it also rejects browser-only globals and `import.meta`.

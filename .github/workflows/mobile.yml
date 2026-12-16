@@ -1,0 +1,52 @@
+name: Mobile CI
+
+on:
+  push:
+    branches: [ develop, main ]
+    paths:
+      - 'apps/mobile/**'
+      - 'packages/shared/**'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/mobile.yml'
+  # Stacked PRs target their parent feature branch and still need validation.
+  pull_request:
+    paths:
+      - 'apps/mobile/**'
+      - 'packages/shared/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.npmrc'
+      - '.github/workflows/mobile.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Mobile Verify & Bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned dependencies
+        run: |
+          corepack enable
+          corepack prepare pnpm@11.9.0 --activate
+          pnpm install --frozen-lockfile --filter '@boardbuddy/mobile...'
+      - name: Type-check
+        run: pnpm --filter '@boardbuddy/mobile...' run typecheck
+      - name: Lint
+        run: pnpm --filter '@boardbuddy/mobile...' run lint
+      - name: Expo Doctor
+        run: pnpm --filter @boardbuddy/mobile run doctor
+      # Bundles both platforms with Metro without native builds. This catches workspace resolution,
+      # missing native-module JS and shared code that does not run on React Native.
+      - name: Bundle iOS and Android for staging
+        env:
+          APP_ENV: staging
+        run: pnpm --filter @boardbuddy/mobile run export:check

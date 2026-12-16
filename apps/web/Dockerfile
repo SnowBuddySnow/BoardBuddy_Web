@@ -9,6 +9,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY apps/web/package.json apps/web/
 COPY packages/contracts/package.json packages/contracts/
 COPY packages/shared/package.json packages/shared/
+COPY apps/mobile/package.json apps/mobile/
 RUN pnpm install --frozen-lockfile --filter @boardbuddy/web...
 
 COPY apps/web apps/web

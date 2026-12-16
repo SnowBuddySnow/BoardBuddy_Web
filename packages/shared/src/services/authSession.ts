@@ -1,0 +1,20 @@
+import { clearAuthSession, getRefreshToken } from '../lib/session';
+import { createPublicApiClient } from '../lib/publicApiClient';
+
+// Logout must not pass through the session client's refresh and replay interceptors.
+const apiClient = createPublicApiClient({ timeout: 5_000 });
+
+/**
+ * Clears local credentials immediately, then asks the server to revoke the refresh-token family.
+ * An offline device still signs out locally; the server token then keeps its normal expiry.
+ */
+export async function signOutSession(): Promise<void> {
+    const refreshToken = getRefreshToken();
+    clearAuthSession();
+    if (!refreshToken) return;
+    try {
+        await apiClient.post('/auth/logout', {}, { headers: { Authorization: `Bearer ${refreshToken}` } });
+    } catch {
+        // Never restore the cleared credential.
+    }
+}

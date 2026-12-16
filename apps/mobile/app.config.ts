@@ -1,0 +1,53 @@
+import type { ConfigContext, ExpoConfig } from 'expo/config';
+
+/**
+ * Build-time configuration. `APP_ENV` is set per EAS profile (eas.json): development and staging
+ * talk to the staging API, production to the production API. `API_BASE_URL` overrides it, for
+ * example to point a development build at a local backend.
+ */
+type AppEnv = 'development' | 'staging' | 'production';
+
+const appEnv = (process.env.APP_ENV ?? 'development') as AppEnv;
+const API_BASE_URLS: Record<AppEnv, string> = {
+    development: 'https://api-stg.boardbuddy.kr/api',
+    staging: 'https://api-stg.boardbuddy.kr/api',
+    production: 'https://api.boardbuddy.kr/api',
+};
+if (!(appEnv in API_BASE_URLS)) throw new Error(`Unknown APP_ENV: ${appEnv}`);
+
+// Proposed identifiers; confirm before the first store submission, they cannot change afterwards.
+const BASE_ID = process.env.APP_BUNDLE_ID ?? 'kr.boardbuddy.app';
+const suffix = appEnv === 'production' ? '' : `.${appEnv === 'development' ? 'dev' : 'staging'}`;
+const label = appEnv === 'production' ? '' : appEnv === 'development' ? ' (Dev)' : ' (Staging)';
+
+export default ({ config }: ConfigContext): ExpoConfig => ({
+    ...config,
+    name: `BoardBuddy${label}`,
+    slug: 'boardbuddy',
+    // Marketing version shown in the stores; compared against /api/app-config.
+    version: '0.1.0',
+    orientation: 'portrait',
+    icon: './assets/icon.png',
+    scheme: appEnv === 'production' ? 'boardbuddy' : `boardbuddy-${appEnv}`,
+    userInterfaceStyle: 'light',
+    ios: {
+        bundleIdentifier: `${BASE_ID}${suffix}`,
+        supportsTablet: false,
+        config: { usesNonExemptEncryption: false },
+    },
+    android: {
+        package: `${BASE_ID}${suffix}`,
+        adaptiveIcon: { foregroundImage: './assets/icon.png', backgroundColor: '#FFFFFF' },
+    },
+    plugins: [
+        'expo-router',
+        'expo-secure-store',
+        ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 120, backgroundColor: '#FFFFFF' }],
+    ],
+    experiments: { typedRoutes: true },
+    extra: {
+        appEnv,
+        apiBaseUrl: process.env.API_BASE_URL || API_BASE_URLS[appEnv],
+        ...(process.env.EAS_PROJECT_ID ? { eas: { projectId: process.env.EAS_PROJECT_ID } } : {}),
+    },
+});
