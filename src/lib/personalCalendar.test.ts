@@ -13,6 +13,8 @@ describe('personalCalendar helpers', () => {
         expect(reservationState('confirmed')).toBe('confirmed');
         expect(reservationState('WAITING')).toBe('waiting');
         expect(reservationState('pending')).toBe('waiting');
+        expect(reservationState('PENDING_APPROVAL')).toBe('pending_approval');
+        expect(reservationState('REJECTED')).toBeNull();
         expect(reservationState('CANCELED')).toBeNull();
         expect(reservationState(undefined)).toBeNull();
     });

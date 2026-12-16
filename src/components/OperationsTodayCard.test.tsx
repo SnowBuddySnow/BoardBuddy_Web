@@ -27,7 +27,7 @@ it('shows what is left today and opens the matching screen', async () => {
   await act(async () => root.render(<OperationsTodayCard crewId={17} showCrew showSeason onJoinRequests={onJoin} onUnpaid={onUnpaid} />));
   expect(api.today).toHaveBeenCalledWith(17);
   const buttons = Array.from(container.querySelectorAll('button'));
-  expect(buttons.map(b => b.textContent)).toEqual(['가입 승인 대기2건', '미입금0건', '게스트 승인 대기1건', '오늘 숙박5명']);
+  expect(buttons.map(b => b.textContent)).toEqual(['가입 승인 대기2건', '미입금0건', '예약 승인 대기1건', '오늘 숙박5명']);
   expect(container.querySelector('h2')?.textContent).toBe('지금 할 일');
   // Nothing unpaid is calm, not an alarm, and not a target.
   expect(buttons[1].className).not.toContain('rose');

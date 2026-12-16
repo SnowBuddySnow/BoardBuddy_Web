@@ -148,7 +148,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
     // Derived state: reserved days for the current month view
     const monthReservations = myReservations.filter(r => r.date.slice(0, 7) === monthKey && reservationState(r.status));
     const reservedDays = monthReservations.map(r => Number(r.date.slice(8, 10)));
-    const waitingDays = monthReservations.filter(r => reservationState(r.status) === 'waiting').map(r => Number(r.date.slice(8, 10)));
+    const waitingDays = monthReservations.filter(r => reservationState(r.status) !== 'confirmed').map(r => Number(r.date.slice(8, 10)));
 
     const [withdrawDay, setWithdrawDay] = useState<number | null>(null);
     const [withdrawing, setWithdrawing] = useState(false);
@@ -379,11 +379,12 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
                 return;
             }
             const waiting = result.results.filter(item => item.status === 'WAITING').length;
-            const confirmed = result.results.length - waiting;
+            const pending = result.results.filter(item => item.status === 'PENDING_APPROVAL').length;
+            const confirmed = result.results.length - waiting - pending;
             showResult({
-                tone: waiting && !confirmed ? 'waiting' : 'success',
+                tone: (waiting || pending) && !confirmed ? 'waiting' : 'success',
                 title: `${result.results.length}일 예약 신청을 마쳤어요`,
-                body: [confirmed ? `확정 ${confirmed}일` : '', waiting ? `대기 ${waiting}일 (자리가 나면 자동 확정 후 알림)` : ''].filter(Boolean).join(' · '),
+                body: [confirmed ? `확정 ${confirmed}일` : '', pending ? `승인 대기 ${pending}일 (운영진 확인 후 확정)` : '', waiting ? `대기 ${waiting}일 (자리가 나면 자동 확정 후 알림)` : ''].filter(Boolean).join(' · '),
             });
             setPassRevision(value => value + 1);
             setPolicyDates(''); setSelectedDays([]); // Clear selection
@@ -434,6 +435,12 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
                         <ReservationWindowNotice key={nextOpening.opensAt} value={{ bookable: false, opensAt: nextOpening.opensAt }} stayDate={nextOpening.stayDate} crewName={crew?.name} onOpened={() => setAvailabilityReload(value => value + 1)} />
                     </div>
                 )}
+                {(() => {
+                    // Post-deadline seats: say how the selection will be handled before submitting.
+                    const modes = selectedDays.map(day => availabilityOf(day)?.bookingMode);
+                    const late = modes.includes('LATE_REVIEW') ? 'LATE_REVIEW' : modes.includes('LATE_AUTO') ? 'LATE_AUTO' : null;
+                    return late ? <ReservationWindowNotice value={{ bookable: true, bookingMode: late }} /> : null;
+                })()}
                 <div className="reservation-workspace">
                     <Calendar
                         variant="crew-classic"
