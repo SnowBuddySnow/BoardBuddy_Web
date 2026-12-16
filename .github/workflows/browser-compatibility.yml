@@ -11,6 +11,9 @@ on:
       - 'apps/web/package.json'
       - 'apps/web/playwright.config.ts'
       - 'pnpm-lock.yaml'
+      - 'package.json'
+      - 'pnpm-workspace.yaml'
+      - '.npmrc'
       - 'apps/web/scripts/test/event-browser-*'
   workflow_dispatch:
 

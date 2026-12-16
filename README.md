@@ -25,6 +25,8 @@ other web script, use `pnpm --filter @boardbuddy/web run <script>`.
    ```bash
    test -e apps/web/.env || cp apps/web/.env.example apps/web/.env
    ```
+   Vite reads env files from `apps/web/` only. If you have a `.env` or `.env.local` at the repository
+   root from before the workspace move, move it into `apps/web/`. A root file is ignored.
 
 3. Start the development server:
    ```bash
