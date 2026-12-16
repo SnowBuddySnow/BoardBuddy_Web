@@ -157,6 +157,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
     // Keeps the date in the dialog text while it animates out after closing.
     const shownWithdrawDay = useRef<number | null>(null);
     if (withdrawDay !== null) shownWithdrawDay.current = withdrawDay;
+    const withdrawingReview = reservationState(myReservations.find(r => r.date.slice(0, 10) === `${monthKey}-${String(shownWithdrawDay.current).padStart(2, '0')}`)?.status) === 'pending_approval';
 
     // Which nights can be booked comes from the server, which applies the season house's own opening
     // policy (weekly, always open, rolling window, closing cutoff). The crew's legacy weekly fields do not
@@ -284,14 +285,15 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
                     alert("예약 정보를 찾을 수 없습니다.");
                     return;
                 }
+                const reviewPending = reservationState(reservation.status) === 'pending_approval';
                 const detail = await getReservationDetail(crewId, dateStr);
-                if (detail.cancellable === false) {
+                if (detail.cancellable === false && !reviewPending) {
                     toast({ message: '취소 가능 기간이 아니에요. 운영진에게 문의해 주세요.', tone: 'error' });
                     return;
                 }
                 await cancelReservation(crewId, reservation.reservation_id);
                 setPassRevision(value => value + 1);
-                toast({ message: `${currentMonthIndex + 1}/${withdrawDay} 예약을 취소했어요.` });
+                toast({ message: `${currentMonthIndex + 1}/${withdrawDay} ${reviewPending ? '추가 신청을 철회했어요.' : '예약을 취소했어요.'}` });
 
                 // Refresh list
                 await fetchReservations();
@@ -567,13 +569,13 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
             {/* Withdrawal confirmation */}
             <ConfirmDialog
                 open={withdrawDay !== null}
-                title="예약을 취소할까요?"
-                confirmLabel="취소하기"
+                title={withdrawingReview ? '추가 신청을 철회할까요?' : '예약을 취소할까요?'}
+                confirmLabel={withdrawingReview ? '철회하기' : '취소하기'}
                 busy={withdrawing}
                 onConfirm={() => void confirmWithdraw()}
                 onCancel={() => setWithdrawDay(null)}
             >
-                <strong className="text-zinc-900">{currentMonthIndex + 1}월 {shownWithdrawDay.current}일</strong> 예약을 취소하면 되돌릴 수 없어요. 다시 이용하려면 새로 예약해야 해요.
+                <strong className="text-zinc-900">{currentMonthIndex + 1}월 {shownWithdrawDay.current}일</strong> {withdrawingReview ? '운영진 검토 중인 신청을 철회해요. 다시 신청하려면 남은 자리가 있어야 해요.' : '예약을 취소하면 되돌릴 수 없어요. 다시 이용하려면 새로 예약해야 해요.'}
             </ConfirmDialog>
 
             {/* Guest Info Modal */}
