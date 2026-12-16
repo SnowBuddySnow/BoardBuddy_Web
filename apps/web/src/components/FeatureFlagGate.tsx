@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useFeatureFlagState } from '../hooks/useFeatureFlags';
-import { isFlagVisible } from '../lib/featureFlagStore';
-import type { PublicFlagKey } from '../types/featureFlags.generated';
+import { isFlagVisible } from '@boardbuddy/shared/lib/featureFlagStore';
+import type { PublicFlagKey } from '@boardbuddy/shared/types/featureFlags.generated';
 import PageLoader from './PageLoader';
 
 export default function FeatureFlagGate({ flag, children, onBack }: {

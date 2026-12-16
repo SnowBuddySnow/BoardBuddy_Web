@@ -7,7 +7,7 @@ vi.mock('../hooks/useApplicationAdmission', () => ({ useApplicationAdmission: ()
     view: null, cancel: () => {}, run: async (_request: unknown, submit: () => Promise<unknown>) => submit(),
 }) }));
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
-vi.mock('../lib/axios', () => ({ default: http }));
+vi.mock('@boardbuddy/shared/lib/axios', () => ({ default: http }));
 vi.mock('../services/devMocks', async original => ({
     ...await original<typeof import('../services/devMocks')>(), isDevMode: () => false,
 }));

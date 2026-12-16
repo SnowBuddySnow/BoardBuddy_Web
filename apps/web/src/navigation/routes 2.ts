@@ -1,5 +1,5 @@
-import { getAccessToken, getSignupToken, hasDevOverride, isAutoLoginEnabled } from '../lib/session';
-import { isSchoolEmailActivationEntry } from '../lib/schoolEmailActivation';
+import { getAccessToken, getSignupToken, hasDevOverride, isAutoLoginEnabled } from '@boardbuddy/shared/lib/session';
+import { isSchoolEmailActivationEntry } from '@boardbuddy/shared/lib/schoolEmailActivation';
 
 export type Tab = 'home' | 'events' | 'calendar' | 'edit' | 'heart' | 'user';
 export type View =

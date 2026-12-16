@@ -1,5 +1,5 @@
-import apiClient from '../lib/axios';
-import { ApiResponse, UserDetail, MyReservation } from '../types/api';
+import apiClient from '@boardbuddy/shared/lib/axios';
+import { ApiResponse, UserDetail, MyReservation } from '@boardbuddy/shared/types/api';
 import { getDevUser, isDevMode } from './devMocks';
 
 export const getUserInfo = async (): Promise<UserDetail> => {

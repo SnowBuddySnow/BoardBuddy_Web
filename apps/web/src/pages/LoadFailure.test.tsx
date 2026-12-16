@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
-vi.mock('../lib/axios', () => ({ default: http }));
+vi.mock('@boardbuddy/shared/lib/axios', () => ({ default: http }));
 import MemberStats from './MemberStats';
 import Promote from './Promote';
 import CrewDetail from './CrewDetail';

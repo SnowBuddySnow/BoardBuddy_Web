@@ -1,4 +1,4 @@
-import type { ReservationBookingResponse } from '../../types/api';
+import type { ReservationBookingResponse } from '@boardbuddy/shared/types/api';
 
 type ParticipantGender = ReservationBookingResponse['participantGender'];
 

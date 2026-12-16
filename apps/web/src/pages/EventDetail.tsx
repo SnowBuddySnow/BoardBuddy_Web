@@ -18,7 +18,7 @@ import {
     saveEventConsentDraftKeepalive,
     submitEventConsents,
 } from '../services/event';
-import { ConsentResponseInput, Event, EventChatAccess, EventPaymentPolicy, EventRefundPolicy, ParticipantConsentState } from '../types/api';
+import { ConsentResponseInput, Event, EventChatAccess, EventPaymentPolicy, EventRefundPolicy, ParticipantConsentState } from '@boardbuddy/shared/types/api';
 import {
     Banknote,
     Calendar,
@@ -37,11 +37,11 @@ import {
     ShieldCheck,
     Users,
 } from 'lucide-react';
-import { getApiErrorMessage, getApiErrorStatus, userFacingMessage } from '../lib/apiError';
+import { getApiErrorMessage, getApiErrorStatus, userFacingMessage } from '@boardbuddy/shared/lib/apiError';
 import { PlanningModeBadge } from '../components/event/PlanningModeBadge';
-import { getEventActivityLabel } from '../constants/eventActivity';
-import { canWaitForEventOpening, formatEventDateTime, getEventRegistrationLabel, getEventRegistrationState, isEventRegistrationAvailable, parseEventDateTime } from '../lib/eventDateTime';
-import { getConsentPendingCopy, getConsentSubmissionMessage } from '../lib/eventRegistration';
+import { getEventActivityLabel } from '@boardbuddy/shared/constants/eventActivity';
+import { canWaitForEventOpening, formatEventDateTime, getEventRegistrationLabel, getEventRegistrationState, isEventRegistrationAvailable, parseEventDateTime } from '@boardbuddy/shared/lib/eventDateTime';
+import { getConsentPendingCopy, getConsentSubmissionMessage } from '@boardbuddy/shared/lib/eventRegistration';
 import { ConsentResponseField } from '../components/event/ConsentResponseField';
 import { LoadingState } from '../components/LoadState';
 import AddToCalendar from '../components/AddToCalendar';
@@ -51,7 +51,7 @@ import {
     isConsentItemComplete,
     usesTextResponse,
     type ConsentDraft,
-} from '../lib/consentResponse';
+} from '@boardbuddy/shared/lib/consentResponse';
 
 interface EventDetailProps {
     onOpenEvent?: (id: number) => void;

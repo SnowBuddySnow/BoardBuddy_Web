@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useApplicationAdmission, type AdmissionView } from './useApplicationAdmission';
 import ApplicationQueueNotice from '../components/ApplicationQueueNotice';
 const http = vi.hoisted(() => ({ post: vi.fn() }));
-vi.mock('../lib/axios', () => ({ default: http }));
+vi.mock('@boardbuddy/shared/lib/axios', () => ({ default: http }));
 let root: Root;
 let container: HTMLDivElement;
 let admission: ReturnType<typeof useApplicationAdmission>;

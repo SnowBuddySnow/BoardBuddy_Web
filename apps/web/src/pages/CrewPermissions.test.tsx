@@ -21,7 +21,7 @@ vi.mock("../services/crewPermissions", () => ({
   getMemberRemovalImpact: api.impact,
   removeCrewMember: api.remove,
 }));
-vi.mock("../services/seasonStays", () => ({ listSeasonPassMembers: api.passes }));
+vi.mock("@boardbuddy/shared/services/seasonStays", () => ({ listSeasonPassMembers: api.passes }));
 import CrewPermissions from "./CrewPermissions";
 let root: ReturnType<typeof createRoot>, container: HTMLDivElement;
 beforeEach(() => {

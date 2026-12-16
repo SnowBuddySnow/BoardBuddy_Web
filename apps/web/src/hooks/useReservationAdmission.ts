@@ -1,6 +1,6 @@
 import { useApplicationAdmission } from './useApplicationAdmission';
 import { createReservation } from '../services/crew';
-import type { ReservationCreateResponse, ReservationResultResponse } from '../types/api';
+import type { ReservationCreateResponse, ReservationResultResponse } from '@boardbuddy/shared/types/api';
 
 export class ReservationDateFailed extends Error {
     constructor(readonly result: ReservationResultResponse) {

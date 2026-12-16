@@ -7,11 +7,11 @@ import {
   getSignupToken,
   saveAccountId,
   saveTempAccessToken,
-} from "../lib/session";
-import { getSignupPrefill } from "../lib/signupPrefill";
+} from "@boardbuddy/shared/lib/session";
+import { getSignupPrefill } from "@boardbuddy/shared/lib/signupPrefill";
 import { kakaoSignupScopes } from "../lib/kakaoScopes";
 const post = vi.hoisted(() => vi.fn());
-vi.mock("../lib/axios", () => ({ default: { post } }));
+vi.mock("@boardbuddy/shared/lib/axios", () => ({ default: { post } }));
 import KakaoSignupImport from "./KakaoSignupImport";
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;

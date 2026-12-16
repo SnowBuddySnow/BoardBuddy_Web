@@ -4,18 +4,18 @@ import { ReservationLayout, ReservationSummary } from '../components/reservation
 import StayPolicyConsent from '../components/reservation/StayPolicyConsent';
 import ApplicationQueueNotice from '../components/ApplicationQueueNotice';
 import { useApplicationAdmission } from '../hooks/useApplicationAdmission';
-import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
+import { getApiErrorMessage, getApiErrorStatus } from '@boardbuddy/shared/lib/apiError';
 import ReservationWindowNotice from '../components/ReservationWindowNotice';
 import { kstToDate } from '../lib/calendarReminder';
-import { PRE_OPEN_WAIT_MS } from '../lib/eventDateTime';
-import { stayKey } from '../lib/stayDate';
-import { getReservationSeason } from '../lib/reservationSeason';
+import { PRE_OPEN_WAIT_MS } from '@boardbuddy/shared/lib/eventDateTime';
+import { stayKey } from '@boardbuddy/shared/lib/stayDate';
+import { getReservationSeason } from '@boardbuddy/shared/lib/reservationSeason';
 import {
     guestClient, previewGuestInvitation, startSeasonGuestPhone, confirmSeasonGuestPhone,
     getSeasonGuestAvailability, getSeasonGuestReservations, reserveSeasonGuest,
     type GuestPreview, type GuestVerification, type GuestReceipt,
-} from '../services/seasonGuest';
-import type { ReservationDayAvailability } from '../types/api';
+} from '@boardbuddy/shared/services/seasonGuest';
+import type { ReservationDayAvailability } from '@boardbuddy/shared/types/api';
 import '../components/reservation/crew-calendar.css';
 
 const labels: Record<string, string> = { CONFIRMED: '예약 확정', WAITING: '대기 접수', PENDING_APPROVAL: '운영진 승인 대기', CANCELLED: '취소됨', CANCELED: '취소됨', REJECTED: '승인 거절' };

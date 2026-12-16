@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
-import { createFeatureFlagStore } from '../lib/featureFlagStore';
-import { getPublicFeatureFlags } from '../services/featureFlags';
-import { publicFlagKeys } from '../types/featureFlags.generated';
+import { createFeatureFlagStore } from '@boardbuddy/shared/lib/featureFlagStore';
+import { getPublicFeatureFlags } from '@boardbuddy/shared/services/featureFlags';
+import { publicFlagKeys } from '@boardbuddy/shared/types/featureFlags.generated';
 
 const store = createFeatureFlagStore(publicFlagKeys, getPublicFeatureFlags);
 

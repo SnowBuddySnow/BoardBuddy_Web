@@ -3,8 +3,8 @@ import { CalendarDays, ChevronLeftIcon, ChevronRightIcon, Crown, GraduationCap, 
 import { useEffect, useState } from 'react';
 import { getCrewInfo } from '../services/crew';
 import { getUserInfo } from '../services/user';
-import { CrewDetail as CrewDetailType } from '../types/api';
-import { isCrewManagerRole } from '../constants/crewRole';
+import { CrewDetail as CrewDetailType } from '@boardbuddy/shared/types/api';
+import { isCrewManagerRole } from '@boardbuddy/shared/constants/crewRole';
 import { ErrorState, LoadingState } from '../components/LoadState';
 
 

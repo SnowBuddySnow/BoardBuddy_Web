@@ -3,8 +3,8 @@ import { GraduationCap } from 'lucide-react';
 import { SCHOOL_EMAIL_AUTH_AVAILABLE } from '../config/features';
 import { discoverCrews } from '../services/crew';
 import { getSchools } from '../services/schools';
-import { getSchoolEmailVerificationStatus } from '../services/schoolEmailVerification';
-import type { UserDetail } from '../types/api';
+import { getSchoolEmailVerificationStatus } from '@boardbuddy/shared/services/schoolEmailVerification';
+import type { UserDetail } from '@boardbuddy/shared/types/api';
 
 interface Props {
     crewId: number;

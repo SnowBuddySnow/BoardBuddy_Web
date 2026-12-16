@@ -17,7 +17,7 @@ A member who cancels their currently assigned child may rejoin while the assignm
 application remain eligible. Active participation and ordinary root-event reapplication keep their
 existing presentation. Deploy the companion admission-flag backend before this web build.
 
-The companion backend implements the HTTP contracts in `src/services/groupize.ts`; deploy it before
+The companion backend implements the HTTP contracts in `packages/shared/src/services/groupize.ts`; deploy it before
 this web build. Groupize data and host mutations are always authorized and validated by that backend.
 
 School verification entry points now default on and can be disabled through

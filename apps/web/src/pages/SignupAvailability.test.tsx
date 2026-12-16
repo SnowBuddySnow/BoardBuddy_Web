@@ -3,7 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({ getSignupPolicy: vi.fn() }));
-vi.mock('../services/signupPolicy', () => api);
+vi.mock('@boardbuddy/shared/services/signupPolicy', () => api);
 vi.mock('../services/schools', () => ({ getSchools: async () => [] }));
 import UserInfoInput from './UserInfoInput';
 

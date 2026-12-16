@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BadgeCheckIcon, GraduationCapIcon, MailCheckIcon } from 'lucide-react';
 import { Button } from '../components/Button';
-import { getApiErrorMessage } from '../lib/apiError';
+import { getApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
 import { getUserInfo } from '../services/user';
 import {
     activateSchoolEmailLink,
@@ -10,7 +10,7 @@ import {
     requestSchoolEmailVerification,
     type SchoolEmailVerificationStatus,
     type SchoolEmailVerificationResult,
-} from '../services/schoolEmailVerification';
+} from '@boardbuddy/shared/services/schoolEmailVerification';
 import { SCHOOL_EMAIL_AUTH_AVAILABLE } from '../config/features';
 
 interface StudentVerificationProps {

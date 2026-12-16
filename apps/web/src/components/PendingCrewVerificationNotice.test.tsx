@@ -6,7 +6,7 @@ const api = vi.hoisted(() => ({ discoverCrews: vi.fn(), getSchools: vi.fn(), get
 const gate = vi.hoisted(() => ({ SCHOOL_EMAIL_AUTH_AVAILABLE: true }));
 vi.mock('../services/crew', () => ({ discoverCrews: api.discoverCrews }));
 vi.mock('../services/schools', () => ({ getSchools: api.getSchools }));
-vi.mock('../services/schoolEmailVerification', () => ({ getSchoolEmailVerificationStatus: api.getSchoolEmailVerificationStatus }));
+vi.mock('@boardbuddy/shared/services/schoolEmailVerification', () => ({ getSchoolEmailVerificationStatus: api.getSchoolEmailVerificationStatus }));
 vi.mock('../config/features', () => gate);
 import { PendingCrewVerificationNotice } from './PendingCrewVerificationNotice';
 

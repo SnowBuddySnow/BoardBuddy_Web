@@ -2,12 +2,12 @@ import { BadgeCheckIcon, ChevronLeftIcon, CheckIcon, ShieldAlertIcon, XIcon, Use
 import { useState, useEffect, useCallback } from 'react';
 import { getUserInfo } from '../services/user';
 import { getCrewInfo, getCrewManagers, getCrewMembers, getApplicants, manageApplicant } from '../services/crew';
-import { CrewApplicant } from '../types/api';
-import { type CrewRole, normalizeCrewRole, isCrewManagerRole } from '../constants/crewRole';
-import { getApiErrorMessage } from '../lib/apiError';
-import { isCrewSchoolVerificationRequired } from '../lib/crewSchoolVerification';
+import { CrewApplicant } from '@boardbuddy/shared/types/api';
+import { type CrewRole, normalizeCrewRole, isCrewManagerRole } from '@boardbuddy/shared/constants/crewRole';
+import { getApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
+import { isCrewSchoolVerificationRequired } from '@boardbuddy/shared/lib/crewSchoolVerification';
 import { ErrorState, EmptyState, LoadingState } from '../components/LoadState';
-import type { UniversityVerificationStatus } from '../types/api';
+import type { UniversityVerificationStatus } from '@boardbuddy/shared/types/api';
 
 interface CrewMemberProps {
     onBack: () => void;

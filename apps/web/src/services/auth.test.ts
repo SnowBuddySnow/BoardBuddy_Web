@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ post: vi.fn(), clear: vi.fn(), refresh: vi.fn() }));
 vi.mock('axios', () => ({ default: { post: mocks.post } }));
-vi.mock('../lib/session', () => ({ clearAuthSession: mocks.clear, getRefreshToken: mocks.refresh }));
+vi.mock('@boardbuddy/shared/lib/session', () => ({ clearAuthSession: mocks.clear, getRefreshToken: mocks.refresh }));
 import { signOut } from './auth';
 
 describe('server-backed sign out', () => {

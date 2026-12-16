@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ConsentResponseInput, ParticipantStatus } from '../types/api';
+import type { ConsentResponseInput, ParticipantStatus } from '@boardbuddy/shared/types/api';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn() }));
-vi.mock('../lib/axios', () => ({ default: http }));
-vi.mock('../lib/session', async importOriginal => ({
-    ...await importOriginal<typeof import('../lib/session')>(),
+vi.mock('@boardbuddy/shared/lib/axios', () => ({ default: http }));
+vi.mock('@boardbuddy/shared/lib/session', async importOriginal => ({
+    ...await importOriginal<typeof import('@boardbuddy/shared/lib/session')>(),
     getSignupToken: () => 'synthetic-scenario-token',
 }));
 vi.mock('./devMocks', async importOriginal => ({

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import apiClient from '../lib/axios';
+import apiClient from '@boardbuddy/shared/lib/axios';
 import {
     addOrganizerGroupMemberDirectly,
     createOrganizerGroup,
@@ -12,7 +12,7 @@ import {
     searchOrganizerDirectAddCandidates,
 } from './organizerGroup';
 
-vi.mock('../lib/axios', () => ({
+vi.mock('@boardbuddy/shared/lib/axios', () => ({
     default: {
         get: vi.fn(),
         post: vi.fn(),

@@ -1,4 +1,4 @@
-import type { EventPlanningMode } from '../../types/api';
+import type { EventPlanningMode } from '@boardbuddy/shared/types/api';
 
 interface PlanningModeCopy {
     label: string;

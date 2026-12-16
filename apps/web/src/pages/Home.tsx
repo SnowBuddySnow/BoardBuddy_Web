@@ -10,14 +10,14 @@ import { useState, useEffect } from 'react';
 import { getUserInfo } from '../services/user';
 import { getMyApplications, withdrawCrewApplication } from '../services/crew';
 import { listParties } from '../services/event';
-import { UserDetail, CrewDetail, MyApplication, Event } from '../types/api';
+import { UserDetail, CrewDetail, MyApplication, Event } from '@boardbuddy/shared/types/api';
 import { UserPlus, Sparkles, Users, Calendar as CalendarIcon, ChevronRight, Clock3, ShieldCheck, X, TentTree, CalendarHeart, CloudSun, LockKeyhole } from 'lucide-react';
-import { getWeather, WeatherData } from '../services/weather';
-import { getEventActivityLabel } from '../constants/eventActivity';
+import { getWeather, WeatherData } from '@boardbuddy/shared/services/weather';
+import { getEventActivityLabel } from '@boardbuddy/shared/constants/eventActivity';
 import { getOperatingFeatures, OperatingMode } from '../constants/operatingSeason';
-import { isCrewManagerRole } from '../constants/crewRole';
+import { isCrewManagerRole } from '@boardbuddy/shared/constants/crewRole';
 import { PendingCrewVerificationNotice } from '../components/PendingCrewVerificationNotice';
-import { formatEventDateTime, isEventRegistrationAvailable, parseEventDateTime } from '../lib/eventDateTime';
+import { formatEventDateTime, isEventRegistrationAvailable, parseEventDateTime } from '@boardbuddy/shared/lib/eventDateTime';
 import { ErrorState } from '../components/LoadState';
 
 interface HomeProps {

@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 const api = vi.hoisted(() => ({ get: vi.fn(), save: vi.fn() }));
-vi.mock("../../services/seasonStays", () => ({
+vi.mock("@boardbuddy/shared/services/seasonStays", () => ({
   getSeasonPass: api.get,
   saveSeasonPass: api.save,
 }));

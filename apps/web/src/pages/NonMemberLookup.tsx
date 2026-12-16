@@ -1,16 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ChevronLeft, ExternalLink, MessageCircle, ShieldCheck, Sparkles } from 'lucide-react';
 import { Button } from '../components/Button';
-import { participantStatusLabel } from '../constants/displayLabels';
-import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
-import { formatEventDateTime } from '../lib/eventDateTime';
+import { participantStatusLabel } from '@boardbuddy/shared/constants/displayLabels';
+import { getApiErrorMessage, getApiErrorStatus } from '@boardbuddy/shared/lib/apiError';
+import { formatEventDateTime } from '@boardbuddy/shared/lib/eventDateTime';
 import { saveNonMemberConversionIntent } from '../lib/nonMemberConversion';
 import {
     cancelNonMemberApplication,
     confirmNonMemberLookupPhone,
     startNonMemberLookupPhone,
     type NonMemberReceipt,
-} from '../services/nonMemberEvent';
+} from '@boardbuddy/shared/services/nonMemberEvent';
 
 interface NonMemberLookupProps {
     initialReceiptCode?: string;

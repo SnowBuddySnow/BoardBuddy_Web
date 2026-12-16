@@ -1,6 +1,6 @@
 import CrewMember from './CrewMember';
 import { getApplicants } from '../services/crew';
-import { getApiErrorMessage } from '../lib/apiError';
+import { getApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
 import { getMemberRemovalImpact, removeCrewMember, type MemberRemovalImpact } from '../services/crewPermissions';
 import { useEffect, useState } from "react";
 import { ChevronLeft, UserRound } from "lucide-react";
@@ -11,13 +11,13 @@ import {
   revokeCrewManager,
   type CrewMemberAccess,
 } from "../services/crewPermissions";
-import { crewRoleLabel } from "../constants/displayLabels";
+import { crewRoleLabel } from "@boardbuddy/shared/constants/displayLabels";
 import SearchField from "../components/SearchField";
 import MemberDetailSheet from "../components/MemberDetailSheet";
-import { isCrewManagerRole, PASS_PERMISSION_NOTE } from "../constants/crewRole";
+import { isCrewManagerRole, PASS_PERMISSION_NOTE } from "@boardbuddy/shared/constants/crewRole";
 import "../components/reservation/reservation.css";
 import { useDesktopViewport } from "../hooks/useDesktopViewport";
-import { listSeasonPassMembers, type SeasonPassSummary } from "../services/seasonStays";
+import { listSeasonPassMembers, type SeasonPassSummary } from "@boardbuddy/shared/services/seasonStays";
 
 interface CrewPermissionsProps {
   onBack: () => void;

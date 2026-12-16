@@ -12,8 +12,8 @@ import {
   type SeasonHouseInvitationPreview,
   type SeasonHousePublicInvitationPreview,
 } from '../services/seasonHouse';
-import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
-import { getAccessToken } from '../lib/session';
+import { getApiErrorMessage, getApiErrorStatus } from '@boardbuddy/shared/lib/apiError';
+import { getAccessToken } from '@boardbuddy/shared/lib/session';
 import {
   clearSeasonHouseInvitationIntent,
   getSeasonHouseInvitationIntent,

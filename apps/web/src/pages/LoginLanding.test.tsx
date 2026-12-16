@@ -2,10 +2,10 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import apiClient from '../lib/axios';
+import apiClient from '@boardbuddy/shared/lib/axios';
 import { consumePendingNaverAuth, savePendingNaverAuth } from '../lib/naverOAuth';
-import { getSignupPrefill } from '../lib/signupPrefill';
-import { expireAuthSession, getAccessToken, getSignupToken, isAutoLoginEnabled, saveAuthTokens, setAutoLoginPreference } from '../lib/session';
+import { getSignupPrefill } from '@boardbuddy/shared/lib/signupPrefill';
+import { expireAuthSession, getAccessToken, getSignupToken, isAutoLoginEnabled, saveAuthTokens, setAutoLoginPreference } from '@boardbuddy/shared/lib/session';
 import LoginLanding from './LoginLanding';
 
 let container: HTMLDivElement;

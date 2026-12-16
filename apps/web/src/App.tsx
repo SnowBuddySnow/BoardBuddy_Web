@@ -1,4 +1,4 @@
-import { validStayKey } from './lib/stayDate';
+import { validStayKey } from '@boardbuddy/shared/lib/stayDate';
 import { consumeStayEntry } from './lib/stayNavigationIntent';
 import ManagerFeatureOnboarding from './components/ManagerFeatureOnboarding';
 import { claimEventManagerOnboarding, completeEventManagerOnboarding, dismissEventManagerOnboarding, hasEventManagementAccess } from './lib/eventManagerOnboarding';
@@ -18,7 +18,7 @@ import { viewFeatureFlags } from './navigation/featureFlags';
 import PageBoundary from './components/PageBoundary';
 import DevPanel from './components/DevPanel';
 import CaptainOnboarding, { CaptainOnboardingReturnButton, type CaptainOnboardingDestination } from './components/CaptainOnboarding';
-import { getAccessToken } from './lib/session';
+import { getAccessToken } from '@boardbuddy/shared/lib/session';
 import { useDocumentTitle } from './navigation/viewTitles';
 import { getInitialView, viewAfterSessionExpiry, viewTabs, tabViews, viewsWithoutBottomNav, viewsWithoutLowerMenu, seasonMemberViews, offSeasonViews, eventGuideEntryViews, type View } from './navigation/routes';
 import { readNavigation, useBrowserNavigation } from './navigation/useBrowserNavigation';
@@ -26,13 +26,13 @@ import { claimCaptainOnboarding, completeCaptainOnboarding, dismissCaptainOnboar
 import { getOperationsContext, type OperationPermission } from './services/operations';
 import { getUserInfo } from './services/user';
 import { getCrewInfo, getMyApplications } from './services/crew';
-import { getCrewAdminData } from './services/crewAdmin';
+import { getCrewAdminData } from '@boardbuddy/shared/services/crewAdmin';
 import { useDesktopViewport } from './hooks/useDesktopViewport';
 import { eventsEnabled, getOperatingFeatures, getOperatingMode } from './constants/operatingSeason';
 import { listParties } from './services/event';
-import type { CrewDetail as CrewDetailData } from './types/api';
-import { isCrewCaptainRole } from './constants/crewRole';
-import { isEventRegistrationAvailable } from './lib/eventDateTime';
+import type { CrewDetail as CrewDetailData } from '@boardbuddy/shared/types/api';
+import { isCrewCaptainRole } from '@boardbuddy/shared/constants/crewRole';
+import { isEventRegistrationAvailable } from '@boardbuddy/shared/lib/eventDateTime';
 import { captureCrewInvitation, CREW_INVITATION_CHANGED, getCrewInvitationIntent } from './lib/onboardingIntent';
 import {
   captureSeasonHouseInvitation,
@@ -46,7 +46,7 @@ import {
   hasPendingNonMemberPostSignup,
   saveNonMemberConversionIntent,
 } from './lib/nonMemberConversion';
-import { linkNonMemberConversion } from './services/nonMemberEvent';
+import { linkNonMemberConversion } from '@boardbuddy/shared/services/nonMemberEvent';
 
 // Keep login/home immediate; fetch heavier screens only when their existing route is entered.
 const Reservation = lazy(() => import('./pages/Reservation'));

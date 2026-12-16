@@ -1,3 +1,4 @@
+import './platform'
 import { StrictMode } from 'react'
 import { LazyMotion, MotionConfig } from 'motion/react'
 import { createRoot } from 'react-dom/client'
@@ -6,7 +7,7 @@ import App from './App.tsx'
 import { FeedbackProvider } from './components/feedback/Feedback'
 import { initializeObservability, Sentry } from './lib/observability'
 import { captureCrewInvitation } from './lib/onboardingIntent'
-import { initializePhoneConsentPreference } from './lib/session'
+import { initializePhoneConsentPreference } from '@boardbuddy/shared/lib/session'
 
 const loadMotionFeatures = () => import('./lib/motionFeatures').then(module => module.default)
 

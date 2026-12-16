@@ -4,9 +4,9 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 const history = vi.hoisted(() => vi.fn());
 const update = vi.hoisted(() => vi.fn());
-vi.mock('../services/seasonHouseMatrix', () => ({ updateMemberManagerNote: update, getMemoHistory: history }));
+vi.mock('@boardbuddy/shared/services/seasonHouseMatrix', () => ({ updateMemberManagerNote: update, getMemoHistory: history }));
 import ManagerNoteEditor from './ManagerNoteEditor';
-import type { ManagerNoteView } from '../services/seasonHouseMatrix';
+import type { ManagerNoteView } from '@boardbuddy/shared/services/seasonHouseMatrix';
 const original = { id: 4, membershipId: 12, category: 'PENALTY' as const, penaltyDelta: 2, content: '원래 메모', authorName: '작성자', createdAt: '2026-12-01', occurredOn: null };
 let container: HTMLDivElement, root: ReturnType<typeof createRoot>;
 function Harness() { const [note, setNote] = useState<ManagerNoteView>(original); return <><ManagerNoteEditor crewId={17} membershipId={12} note={note} onSaved={setNote} /><button onClick={() => setNote({ ...original, content: '다른 운영진의 수정' })}>원격 변경 모의</button></>; }

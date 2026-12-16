@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({ getGroupize: vi.fn(), configureGroupize: vi.fn(), createSubevents: vi.fn(),
     previewAllocation: vi.fn(), applyAllocation: vi.fn() }));
-vi.mock('../../services/groupize', () => api);
+vi.mock('@boardbuddy/shared/services/groupize', () => api);
 import { GroupizePanel } from './GroupizePanel';
 
 const state = { parentEventId: 1, parentTitle: 'Date', enabled: true, maximumApplicants: null, revisionToken: 'before',

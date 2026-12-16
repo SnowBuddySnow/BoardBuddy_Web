@@ -4,13 +4,13 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() }));
-vi.mock('./lib/axios', () => ({ default: http }));
+vi.mock('@boardbuddy/shared/lib/axios', () => ({ default: http }));
 vi.mock('./services/devMocks', async original => ({
     ...await original<typeof import('./services/devMocks')>(), isDevMode: () => false,
 }));
 vi.mock('./components/DevPanel', () => ({ default: () => null }));
 import App from './App';
-import { expireAuthSession } from './lib/session';
+import { expireAuthSession } from '@boardbuddy/shared/lib/session';
 
 describe('real App management navigation with synthetic HTTP', () => {
     let root: Root;

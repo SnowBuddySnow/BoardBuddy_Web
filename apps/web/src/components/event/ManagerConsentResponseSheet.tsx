@@ -24,9 +24,9 @@ import type {
     ManagerConsentResponseItem,
     ManagerConsentResponseParticipant,
     ManagerConsentResponseSheet,
-} from '../../types/api';
-import { getApiErrorMessage } from '../../lib/apiError';
-import { formatEventDateTime } from '../../lib/eventDateTime';
+} from '@boardbuddy/shared/types/api';
+import { getApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
+import { formatEventDateTime } from '@boardbuddy/shared/lib/eventDateTime';
 
 interface ManagerConsentResponseSheetProps {
     eventId: number;

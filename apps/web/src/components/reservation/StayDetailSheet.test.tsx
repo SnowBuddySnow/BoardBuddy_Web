@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({ update: vi.fn(), charge: vi.fn() }));
 vi.mock('../../services/crew', () => ({ updateReservationManagement: api.update }));
-vi.mock('../../services/seasonHouseMatrix', () => ({ upsertStayCharge: api.charge }));
+vi.mock('@boardbuddy/shared/services/seasonHouseMatrix', () => ({ upsertStayCharge: api.charge }));
 import StayDetailSheet, { type StayDetailSheetProps } from './StayDetailSheet';
 
 let root: ReturnType<typeof createRoot>, container: HTMLDivElement;

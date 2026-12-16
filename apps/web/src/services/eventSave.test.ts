@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ConsentConfigurationInput } from '../types/api';
+import type { ConsentConfigurationInput } from '@boardbuddy/shared/types/api';
 import type { CreateEventPayload } from './event';
 
 const http = vi.hoisted(() => ({ post: vi.fn(), patch: vi.fn(), put: vi.fn() }));
-vi.mock('../lib/axios', () => ({ default: http }));
+vi.mock('@boardbuddy/shared/lib/axios', () => ({ default: http }));
 vi.mock('./devMocks', async original => ({ ...await original<typeof import('./devMocks')>(), isDevMode: () => false }));
 import { EventSaveError, saveEventConfiguration } from './eventSave';
 

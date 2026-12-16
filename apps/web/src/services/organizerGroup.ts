@@ -1,4 +1,4 @@
-import apiClient from '../lib/axios';
+import apiClient from '@boardbuddy/shared/lib/axios';
 import type {
     ApiResponse,
     OrganizerGroup,
@@ -10,7 +10,7 @@ import type {
     OrganizerGroupMembership,
     OrganizerDirectAddCandidate,
     CreatedOrganizerGroupInviteLink,
-} from '../types/api';
+} from '@boardbuddy/shared/types/api';
 import {
     acceptDevGroupInvitation,
     addDevGroupMemberDirect,

@@ -6,10 +6,11 @@ BoardBuddy's frontend workspace, a pnpm monorepo. The native app will be added a
 | --- | --- |
 | `apps/web` | The web client (React, TypeScript, Vite, Tailwind), deployed on Vercel |
 | `packages/contracts` | Snapshot of the backend HTTP routes, checked by `check:contracts` |
-| `packages/shared` | Platform-neutral TypeScript for web and mobile (filled in Phase 2) |
+| `packages/shared` | Platform-neutral TypeScript for web and mobile: API client, session, services, types and domain helpers |
 
-Run the commands below from the repository root. Root scripts forward to `apps/web`; to run any
-other web script, use `pnpm --filter @boardbuddy/web run <script>`.
+Run the commands below from the repository root. `test`, `test:coverage`, `typecheck` and `lint` run
+in every workspace package; the other root scripts forward to `apps/web`. To run any other web
+script, use `pnpm --filter @boardbuddy/web run <script>`.
 
 ## Getting Started
 
@@ -36,9 +37,10 @@ other web script, use `pnpm --filter @boardbuddy/web run <script>`.
 ## Scripts
 
 - `pnpm run dev`: Starts the Vite development server.
-- `pnpm run typecheck`: Type-checks the app.
+- `pnpm run typecheck`: Type-checks the web app and `packages/shared`.
+- `pnpm test`: Runs the unit tests of the web app and `packages/shared`.
 - `pnpm run build`: Builds the app for production.
-- `pnpm run lint`: Lints the source code using ESLint.
+- `pnpm run lint`: Lints with ESLint. In `packages/shared` it also rejects browser-only globals and `import.meta`.
 - `pnpm --filter @boardbuddy/web run preview`: Locally previews the production build.
 
 ## Hosting policy

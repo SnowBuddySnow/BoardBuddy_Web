@@ -13,14 +13,14 @@ const mocks = vi.hoisted(() => ({
     putProfile: vi.fn(),
 }));
 
-vi.mock('../services/nonMemberEvent', async importOriginal => ({
-    ...await importOriginal<typeof import('../services/nonMemberEvent')>(),
+vi.mock('@boardbuddy/shared/services/nonMemberEvent', async importOriginal => ({
+    ...await importOriginal<typeof import('@boardbuddy/shared/services/nonMemberEvent')>(),
     prefillNonMemberConversion: mocks.prefillNonMemberConversion,
 }));
 vi.mock('../services/schools', () => ({ getSchools: mocks.getSchools }));
-vi.mock('../services/signupPolicy', () => ({ getSignupPolicy: mocks.getSignupPolicy }));
-vi.mock('../services/onboarding', () => ({ getOnboardingStatus: mocks.getOnboardingStatus }));
-vi.mock('../lib/axios', () => ({
+vi.mock('@boardbuddy/shared/services/signupPolicy', () => ({ getSignupPolicy: mocks.getSignupPolicy }));
+vi.mock('@boardbuddy/shared/services/onboarding', () => ({ getOnboardingStatus: mocks.getOnboardingStatus }));
+vi.mock('@boardbuddy/shared/lib/axios', () => ({
     default: {
         put: mocks.putProfile,
     },

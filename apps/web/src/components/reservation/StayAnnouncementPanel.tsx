@@ -3,7 +3,7 @@ import {
   getStayAnnouncements,
   sendStayAnnouncement,
   type StayAnnouncement,
-} from "../../services/seasonStays";
+} from "@boardbuddy/shared/services/seasonStays";
 
 function AnnouncementContent({
   crewId,

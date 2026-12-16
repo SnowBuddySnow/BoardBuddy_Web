@@ -12,7 +12,7 @@ const guestInvitationApi = vi.hoisted(() => ({
     previewGuestInvitation: vi.fn(),
 }));
 vi.mock('../services/guestInvitation', () => guestInvitationApi);
-vi.mock('../services/seasonGuest', () => ({ previewGuestInvitation: guestInvitationApi.previewGuestInvitation }));
+vi.mock('@boardbuddy/shared/services/seasonGuest', () => ({ previewGuestInvitation: guestInvitationApi.previewGuestInvitation }));
 
 import GuestAccess from './GuestAccess';
 

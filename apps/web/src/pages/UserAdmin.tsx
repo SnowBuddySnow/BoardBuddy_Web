@@ -12,7 +12,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '../components/Button';
 import AdminCrewApplications from '../components/AdminCrewApplications';
 import StudentProfileDialog from '../components/StudentProfileDialog';
-import { getApiErrorMessage } from '../lib/apiError';
+import { getApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
 import {
     searchAdminUsers,
     approveAdminCrewApplication,
@@ -24,7 +24,7 @@ import {
     type AdminCrewMembership,
     type AdminUser,
     type CrewRole,
-} from '../services/userAdmin';
+} from '@boardbuddy/shared/services/userAdmin';
 
 interface UserAdminProps {
     onBack: () => void;

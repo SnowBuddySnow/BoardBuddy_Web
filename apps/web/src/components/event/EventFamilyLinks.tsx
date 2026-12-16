@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import type { Event } from '../../types/api';
-import { getEventFamily, type EventFamily } from '../../services/groupize';
-import { participantStatusLabel } from '../../constants/displayLabels';
+import type { Event } from '@boardbuddy/shared/types/api';
+import { getEventFamily, type EventFamily } from '@boardbuddy/shared/services/groupize';
+import { participantStatusLabel } from '@boardbuddy/shared/constants/displayLabels';
 
 export function EventFamilyLinks({ event, onOpen }: { event: Event; onOpen?: (id: number) => void }) {
     const [family, setFamily] = useState<EventFamily | null>(null);

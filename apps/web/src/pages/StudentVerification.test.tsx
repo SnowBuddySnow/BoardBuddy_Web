@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({ activateSchoolEmailLink: vi.fn(), confirmSchoolEmailCode: vi.fn(),
     getSchoolEmailVerificationStatus: vi.fn(), requestSchoolEmailVerification: vi.fn() }));
 const userApi = vi.hoisted(() => ({ getUserInfo: vi.fn() }));
-vi.mock('../services/schoolEmailVerification', () => api);
+vi.mock('@boardbuddy/shared/services/schoolEmailVerification', () => api);
 vi.mock('../services/user', () => userApi);
 vi.mock('../config/features', () => ({ SCHOOL_EMAIL_AUTH_AVAILABLE: true }));
 import StudentVerification from './StudentVerification';

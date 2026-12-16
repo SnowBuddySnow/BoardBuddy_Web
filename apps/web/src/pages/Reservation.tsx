@@ -1,9 +1,9 @@
-import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
+import { getApiErrorMessage, getApiErrorStatus } from '@boardbuddy/shared/lib/apiError';
 import { useReservationAdmission } from '../hooks/useReservationAdmission';
-import { PRE_OPEN_WAIT_MS } from '../lib/eventDateTime';
+import { PRE_OPEN_WAIT_MS } from '@boardbuddy/shared/lib/eventDateTime';
 import { kstToDate } from '../lib/calendarReminder';
 import ApplicationQueueNotice from '../components/ApplicationQueueNotice';
-import { parseStayDate, validStayKey, stayKey } from '../lib/stayDate';
+import { parseStayDate, validStayKey, stayKey } from '@boardbuddy/shared/lib/stayDate';
 import { cachedPhoneSharing, savePhoneSharing } from '../lib/phoneSharing';
 import '../components/reservation/crew-calendar.css';
 import { overlayMotion, dialogMotion } from '../lib/motion';
@@ -11,18 +11,18 @@ import { m, AnimatePresence } from 'motion/react';
 import StayPolicyConsent from '../components/reservation/StayPolicyConsent';
 import ReservationWindowNotice from '../components/ReservationWindowNotice';
 import SeasonPassCard from '../components/reservation/SeasonPassCard';
-import { getReservationSeason } from '../lib/reservationSeason';
+import { getReservationSeason } from '@boardbuddy/shared/lib/reservationSeason';
 import { ReservationLayout } from '../components/reservation/ReservationLayout';
 import { useRef, useState, useEffect, useCallback } from 'react';
 import { Button } from '../components/Button';
 import { Calendar } from '../components/Calendar';
 import { cancelReservation, getCrewInfo, getDayAvailability, getMyCrewCalendar, getReservationDetail } from '../services/crew';
 import { getUserInfo } from '../services/user';
-import { reservationState } from '../lib/personalCalendar';
+import { reservationState } from '@boardbuddy/shared/lib/personalCalendar';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { useFeedback } from '../components/feedback/feedbackContext';
-import { registerGuest, GuestDetail } from '../services/guest';
-import { CrewDetail, MyReservation, ReservationDayAvailability } from '../types/api';
+import { registerGuest, GuestDetail } from '@boardbuddy/shared/services/guest';
+import { CrewDetail, MyReservation, ReservationDayAvailability } from '@boardbuddy/shared/types/api';
 
 
 const NO_AVAILABILITY: Record<string, ReservationDayAvailability> = {};

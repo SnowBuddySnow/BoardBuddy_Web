@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useReservationAdmission, ReservationDateFailed } from './useReservationAdmission';
 const http = vi.hoisted(() => ({ post: vi.fn() }));
-vi.mock('../lib/axios', () => ({ default: http }));
+vi.mock('@boardbuddy/shared/lib/axios', () => ({ default: http }));
 let root: Root;
 let container: HTMLDivElement;
 let admission: ReturnType<typeof useReservationAdmission>;

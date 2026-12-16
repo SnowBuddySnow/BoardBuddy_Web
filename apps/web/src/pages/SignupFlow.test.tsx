@@ -3,15 +3,15 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ getSchools: vi.fn(), put: vi.fn(), getSignupPolicy: vi.fn(), requestPhoneVerification: vi.fn(), confirmPhoneVerification: vi.fn(), getOnboardingStatus: vi.fn(), requestSignupSchoolEmail:vi.fn(), confirmSignupSchoolEmail:vi.fn(), getSignupSchoolEmail:vi.fn() }));
-vi.mock('../lib/axios', () => ({ default: { put: mocks.put } }));
+vi.mock('@boardbuddy/shared/lib/axios', () => ({ default: { put: mocks.put } }));
 vi.mock('../services/schools', () => ({ getSchools: mocks.getSchools }));
-vi.mock('../services/signupPolicy', () => ({ getSignupPolicy: mocks.getSignupPolicy }));
-vi.mock('../services/onboarding', () => ({ getOnboardingStatus: mocks.getOnboardingStatus }));
-vi.mock('../services/schoolEmailVerification',()=>({requestSignupSchoolEmail:mocks.requestSignupSchoolEmail,confirmSignupSchoolEmail:mocks.confirmSignupSchoolEmail,getSignupSchoolEmail:mocks.getSignupSchoolEmail}));
-vi.mock('../services/phoneVerification', () => ({ requestPhoneVerification: mocks.requestPhoneVerification, confirmPhoneVerification: mocks.confirmPhoneVerification }));
+vi.mock('@boardbuddy/shared/services/signupPolicy', () => ({ getSignupPolicy: mocks.getSignupPolicy }));
+vi.mock('@boardbuddy/shared/services/onboarding', () => ({ getOnboardingStatus: mocks.getOnboardingStatus }));
+vi.mock('@boardbuddy/shared/services/schoolEmailVerification',()=>({requestSignupSchoolEmail:mocks.requestSignupSchoolEmail,confirmSignupSchoolEmail:mocks.confirmSignupSchoolEmail,getSignupSchoolEmail:mocks.getSignupSchoolEmail}));
+vi.mock('@boardbuddy/shared/services/phoneVerification', () => ({ requestPhoneVerification: mocks.requestPhoneVerification, confirmPhoneVerification: mocks.confirmPhoneVerification }));
 import UserInfoInput from './UserInfoInput';
-import { setSignupPrefill } from '../lib/signupPrefill';
-import { getAccessToken, getAccountId, getRefreshToken, getSignupToken, saveAccountId, saveTempAccessToken } from '../lib/session';
+import { setSignupPrefill } from '@boardbuddy/shared/lib/signupPrefill';
+import { getAccessToken, getAccountId, getRefreshToken, getSignupToken, saveAccountId, saveTempAccessToken } from '@boardbuddy/shared/lib/session';
 const schools = [
     { id: 1, schoolCode: 'MAIN', name: '한국대학교', aliases: ['한국대'], emailDomains: [] },
     { id: 2, schoolCode: 'CAMPUS', name: '한국대학교', aliases: ['제2캠퍼스'], emailDomains: [] },

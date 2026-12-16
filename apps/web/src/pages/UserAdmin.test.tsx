@@ -2,7 +2,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AdminCrewApplication, AdminUser } from '../services/userAdmin';
+import type { AdminCrewApplication, AdminUser } from '@boardbuddy/shared/services/userAdmin';
 
 const api = vi.hoisted(() => ({
     approveAdminCrewApplication: vi.fn(), searchAdminUsers: vi.fn(), convertAdminUserToStudent: vi.fn(),
@@ -11,7 +11,7 @@ const api = vi.hoisted(() => ({
 }));
 const schools = vi.hoisted(() => ({ getSchools: vi.fn() }));
 const features = vi.hoisted(() => ({ SCHOOL_EMAIL_AUTH_AVAILABLE: false }));
-vi.mock('../services/userAdmin', () => api);
+vi.mock('@boardbuddy/shared/services/userAdmin', () => api);
 vi.mock('../services/schools', () => schools);
 vi.mock('../config/features', () => features);
 import UserAdmin from './UserAdmin';

@@ -8,7 +8,7 @@ vi.mock('../hooks/useApplicationAdmission', () => ({ useApplicationAdmission: ()
 }) }));
 import PublicEventApply from './PublicEventApply';
 import { saveGuestIdentityDraft } from '../lib/guestIdentityDraft';
-import type { NonMemberReceipt, PublicEventPreview } from '../services/nonMemberEvent';
+import type { NonMemberReceipt, PublicEventPreview } from '@boardbuddy/shared/services/nonMemberEvent';
 
 const api = vi.hoisted(() => ({
     previewPublicEvent: vi.fn(),
@@ -21,8 +21,8 @@ const api = vi.hoisted(() => ({
     queueRun: vi.fn(),
 }));
 
-vi.mock('../services/nonMemberEvent', async importOriginal => ({
-    ...await importOriginal<typeof import('../services/nonMemberEvent')>(),
+vi.mock('@boardbuddy/shared/services/nonMemberEvent', async importOriginal => ({
+    ...await importOriginal<typeof import('@boardbuddy/shared/services/nonMemberEvent')>(),
     previewPublicEvent: api.previewPublicEvent,
     startNonMemberApplyPhone: api.startNonMemberApplyPhone,
     confirmNonMemberApplyPhone: api.confirmNonMemberApplyPhone,
@@ -30,7 +30,7 @@ vi.mock('../services/nonMemberEvent', async importOriginal => ({
     cancelNonMemberApplication: api.cancelNonMemberApplication,
 }));
 
-vi.mock('../services/signupPolicy', () => ({ getSignupPolicy: api.getSignupPolicy }));
+vi.mock('@boardbuddy/shared/services/signupPolicy', () => ({ getSignupPolicy: api.getSignupPolicy }));
 
 vi.mock('../services/schools', () => ({
     getSchools: api.getSchools,

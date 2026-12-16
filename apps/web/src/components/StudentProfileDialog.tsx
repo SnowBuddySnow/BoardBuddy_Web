@@ -1,10 +1,10 @@
 import { overlayMotion, dialogMotion } from '../lib/motion';
 import { m } from 'motion/react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { getApiErrorMessage } from '../lib/apiError';
+import { getApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
 import { SCHOOL_EMAIL_AUTH_AVAILABLE } from '../config/features';
 import { getSchools, type SchoolOption } from '../services/schools';
-import { convertAdminUserToStudent, type AdminUser } from '../services/userAdmin';
+import { convertAdminUserToStudent, type AdminUser } from '@boardbuddy/shared/services/userAdmin';
 
 interface StudentProfileDialogProps {
     user: AdminUser;

@@ -1,13 +1,13 @@
 import { useState, useEffect } from 'react';
-import { formatEventDateTime } from '../lib/eventDateTime';
+import { formatEventDateTime } from '@boardbuddy/shared/lib/eventDateTime';
 import { Button } from '../components/Button';
 import { IncomingEventCrewInvitations } from '../components/event/IncomingEventCrewInvitations';
 import { listDashboardParties, updateEvent, deleteEvent } from '../services/event';
-import { Event } from '../types/api';
+import { Event } from '@boardbuddy/shared/types/api';
 import { ChevronLeft, Plus, Edit2, Play, Power, Trash2, Users, ShieldAlert } from 'lucide-react';
-import { getApiErrorStatus } from '../lib/apiError';
+import { getApiErrorStatus } from '@boardbuddy/shared/lib/apiError';
 import { PlanningModeBadge } from '../components/event/PlanningModeBadge';
-import { eventStatusLabel, joinPolicyLabel, visibilityTypeLabel } from '../constants/displayLabels';
+import { eventStatusLabel, joinPolicyLabel, visibilityTypeLabel } from '@boardbuddy/shared/constants/displayLabels';
 import { LoadingState } from '../components/LoadState';
 
 interface DashboardPartiesProps {

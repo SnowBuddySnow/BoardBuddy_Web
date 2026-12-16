@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { ImageDown } from 'lucide-react';
-import { bookingWindowSummary, buildBookingWindowCalendar, type CutoffRule } from '../../lib/bookingWindowCalendar';
+import { bookingWindowSummary, buildBookingWindowCalendar, type CutoffRule } from '@boardbuddy/shared/lib/bookingWindowCalendar';
 import { BOOKING_COLORS, renderBookingWindowImage, shareOrDownload, WEEKDAYS } from '../../lib/bookingWindowImage';
-import { parseStayDate } from '../../lib/stayDate';
-import type { PolicyWindow } from '../../services/seasonHouseMatrix';
+import { parseStayDate } from '@boardbuddy/shared/lib/stayDate';
+import type { PolicyWindow } from '@boardbuddy/shared/services/seasonHouseMatrix';
 
 const { navy: NAVY, open: OPEN, close: CLOSE } = BOOKING_COLORS;
 const time = (kst: string) => kst.slice(11, 16);

@@ -6,8 +6,8 @@ import {
   getSeasonPass,
   type SeasonPassSummary,
   type StayHistoryItem,
-} from "../../services/seasonStays";
-import { getAccountId } from "../../lib/session";
+} from "@boardbuddy/shared/services/seasonStays";
+import { getAccountId } from "@boardbuddy/shared/lib/session";
 import { Skeleton } from "../Skeleton";
 import { CountUpNumber } from "../KpiStat";
 

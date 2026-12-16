@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Info } from 'lucide-react';
-import type { EventPlanningMode } from '../../types/api';
+import type { EventPlanningMode } from '@boardbuddy/shared/types/api';
 import { PLANNING_MODE_COPY } from './planningModeCopy';
 
 interface PlanningModeBadgeProps {

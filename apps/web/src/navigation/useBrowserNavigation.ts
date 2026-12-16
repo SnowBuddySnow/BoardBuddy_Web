@@ -1,5 +1,5 @@
-import { validStayKey } from '../lib/stayDate';
-import { getAccessToken } from '../lib/session';
+import { validStayKey } from '@boardbuddy/shared/lib/stayDate';
+import { getAccessToken } from '@boardbuddy/shared/lib/session';
 import { useEffect, useRef } from 'react';
 import { getInitialView, readPublicEventCodeFromUrl, type View } from './routes';
 

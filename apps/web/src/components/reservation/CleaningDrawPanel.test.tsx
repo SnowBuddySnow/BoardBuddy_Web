@@ -3,7 +3,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({ day: vi.fn(), preview: vi.fn(), confirm: vi.fn() }));
-vi.mock('../../services/cleaningDraw', () => ({ getCleaningDay: api.day, previewCleaningDraw: api.preview, confirmCleaningDraw: api.confirm }));
+vi.mock('@boardbuddy/shared/services/cleaningDraw', () => ({ getCleaningDay: api.day, previewCleaningDraw: api.preview, confirmCleaningDraw: api.confirm }));
 import CleaningDrawPanel from './CleaningDrawPanel';
 const alice = { accountId: 1, name: '김버디' }, bob = { accountId: 2, name: '이눈꽃' };
 const preview = { id: 11, date: '2026-12-20', candidates: [alice, bob], winners: [alice], previousDrawId: null, confirmedAt: null };

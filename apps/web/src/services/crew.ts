@@ -1,5 +1,5 @@
-import apiClient from '../lib/axios';
-import { admissionHeaders } from '../lib/admissionTicket';
+import apiClient from '@boardbuddy/shared/lib/axios';
+import { admissionHeaders } from '@boardbuddy/shared/lib/admissionTicket';
 import { 
     ApiResponse, 
     CrewDetail, 
@@ -16,8 +16,8 @@ import {
     ReservationDayResponse,
     ReservationResultResponse,
     ReservationDaysPrepareRequest
-} from '../types/api';
-import { getDevCrewOverride, hasDevOverride } from '../lib/session';
+} from '@boardbuddy/shared/types/api';
+import { getDevCrewOverride, hasDevOverride } from '@boardbuddy/shared/lib/session';
 
 export interface DiscoverableCrew {
     crewId: number;

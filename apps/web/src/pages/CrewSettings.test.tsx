@@ -14,7 +14,7 @@ const api = vi.hoisted(() => ({
 
 vi.mock('../services/crew', () => api);
 vi.mock('../services/user', () => ({ getUserInfo: api.getUserInfo }));
-vi.mock('../services/onboarding', () => ({ listCrewInvitations: api.listCrewInvitations }));
+vi.mock('@boardbuddy/shared/services/onboarding', () => ({ listCrewInvitations: api.listCrewInvitations }));
 vi.mock('../services/schools', () => ({ getSchools: async () => [] }));
 vi.mock('./Promote', () => ({ default: () => null }));
 vi.mock('../components/onboarding/CrewInvitationPanel', () => ({ CrewInvitationPanel: () => null }));

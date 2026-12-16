@@ -3,9 +3,9 @@ import { m, AnimatePresence } from 'motion/react';
 import { useState, useEffect } from 'react';
 import { Button } from '../components/Button';
 import { acceptOrganizerGroupInvitation, createOrganizerGroup, declineOrganizerGroupInvitation, listMyOrganizerGroupInvitations, listOrganizerGroups } from '../services/organizerGroup';
-import { OrganizerGroup, OrganizerGroupInvitation } from '../types/api';
+import { OrganizerGroup, OrganizerGroupInvitation } from '@boardbuddy/shared/types/api';
 import { Users, ArrowRight, ShieldAlert, Award, Check, ChevronLeft, Mail, Plus, X } from 'lucide-react';
-import { eventGroupRoleLabel } from '../constants/displayLabels';
+import { eventGroupRoleLabel } from '@boardbuddy/shared/constants/displayLabels';
 import { ErrorState, LoadingState } from '../components/LoadState';
 
 interface DashboardGroupsProps {

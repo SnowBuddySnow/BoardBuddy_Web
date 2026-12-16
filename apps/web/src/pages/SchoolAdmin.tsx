@@ -1,4 +1,4 @@
-import { getApiErrorMessage, userFacingMessage } from '../lib/apiError';
+import { getApiErrorMessage, userFacingMessage } from '@boardbuddy/shared/lib/apiError';
 import {
     AlertTriangle,
     CheckCircle2,
@@ -24,7 +24,7 @@ import {
     type SchoolImportAction,
     type SchoolImportInput,
     type SchoolImportResult,
-} from '../services/schoolAdmin';
+} from '@boardbuddy/shared/services/schoolAdmin';
 
 interface SchoolAdminProps {
     onBack: () => void;

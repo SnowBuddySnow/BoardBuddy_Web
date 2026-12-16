@@ -3,7 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({ listCrewInvitations: vi.fn(), createCrewInvitation: vi.fn(), revokeCrewInvitation: vi.fn() }));
-vi.mock('../../services/onboarding', () => api);
+vi.mock('@boardbuddy/shared/services/onboarding', () => api);
 vi.mock('qrcode', () => ({ toDataURL: async () => 'data:image/png;base64,synthetic-only' }));
 import { CrewInvitationPanel } from './CrewInvitationPanel';
 let root: Root; let container: HTMLDivElement;

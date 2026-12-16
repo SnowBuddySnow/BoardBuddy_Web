@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({ previewGuestInvitation: vi.fn(), startSeasonGuestPhone: vi.fn(), confirmSeasonGuestPhone: vi.fn(), getSeasonGuestAvailability: vi.fn(), getSeasonGuestReservations: vi.fn(), reserveSeasonGuest: vi.fn(), guestClient: {} }));
 const admission = vi.hoisted(() => ({ run: vi.fn(), view: null, cancel: vi.fn() }));
-vi.mock('../services/seasonGuest', () => api);
+vi.mock('@boardbuddy/shared/services/seasonGuest', () => api);
 vi.mock('../hooks/useApplicationAdmission', () => ({ useApplicationAdmission: () => admission }));
 import SeasonGuestReservation from './SeasonGuestReservation';
 

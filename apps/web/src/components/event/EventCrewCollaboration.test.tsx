@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { EventCrewCollaborationPanel } from './EventCrewCollaborationPanel';
 import { IncomingEventCrewInvitations } from './IncomingEventCrewInvitations';
-import type { EventCrewInvitation } from '../../services/eventCrewInvitations';
+import type { EventCrewInvitation } from '@boardbuddy/shared/services/eventCrewInvitations';
 
 const api = vi.hoisted(() => ({
     discoverCrews: vi.fn(),
@@ -15,7 +15,7 @@ const api = vi.hoisted(() => ({
     respondToEventCrewInvitation: vi.fn(),
 }));
 vi.mock('../../services/crew', () => ({ discoverCrews: api.discoverCrews }));
-vi.mock('../../services/eventCrewInvitations', () => api);
+vi.mock('@boardbuddy/shared/services/eventCrewInvitations', () => api);
 
 const invitation: EventCrewInvitation = {
     id: 12, eventId: 17, eventTitle: '연합전', hostCrewName: '주최 크루',

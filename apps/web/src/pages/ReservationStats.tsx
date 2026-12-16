@@ -3,19 +3,19 @@ import ApplicationQueueNotice from '../components/ApplicationQueueNotice';
 import { ParticipantGenderMark } from '../components/reservation/participantGender';
 import RosterViewMenu from '../components/reservation/RosterViewMenu';
 import { useShowParticipantGender } from '../components/reservation/useShowParticipantGender';
-import { canConfirmUnpaid, effectiveSettlement } from '../lib/settlement';
-import { hasGenderData, compareRoster, leadRole, matchesGender, visibleRosterFilters, visibleToViewer, type RosterFilter, type RosterSort } from '../lib/rosterOrder';
+import { canConfirmUnpaid, effectiveSettlement } from '@boardbuddy/shared/lib/settlement';
+import { hasGenderData, compareRoster, leadRole, matchesGender, visibleRosterFilters, visibleToViewer, type RosterFilter, type RosterSort } from '@boardbuddy/shared/lib/rosterOrder';
 import { RoleCrown } from '../components/reservation/RoleCrown';
-import { managerCancelOverride, upsertStayCharge, type StayChargeView } from '../services/seasonHouseMatrix';
-import { parseStayDate, validStayKey, stayKey } from '../lib/stayDate';
+import { managerCancelOverride, upsertStayCharge, type StayChargeView } from '@boardbuddy/shared/services/seasonHouseMatrix';
+import { parseStayDate, validStayKey, stayKey } from '@boardbuddy/shared/lib/stayDate';
 import StayPolicyConsent from '../components/reservation/StayPolicyConsent';
 import StayDetailSheet, { type StaySheetSaved } from '../components/reservation/StayDetailSheet';
 import { approveWaitlistByCrew, getBadgeColorStyle, getSeasonHouseErrorCode } from '../services/seasonHouse';
-import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
+import { getApiErrorMessage, getApiErrorStatus } from '@boardbuddy/shared/lib/apiError';
 import ReservationWindowNotice from '../components/ReservationWindowNotice';
 import BuddyNote from '../components/BuddyNote';
 import '../components/reservation/crew-calendar.css';
-import { getReservationSeason } from '../lib/reservationSeason';
+import { getReservationSeason } from '@boardbuddy/shared/lib/reservationSeason';
 import { ReservationLayout } from '../components/reservation/ReservationLayout';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { ChevronRightIcon, Smile, ChevronDown, RefreshCw } from 'lucide-react';
@@ -25,10 +25,10 @@ import { useFeedback } from '../components/feedback/feedbackContext';
 import { Button } from '../components/Button';
 import { Calendar } from '../components/Calendar';
 import { getCrewInfo, getReservationDetail, getCrewCalendar, cancelReservation, deleteReservation, applyForTeaching, withdrawFromTeaching } from '../services/crew';
-import { reservationState } from '../lib/personalCalendar';
+import { reservationState } from '@boardbuddy/shared/lib/personalCalendar';
 import { getUserInfo } from '../services/user';
 import { readBookingDraft, saveBookingDraft } from '../lib/bookingDraft';
-import { ReservationDayResponse, CrewCalendarResponse, PaymentStatus, ReservationBookingResponse } from '../types/api';
+import { ReservationDayResponse, CrewCalendarResponse, PaymentStatus, ReservationBookingResponse } from '@boardbuddy/shared/types/api';
 
 
 interface ReservationStatsProps {

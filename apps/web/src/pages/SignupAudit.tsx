@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import axios from 'axios';
 import { ArrowLeft, CheckCircle2, LoaderCircle, RefreshCw, ShieldAlert, Trash2 } from 'lucide-react';
-import { getApiErrorMessage } from '../lib/apiError';
-import { getAccountId } from '../lib/session';
+import { getApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
+import { getAccountId } from '@boardbuddy/shared/lib/session';
 import {
     completeAuditSignup,
     createSignupAudit,
@@ -10,7 +10,7 @@ import {
     getAuditSchools,
     type SignupAuditAccount,
 } from '../services/signupAudit';
-import { confirmPhoneVerification, requestPhoneVerification } from '../services/phoneVerification';
+import { confirmPhoneVerification, requestPhoneVerification } from '@boardbuddy/shared/services/phoneVerification';
 import type { SchoolOption } from '../services/schools';
 
 interface SignupAuditProps {

@@ -18,9 +18,9 @@ import LegalDocuments from "../components/LegalDocuments";
 import { APP_VERSION, COPYRIGHT_TEXT } from "../version";
 import { SkeletonCard } from "../components/Skeleton";
 import { getUserInfo } from "../services/user";
-import type { UserDetail } from "../types/api";
+import type { UserDetail } from "@boardbuddy/shared/types/api";
 import { signOut } from "../services/auth";
-import { isCrewCaptainRole, normalizeCrewRole } from "../constants/crewRole";
+import { isCrewCaptainRole, normalizeCrewRole } from "@boardbuddy/shared/constants/crewRole";
 import {
   SEASON_HOUSE_RESERVATIONS_ENABLED,
   getOperatingFeatures,

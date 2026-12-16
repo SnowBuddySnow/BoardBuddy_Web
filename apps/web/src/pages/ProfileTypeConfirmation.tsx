@@ -3,7 +3,7 @@ import { GraduationCapIcon, UserRoundIcon } from 'lucide-react';
 import { Button } from '../components/Button';
 import { getSchools, type SchoolOption } from '../services/schools';
 import { confirmProfileType, getUserInfo } from '../services/user';
-import { getApiErrorMessage } from '../lib/apiError';
+import { getApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
 import { SCHOOL_EMAIL_AUTH_AVAILABLE } from '../config/features';
 
 interface ProfileTypeConfirmationProps {

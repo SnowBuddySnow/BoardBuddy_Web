@@ -2,9 +2,9 @@ import SeasonUsageSummary from '../components/reservation/SeasonUsageSummary';
 import ManagerNoteEditor from '../components/ManagerNoteEditor';
 import CleaningDrawPanel from '../components/reservation/CleaningDrawPanel';
 import { useFeatureFlags } from '../hooks/useFeatureFlags';
-import { addStayDays, parseStayDate, stayKey, weekStartKey, validStayKey } from '../lib/stayDate';
-import { matrixChunks, mergeSeasonMatrices } from '../lib/seasonMatrixTimeline';
-import { getReservationSeason } from '../lib/reservationSeason';
+import { addStayDays, parseStayDate, stayKey, weekStartKey, validStayKey } from '@boardbuddy/shared/lib/stayDate';
+import { matrixChunks, mergeSeasonMatrices } from '@boardbuddy/shared/lib/seasonMatrixTimeline';
+import { getReservationSeason } from '@boardbuddy/shared/lib/reservationSeason';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ChevronLeft, ChevronRight, Download, Settings2, SlidersHorizontal } from 'lucide-react';
 import {
@@ -26,15 +26,15 @@ import {
   type PartnerMemberMatrixRow,
   type SeasonHouseMatrixView,
   type StayChargeStatus,
-} from '../services/seasonHouseMatrix';
+} from '@boardbuddy/shared/services/seasonHouseMatrix';
 import { deleteReservation, getReservationDetail } from '../services/crew';
 import { useShowParticipantGender } from '../components/reservation/useShowParticipantGender';
-import { leadRole } from '../lib/rosterOrder';
-import type { ReservationBookingResponse } from '../types/api';
+import { leadRole } from '@boardbuddy/shared/lib/rosterOrder';
+import type { ReservationBookingResponse } from '@boardbuddy/shared/types/api';
 import StayDetailSheet from '../components/reservation/StayDetailSheet';
 import { attachLightDismissFallback } from '../lib/dialog';
 import { approveWaitlistByCrew, getBadgeColorStyle, getSeasonHouseErrorCode } from '../services/seasonHouse';
-import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
+import { getApiErrorMessage, getApiErrorStatus } from '@boardbuddy/shared/lib/apiError';
 import PageLoader from '../components/PageLoader';
 import { ErrorState } from '../components/LoadState';
 import './SeasonHouseMatrix.css';

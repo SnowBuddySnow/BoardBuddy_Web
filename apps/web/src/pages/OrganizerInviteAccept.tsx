@@ -1,4 +1,4 @@
-import { formatEventDateTime } from '../lib/eventDateTime';
+import { formatEventDateTime } from '@boardbuddy/shared/lib/eventDateTime';
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Link2, ShieldCheck, XCircle } from 'lucide-react';
 import { Button } from '../components/Button';
@@ -9,10 +9,10 @@ import {
 import type {
     OrganizerGroupInviteLinkAcceptance,
     OrganizerGroupInviteLinkPreview,
-} from '../types/api';
-import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
+} from '@boardbuddy/shared/types/api';
+import { getApiErrorMessage, getApiErrorStatus } from '@boardbuddy/shared/lib/apiError';
 import boardBuddyLogo from '../assets/boardbuddy-logo.svg';
-import { eventGroupRoleLabel } from '../constants/displayLabels';
+import { eventGroupRoleLabel } from '@boardbuddy/shared/constants/displayLabels';
 
 interface OrganizerInviteAcceptProps {
     token: string;

@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({ createCrew: vi.fn(), getCrewAdminData: vi.fn(), reviewCrew: vi.fn(), affiliateCrewSchool: vi.fn() }));
-vi.mock('../services/crewAdmin', () => api);
+vi.mock('@boardbuddy/shared/services/crewAdmin', () => api);
 import CrewAdmin from './CrewAdmin';
 
 describe('immediate crew creation', () => {

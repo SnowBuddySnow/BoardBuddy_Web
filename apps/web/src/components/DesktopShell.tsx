@@ -13,7 +13,7 @@ import { m } from 'motion/react';
 import AccountToolbar from './AccountToolbar';
 import { springSnappy } from '../lib/motion';
 import { useFeatureFlags } from '../hooks/useFeatureFlags';
-import { isFlagVisible } from '../lib/featureFlagStore';
+import { isFlagVisible } from '@boardbuddy/shared/lib/featureFlagStore';
 import { viewFeatureFlags } from '../navigation/featureFlags';
 
 export type DesktopDestination = DeveloperDestination

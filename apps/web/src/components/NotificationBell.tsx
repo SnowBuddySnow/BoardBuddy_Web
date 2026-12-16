@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Bell } from 'lucide-react';
-import { getNotifications } from '../services/notifications';
+import { getNotifications } from '@boardbuddy/shared/services/notifications';
 
 interface Props {
     onClick: () => void;

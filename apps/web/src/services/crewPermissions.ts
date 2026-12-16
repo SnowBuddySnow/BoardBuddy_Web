@@ -1,7 +1,7 @@
-import apiClient from '../lib/axios';
-import type { ApiResponse } from '../types/api';
-import { hasDevOverride } from '../lib/session';
-import type { CrewRole } from '../constants/crewRole';
+import apiClient from '@boardbuddy/shared/lib/axios';
+import type { ApiResponse } from '@boardbuddy/shared/types/api';
+import { hasDevOverride } from '@boardbuddy/shared/lib/session';
+import type { CrewRole } from '@boardbuddy/shared/constants/crewRole';
 
 export interface CrewMemberAccess {
   membershipId?: number;

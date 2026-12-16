@@ -1,5 +1,5 @@
 import { kakaoSignupScopes } from '../lib/kakaoScopes';
-import { setSignupPrefill, type SignupPrefill } from '../lib/signupPrefill';
+import { setSignupPrefill, type SignupPrefill } from '@boardbuddy/shared/lib/signupPrefill';
 
 import { useEffect, useRef, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
@@ -9,8 +9,8 @@ import LegalDocuments from '../components/LegalDocuments';
 import { useHeroIntro } from '../hooks/useHeroIntro';
 import { tapPress } from '../lib/motion';
 import { APP_VERSION, COPYRIGHT_TEXT } from '../version';
-import apiClient from '../lib/axios';
-import { getApiErrorMessage } from '../lib/apiError';
+import apiClient from '@boardbuddy/shared/lib/axios';
+import { getApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
 import {
     beginOnboardingLogin,
     getCrewInvitationIntent,
@@ -32,7 +32,7 @@ import {
     saveTempAccessToken,
     setAutoLoginPreference,
     saveAccountId,
-} from '../lib/session';
+} from '@boardbuddy/shared/lib/session';
 import {
     clearNonMemberConversionIntent,
     getNonMemberConversionToken,

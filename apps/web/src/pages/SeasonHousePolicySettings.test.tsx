@@ -3,7 +3,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({ get: vi.fn(), preview: vi.fn(), save: vi.fn() }));
-vi.mock('../services/seasonHouseMatrix', () => ({ getSeasonHousePolicy: api.get, previewSeasonHousePolicy: api.preview, updateSeasonHousePolicy: api.save }));
+vi.mock('@boardbuddy/shared/services/seasonHouseMatrix', () => ({ getSeasonHousePolicy: api.get, previewSeasonHousePolicy: api.preview, updateSeasonHousePolicy: api.save }));
 import SeasonHousePolicySettings from './SeasonHousePolicySettings';
 let container: HTMLDivElement, root: ReturnType<typeof createRoot>;
 const policy = { active: true, dailyCapacity: 12, capacityLimited: true, teachingEnabled: false, openDayOfWeek: 'WEDNESDAY', openTimeKst: '20:00:00', openOffsetDays: 7, bookingWindowDays: 7, cancelCutoffDayOffset: -7, cancelCutoffTimeKst: '22:00:00', guestEnabled: true, guestApprovalMode: 'INVITE_REQUIRED', guestDailyCapacity: 0, guestPerNightFeeKrw: 0 };

@@ -1,8 +1,8 @@
-import { validStayKey } from '../lib/stayDate';
-import { displayBody, displayTitle } from '../lib/notificationText';
+import { validStayKey } from '@boardbuddy/shared/lib/stayDate';
+import { displayBody, displayTitle } from '@boardbuddy/shared/lib/notificationText';
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { getNotifications, markNotificationRead, type NotificationFeed, type NotificationItem } from '../services/notifications';
+import { getNotifications, markNotificationRead, type NotificationFeed, type NotificationItem } from '@boardbuddy/shared/services/notifications';
 import BuddyMascot from '../components/BuddyMascot';
 import { SkeletonCard } from '../components/Skeleton';
 import { ReservationLayout } from '../components/reservation/ReservationLayout';

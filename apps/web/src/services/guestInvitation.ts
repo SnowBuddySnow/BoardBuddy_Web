@@ -1,6 +1,6 @@
-import apiClient from '../lib/axios';
+import apiClient from '@boardbuddy/shared/lib/axios';
 import type { GuestDestination } from '../lib/guestInvitation';
-import type { ApiResponse } from '../types/api';
+import type { ApiResponse } from '@boardbuddy/shared/types/api';
 
 export type GuestInvitationStatus = 'AVAILABLE' | 'USED' | 'REVOKED' | 'EXPIRED';
 

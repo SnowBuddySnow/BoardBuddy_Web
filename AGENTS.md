@@ -22,7 +22,9 @@ repository.
 
 This repository is a pnpm workspace. The web client lives in `apps/web`, the backend route
 snapshot in `packages/contracts`, and platform-neutral code for web and mobile in
-`packages/shared`. Run commands from the repository root (root scripts forward to
-`@boardbuddy/web`). Keep `packages/shared` free of DOM, `import.meta.env` and React Native
-imports. Vercel builds from the repository root through `vercel.json`; do not move that file
+`packages/shared`. Run commands from the repository root (`test`, `test:coverage`, `typecheck` and
+`lint` run in every package; other root scripts forward to `@boardbuddy/web`). Keep
+`packages/shared` free of DOM, `import.meta.env` and React Native imports; platform services are
+injected through `configurePlatform()` (web binding: `apps/web/src/platform.ts`). Put new
+platform-neutral API calls and helpers in `packages/shared`. Vercel builds from the repository root through `vercel.json`; do not move that file
 into `apps/web` without changing the Vercel project's Root Directory in the same release.

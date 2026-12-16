@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { getApplicants, updateJoinRequests, type JoinRequestsResult } from '../../services/crew';
-import { listCrewInvitations } from '../../services/onboarding';
+import { listCrewInvitations } from '@boardbuddy/shared/services/onboarding';
 import ConfirmDialog from '../ConfirmDialog';
 
 interface JoinRequestsSettingProps {

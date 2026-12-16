@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, CheckCircle2, Clock3, UsersRound } from 'lucide-react';
 import { Button } from '../components/Button';
-import { acceptCrewInvitation, previewCrewInvitation, type InvitationPreview } from '../services/onboarding';
+import { acceptCrewInvitation, previewCrewInvitation, type InvitationPreview } from '@boardbuddy/shared/services/onboarding';
 import { getUserInfo } from '../services/user';
 import { getMyApplications } from '../services/crew';
-import { getAccessToken, getAccountId, getSignupToken } from '../lib/session';
+import { getAccessToken, getAccountId, getSignupToken } from '@boardbuddy/shared/lib/session';
 import { clearCrewInvitationIntent, getCrewInvitationIntent, rememberCrewApplication } from '../lib/onboardingIntent';
-import { getApiErrorMessage, getApiErrorStatus, getRawApiErrorMessage } from '../lib/apiError';
+import { getApiErrorMessage, getApiErrorStatus, getRawApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
 
 interface Props { onLogin: () => void; onSignup: () => void; onDone: (eventId?: number) => void; onExit: () => void; /** Omitted while events are hidden. */ onEvents?: () => void; }
 export default function CrewInvite({ onLogin, onSignup, onDone, onExit, onEvents }: Props) {

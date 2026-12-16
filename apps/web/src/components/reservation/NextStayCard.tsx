@@ -4,9 +4,9 @@ import BuddyMascot from '../BuddyMascot';
 import { SkeletonCard } from '../Skeleton';
 import WaitlistProgress from './WaitlistProgress';
 import { applyForTeaching, getMyCrewCalendar, withdrawFromTeaching } from '../../services/crew';
-import { localDateKey, reservationState } from '../../lib/personalCalendar';
+import { localDateKey, reservationState } from '@boardbuddy/shared/lib/personalCalendar';
 import { useFeedback } from '../feedback/feedbackContext';
-import type { MyReservation } from '../../types/api';
+import type { MyReservation } from '@boardbuddy/shared/types/api';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 

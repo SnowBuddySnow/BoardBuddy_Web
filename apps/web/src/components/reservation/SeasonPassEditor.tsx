@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getApiErrorMessage } from "../../lib/apiError";
+import { getApiErrorMessage } from "@boardbuddy/shared/lib/apiError";
 import {
   getSeasonPass,
   saveSeasonPass,
   type SeasonPassSummary,
-} from "../../services/seasonStays";
+} from "@boardbuddy/shared/services/seasonStays";
 
 import PassFields from "./PassFields";
-import { passInput, validPassDraft } from "../../lib/passDraft";
-import { passChange } from "../../lib/passChange";
+import { passInput, validPassDraft } from "@boardbuddy/shared/lib/passDraft";
+import { passChange } from "@boardbuddy/shared/lib/passChange";
 
 export default function SeasonPassEditor({
   crewId,

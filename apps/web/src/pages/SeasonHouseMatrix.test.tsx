@@ -3,14 +3,14 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as houseApi from '../services/seasonHouse';
-import * as matrixApi from '../services/seasonHouseMatrix';
+import * as matrixApi from '@boardbuddy/shared/services/seasonHouseMatrix';
 import * as crewApi from '../services/crew';
-import * as cleaningApi from '../services/cleaningDraw';
+import * as cleaningApi from '@boardbuddy/shared/services/cleaningDraw';
 import SeasonHouseMatrix from './SeasonHouseMatrix';
-import { addStayDays } from '../lib/stayDate';
+import { addStayDays } from '@boardbuddy/shared/lib/stayDate';
 
-vi.mock('../services/seasonHouseMatrix', async () => {
-  const actual = await vi.importActual<typeof import('../services/seasonHouseMatrix')>('../services/seasonHouseMatrix');
+vi.mock('@boardbuddy/shared/services/seasonHouseMatrix', async () => {
+  const actual = await vi.importActual<typeof import('@boardbuddy/shared/services/seasonHouseMatrix')>('@boardbuddy/shared/services/seasonHouseMatrix');
   return {
     ...actual,
     getSeasonHouseMatrix: vi.fn(),
@@ -25,7 +25,7 @@ vi.mock('../services/seasonHouseMatrix', async () => {
 const flagState = vi.hoisted(() => ({ flags: {} as Record<string, boolean> }));
 vi.mock('../hooks/useFeatureFlags', () => ({ useFeatureFlags: () => flagState.flags }));
 
-vi.mock('../services/cleaningDraw', () => ({
+vi.mock('@boardbuddy/shared/services/cleaningDraw', () => ({
   getCleaningDay: vi.fn(async () => ({ date: '2026-12-10', eligibleMembers: [], draws: [] })),
   previewCleaningDraw: vi.fn(),
   confirmCleaningDraw: vi.fn(),

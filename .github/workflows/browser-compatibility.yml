@@ -15,6 +15,7 @@ on:
       - 'pnpm-workspace.yaml'
       - '.npmrc'
       - 'apps/web/scripts/test/event-browser-*'
+      - 'packages/shared/src/**'
   workflow_dispatch:
 
 permissions:

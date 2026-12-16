@@ -12,13 +12,13 @@ import {
   type SeasonPassMember,
   type PagedItems,
   type StayHistoryItem,
-} from "../../services/seasonStays";
-import { getApiErrorMessage } from "../../lib/apiError";
-import { PASS_KINDS, passChange } from "../../lib/passChange";
+} from "@boardbuddy/shared/services/seasonStays";
+import { getApiErrorMessage } from "@boardbuddy/shared/lib/apiError";
+import { PASS_KINDS, passChange } from "@boardbuddy/shared/lib/passChange";
 import SeasonPassEditor from "./SeasonPassEditor";
 import PassFields from "./PassFields";
-import { draftForKind, passInput, validPassDraft, type PassDraft } from "../../lib/passDraft";
-import { CREW_MANAGER_LABEL, PASS_PERMISSION_NOTE } from "../../constants/crewRole";
+import { draftForKind, passInput, validPassDraft, type PassDraft } from "@boardbuddy/shared/lib/passDraft";
+import { CREW_MANAGER_LABEL, PASS_PERMISSION_NOTE } from "@boardbuddy/shared/constants/crewRole";
 
 function ManagementDialog({
   title,

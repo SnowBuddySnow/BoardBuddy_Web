@@ -3,7 +3,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 const http=vi.hoisted(()=>({get:vi.fn(),post:vi.fn(),delete:vi.fn()}));
-vi.mock('../lib/axios',()=>({default:http}));
+vi.mock('@boardbuddy/shared/lib/axios',()=>({default:http}));
 import MyReservations from './MyReservations';
 import PersonalCalendarPreview from '../components/PersonalCalendarPreview';
 let container:HTMLDivElement; let root:ReturnType<typeof createRoot>; let teaching=false;

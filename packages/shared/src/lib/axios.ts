@@ -6,9 +6,11 @@ import {
     getSignupToken,
     saveAuthTokens,
 } from './session';
+import { platform, publicApiBaseUrl } from '../platform';
 
+// The base URL is resolved per request (see the request interceptor) so the platform can be
+// configured after this module loads.
 const apiClient = axios.create({
-    baseURL: import.meta.env.VITE_API_BASE_URL,
     headers: { 'Content-Type': 'application/json' },
     withCredentials: true,
 });
@@ -39,7 +41,7 @@ const sameSession = (left: AuthSessionSnapshot, right: AuthSessionSnapshot) => (
 const invalidateSession = (session: AuthSessionSnapshot) => {
     if (!sameSession(session, currentSession())) return;
     expireAuthSession();
-    if (window.location.pathname !== '/') window.location.href = '/';
+    platform().onSessionInvalidated();
 };
 
 let pendingRefresh: { session: AuthSessionSnapshot; promise: Promise<AuthSessionSnapshot> } | null = null;
@@ -53,7 +55,7 @@ const refreshSession = async (session: AuthSessionSnapshot): Promise<AuthSession
             code?: number;
             data?: { accessToken?: unknown; refreshToken?: unknown };
         }>(
-            `${import.meta.env.VITE_API_BASE_URL || '/api'}/auth/refresh`,
+            `${publicApiBaseUrl()}/auth/refresh`,
             {},
             {
                 headers: {
@@ -95,8 +97,9 @@ const getRefreshedSession = (session: AuthSessionSnapshot) => {
         if (!sameSession(session, currentSession())) throw new axios.CanceledError('Authentication session changed');
         return refreshSession(session);
     };
-    const promise = typeof navigator !== 'undefined' && navigator.locks
-        ? navigator.locks.request('boardbuddy-token-refresh', run)
+    const host = platform();
+    const promise = host.withExclusiveLock
+        ? host.withExclusiveLock('boardbuddy-token-refresh', run)
         : Promise.resolve().then(run);
     const flight = { session, promise };
     pendingRefresh = flight;
@@ -134,6 +137,7 @@ const needsRefreshBeforeSending = (session: AuthSessionSnapshot, now = Date.now(
 };
 
 apiClient.interceptors.request.use(async (config: SessionRequest) => {
+    config.baseURL ??= platform().apiBaseUrl();
     let session = currentSession();
     // On app start with an expired token, the first screen fires several requests at once. Refresh once
     // before sending them instead of letting each fail with 401 and replay (#102). Explicit credentials

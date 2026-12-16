@@ -3,7 +3,7 @@ import { ReservationLayout, ReservationSummary } from '../components/reservation
 import { UserIcon, DownloadIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getCrewUsageStatistics } from "../services/crew";
-import { CrewUsageStatistic } from "../types/api";
+import { CrewUsageStatistic } from "@boardbuddy/shared/types/api";
 import KpiStat from "../components/KpiStat";
 import { ErrorState, EmptyState, LoadingState } from "../components/LoadState";
 

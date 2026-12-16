@@ -6,7 +6,7 @@ import {
     inviteEventCrew,
     listEventCrewInvitations,
     type EventCrewInvitation,
-} from '../../services/eventCrewInvitations';
+} from '@boardbuddy/shared/services/eventCrewInvitations';
 
 const statusLabel = {
     PENDING: '수락 대기',

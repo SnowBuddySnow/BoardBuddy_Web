@@ -20,10 +20,10 @@ import buddySoft from '../assets/buddy-soft.png';
 import { Button } from '../components/Button';
 import { PlanningModeBadge } from '../components/event/PlanningModeBadge';
 import { SchoolPicker } from '../components/SchoolPicker';
-import { participantStatusLabel } from '../constants/displayLabels';
-import { getEventActivityLabel } from '../constants/eventActivity';
-import { getApiErrorMessage, getApiErrorStatus, getRawApiErrorMessage } from '../lib/apiError';
-import { PRE_OPEN_WAIT_MS, formatEventDateTime, parseEventDateTime } from '../lib/eventDateTime';
+import { participantStatusLabel } from '@boardbuddy/shared/constants/displayLabels';
+import { getEventActivityLabel } from '@boardbuddy/shared/constants/eventActivity';
+import { getApiErrorMessage, getApiErrorStatus, getRawApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
+import { PRE_OPEN_WAIT_MS, formatEventDateTime, parseEventDateTime } from '@boardbuddy/shared/lib/eventDateTime';
 import {
     buildNonMemberLookupUrl,
     saveNonMemberConversionIntent,
@@ -37,8 +37,8 @@ import {
     type NonMemberReceipt,
     type PublicConsentItem,
     type PublicEventPreview,
-} from '../services/nonMemberEvent';
-import { getSignupPolicy } from '../services/signupPolicy';
+} from '@boardbuddy/shared/services/nonMemberEvent';
+import { getSignupPolicy } from '@boardbuddy/shared/services/signupPolicy';
 import { getSchools, type SchoolOption } from '../services/schools';
 
 interface PublicEventApplyProps {
