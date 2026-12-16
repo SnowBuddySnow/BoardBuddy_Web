@@ -179,7 +179,7 @@ try {
         assert(await page.getByRole("button",{name:"공지하기",exact:true}).count()===0,"Announcement button is still offered");
         assert(await page.getByText('부원 이용권 관리',{exact:true}).count()===0,'Booking calendar contains pass administration');
         await page.goto(`${origin}/?view=operations_center`);
-        await page.getByRole('button',{name:'이용권 관리',exact:true}).click();
+        await page.locator('#main-content').getByRole('button',{name:'이용권 관리',exact:true}).click(); // not the desktop sidebar copy
         await page.getByRole('heading',{name:'이용권 관리',exact:true}).waitFor();
         try { await page.getByRole('list',{name:'부원 이용권 목록',exact:true}).getByText('가상 회원',{exact:true}).waitFor(); }
         catch (error) {
