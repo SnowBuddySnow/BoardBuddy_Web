@@ -879,7 +879,7 @@ function App() {
           />
         );
       case 'notifications':
-        return <Notifications onBack={() => setCurrentView(notificationReturnView)} onChanged={() => setNotificationRefreshKey(key => key + 1)} onOnboarding={() => setCurrentView('onboarding')} onMyReservations={(date) => { setReservationReturnView('notifications'); openStay('my_reservations', date); }} />;
+        return <Notifications onBack={() => setCurrentView(notificationReturnView)} onChanged={() => setNotificationRefreshKey(key => key + 1)} onOnboarding={() => setCurrentView('onboarding')} onMyReservations={(date) => { setReservationReturnView('notifications'); openStay('my_reservations', date); }} onOperationsCenter={() => setCurrentView('operations_center')} />;
       case 'parties':
         return (
           <Parties
