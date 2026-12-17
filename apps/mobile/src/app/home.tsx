@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { getAccessToken } from '@boardbuddy/shared/lib/session';
-import { signOutSession } from '@boardbuddy/shared/services/authSession';
 import { getNotifications } from '@boardbuddy/shared/services/notifications';
 import { getApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
+import { registerForPush, watchPushToken } from '../lib/push';
+import { signOut } from '../lib/signOut';
 import { Body, PrimaryButton, Screen, Title } from '../lib/ui';
 
 /** Signed-in landing screen. It exercises the shared session client until member screens land. */
@@ -22,11 +23,17 @@ export default function Home() {
         return () => { active = false; };
     }, []);
 
+    useEffect(() => {
+        if (!getAccessToken()) return undefined;
+        void registerForPush().catch(error => console.warn('Push registration failed', error));
+        return watchPushToken();
+    }, []);
+
     return (
         <Screen>
             <Title>BoardBuddy</Title>
             <Body>{summary}</Body>
-            <PrimaryButton label="로그아웃" onPress={() => { void signOutSession().then(() => router.replace('/sign-in')); }} />
+            <PrimaryButton label="로그아웃" onPress={() => { void signOut().then(() => router.replace('/sign-in')); }} />
         </Screen>
     );
 }

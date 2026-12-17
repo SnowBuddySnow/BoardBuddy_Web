@@ -46,11 +46,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     android: {
         package: `${BASE_ID}${suffix}`,
         adaptiveIcon: { foregroundImage: './assets/icon.png', backgroundColor: '#FFFFFF' },
+        // Firebase config for FCM, which Expo push uses on Android. Supplied as an EAS file
+        // environment variable, never committed.
+        ...(process.env.GOOGLE_SERVICES_JSON ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON } : {}),
     },
     plugins: [
         'expo-router',
         'expo-secure-store',
         'expo-apple-authentication',
+        ['expo-notifications', { color: '#162660' }],
         ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 120, backgroundColor: '#FFFFFF' }],
     ],
     experiments: { typedRoutes: true },
