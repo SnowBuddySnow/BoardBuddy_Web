@@ -36,10 +36,31 @@ screen reloads when it gains focus and supports pull to refresh.
 - **내 정보** (`/me`): profile summary, sign-out, app version, and web links for account
   management (phone sharing, personal data export, account deletion) and the legal documents.
 
-Booking, crew search and account settings open the web (`src/lib/web.ts`) for now. The browser
-keeps its own session, so the member may sign in there once. Native booking is the next step.
+- **예약하기** (`/book`, opened from 홈 and 나의 시즌방): see below.
+
+Crew search and account settings open the web (`src/lib/web.ts`). The browser keeps its own
+session, so the member may sign in there once.
 API calls and display logic live in `@boardbuddy/shared` (`services/member.ts`,
 `lib/memberStays.ts`, `lib/notificationFeed.ts`) and are shared with the web.
+
+## Booking
+
+`/book` books season-house nights for the member's crew, following the web booking screen:
+
+- A month calendar inside the reservation season (October to March). Which nights are open comes
+  from `GET /api/crews/{crewId}/reservations/days/availability`; the app never derives the
+  opening policy itself. The member's own stays are marked and open `/stays`.
+- Several nights can be booked at once. A countdown shows the next opening in the month; nights
+  within 30 minutes of opening can be chosen, and booking them waits in the waiting room. When an
+  opening passes, the calendar asks the server again before those nights can be booked.
+- Late booking (`LATE_AUTO`, `LATE_REVIEW`) is explained before booking, the stay-night rule must
+  be agreed to, and a member without 항상 동의 is asked for phone sharing consent (이번만 or 항상,
+  which is saved with `PUT /api/users/me/phone-sharing`).
+- Booking goes through the server's waiting room (`runAdmission` in `@boardbuddy/shared`, also used
+  by the web) and then `POST /api/crews/{crewId}/reservations` with the admission ticket. While
+  waiting, the screen stays awake (`expo-keep-awake`) and can stop waiting. Leaving the screen stops
+  polling but keeps the place on the server.
+- Not in the app yet: guest bookings and the season pass card.
 
 ## Sign-in
 

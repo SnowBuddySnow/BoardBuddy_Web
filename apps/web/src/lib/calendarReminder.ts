@@ -3,6 +3,8 @@
  * window opens. A web page cannot push notifications while it is closed, but the device
  * calendar can, without any server work. `opensAt` is the API's Korea-time local timestamp.
  */
+import { kstToDate } from '@boardbuddy/shared/lib/kstTime';
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** Links in calendar entries go back to the site the member is using, so staging stays on staging. */
@@ -14,15 +16,7 @@ export function siteOrigin(): string {
 const formatUtc = (utc: Date) =>
     `${utc.getUTCFullYear()}${pad(utc.getUTCMonth() + 1)}${pad(utc.getUTCDate())}T${pad(utc.getUTCHours())}${pad(utc.getUTCMinutes())}${pad(utc.getUTCSeconds())}Z`;
 
-/** Korea-time local timestamp ("2026-12-05T21:00:00") as an absolute Date. */
-export function kstToDate(kstLocal: string): Date {
-    // Some APIs (events) may send an explicit offset; honour it instead of assuming KST.
-    if (/(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(kstLocal)) return new Date(kstLocal);
-    const [date, time = '00:00:00'] = kstLocal.split('T');
-    const [y, mo, d] = date.split('-').map(Number);
-    const [h, mi, s = 0] = time.split(':').map(Number);
-    return new Date(Date.UTC(y, mo - 1, d, h - 9, mi, Math.floor(s)));
-}
+export { kstToDate };
 
 export const toUtcStamp = (kstLocal: string) => formatUtc(kstToDate(kstLocal));
 

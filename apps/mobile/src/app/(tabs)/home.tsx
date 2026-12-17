@@ -53,7 +53,7 @@ export default function Home() {
                             <Badge label={stayStatusLabel(stay)} tone={badgeTone(stay)} />
                         </Card>
                     ))}
-                    <PrimaryButton label="웹에서 예약하기" onPress={() => openWeb('reservation')} />
+                    <PrimaryButton label="예약하기" onPress={() => router.push('/book')} />
                 </>
             ) : null}
 

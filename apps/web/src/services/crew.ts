@@ -1,5 +1,4 @@
 import apiClient from '@boardbuddy/shared/lib/axios';
-import { admissionHeaders } from '@boardbuddy/shared/lib/admissionTicket';
 import { 
     ApiResponse, 
     CrewDetail, 
@@ -10,9 +9,6 @@ import {
     CrewUsageStatistic, 
     MyCalendarResponse, 
     MyApplication, 
-    ReservationCreateRequest,
-    ReservationCreateResponse,
-    ReservationDayAvailability,
     ReservationDayResponse,
     ReservationDaysPrepareRequest
 } from '@boardbuddy/shared/types/api';
@@ -276,11 +272,7 @@ export const listReservationDays = async (crewId: number, from: string, to: stri
     return response.data.data;
 };
 
-/** Booking state of every night in a range (at most 62 days) in one read-only call. */
-export const getDayAvailability = async (crewId: number, from: string, to: string): Promise<ReservationDayAvailability[]> => {
-    const response = await apiClient.get<ApiResponse<ReservationDayAvailability[]>>(`/crews/${crewId}/reservations/days/availability?from=${from}&to=${to}`);
-    return response.data.data;
-};
+export { getDayAvailability } from '@boardbuddy/shared/services/stayBooking';
 
 export const prepareReservationDays = async (crewId: number, from: string, to: string): Promise<ReservationDayResponse[]> => {
     const payload: ReservationDaysPrepareRequest = { from, to };
@@ -288,14 +280,7 @@ export const prepareReservationDays = async (crewId: number, from: string, to: s
     return response.data.data;
 };
 
-export const createReservation = async (crewId: number, dates: string[], guestId?: number, stayPolicyVersion?: number,
-    admissionTicket?: string | null, phoneSharingConsent?: boolean): Promise<ReservationCreateResponse> => {
-    const payload: ReservationCreateRequest = { dates, guestId, stayPolicyVersion,
-        ...(phoneSharingConsent && guestId === undefined ? { phoneSharingConsent: true } : {}) };
-    const response = await apiClient.post<ApiResponse<ReservationCreateResponse>>(`/crews/${crewId}/reservations`, payload,
-        { headers: admissionHeaders(admissionTicket) });
-    return response.data.data;
-};
+export { createReservation } from '@boardbuddy/shared/services/stayBooking';
 
 export { cancelReservation } from '@boardbuddy/shared/services/member';
 
