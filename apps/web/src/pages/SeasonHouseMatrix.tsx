@@ -13,7 +13,7 @@ import {
   getSeasonHouseMatrix,
   listMemberManagerNotes,
   managerCancelOverride,
-  reviewGuestReservation,
+  reviewReservation,
   upsertStayCharge,
   type DayOfWeek,
   type GuestMatrixRow,
@@ -384,16 +384,27 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
     }
   };
 
-  const handleReviewGuest = async (approve: boolean) => {
+  const handleReview = async (approve: boolean) => {
     if (!selectedCell || selectedCell.kind === 'PARTNER') return;
+    const subject = selectedCell.cell.lateApplication ? '추가 신청' : selectedCell.kind === 'GUEST' ? '게스트 예약' : '예약';
+    const done = async (override: boolean) => {
+      await reviewReservation(crewId, selectedCell.cell.reservationId, approve, override);
+      setSelectedCell(null);
+      setStatusMessage(approve ? `${subject}을 ${override ? '정원 초과로 ' : ''}승인했습니다.` : `${subject}을 반려했습니다.`);
+      await loadMatrix();
+    };
     setCellBusy(true);
     try {
-      await reviewGuestReservation(crewId, selectedCell.cell.reservationId, approve);
-      setSelectedCell(null);
-      setStatusMessage(approve ? '게스트 예약을 승인했습니다.' : '게스트 예약을 반려했습니다.');
-      await loadMatrix();
+      await done(false);
     } catch (err) {
-      setError(getApiErrorMessage(err) || '게스트 승인 처리에 실패했습니다.');
+      if (approve && getApiErrorStatus(err) === 409 && getSeasonHouseErrorCode(err) === 'CAPACITY_OVERRIDE_REQUIRED') {
+        // A request under review never held a seat, so a full house needs an explicit override.
+        if (window.confirm(`${getApiErrorMessage(err) || '정원이 가득 찼어요.'}\n\n정원을 초과해서 승인할까요?`)) {
+          try { await done(true); } catch (retryErr) { setError(getApiErrorMessage(retryErr) || '승인하지 못했습니다.'); }
+        }
+      } else {
+        setError(getApiErrorMessage(err) || '승인 처리에 실패했습니다.');
+      }
     } finally {
       setCellBusy(false);
     }
@@ -1162,10 +1173,10 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
         >
           {selectedCell.kind !== 'PARTNER' && selectedCell.cell.status === 'PENDING_APPROVAL' && (
             <div className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs">
-              <span className="font-semibold text-amber-900">게스트 승인 대기 중</span>
+              <span className="font-semibold text-amber-900">{selectedCell.cell.lateApplication ? `마감 후 ${selectedCell.kind === 'GUEST' ? '게스트 ' : ''}신청 · 승인 대기 중` : '게스트 승인 대기 중'}</span>
               <div className="flex gap-2">
-                <button type="button" disabled={cellBusy} onClick={() => void handleReviewGuest(false)} className="rounded-lg border border-rose-300 bg-white px-3 py-1 font-semibold text-rose-700 cursor-pointer">반려</button>
-                <button type="button" disabled={cellBusy} onClick={() => void handleReviewGuest(true)} className="rounded-lg bg-[#162660] px-3 py-1 font-semibold text-white cursor-pointer">승인</button>
+                <button type="button" disabled={cellBusy} onClick={() => void handleReview(false)} className="rounded-lg border border-rose-300 bg-white px-3 py-1 font-semibold text-rose-700 cursor-pointer">반려</button>
+                <button type="button" disabled={cellBusy} onClick={() => void handleReview(true)} className="rounded-lg bg-[#162660] px-3 py-1 font-semibold text-white cursor-pointer">승인</button>
               </div>
             </div>
           )}

@@ -239,7 +239,7 @@ export default function DashboardParties({
                                                     </div>
                                                 </td>
                                                 <td data-label="상태" className="md:px-6 md:py-4.5">
-                                                    <span className={`inline-flex w-fit items-center px-2.5 py-0.5 rounded-full text-xs border ${getStatusStyle(event.status)}`}>
+                                                    <span className={`inline-flex w-fit items-center whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs border ${getStatusStyle(event.status)}`}>
                                                         {eventStatusLabel[event.status]}
                                                     </span>
                                                 </td>

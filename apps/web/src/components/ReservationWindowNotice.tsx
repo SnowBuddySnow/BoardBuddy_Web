@@ -2,12 +2,16 @@ import { useEffect, useState } from 'react';
 import { kstToDate, openingReminderEntry } from '../lib/calendarReminder';
 import AddToCalendar from './AddToCalendar';
 
-export interface ReservationAvailability { bookable?: boolean; opensAt?: string | null; unavailableReason?: string | null }
+export type BookingMode = 'REGULAR' | 'LATE_AUTO' | 'LATE_REVIEW';
+export interface ReservationAvailability { bookable?: boolean; opensAt?: string | null; unavailableReason?: string | null; bookingMode?: BookingMode | null }
 
 function availabilityCopy(value?: ReservationAvailability) {
     if (!value) return '예약 가능 여부를 확인하고 있어요.';
-    if (value.bookable) return '';
+    if (value.bookable) return value.bookingMode === 'LATE_AUTO' ? '신청은 마감됐지만 남은 자리에 추가로 신청할 수 있어요. 바로 확정되며, 취소는 운영진에게 문의해 주세요.'
+        : value.bookingMode === 'LATE_REVIEW' ? '신청은 마감됐지만 남은 자리에 추가 신청을 받고 있어요. 운영진이 승인하면 확정돼요.' : '';
     if (value.unavailableReason === 'BOOKING_CLOSED') return '신청·취소가 마감되었어요.';
+    if (value.unavailableReason === 'LATE_CAPACITY_FULL') return '마감 후 남은 자리가 모두 찼어요.';
+    if (value.unavailableReason === 'SAME_DAY_BOOKING_CLOSED') return '숙박 당일에는 추가 신청을 받지 않아요.';
     if (value.opensAt) { const [date,time]=value.opensAt.split('T'); return `${date.replace(/-/g,'.')} ${time.slice(0,5)} 오픈 예정입니다. (한국 시간)`; }
     return value.unavailableReason==='PAST_DATE' ? '지난 날짜는 예약할 수 없어요.' : value.unavailableReason==='CREW_CLOSED' ? '크루 예약 접수가 닫혀 있어요.' : '아직 예약할 수 없는 날짜예요. 크루 오픈 일정을 확인해 주세요.';
 }

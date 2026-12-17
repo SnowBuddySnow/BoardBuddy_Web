@@ -19,6 +19,7 @@ vi.mock('@boardbuddy/shared/services/seasonHouseMatrix', async () => {
     deleteMemberManagerNote: vi.fn(),
     upsertStayCharge: vi.fn(),
     updateSeasonHousePolicy: vi.fn(),
+    reviewReservation: vi.fn(),
   };
 });
 
@@ -317,6 +318,27 @@ describe('SeasonHouseMatrix', () => {
     expect(actions.includes('대기자 직접 승인')).toBe(status === 'WAITING');
     expect(container.querySelector('[title*="연락처 비공개"]')).not.toBeNull();
   });
+  it('approves a late member application into a full house only after an explicit override', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    vi.mocked(matrixApi.reviewReservation)
+      .mockRejectedValueOnce({ isAxiosError: true, response: { status: 409, data: { message: '방 총 정원(12명)이 가득 차 있습니다.', data: { errorCode: 'CAPACITY_OVERRIDE_REQUIRED' } } } })
+      .mockResolvedValueOnce(undefined);
+    const base = sampleMatrix.members[0];
+    const member = { ...base, cells: { '2026-12-12': { ...base.cells['2026-12-12'], status: 'PENDING_APPROVAL' as const, stayCompleted: false, lateApplication: true } } };
+    vi.mocked(matrixApi.getSeasonHouseMatrix).mockResolvedValue({ ...sampleMatrix, members: [member, sampleMatrix.members[1]] });
+    await act(async () => root.render(<SeasonHouseMatrix crewId={10} onBack={() => {}} />));
+    const cellButton = Array.from(container.querySelectorAll('button')).find(b => b.getAttribute('aria-label')?.includes('한지우') && b.getAttribute('aria-label')?.includes('2026-12-12'))!;
+    await act(async () => cellButton.click());
+    const dialog = container.querySelector<HTMLDialogElement>('dialog[aria-labelledby="stay-detail-title"]')!;
+    expect(dialog.textContent).toContain('마감 후 신청 · 승인 대기 중');
+    const approve = Array.from(dialog.querySelectorAll('button')).find(b => b.textContent?.trim() === '승인')!;
+    await act(async () => approve.click());
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(matrixApi.reviewReservation).toHaveBeenNthCalledWith(1, 10, 700, true, false);
+    expect(matrixApi.reviewReservation).toHaveBeenNthCalledWith(2, 10, 700, true, true);
+    expect(container.textContent).toContain('추가 신청을 정원 초과로 승인했습니다.');
+  });
+
   it('does not reinterpret an unrelated 409 as permission to override capacity', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     vi.mocked(houseApi.approveWaitlistByCrew).mockRejectedValue({ isAxiosError: true, response: { status: 409, data: { message: '설정 충돌', data: { errorCode: 'VERSION_CONFLICT' } } } });
