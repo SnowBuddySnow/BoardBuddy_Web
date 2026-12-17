@@ -474,8 +474,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
             await fetchDetailForDay(selectedDay, true);
         } catch (err) {
             if (getApiErrorStatus(err) === 409 && getSeasonHouseErrorCode(err) === 'CAPACITY_OVERRIDE_REQUIRED') {
-                const msg = getApiErrorMessage(err) || '방 총 정원이 가득 차 있습니다. 정원 초과로 승인할까요?';
-                if (window.confirm(`${msg}\n\n방 전체 또는 게스트 정원을 초과하여 확정할까요?`)) {
+                if (window.confirm(CAPACITY_OVERRIDE_CONFIRM)) {
                     try {
                         await approveWaitlistByCrew(crewId, member.reservationId, true);
                         toast({ message: `${participantName}님의 대기 예약을 정원 초과로 승인했어요.` });
