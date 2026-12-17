@@ -765,7 +765,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                 </div>
 
                                 {!readOnly && (() => {
-                                    const mineToday = confirmedDays.includes(selectedDay) ? '예약 있음' : pendingDays.includes(selectedDay) ? '대기 중' : '예약 없음';
+                                    const mineToday = confirmedDays.includes(selectedDay) ? '예약 있음' : reviewPendingDay(selectedDay) ? '승인 대기' : pendingDays.includes(selectedDay) ? '대기 중' : '예약 없음';
                                     const ownBooking = <>
                                 {/* Change Link */}
                                 {onReservationClick && <div className="-mt-1 -mb-1 flex w-full justify-end">
