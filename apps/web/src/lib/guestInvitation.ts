@@ -1,18 +1,14 @@
-export type GuestDestination =
-    | { type: 'SEASON'; id: number }
-    | { type: 'EVENT'; id: number };
+import type { GuestDestination } from '@boardbuddy/shared/services/guestInvitations';
+import { isValidGuestInvitationToken } from '@boardbuddy/shared/lib/guestInviteLink';
 
-const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+export type { GuestDestination };
+export { isValidGuestInvitationToken };
 
 const parsePositiveId = (value: string | null): number | null => {
     if (!value || !/^\d+$/.test(value)) return null;
     const id = Number(value);
     return Number.isSafeInteger(id) && id > 0 ? id : null;
 };
-
-export function isValidGuestInvitationToken(value: unknown): value is string {
-    return typeof value === 'string' && TOKEN_PATTERN.test(value);
-}
 
 export function extractGuestInvitationToken(rawValue: string): string | null {
     const value = rawValue.trim();

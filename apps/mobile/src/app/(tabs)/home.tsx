@@ -2,11 +2,12 @@ import { router } from 'expo-router';
 import { useCallback } from 'react';
 import { splitStays, stayDateLabel, stayStatusLabel, type ActiveStay } from '@boardbuddy/shared/lib/memberStays';
 import { localDateKey } from '@boardbuddy/shared/lib/personalCalendar';
-import { fetchCurrentUser, getMyReservations } from '@boardbuddy/shared/services/member';
+import { inReservationSeason } from '@boardbuddy/shared/lib/reservationSeason';
+import { fetchCrewDetail, fetchCurrentUser, getMyReservations } from '@boardbuddy/shared/services/member';
 import { useFocusedLoad } from '../../lib/useFocusedLoad';
 import { refreshUnreadCount, useUnreadCount } from '../../lib/unread';
 import { openWeb } from '../../lib/web';
-import { Badge, Body, Card, ErrorNotice, Muted, PrimaryButton, SectionTitle, TabScreen } from '../../lib/ui';
+import { Badge, Body, Card, ErrorNotice, Muted, PrimaryButton, SecondaryButton, SectionTitle, TabScreen } from '../../lib/ui';
 
 const badgeTone = (stay: ActiveStay) => stay.state === 'confirmed' ? 'navy' : stay.state === 'pending_approval' ? 'amber' : 'slate';
 
@@ -15,7 +16,10 @@ export default function Home() {
     const unread = useUnreadCount();
     const load = useCallback(async () => {
         const [user, stays] = await Promise.all([fetchCurrentUser(), getMyReservations(), refreshUnreadCount()]);
-        return { user, upcoming: splitStays(stays, localDateKey(new Date())).upcoming };
+        // Guest invitations need the crew's season-house settings; home still works without them.
+        const crew = user.crew ? await fetchCrewDetail(user.crew.crewId).catch(() => null) : null;
+        const guestsAllowed = inReservationSeason() && crew != null && crew.seasonHouseActive !== false && crew.seasonHouseGuestEnabled !== false;
+        return { user, guestsAllowed, upcoming: splitStays(stays, localDateKey(new Date())).upcoming };
     }, []);
     const { data, error, loading, refreshing, refresh } = useFocusedLoad(load, '정보를 불러오지 못했어요.');
 
@@ -54,6 +58,7 @@ export default function Home() {
                         </Card>
                     ))}
                     <PrimaryButton label="예약하기" onPress={() => router.push('/book')} />
+                    {data.guestsAllowed ? <SecondaryButton label="게스트 초대 보내기" onPress={() => router.push('/guest-invite')} /> : null}
                 </>
             ) : null}
 

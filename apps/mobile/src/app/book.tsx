@@ -16,6 +16,7 @@ import { getAccessToken } from '@boardbuddy/shared/lib/session';
 import { fetchCurrentUser, getMyReservations } from '@boardbuddy/shared/services/member';
 import { createReservation, getDayAvailability, reservationAdmissionPath, updatePhoneSharing } from '@boardbuddy/shared/services/stayBooking';
 import type { MyReservation, ReservationDayAvailability, UserDetail } from '@boardbuddy/shared/types/api';
+import { SeasonPassCard } from '../components/SeasonPassCard';
 import { colors } from '../lib/theme';
 import { useAdmission } from '../lib/useAdmission';
 import { Body, Card, ErrorNotice, Muted, PrimaryButton, SecondaryButton, TextButton } from '../lib/ui';
@@ -54,6 +55,7 @@ function Book() {
     const [selected, setSelected] = useState<string[]>(() => (validStayKey(initialDate) ? [initialDate] : []));
     const [agreedFor, setAgreedFor] = useState('');
     const [submitting, setSubmitting] = useState(false);
+    const [passRevision, setPassRevision] = useState(0);
     const [now, setNow] = useState(() => Date.now());
     const admission = useAdmission();
     const lock = useRef(false);
@@ -176,6 +178,7 @@ function Book() {
             lock.current = false;
             setSubmitting(false);
             setAvailabilityRevision(value => value + 1);
+            setPassRevision(value => value + 1);
             void loadMine();
         }
     };
@@ -220,6 +223,7 @@ function Book() {
                 {loadError ? <ErrorNotice message={loadError} /> : null}
                 {user && !user.crew ? <Card><Body>소속 크루가 있어야 시즌방을 예약할 수 있어요.</Body></Card> : null}
                 {user?.crew ? <Muted>{user.crew.crewName} · 예약 가능한 날짜를 여러 개 선택할 수 있어요.</Muted> : null}
+                {crewId ? <SeasonPassCard crewId={crewId} refreshKey={passRevision} compact /> : null}
                 {availabilityError ? <ErrorNotice message="예약 가능한 날짜를 불러오지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요." onRetry={() => setAvailabilityRevision(value => value + 1)} /> : null}
 
                 {opening ? (

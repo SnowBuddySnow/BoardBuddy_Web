@@ -1,5 +1,5 @@
 import apiClient from '../lib/axios';
-import type { ApiResponse, MyReservation, ReservationResultResponse, UserDetail } from '../types/api';
+import type { ApiResponse, CrewDetail, MyReservation, ReservationResultResponse, UserDetail } from '../types/api';
 
 /** The signed-in account, its profile type and its crew. */
 export const fetchCurrentUser = async (): Promise<UserDetail> => {
@@ -16,5 +16,11 @@ export const getMyReservations = async (): Promise<MyReservation[]> => {
 /** Cancels a stay, a waitlist place or a late application. */
 export const cancelReservation = async (crewId: number, reservationId: number): Promise<ReservationResultResponse> => {
     const response = await apiClient.delete<ApiResponse<ReservationResultResponse>>(`/crews/${crewId}/reservations/${reservationId}`);
+    return response.data.data;
+};
+
+/** A crew's details, including whether its season house is active and takes guests. */
+export const fetchCrewDetail = async (crewId: number): Promise<CrewDetail> => {
+    const response = await apiClient.get<ApiResponse<CrewDetail>>(`/crews/${crewId}`);
     return response.data.data;
 };

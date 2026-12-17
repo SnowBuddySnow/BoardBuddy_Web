@@ -8,7 +8,7 @@ import {
     type GuestInvitationRecord,
 } from '../../services/guestInvitation';
 import { getApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
-import { parseEventDateTime } from '@boardbuddy/shared/lib/eventDateTime';
+import { guestInvitationExpiry, guestInvitationStatusLabel } from '@boardbuddy/shared/lib/guestInviteLink';
 
 interface GuestInviteShareCardProps {
     destination: GuestDestination;
@@ -20,21 +20,8 @@ interface GuestInviteShareCardProps {
     className?: string;
 }
 
-const formatKoreanDateTime = (value: string) =>
-    parseEventDateTime(value)?.toLocaleString('ko-KR', {
-        timeZone: 'Asia/Seoul',
-        month: 'numeric',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-    }) || value;
-
-const statusLabel: Record<GuestInvitationRecord['status'], string> = {
-    AVAILABLE: '사용 가능',
-    USED: '사용 완료',
-    REVOKED: '회수됨',
-    EXPIRED: '만료됨',
-};
+const formatKoreanDateTime = guestInvitationExpiry;
+const statusLabel = guestInvitationStatusLabel;
 
 export function GuestInviteShareCard({
     destination,

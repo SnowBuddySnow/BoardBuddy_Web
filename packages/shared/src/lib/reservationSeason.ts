@@ -10,3 +10,6 @@ export function getReservationSeason(now = new Date()) {
     const initialDate = now < start ? start : now > end ? end : new Date(now);
     return { start, end, initialDate };
 }
+
+/** Whether season-house features run now: October through March, the same window as the web. */
+export const inReservationSeason = (now = new Date()) => now.getMonth() >= 9 || now.getMonth() <= 2;

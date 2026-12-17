@@ -60,7 +60,20 @@ API calls and display logic live in `@boardbuddy/shared` (`services/member.ts`,
   by the web) and then `POST /api/crews/{crewId}/reservations` with the admission ticket. While
   waiting, the screen stays awake (`expo-keep-awake`) and can stop waiting. Leaving the screen stops
   polling but keeps the place on the server.
-- Not in the app yet: guest bookings and the season pass card.
+- The compact season pass card sits above the calendar and reloads after each booking.
+
+## Season pass and guests
+
+- **Season pass** (`src/components/SeasonPassCard.tsx`): the member's pass for their crew from
+  `GET /api/crews/{crewId}/season-stays/pass`, with nights left (or the per-night fee for
+  pay-as-you-go), used and booked nights, a usage bar, and the member's own stay history on demand.
+  Full on 나의 시즌방, one line on `/book`.
+- **Guest invitations** (`/guest-invite`, from 홈): during the season, when the crew's season house
+  is active and takes guests, the member makes a one-time link (`POST /api/guest-invitations`),
+  shares it through the system share sheet, and can revoke links (`DELETE
+  /api/guest-invitations/{id}`). The guest opens the link on the web
+  (`<web>/?view=guest_access#guestInvite=<token>`), verifies their own phone number and books
+  there. There is no QR code in the app; the share sheet covers messaging apps and copying.
 
 ## Sign-in
 
