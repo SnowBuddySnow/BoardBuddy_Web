@@ -33,7 +33,7 @@ import { leadRole } from '../lib/rosterOrder';
 import type { ReservationBookingResponse } from '../types/api';
 import StayDetailSheet from '../components/reservation/StayDetailSheet';
 import { attachLightDismissFallback } from '../lib/dialog';
-import { approveWaitlistByCrew, getBadgeColorStyle, getSeasonHouseErrorCode } from '../services/seasonHouse';
+import { approveWaitlistByCrew, getBadgeColorStyle, CAPACITY_OVERRIDE_CONFIRM, getSeasonHouseErrorCode } from '../services/seasonHouse';
 import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
 import PageLoader from '../components/PageLoader';
 import { ErrorState } from '../components/LoadState';
@@ -399,7 +399,7 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
     } catch (err) {
       if (approve && getApiErrorStatus(err) === 409 && getSeasonHouseErrorCode(err) === 'CAPACITY_OVERRIDE_REQUIRED') {
         // A request under review never held a seat, so a full house needs an explicit override.
-        if (window.confirm(`${getApiErrorMessage(err) || '정원이 가득 찼어요.'}\n\n정원을 초과해서 승인할까요?`)) {
+        if (window.confirm(CAPACITY_OVERRIDE_CONFIRM)) {
           try { await done(true); } catch (retryErr) { setError(getApiErrorMessage(retryErr) || '승인하지 못했습니다.'); }
         }
       } else {
