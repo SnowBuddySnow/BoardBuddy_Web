@@ -93,11 +93,11 @@ export default function PersonalCalendarPreview({
                 <button
                   key={key}
                   onClick={onOpen}
-                  aria-label={`${key} ${state === "confirmed" ? "예약 확정" : state === "waiting" ? "예약 대기" : "예약 없음"}`}
+                  aria-label={`${key} ${state === "confirmed" ? "예약 확정" : state === "pending_approval" ? "승인 대기" : state === "waiting" ? "예약 대기" : "예약 없음"}`}
                   className="flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-lg bg-white text-xs"
                 >
                   <span
-                    className={`flex h-6 w-6 items-center justify-center rounded-full ${state === "confirmed" ? "bg-[#162660] text-white" : state === "waiting" ? "bg-slate-500 text-white" : "text-slate-700"}`}
+                    className={`flex h-6 w-6 items-center justify-center rounded-full ${state === "confirmed" ? "bg-[#162660] text-white" : state === "waiting" || state === "pending_approval" ? "bg-slate-500 text-white" : "text-slate-700"}`}
                   >
                     {date.getDate()}
                   </span>

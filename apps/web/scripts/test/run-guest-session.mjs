@@ -26,6 +26,9 @@ try {
     try {
       for (const width of widths) {
         const context = await browser.newContext({ viewport: { width, height: 844 }, timezoneId: 'Asia/Seoul' });
+        // Keep every page hermetic. The guest page has no onboarding boundary, so without this it loaded the
+        // real Kakao SDK, a blocking <script> in index.html; a slow CDN then held `load` past goto's timeout.
+        await context.route(url => url.origin !== origin, route => route.abort('blockedbyclient'));
         await context.addInitScript(() => {
           // A different, unaccepted crew invitation must never be submitted by a guest flow.
           sessionStorage.setItem('bb.crew-invitation.v1', JSON.stringify({ token: 'c'.repeat(43), receivedAt: Date.parse('2026-12-12T03:00:00Z') }));
