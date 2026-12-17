@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { buildCalendarEntry, eventEntry, googleCalendarUrl, openingReminderEntry, stayEntry, toUtcStamp } from './calendarReminder';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { buildCalendarEntry, eventEntry, googleCalendarUrl, openingReminderEntry, siteOrigin, stayEntry, toUtcStamp } from './calendarReminder';
 
 const params = (url: string) => Object.fromEntries(new URL(url).searchParams);
 
@@ -31,5 +31,19 @@ describe('google calendar links', () => {
     });
     it('keeps the 10-minute alarm on the opening reminder ics', () => {
         expect(buildCalendarEntry(openingReminderEntry({ opensAt: '2026-12-09T20:00:00', stayDate: '2026-12-14' }))).toContain('TRIGGER:-PT10M');
+    });
+});
+
+describe('calendar links follow the current site', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('keeps staging links on staging and falls back to production elsewhere', () => {
+        vi.stubGlobal('location', { origin: 'https://stg.boardbuddy.kr' });
+        expect(siteOrigin()).toBe('https://stg.boardbuddy.kr');
+        expect(stayEntry({ stayDate: '2026-12-20' }).details).toContain('https://stg.boardbuddy.kr');
+        vi.stubGlobal('location', { origin: 'http://localhost:5173' });
+        expect(siteOrigin()).toBe('https://www.boardbuddy.kr');
+        vi.stubGlobal('location', { origin: 'https://boardbuddy.kr.evil.example' });
+        expect(siteOrigin()).toBe('https://www.boardbuddy.kr');
     });
 });

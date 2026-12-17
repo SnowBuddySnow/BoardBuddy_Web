@@ -5,6 +5,12 @@
  */
 const pad = (n: number) => String(n).padStart(2, '0');
 
+/** Links in calendar entries go back to the site the member is using, so staging stays on staging. */
+export function siteOrigin(): string {
+    const origin = globalThis.location?.origin ?? '';
+    return /^https:\/\/([a-z0-9-]+\.)*boardbuddy\.kr$/.test(origin) ? origin : 'https://www.boardbuddy.kr';
+}
+
 const formatUtc = (utc: Date) =>
     `${utc.getUTCFullYear()}${pad(utc.getUTCMonth() + 1)}${pad(utc.getUTCDate())}T${pad(utc.getUTCHours())}${pad(utc.getUTCMinutes())}${pad(utc.getUTCSeconds())}Z`;
 
@@ -79,7 +85,7 @@ export function downloadCalendarEntry(entry: CalendarEntry, filename: string) {
 /** The opening reminder as a calendar entry, shared by the .ics download and the Google link. */
 export function openingReminderEntry({ opensAt, stayDate, crewName }: { opensAt: string; stayDate: string; crewName?: string }): CalendarEntry {
     const [, m, d] = stayDate.split('-').map(Number);
-    return { title: `${crewName ? `${crewName} ` : ''}시즌방 ${m}/${d} 예약 오픈`, details: 'BoardBuddy에서 예약이 열려요. https://www.boardbuddy.kr', start: opensAt, uid: `boardbuddy-open-${stayDate}-${toUtcStamp(opensAt)}`, alarmMinutes: 10 };
+    return { title: `${crewName ? `${crewName} ` : ''}시즌방 ${m}/${d} 예약 오픈`, details: `BoardBuddy에서 예약이 열려요. ${siteOrigin()}`, start: opensAt, uid: `boardbuddy-open-${stayDate}-${toUtcStamp(opensAt)}`, alarmMinutes: 10 };
 }
 
 /** A season-house night: all day on the stay date (check-out is the next morning). */
@@ -87,7 +93,7 @@ export function stayEntry({ stayDate, crewName, houseName }: { stayDate: string;
     const [y, m, d] = stayDate.split('-').map(Number);
     const next = new Date(Date.UTC(y, m - 1, d + 1));
     const end = `${next.getUTCFullYear()}-${pad(next.getUTCMonth() + 1)}-${pad(next.getUTCDate())}`;
-    return { allDay: true, start: stayDate, end, title: `${crewName ? `${crewName} ` : ''}${houseName ?? '시즌방'} 숙박`, details: `${m}/${d} 밤 숙박 · 다음 날 퇴실\nBoardBuddy 나의 달력: https://www.boardbuddy.kr`, location: houseName, uid: `boardbuddy-stay-${stayDate}` };
+    return { allDay: true, start: stayDate, end, title: `${crewName ? `${crewName} ` : ''}${houseName ?? '시즌방'} 숙박`, details: `${m}/${d} 밤 숙박 · 다음 날 퇴실\nBoardBuddy 나의 달력: ${siteOrigin()}`, location: houseName, uid: `boardbuddy-stay-${stayDate}` };
 }
 
 /** A crew event. Without an end time it is booked as one hour so calendars show a block, not a dot. */
@@ -96,5 +102,5 @@ export function eventEntry(event: { id: number; title: string; startsAt: string;
     if (Number.isNaN(startsAt.getTime()) || (event.endsAt && Number.isNaN(kstToDate(event.endsAt).getTime()))) return null;
     const end = event.endsAt || new Date(startsAt.getTime() + 3_600_000).toISOString();
     const location = [event.locationName, event.locationAddress].filter(Boolean).join(' ') || undefined;
-    return { title: event.title, start: event.startsAt, end, location, details: `BoardBuddy 이벤트: https://www.boardbuddy.kr/?view=event_detail&eventId=${event.id}`, uid: `boardbuddy-event-${event.id}` };
+    return { title: event.title, start: event.startsAt, end, location, details: `BoardBuddy 이벤트: ${siteOrigin()}/?view=event_detail&eventId=${event.id}`, uid: `boardbuddy-event-${event.id}` };
 }

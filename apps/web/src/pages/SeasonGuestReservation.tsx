@@ -148,6 +148,11 @@ export default function SeasonGuestReservation({ token, onBack }: { token: strin
                         onNextMonth={!busy && monthStart.slice(0, 7) < stayKey(season.end).slice(0, 7) ? () => moveMonth(1) : undefined} />
                     {availability?.month !== monthStart && <p role="status" className="text-sm">예약 가능 날짜를 확인하고 있어요.</p>}
                     {selected.length > 0 && <p className="text-sm font-bold">선택한 숙박일: {selected.slice().sort().join(', ')} · {selected.length}박</p>}
+                    {(() => {
+                        const modes = selected.map(date => availability?.days.find(day => day.date === date)?.bookingMode);
+                        const late = modes.includes('LATE_REVIEW') ? 'LATE_REVIEW' : modes.includes('LATE_AUTO') ? 'LATE_AUTO' : null;
+                        return late ? <ReservationWindowNotice value={{ bookable: true, bookingMode: late }} /> : null;
+                    })()}
                     <StayPolicyConsent dates={selected} checked={consentKey === selectionKey && selected.length > 0} onChange={checked => setConsentKey(checked ? selectionKey : '')} disabled={busy} />
                     <button type="button" className="reservation-primary min-h-12 w-full" disabled={busy || !selected.length || consentKey !== selectionKey || availability?.month !== monthStart} onClick={() => void book()}>{busy ? '예약 처리 중…' : `${selected.length}박 예약 신청`}</button>
                 </section>
