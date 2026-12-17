@@ -14,6 +14,12 @@ const API_BASE_URLS: Record<AppEnv, string> = {
     production: 'https://api.boardbuddy.kr/api',
 };
 if (!(appEnv in API_BASE_URLS)) throw new Error(`Unknown APP_ENV: ${appEnv}`);
+// The web app, for journeys the mobile app does not cover yet (signup, admin tools).
+const WEB_URLS: Record<AppEnv, string> = {
+    development: 'https://stg.boardbuddy.kr',
+    staging: 'https://stg.boardbuddy.kr',
+    production: 'https://www.boardbuddy.kr',
+};
 
 // Proposed identifiers; confirm before the first store submission, they cannot change afterwards.
 const BASE_ID = process.env.APP_BUNDLE_ID ?? 'kr.boardbuddy.app';
@@ -33,6 +39,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ios: {
         bundleIdentifier: `${BASE_ID}${suffix}`,
         supportsTablet: false,
+        // Required by App Store guideline 4.8 because the app offers Kakao and Naver login.
+        usesAppleSignIn: true,
         config: { usesNonExemptEncryption: false },
     },
     android: {
@@ -42,12 +50,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     plugins: [
         'expo-router',
         'expo-secure-store',
+        'expo-apple-authentication',
         ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 120, backgroundColor: '#FFFFFF' }],
     ],
     experiments: { typedRoutes: true },
     extra: {
         appEnv,
         apiBaseUrl: process.env.API_BASE_URL || API_BASE_URLS[appEnv],
+        webUrl: WEB_URLS[appEnv],
         ...(process.env.EAS_PROJECT_ID ? { eas: { projectId: process.env.EAS_PROJECT_ID } } : {}),
     },
 });

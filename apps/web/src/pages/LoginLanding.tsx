@@ -1,5 +1,5 @@
 import { kakaoSignupScopes } from '../lib/kakaoScopes';
-import { setSignupPrefill, type SignupPrefill } from '@boardbuddy/shared/lib/signupPrefill';
+import { applySocialLogin, type SocialLoginPayload } from '@boardbuddy/shared/services/socialLogin';
 
 import { useEffect, useRef, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
@@ -25,28 +25,12 @@ import {
     isConfiguredNaverClientId,
     savePendingNaverAuth,
 } from '../lib/naverOAuth';
-import {
-    isAutoLoginEnabled,
-    getSignInNotice,
-    saveAuthTokens,
-    saveTempAccessToken,
-    setAutoLoginPreference,
-    saveAccountId,
-} from '@boardbuddy/shared/lib/session';
+import { isAutoLoginEnabled, getSignInNotice } from '@boardbuddy/shared/lib/session';
 import {
     clearNonMemberConversionIntent,
     getNonMemberConversionToken,
     getNonMemberCrewHint,
 } from '../lib/nonMemberConversion';
-
-interface SocialLoginPayload {
-    status: string;
-    userType: string;
-    accountId: number;
-    accessToken: string;
-    refreshToken?: string;
-    signupPrefill?: SignupPrefill;
-}
 
 interface LoginLandingProps {
     onLogin: (restoredOrganizerInviteToken?: string) => void;
@@ -85,26 +69,10 @@ export default function LoginLanding({
         restoredOrganizerInviteToken?: string,
     ) => {
         if (status >= 200 && status < 300 && payload) {
-            const { status: accountStatus, userType, accountId, accessToken, refreshToken } = payload;
-
-            if (accountId) {
-                saveAccountId(accountId);
-            }
-
-            if (accountStatus === 'PENDING_PROFILE') {
-                saveTempAccessToken(accessToken);
-                setAutoLoginPreference(autoLoginChoice);
-                setSignupPrefill(accountId, payload.signupPrefill);
-                callbacksRef.current.onSignupNeeded();
-            } else {
-                saveAuthTokens(accessToken, refreshToken);
-                setAutoLoginPreference(autoLoginChoice);
-                if (userType === 'GENERAL') {
-                    callbacksRef.current.onProfileTypeNeeded();
-                } else {
-                    callbacksRef.current.onLogin(restoredOrganizerInviteToken);
-                }
-            }
+            const outcome = applySocialLogin(payload, autoLoginChoice);
+            if (outcome === 'signup-needed') callbacksRef.current.onSignupNeeded();
+            else if (outcome === 'profile-type-needed') callbacksRef.current.onProfileTypeNeeded();
+            else callbacksRef.current.onLogin(restoredOrganizerInviteToken);
         } else {
             if (mountedRef.current) setLoggingInProvider(null);
             alert('로그인 응답을 확인할 수 없습니다. 다시 시도해주세요.');
