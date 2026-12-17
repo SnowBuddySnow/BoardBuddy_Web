@@ -179,7 +179,7 @@ try {
         assert(await page.getByRole("button",{name:"공지하기",exact:true}).count()===0,"Announcement button is still offered");
         assert(await page.getByText('부원 이용권 관리',{exact:true}).count()===0,'Booking calendar contains pass administration');
         await page.goto(`${origin}/?view=operations_center`);
-        await page.getByRole('button',{name:'이용권 관리',exact:true}).click();
+        await page.locator('#main-content').getByRole('button',{name:'이용권 관리',exact:true}).click(); // not the desktop sidebar copy
         await page.getByRole('heading',{name:'이용권 관리',exact:true}).waitFor();
         try { await page.getByRole('list',{name:'부원 이용권 목록',exact:true}).getByText('가상 회원',{exact:true}).waitFor(); }
         catch (error) {
@@ -202,8 +202,9 @@ try {
         await page.getByRole('button',{name:'이용권 수정',exact:true}).click();
         assert(await page.getByRole('dialog').locator('input[type="date"]').count()===0,'Pass editor still asks for start/end dates');
         await page
-          .getByRole("combobox", { name: "이용권 종류" })
-          .selectOption("10");
+          .getByRole("group", { name: "이용권 종류", exact: true })
+          .getByRole("button", { name: "10박권", exact: true })
+          .click();
         await page
           .getByRole("button", { name: "이용권 저장", exact: true })
           .click();
@@ -213,6 +214,21 @@ try {
         assert(state.seasonPasses[99101].totalNights === 10, "Pass not saved");
         await page.getByRole('region',{name:'선택한 부원 이용권',exact:true}).getByRole('heading',{name:'10박권',exact:true}).waitFor();
         assert(await page.getByRole('button',{name:'이용권 저장',exact:true}).count()===0,'Pass editor did not close after save');
+        await page.getByRole('button',{name:'이용권 수정',exact:true}).click();
+        await page.getByRole('group',{name:'이용권 종류',exact:true}).getByRole('button',{name:'방문형 이용권',exact:true}).click();
+        await page.getByText('우리 크루 1박 이용금 17,000원 · 시즌방 설정에서 변경할 수 있어요.',{exact:true}).waitFor();
+        await fits();
+        await page.waitForFunction(() => {
+          const modal = document.querySelector('dialog .reservation-modal');
+          return modal && Number(getComputedStyle(modal).opacity) > 0.99;
+        });
+        await fits();
+        await page.screenshot({path:`${root}/output/playwright/payg-pass-editor-${name}-${width}.png`});
+        await page.getByRole('button',{name:'이용권 저장',exact:true}).click();
+        await page.getByText('이용권을 저장했습니다.',{exact:true}).waitFor();
+        assert(state.seasonPasses[99101].passType==='PAYG'&&state.seasonPasses[99101].totalNights===null,'Individual PAYG assignment failed');
+        assert(state.writes.some(item=>item.path.endsWith('/payg')) || state.traffic.some(item=>item.method==='PUT'&&item.path.endsWith('/payg')),'PAYG used an old unlimited-pass write route');
+
         await fits();
         await page.screenshot({
           path: `${root}/output/playwright/season-stays-${name}-${width}.png`,
@@ -235,6 +251,15 @@ try {
         await bulk.getByRole('button',{name:'2명 이용권 바꾸기',exact:true}).click();
         await page.getByText('2명의 이용권을 바꿨어요.',{exact:true}).waitFor();
         assert(state.seasonPasses[99101].totalNights===null&&state.seasonPasses[99102].totalNights===null,'Bulk unlimited assignment failed');
+        await page.getByRole('list',{name:'부원 이용권 목록',exact:true}).getByText('풀상주권',{exact:true}).first().waitFor();
+        await page.getByRole('checkbox',{name:'현재 목록 전체 선택',exact:true}).check();
+        await page.getByRole('combobox',{name:'바꿀 이용권',exact:true}).selectOption('payg');
+        await page.getByRole('dialog').getByText('우리 크루 1박 이용금 17,000원 · 시즌방 설정에서 변경할 수 있어요.',{exact:true}).waitFor();
+        await page.getByRole('dialog').getByRole('button',{name:'2명 이용권 바꾸기',exact:true}).click();
+        await page.getByText('2명의 이용권을 바꿨어요.',{exact:true}).waitFor();
+        assert([99101,99102].every(id=>state.seasonPasses[id].passType==='PAYG'),'Bulk PAYG assignment failed');
+        await page.getByRole('list',{name:'부원 이용권 목록',exact:true}).getByText('방문형 이용권',{exact:true}).first().waitFor();
+
         await page.getByRole('checkbox',{name:'현재 목록 전체 선택',exact:true}).check();
         await page.getByRole('combobox',{name:'바꿀 이용권',exact:true}).selectOption('10');
         await page.getByRole('dialog').getByRole('button',{name:'2명 이용권 바꾸기',exact:true}).click();

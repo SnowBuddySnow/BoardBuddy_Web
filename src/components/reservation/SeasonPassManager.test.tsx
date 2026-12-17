@@ -128,7 +128,7 @@ it("keeps bulk selection after a rejected assignment and retries the same member
   expect(api.assign).toHaveBeenCalledWith(
     17,
     [1, 2],
-    { name: "풀상주권", totalNights: null },
+    { name: "풀상주권", totalNights: null, passType: "ALLOWANCE" },
   );
   expect(container.querySelector('[role="dialog"]')).toBeNull();
   expect(container.textContent).toContain("2명의 이용권을 바꿨어요.");
@@ -181,4 +181,24 @@ it("debounces member search and clears the prior selection", async () => {
   expect(container.textContent).toContain("0명 선택");
   await act(async () => vi.advanceTimersByTime(300));
   expect(api.list).toHaveBeenLastCalledWith(17, "이눈꽃", 0);
+});
+
+it('keeps the custom bulk draft on failure and submits the same name and quota on retry', async () => {
+  await render();
+  await act(async () => (container.querySelector('[aria-label="김버디 선택"]') as HTMLInputElement).click());
+  await choosePass('custom');
+  const change = async (label: string, value: string) => act(async () => {
+    const input = container.querySelector(`[aria-label="${label}"]`) as HTMLInputElement;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await change('이용권 이름', '주말 17박');
+  await change('이용권 총 박수', '0');
+  expect(button('1명 이용권 바꾸기').disabled).toBe(true);
+  await change('이용권 총 박수', '17');
+  api.assign.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ updated: 1 });
+  await act(async () => button('1명 이용권 바꾸기').click());
+  expect((container.querySelector('[aria-label="이용권 이름"]') as HTMLInputElement).value).toBe('주말 17박');
+  await act(async () => button('1명 이용권 바꾸기').click());
+  expect(api.assign).toHaveBeenLastCalledWith(17, [1], { name: '주말 17박', totalNights: 17, passType: 'ALLOWANCE' });
 });

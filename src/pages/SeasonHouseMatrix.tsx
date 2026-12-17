@@ -1,4 +1,7 @@
 import SeasonUsageSummary from '../components/reservation/SeasonUsageSummary';
+import ManagerNoteEditor from '../components/ManagerNoteEditor';
+import CleaningDrawPanel from '../components/reservation/CleaningDrawPanel';
+import { useFeatureFlags } from '../hooks/useFeatureFlags';
 import { addStayDays, parseStayDate, stayKey, weekStartKey, validStayKey } from '../lib/stayDate';
 import { matrixChunks, mergeSeasonMatrices } from '../lib/seasonMatrixTimeline';
 import { getReservationSeason } from '../lib/reservationSeason';
@@ -10,7 +13,7 @@ import {
   getSeasonHouseMatrix,
   listMemberManagerNotes,
   managerCancelOverride,
-  reviewGuestReservation,
+  reviewReservation,
   upsertStayCharge,
   type DayOfWeek,
   type GuestMatrixRow,
@@ -30,7 +33,7 @@ import { leadRole } from '../lib/rosterOrder';
 import type { ReservationBookingResponse } from '../types/api';
 import StayDetailSheet from '../components/reservation/StayDetailSheet';
 import { attachLightDismissFallback } from '../lib/dialog';
-import { approveWaitlistByCrew, getBadgeColorStyle, getSeasonHouseErrorCode } from '../services/seasonHouse';
+import { approveWaitlistByCrew, getBadgeColorStyle, CAPACITY_OVERRIDE_CONFIRM, getSeasonHouseErrorCode } from '../services/seasonHouse';
 import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
 import PageLoader from '../components/PageLoader';
 import { ErrorState } from '../components/LoadState';
@@ -124,6 +127,15 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
   const today = useMemo(() => new Date(), []);
   const [range, setRange] = useState(() => { const from = weekStartKey(stayKey(getReservationSeason().initialDate)); return { from, to: addStayDays(from, 41) }; });
   const [showSummary, setShowSummary] = useState(false);
+  const [cleaningOpen, setCleaningOpen] = useState(false);
+  // Held for redesign: hidden unless the cleaning-draw release flag is ON (staging default).
+  const cleaningDrawEnabled = useFeatureFlags()['cleaning-draw'] === true;
+  // Forget an open panel when the flag turns off, so turning it back on never reopens it unprompted.
+  const [cleaningFlagSeen, setCleaningFlagSeen] = useState(cleaningDrawEnabled);
+  if (cleaningFlagSeen !== cleaningDrawEnabled) {
+    setCleaningFlagSeen(cleaningDrawEnabled);
+    if (!cleaningDrawEnabled) setCleaningOpen(false);
+  }
   const chunks = useRef(new Map<string, SeasonHouseMatrixView>());
   const requestRevision = useRef(0);
   const pendingAnchor = useRef<{ date: string; left: number } | null>(null);
@@ -372,16 +384,27 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
     }
   };
 
-  const handleReviewGuest = async (approve: boolean) => {
+  const handleReview = async (approve: boolean) => {
     if (!selectedCell || selectedCell.kind === 'PARTNER') return;
+    const subject = selectedCell.cell.lateApplication ? '추가 신청' : selectedCell.kind === 'GUEST' ? '게스트 예약' : '예약';
+    const done = async (override: boolean) => {
+      await reviewReservation(crewId, selectedCell.cell.reservationId, approve, override);
+      setSelectedCell(null);
+      setStatusMessage(approve ? `${subject}을 ${override ? '정원 초과로 ' : ''}승인했습니다.` : `${subject}을 반려했습니다.`);
+      await loadMatrix();
+    };
     setCellBusy(true);
     try {
-      await reviewGuestReservation(crewId, selectedCell.cell.reservationId, approve);
-      setSelectedCell(null);
-      setStatusMessage(approve ? '게스트 예약을 승인했습니다.' : '게스트 예약을 반려했습니다.');
-      await loadMatrix();
+      await done(false);
     } catch (err) {
-      setError(getApiErrorMessage(err) || '게스트 승인 처리에 실패했습니다.');
+      if (approve && getApiErrorStatus(err) === 409 && getSeasonHouseErrorCode(err) === 'CAPACITY_OVERRIDE_REQUIRED') {
+        // A request under review never held a seat, so a full house needs an explicit override.
+        if (window.confirm(CAPACITY_OVERRIDE_CONFIRM)) {
+          try { await done(true); } catch (retryErr) { setError(getApiErrorMessage(retryErr) || '승인하지 못했습니다.'); }
+        }
+      } else {
+        setError(getApiErrorMessage(err) || '승인 처리에 실패했습니다.');
+      }
     } finally {
       setCellBusy(false);
     }
@@ -410,8 +433,7 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
       await loadMatrix();
     } catch (err) {
       if (getApiErrorStatus(err) === 409 && getSeasonHouseErrorCode(err) === 'CAPACITY_OVERRIDE_REQUIRED') {
-        const msg = getApiErrorMessage(err) || '방 총 정원이 가득 차 있습니다. 정원 초과로 승인할까요?';
-        if (window.confirm(`${msg}\n\n방 전체 또는 게스트 정원을 초과하여 확정할까요?`)) {
+        if (window.confirm(CAPACITY_OVERRIDE_CONFIRM)) {
           try {
             await approveWaitlistByCrew(crewId, selectedCell.cell.reservationId, true);
             setSelectedCell(null);
@@ -482,6 +504,7 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
     try {
       await deleteMemberManagerNote(crewId, selectedMember.membershipId, noteId);
       setMemberNotes((prev) => prev.filter((n) => n.id !== noteId));
+      setStatusMessage('운영진 비공개 메모를 삭제했습니다.');
       await loadMatrix();
     } catch (err) {
       setError(getApiErrorMessage(err) || '메모 삭제에 실패했습니다.');
@@ -505,7 +528,7 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
       '크루원',
       m.name,
       '',
-      m.pass ? `${m.pass.name}(${m.pass.remainingNights ?? '무제한'})` : '미등록',
+      m.pass ? `${m.pass.name}(${m.pass.passType === 'PAYG' ? '방문 시 정산' : m.pass.remainingNights ?? '무제한'})` : '미등록',
       m.pass?.passCharge ? CHARGE_STATUS_LABELS[m.pass.passCharge.paymentStatus] : '',
       String(m.penaltyPoints),
       ...weekStructure.daysWithWeek.map((d) => {
@@ -701,6 +724,7 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
 
             <button type="button" onClick={() => jumpTo(stayKey(today))} className="rounded-lg border px-2 py-1 text-xs">오늘</button>
             <button type="button" onClick={() => setShowSummary(v => !v)} className="rounded-lg border px-2 py-1 text-xs">{showSummary ? '이용표 보기' : '기간별 이용 요약'}</button>
+            {cleaningDrawEnabled && <button type="button" onClick={() => setCleaningOpen(true)} className="min-h-11 rounded-lg border px-3 text-xs font-bold">청소 뽑기</button>}
             <button
               type="button"
               onClick={() => setFiltersOpen(open => !open)}
@@ -892,12 +916,12 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
                 {filteredMembers.map((member) => {
                   const passText = !member.pass
                     ? '–'
-                    : member.pass.totalNights == null
+                    : member.pass.passType === 'PAYG' ? '방문형' : member.pass.totalNights == null
                     ? '무제한'
                     : `${member.pass.remainingNights ?? 0}/${member.pass.totalNights}`;
                   const passSpoken = !member.pass
                     ? '이용권 없음'
-                    : member.pass.totalNights == null
+                    : member.pass.passType === 'PAYG' ? `${member.pass.name} 1박 ${member.pass.perNightFeeKrw.toLocaleString()}원` : member.pass.totalNights == null
                     ? `${member.pass.name} 무제한`
                     : `${member.pass.name} ${member.pass.totalNights}박 중 ${member.pass.remainingNights ?? 0}박 남음`;
                   const passChargeStatus = member.pass?.passCharge?.paymentStatus;
@@ -1148,10 +1172,10 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
         >
           {selectedCell.kind !== 'PARTNER' && selectedCell.cell.status === 'PENDING_APPROVAL' && (
             <div className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs">
-              <span className="font-semibold text-amber-900">게스트 승인 대기 중</span>
+              <span className="font-semibold text-amber-900">{selectedCell.cell.lateApplication ? `마감 후 ${selectedCell.kind === 'GUEST' ? '게스트 ' : ''}신청 · 승인 대기 중` : '게스트 승인 대기 중'}</span>
               <div className="flex gap-2">
-                <button type="button" disabled={cellBusy} onClick={() => void handleReviewGuest(false)} className="rounded-lg border border-rose-300 bg-white px-3 py-1 font-semibold text-rose-700 cursor-pointer">반려</button>
-                <button type="button" disabled={cellBusy} onClick={() => void handleReviewGuest(true)} className="rounded-lg bg-[#162660] px-3 py-1 font-semibold text-white cursor-pointer">승인</button>
+                <button type="button" disabled={cellBusy} onClick={() => void handleReview(false)} className="rounded-lg border border-rose-300 bg-white px-3 py-1 font-semibold text-rose-700 cursor-pointer">반려</button>
+                <button type="button" disabled={cellBusy} onClick={() => void handleReview(true)} className="rounded-lg bg-[#162660] px-3 py-1 font-semibold text-white cursor-pointer">승인</button>
               </div>
             </div>
           )}
@@ -1166,6 +1190,7 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
         </StayDetailSheet>
       )}
 
+      {cleaningDrawEnabled && cleaningOpen && <CleaningDrawPanel crewId={crewId} initialDate={selectedCell?.date ?? todayKey} onClose={() => setCleaningOpen(false)} />}
       {/* Member Pass Charge & Private Manager Notes Dialog (1.3 + 1.6) */}
       <dialog
         ref={memberDialogRef}
@@ -1266,7 +1291,7 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
                           )}
                           <span className="text-zinc-500">{note.authorName}</span>
                         </div>
-                        <p className="mt-1 text-zinc-800">{note.content}</p>
+                        <ManagerNoteEditor crewId={crewId} membershipId={selectedMember.membershipId} note={note} onSaved={saved => { setMemberNotes(current => current.map(item => item.id === saved.id ? saved : item)); setStatusMessage('운영진 비공개 메모를 수정했습니다.'); void loadMatrix(); }} />
                       </div>
                       <button type="button" onClick={() => void handleDeletePrivateNote(note.id)} className="shrink-0 text-zinc-500 hover:text-rose-600 cursor-pointer" aria-label="메모 삭제">
                         삭제

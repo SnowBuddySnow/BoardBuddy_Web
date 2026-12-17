@@ -1,8 +1,9 @@
+import MemoHistory from '../MemoHistory';
 import { ParticipantGenderMark } from './participantGender';
 import { RoleCrown } from './RoleCrown';
 import type { CrewLeadRole } from '../../lib/rosterOrder';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { getApiErrorMessage, userFacingMessage } from '../../lib/apiError';
+import { CONCURRENT_EDIT_MESSAGE, getApiErrorMessage, getApiErrorStatus, userFacingMessage } from '../../lib/apiError';
 import { attachLightDismissFallback, closeDialog, openModalDialog } from '../../lib/dialog';
 import { formatPhoneNumber } from '../../lib/phoneSharing';
 import { settlementLabel } from '../../lib/settlement';
@@ -89,6 +90,7 @@ export default function StayDetailSheet(props: StayDetailSheetProps) {
   const [depositor, setDepositor] = useState(settlement?.depositorName ?? '');
   const [payNote, setPayNote] = useState(settlement?.note ?? '');
   const [memo, setMemo] = useState(props.managerMemo ?? '');
+  const [savedMemo, setSavedMemo] = useState(props.managerMemo ?? '');
   const [reason, setReason] = useState('');
   // An exception cancel cannot be undone, so it stays folded away until a manager asks for it.
   const [overrideOpen, setOverrideOpen] = useState(false);
@@ -109,7 +111,7 @@ export default function StayDetailSheet(props: StayDetailSheetProps) {
       ? Number(amount) > 0
       : payment !== settlement.paymentStatus || Number(amount) !== (settlement.amountKrw ?? 0)
         || depositor.trim() !== (settlement.depositorName ?? '') || payNote.trim() !== (settlement.note ?? ''));
-  const memoChanged = memo.trim() !== (props.managerMemo ?? '').trim();
+  const memoChanged = memo.trim() !== savedMemo.trim();
 
   const run = async (work: () => Promise<void>) => {
     if (lock.current) return;
@@ -119,7 +121,9 @@ export default function StayDetailSheet(props: StayDetailSheetProps) {
     try {
       await work();
     } catch (error) {
-      setMessage(getApiErrorMessage(error) || userFacingMessage(error instanceof Error ? error.message : undefined) || '처리하지 못했습니다. 입력은 유지됩니다.');
+      setMessage(getApiErrorMessage(error)
+        || (getApiErrorStatus(error) === 409 ? CONCURRENT_EDIT_MESSAGE : undefined)
+        || userFacingMessage(error instanceof Error ? error.message : undefined) || '처리하지 못했습니다. 입력은 유지됩니다.');
     } finally {
       lock.current = false;
       setBusy(false);
@@ -150,8 +154,10 @@ export default function StayDetailSheet(props: StayDetailSheetProps) {
       });
     }
     if (memoChanged) {
-      const updated = await updateReservationManagement(crewId, reservationId, null, memo.trim() || null);
+      const updated = await updateReservationManagement(crewId, reservationId, null, memo.trim() || null, savedMemo);
       saved.managerMemo = updated.managerMemo ?? null;
+      setSavedMemo(updated.managerMemo ?? '');
+      setMemo(updated.managerMemo ?? '');
     }
     props.onSaved?.(saved);
     setMessage('관리 정보를 저장했습니다.');
@@ -240,6 +246,8 @@ export default function StayDetailSheet(props: StayDetailSheetProps) {
             <label className="block text-sm font-bold">관리자 메모 (선택)
               <textarea aria-label="예약 관리자 메모" rows={2} maxLength={500} value={memo} disabled={busy} onChange={e => { setMemo(e.target.value); setMessage(''); }} className={`${field} resize-none`} />
             </label>
+            {savedMemo && <MemoHistory key={savedMemo} crewId={crewId} reservationId={reservationId} />}
+            {memoChanged && <button type="button" disabled={busy} onClick={() => { setMemo(savedMemo); setMessage(''); }} className="min-h-11 rounded-xl border border-slate-300 px-3 text-sm">메모 수정 취소</button>}
             <button type="button" onClick={() => void save()} disabled={busy || (!paymentChanged && !memoChanged)} className="min-h-11 w-full rounded-xl bg-[#162660] text-sm font-bold text-white disabled:opacity-50">
               {busy ? '저장 중…' : '관리 정보 저장'}
             </button>

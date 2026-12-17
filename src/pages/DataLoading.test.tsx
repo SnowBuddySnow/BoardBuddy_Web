@@ -136,6 +136,23 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
         expect(Array.from(container.querySelectorAll('button')).some(button => /예약하기|신청 마감|예약 오픈 전/.test(button.textContent ?? ''))).toBe(false);
     });
 
+    it('labels and cancels a late application under review after cancellation closes', async () => {
+        http.get.mockImplementation(async (path: string) => {
+            if (path.endsWith('/season-stays/pass')) return result({ registered: false });
+            if (path === '/users/me') return result({ userId: 7, crew: { crewId: 1 } });
+            if (/^\/crews\/[12]$/.test(path)) return result({ dailyCapacity: 2 });
+            if (path.includes('/calendar?')) return result({ calendar: [], my_reservations: [{ date: '2026-02-19', status: 'pending_approval', reservation_id: 19 }] });
+            if (path.includes('/reservations/days/')) return result({ bookable: false, unavailableReason: 'BOOKING_CLOSED', cancellable: false, date: '2026-02-19', confirmedCount: 0, canManageReservations: true,
+                reservations: [{ reservationId: 19, status: 'PENDING_APPROVAL', participantName: '가나', crewId: 1, lateApplication: true }] });
+            return result([]);
+        });
+        await act(async () => root.render(<ReservationStats onBack={vi.fn()} />));
+        await click('Synthetic day 19');
+        expect(container.querySelector<HTMLButtonElement>('button[aria-controls="my-booking-for-day"]')!.textContent).toBe('내 예약 · 승인 대기');
+        const withdraw = Array.from(container.querySelectorAll<HTMLButtonElement>('button')).find(button => button.textContent === '신청 취소');
+        expect(withdraw?.disabled).toBe(false);
+    });
+
     it('refetches usage stats for a new crew/sort, not for unrelated parent renders', async () => {
         await act(async () => root.render(<MemberStats crewId={1} onBack={vi.fn()} />));
         await act(async () => root.render(<MemberStats crewId={1} onBack={vi.fn()} />));

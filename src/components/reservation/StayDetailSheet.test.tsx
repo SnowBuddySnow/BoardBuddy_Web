@@ -74,8 +74,22 @@ it('saves only the memo when only the memo changed', async () => {
   await type(container.querySelector('textarea')!, '체크인 확인');
   await act(async () => button('관리 정보 저장')!.click());
   expect(api.charge).not.toHaveBeenCalled();
-  expect(api.update).toHaveBeenCalledWith(17, 77, null, '체크인 확인');
+  expect(api.update).toHaveBeenCalledWith(17, 77, null, '체크인 확인', '');
   expect(onSaved).toHaveBeenCalledWith({ managerMemo: '체크인 확인' });
+});
+
+it('cancels a reservation memo edit and keeps failed text available for retry', async () => {
+  await render({ managerMemo: '기존 예약 메모' });
+  await type(container.querySelector('textarea')!, '취소할 메모');
+  await act(async () => button('메모 수정 취소')!.click());
+  expect(container.querySelector('textarea')!.value).toBe('기존 예약 메모');
+  expect(api.update).not.toHaveBeenCalled();
+  await type(container.querySelector('textarea')!, '다시 저장할 메모');
+  api.update.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ managerMemo: '다시 저장할 메모' });
+  await act(async () => button('관리 정보 저장')!.click());
+  expect(container.querySelector('textarea')!.value).toBe('다시 저장할 메모');
+  await act(async () => button('관리 정보 저장')!.click());
+  expect(button('관리 정보 저장')!.disabled).toBe(true);
 });
 
 it('folds the exception cancel away, requires a reason and confirms once more', async () => {
@@ -131,4 +145,14 @@ it('preserves roster gender visibility and leadership in the unified detail shee
   expect(container.textContent).toContain('2026.11.15 · 게스트 · 예약 확정');
   await render({ participantGender: 'FEMALE', showGender: false });
   expect(container.querySelector('[data-gender]')).toBeNull();
+});
+
+it('explains a reservation memo conflict instead of a generic failure and keeps the draft', async () => {
+  await render({ managerMemo: '기존 예약 메모' });
+  await type(container.querySelector('textarea')!, '내 예약 메모');
+  api.update.mockRejectedValueOnce(Object.assign(new Error('Request failed with status code 409'), { isAxiosError: true, response: { status: 409, data: { message: 'This resource was changed by another request. Reload it before saving again.' } } }));
+  await act(async () => button('관리 정보 저장')!.click());
+  expect(container.textContent).toContain('다른 운영진이 먼저 수정했어요. 새로고침해서 최신 내용을 확인한 뒤 다시 저장해 주세요.');
+  expect(container.textContent).not.toContain('This resource');
+  expect(container.querySelector('textarea')!.value).toBe('내 예약 메모');
 });

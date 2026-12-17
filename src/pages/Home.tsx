@@ -1,5 +1,7 @@
+import { useFeatureFlags } from '../hooks/useFeatureFlags';
 import { overlayMotion } from '../lib/motion';
 import PersonalCalendarPreview from '../components/PersonalCalendarPreview';
+import ResortShortcuts from '../components/ResortShortcuts';
 import NextStayCard from '../components/reservation/NextStayCard';
 import { m, AnimatePresence } from 'motion/react';
 import KpiStat from '../components/KpiStat';
@@ -69,6 +71,7 @@ export default function Home({
 
     // Small gathering related states
     const [parties, setParties] = useState<Event[]>([]);
+    const guestSelfBookingEnabled = useFeatureFlags()['season-guest-self-booking'] === true;
     const operatingFeatures = getOperatingFeatures(operatingMode);
 
     useEffect(() => {
@@ -166,7 +169,7 @@ export default function Home({
             setApplicationToWithdraw(null);
         } catch (error) {
             console.error('Failed to withdraw crew application', error);
-            setWithdrawError('신청을 철회하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+            setWithdrawError('신청을 취소하지 못했어요. 잠시 후 다시 시도해 주세요.');
         } finally {
             setIsWithdrawing(false);
         }
@@ -175,7 +178,7 @@ export default function Home({
     return (
         <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#FAF8F3] relative">
             {/* Content Area */}
-            <div data-page-main className="mx-auto w-full max-w-6xl flex-1 overflow-y-auto px-4 pt-5 pb-6 space-y-5 sm:px-6 lg:px-8 lg:pt-6">
+            <div data-page-main className="w-full flex-1 overflow-y-auto pb-6 space-y-5">
                 {userInfoFailed && <ErrorState message="내 정보와 크루 상태를 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요." onRetry={() => setUserInfoRetry(count => count + 1)} />}
 
                         {operatingFeatures.season && (
@@ -190,6 +193,7 @@ export default function Home({
                                     </span>
                                     <span className="text-xl font-black text-zinc-800">{weather ? Math.round(weather.temperature) : '--'}°</span>
                                 </div>
+                                <ResortShortcuts />
                             </section>
                         )}
 
@@ -220,7 +224,7 @@ export default function Home({
                                     onClick={() => setApplicationToWithdraw(pendingApplication)}
                                     className="shrink-0 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-black text-zinc-600 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600"
                                 >
-                                    신청 철회
+                                    신청 취소
                                 </button>
                             </div>
                         </div>
@@ -247,11 +251,11 @@ export default function Home({
                                 <span className="block text-base font-black text-zinc-900">크루 만들기</span>
                                 <span className="mt-1.5 block text-xs leading-4 font-medium text-zinc-500">새 크루를 등록하고 운영을 시작하세요.</span>
                             </button>
-                            <button type="button" onClick={onGuestReservationClick} className="min-h-[164px] sm:min-h-48 rounded-3xl border border-rose-100 bg-rose-50 p-5 text-left transition-colors hover:bg-rose-100 active:scale-[0.99]">
+                            {(!operatingFeatures.season || guestSelfBookingEnabled) && <button type="button" onClick={onGuestReservationClick} className="min-h-[164px] sm:min-h-48 rounded-3xl border border-rose-100 bg-rose-50 p-5 text-left transition-colors hover:bg-rose-100 active:scale-[0.99]">
                                 <span className="mb-4 flex h-11 w-11 -rotate-3 items-center justify-center rounded-2xl border border-rose-100 bg-white text-rose-500 shadow-sm"><CalendarHeart className="h-5 w-5" /></span>
                                 <span className="block text-base font-black text-zinc-900">{operatingFeatures.season ? '게스트 예약하기' : '게스트 이벤트 참여'}</span>
                                 <span className="mt-1.5 block text-xs leading-4 font-medium text-zinc-600">{operatingFeatures.season ? '게스트 신청 방법을 확인해 보세요.' : '초대 코드로 이벤트에 참여할 수 있어요.'}</span>
-                            </button>
+                            </button>}
                         </div>
                     </section>
                 )}
@@ -261,19 +265,19 @@ export default function Home({
                         <div className="w-full max-w-sm rounded-3xl bg-white p-5 shadow-2xl">
                             <div className="flex items-start justify-between gap-4">
                                 <div>
-                                    <p className="text-xs font-black text-red-600">가입 신청 철회</p>
-                                    <h2 id="withdraw-title" className="mt-1 text-lg font-black text-zinc-900">{applicationToWithdraw.crew_name} 신청을 철회할까요?</h2>
+                                    <p className="text-xs font-black text-red-600">가입 신청 취소</p>
+                                    <h2 id="withdraw-title" className="mt-1 text-lg font-black text-zinc-900">{applicationToWithdraw.crew_name} 신청을 취소할까요?</h2>
                                 </div>
                                 <button type="button" onClick={() => setApplicationToWithdraw(null)} disabled={isWithdrawing} className="rounded-full p-1.5 text-zinc-500 hover:bg-zinc-100" aria-label="닫기">
                                     <X className="h-5 w-5" />
                                 </button>
                             </div>
-                            <p className="mt-3 text-sm leading-6 text-zinc-500">철회하면 승인 대기 목록에서 사라집니다. 다시 가입하려면 크루를 검색해 새로 신청해야 해요.</p>
+                            <p className="mt-3 text-sm leading-6 text-zinc-500">취소하면 승인 대기 목록에서 사라져요. 다시 가입하려면 크루를 검색해 새로 신청해야 해요.</p>
                             {withdrawError && <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-bold text-red-600">{withdrawError}</p>}
                             <div className="mt-5 flex gap-2">
                                 <button type="button" onClick={() => setApplicationToWithdraw(null)} disabled={isWithdrawing} className="flex-1 rounded-xl bg-zinc-100 px-4 py-3 text-sm font-black text-zinc-700 hover:bg-zinc-200 disabled:opacity-50">계속 기다리기</button>
                                 <button type="button" onClick={handleWithdrawApplication} disabled={isWithdrawing} className="flex-1 rounded-xl bg-red-600 px-4 py-3 text-sm font-black text-white hover:bg-red-700 disabled:opacity-50">
-                                    {isWithdrawing ? '철회 중...' : '신청 철회하기'}
+                                    {isWithdrawing ? '취소 중...' : '취소하기'}
                                 </button>
                             </div>
                         </div>
@@ -432,7 +436,7 @@ export default function Home({
                         <section>
                             <h2 className="mb-2.5 text-xs font-black text-zinc-500">바로가기</h2>
                             {(() => {
-                                const seasonHouseGuestAvailable = seasonHouseAvailable && crewDetail?.seasonHouseGuestEnabled !== false;
+                                const seasonHouseGuestAvailable = seasonHouseAvailable && crewDetail?.seasonHouseGuestEnabled !== false && guestSelfBookingEnabled;
                                 const gridColumns = !seasonHouseAvailable ? 'grid-cols-1' : seasonHouseGuestAvailable ? 'grid-cols-3' : 'grid-cols-2';
                                 return (
                             <div className={`grid gap-2 ${gridColumns}`}>

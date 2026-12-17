@@ -84,7 +84,8 @@ export default function NextStayCard({ crewId, teachingEnabled, onOpenCalendar, 
     const date = next.date.slice(0, 10);
     const [, m, d] = date.split('-').map(Number);
     const weekday = WEEKDAYS[new Date(date + 'T12:00:00').getDay()];
-    const waiting = reservationState(next.status) === 'waiting';
+    const state = reservationState(next.status);
+    const waiting = state !== 'confirmed';
     const showTeaching = teachingEnabled && !waiting;
 
     return (
@@ -96,9 +97,12 @@ export default function NextStayCard({ crewId, teachingEnabled, onOpenCalendar, 
             <div className="mt-1 flex flex-wrap items-center gap-2">
                 <h2 className="text-xl font-black text-zinc-900">{m}월 {d}일 ({weekday})</h2>
                 {!waiting && <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700">확정</span>}
+                {state === 'pending_approval' && <span className="rounded-md bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-800">승인 대기</span>}
                 {next.teaching && <span className="rounded-md bg-blue-50 px-2 py-0.5 text-xs font-bold text-blue-700">강습 신청됨</span>}
             </div>
-            {waiting && <div className="mt-3"><WaitlistProgress position={next.waiting_order} /></div>}
+            {state === 'pending_approval'
+                ? <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">운영진이 승인하면 확정되고 알림으로 알려드려요.</p>
+                : waiting && <div className="mt-3"><WaitlistProgress position={next.waiting_order} /></div>}
             <div className="mt-3 flex items-center gap-2">
                 {showTeaching && (
                     <label className="flex min-h-10 flex-1 items-center justify-between gap-2 rounded-xl bg-zinc-50 px-3 text-xs font-bold text-zinc-700">

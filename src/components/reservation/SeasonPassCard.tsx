@@ -154,13 +154,17 @@ export default function SeasonPassCard({
       ) : pass.registered ? (
         compact ? (
           <p className="mt-2 text-xs text-slate-500">
-            이용 완료 {pass.usedNights}박 · 확정 예약 {pass.reservedNights}박
+            {pass.passType === "PAYG" && `1박 ${(pass.perNightFeeKrw ?? 0).toLocaleString()}원 · `}이용 완료 {pass.usedNights}박 · 확정 예약 {pass.reservedNights}박
           </p>
         ) : (
           <>
-            <PassUsage pass={pass} />
+            <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+              <div><p className="text-xs font-semibold text-slate-500">{pass.passType === 'PAYG' ? '1박 이용금' : '잔여 박수'}</p><p className="mt-1 text-3xl font-black text-brand-navy">{pass.passType === 'PAYG' ? `${(pass.perNightFeeKrw ?? 0).toLocaleString()}원` : pass.remainingNights == null ? '무제한' : `${pass.remainingNights}박`}</p></div>
+              <dl className="grid grid-cols-2 gap-4 text-xs text-slate-600"><div><dt>이용 완료</dt><dd className="mt-1 text-sm font-bold text-brand-navy">{pass.usedNights}박</dd></div><div><dt>확정 예약</dt><dd className="mt-1 text-sm font-bold text-brand-navy">{pass.reservedNights}박</dd></div></dl>
+            </div>
+            {pass.passType === 'PAYG' ? <p className="mt-3 text-sm font-bold text-brand-navy">선불 박수 없이, 이용할 때마다 정산해요.</p> : <PassUsage pass={pass} />}
             <p className="mt-2.5 text-xs leading-5 text-slate-500">
-              {pass.endsOn ? `${dateLabel(pass.endsOn)}까지 사용할 수 있어요. ` : ""}대기는 차감하지 않으며, 잔여 박수가 없으면 승격이 보류돼요.
+              {pass.endsOn ? `${dateLabel(pass.endsOn)}까지 사용할 수 있어요. ` : ""}{pass.passType === 'PAYG' ? '방문형 이용권도 날짜별 정원에 따라 대기할 수 있어요.' : '대기는 차감하지 않으며, 잔여 박수가 없으면 승격이 보류돼요.'}
             </p>
             <PassHistory crewId={crewId} refreshKey={refreshKey} />
           </>

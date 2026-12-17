@@ -316,6 +316,28 @@ describe('session recovery (synthetic adapters only; no network or real credenti
         const jwt = (exp: number) => `synthetic.${btoa(JSON.stringify({ exp })).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_')}.signature`;
         const nowSeconds = () => Math.floor(Date.now() / 1000);
 
+        it('ignores malformed token payloads so ordinary request handling remains available', async () => {
+            const { accessTokenExpiry } = await import('./axios');
+            expect(accessTokenExpiry('synthetic.%%%.signature')).toBeNull();
+            expect(accessTokenExpiry('synthetic.e30.signature')).toBeNull();
+        });
+
+        it.each(['preflight', 'reactive'])('cancels %s requests if logout runs just after refresh success', async mode => {
+            if (mode === 'preflight') session.saveAuthTokens(jwt(nowSeconds() - 60), 'synthetic-old-refresh');
+            refresh.mockResolvedValue(tokens());
+            const save = session.saveAuthTokens;
+            vi.spyOn(session, 'saveAuthTokens').mockImplementation((access, recovery) => {
+                save(access, recovery);
+                queueMicrotask(() => session.clearAuthSession());
+            });
+            const send = vi.fn(async (config: InternalAxiosRequestConfig) => { throw httpError(config); });
+            install(send);
+            const result = await client.post('/events/1/consents', { synthetic: true }).catch(error => error);
+            expect(axios.isCancel(result)).toBe(true);
+            expect(send).toHaveBeenCalledTimes(mode === 'preflight' ? 0 : 1);
+            expect(session.getAccessToken()).toBeNull();
+        });
+
         it('refreshes once and sends every first-screen request with the new token, with no 401s', async () => {
             session.saveAuthTokens(jwt(nowSeconds() - 60), 'synthetic-old-refresh');
             refresh.mockResolvedValue(tokens());
@@ -337,14 +359,16 @@ describe('session recovery (synthetic adapters only; no network or real credenti
             expect(seen).toEqual([`Bearer ${fresh}`]);
         });
 
-        it('falls back to the current token when the early refresh fails in transit', async () => {
+        it('does not send an expired token or rotate twice after an interrupted preflight', async () => {
             const expired = jwt(nowSeconds() - 60);
             session.saveAuthTokens(expired, 'synthetic-old-refresh');
             refresh.mockRejectedValue(new axios.AxiosError('offline', 'ERR_NETWORK'));
             const seen: string[] = [];
             install(async config => { seen.push(String(config.headers.Authorization)); return success(config); });
-            await expect(client.get('/events')).resolves.toMatchObject({ status: 200 });
-            expect(seen).toEqual([`Bearer ${expired}`]);
+            await expect(client.post('/events', { title: 'Retained draft' })).rejects.toThrow('offline');
+            expect(seen).toEqual([]);
+            expect(refresh).toHaveBeenCalledOnce();
+            expect(session.getAccessToken()).toBe(expired);
             expect(session.getRefreshToken()).toBe('synthetic-old-refresh');
         });
 

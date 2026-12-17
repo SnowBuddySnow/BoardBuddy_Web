@@ -74,13 +74,15 @@ export default function MyReservations({ onBack, onCrewClick, initialDate, onDat
                 if (!newBookingAllowed || availability?.bookable !== true || policyDate !== selected) return;
                 const booking = await admission.reserveDate(crewId, selected);
                 const label = selected.slice(5).replace('-', '/');
-                showResult(booking.status === 'WAITING'
+                showResult(booking.status === 'PENDING_APPROVAL'
+                    ? { tone: 'waiting', title: `${label} 추가 신청을 접수했어요`, body: '운영진이 승인하면 확정되고 알림으로 알려드려요.' }
+                    : booking.status === 'WAITING'
                     ? { tone: 'waiting', title: `${label} 대기 ${booking.waitlistPosition ?? '-'}번으로 신청했어요`, body: '자리가 나면 자동으로 확정되고 알림으로 알려드려요.' }
                     : { tone: 'success', title: `${label} 예약이 확정됐어요`, body: '즐거운 시즌방 되세요!' });
             } else if (reservation && action === 'cancel') {
                 const result = await cancelReservation(crewId, reservation.reservation_id);
                 if (!result.success) throw Error(result.message || '취소하지 못했습니다.');
-                toast({ message: `${selected.slice(5).replace('-', '/')} ${state === 'waiting' ? '예약(대기)을' : '예약을'} 취소했어요.` });
+                toast({ message: `${selected.slice(5).replace('-', '/')} ${state === 'pending_approval' ? '추가 신청을 취소했어요.' : state === 'waiting' ? '예약(대기)을 취소했어요.' : '예약을 취소했어요.'}` });
             } else if (reservation && (reservation.teaching || (teachingEnabled && state === 'confirmed'))) {
                 await (reservation.teaching ? withdrawFromTeaching : applyForTeaching)(crewId, reservation.reservation_id);
             }
@@ -103,7 +105,7 @@ export default function MyReservations({ onBack, onCrewClick, initialDate, onDat
                     className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-white hover:text-zinc-800 disabled:opacity-60">
                     <RefreshCw aria-hidden="true" className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
                 </button>}
-                dayDescription={day => reservationState(reservationOn(items, localDateKey(new Date(month.getFullYear(),month.getMonth(),day)))?.status) === 'confirmed' ? '예약 확정' : reservationOn(items,localDateKey(new Date(month.getFullYear(),month.getMonth(),day))) ? '예약 대기' : '예약 없음'}
+                dayDescription={day => { const dayState = reservationState(reservationOn(items, localDateKey(new Date(month.getFullYear(),month.getMonth(),day)))?.status); return dayState === 'confirmed' ? '예약 확정' : dayState === 'pending_approval' ? '승인 대기' : dayState ? '예약 대기' : '예약 없음'; }}
                 footer={<div className="crew-calendar-legend"><span><i aria-hidden="true" className="h-2 w-2 rounded-full bg-[#162660]" />확정</span><span><i aria-hidden="true" className="h-2 w-2 rounded-full bg-slate-500" />대기</span></div>}
                 renderDay={day => {
                     const date=localDateKey(new Date(month.getFullYear(),month.getMonth(),day)); const status=reservationState(reservationOn(items,date)?.status);
@@ -112,26 +114,26 @@ export default function MyReservations({ onBack, onCrewClick, initialDate, onDat
                 <aside className="reservation-detail-column"><section className="reservation-panel mt-3 lg:mt-0">
                     <h2 className="font-bold text-[#162660]">{selected.replace(/-/g,'.')}</h2>
                     {!loading && !reservation && !error && <BuddyNote>버디와 다음 시즌방 일정을 준비해 보세요.</BuddyNote>}
-                    <p role="status" className="my-3 text-sm text-slate-600">{error ? '예약 현황을 확인할 수 없습니다.' : loading ? '현황을 확인하고 있어요.' : state==='confirmed' ? '예약이 확정되었습니다.' : state==='waiting' ? `예약 대기 ${reservation?.waiting_order ?? '-'}번입니다.` : '예약 내역이 없습니다.'}</p>
+                    <p role="status" className="my-3 text-sm text-slate-600">{error ? '예약 현황을 확인할 수 없습니다.' : loading ? '현황을 확인하고 있어요.' : state==='confirmed' ? '예약이 확정되었습니다.' : state==='pending_approval' ? '운영진 승인을 기다리고 있어요. 승인되면 확정돼요.' : state==='waiting' ? `예약 대기 ${reservation?.waiting_order ?? '-'}번입니다.` : '예약 내역이 없습니다.'}</p>
                     {state === 'confirmed' && <AddToCalendar className="mb-3" entry={stayEntry({ stayDate: selected })} filename={`boardbuddy-stay-${selected}.ics`} />}
                     {state === 'waiting' && <div className="mb-3"><WaitlistProgress position={reservation?.waiting_order} /></div>}
                     {(reservation?.teaching || (state==='confirmed' && teachingEnabled)) && <label className="mb-3 flex min-h-12 items-center justify-between rounded-xl bg-brand-cream px-3 text-sm font-bold text-zinc-800">강습 신청<input type="checkbox" role="switch" aria-label="강습 신청" checked={reservation?.teaching === true} disabled={busy || loading} onChange={() => void mutate('teaching')} /></label>}
                     {!newBookingAllowed && !reservation && <p className="my-3 text-sm text-slate-600">현재 신규 예약을 받지 않습니다. 이전 이용 기록은 계속 확인할 수 있어요.</p>}
                     {newBookingAllowed && <ReservationWindowNotice key={selected} value={reservation ? {bookable:true} : availability} stayDate={selected} onOpened={() => setRefresh(value => value + 1)} />}
                     {newBookingAllowed && !reservation && <StayPolicyConsent dates={[selected]} checked={policyDate === selected} onChange={checked => setPolicyDate(checked ? selected : '')} disabled={busy} />}
-                    <button disabled={busy || loading || !!error || (!reservation && (!newBookingAllowed || availability?.bookable !== true || policyDate !== selected))} onClick={() => reservation ? setConfirmCancel(true) : void mutate('reserve')} className="reservation-primary w-full px-4 py-3">{busy ? '처리 중…' : reservation ? state==='waiting' ? '대기 취소' : '예약 취소' : '예약하기'}</button>
+                    <button disabled={busy || loading || !!error || (!reservation && (!newBookingAllowed || availability?.bookable !== true || policyDate !== selected))} onClick={() => reservation ? setConfirmCancel(true) : void mutate('reserve')} className="reservation-primary w-full px-4 py-3">{busy ? '처리 중…' : reservation ? state==='pending_approval' ? '신청 취소' : state==='waiting' ? '대기 취소' : '예약 취소' : availability?.bookingMode === 'LATE_REVIEW' ? '추가 신청하기' : '예약하기'}</button>
                 </section></aside>
             </div>
         </div>
         <ConfirmDialog
             open={confirmCancel}
-            title={state === 'waiting' ? '예약 대기를 취소할까요?' : '예약을 취소할까요?'}
+            title={state === 'pending_approval' ? '추가 신청을 취소할까요?' : state === 'waiting' ? '예약 대기를 취소할까요?' : '예약을 취소할까요?'}
             confirmLabel="취소하기"
             busy={busy}
             onConfirm={() => { void mutate('cancel').finally(() => setConfirmCancel(false)); }}
             onCancel={() => setConfirmCancel(false)}
         >
-            <strong className="text-zinc-900">{selected.replace(/-/g, '.')}</strong> {state === 'waiting' ? '대기를 취소하면 순번이 사라져요.' : '예약을 취소하면 되돌릴 수 없어요.'}
+            <strong className="text-zinc-900">{selected.replace(/-/g, '.')}</strong> {state === 'pending_approval' ? '취소하면 운영진 검토 목록에서 사라져요.' : state === 'waiting' ? '대기를 취소하면 순번이 사라져요.' : '예약을 취소하면 되돌릴 수 없어요.'}
         </ConfirmDialog>
     </ReservationLayout>;
 }

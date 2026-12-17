@@ -9,6 +9,10 @@ import {
     saveAccountId,
     clearAuthSession,
     initializePhoneConsentPreference,
+    expireAuthSession,
+    getSignInNotice,
+    isAutoLoginEnabled,
+    setAutoLoginPreference,
 } from './session';
 
 class MemoryStorage implements Storage {
@@ -40,6 +44,19 @@ class MemoryStorage implements Storage {
 }
 
 describe('authentication session transitions', () => {
+    it('retains the preference on expiry, clears the notice on login and clears both on explicit logout', () => {
+        setAutoLoginPreference(true);
+        saveAuthTokens('access', 'refresh');
+        expireAuthSession();
+        expect(getAccessToken()).toBeNull();
+        expect(isAutoLoginEnabled()).toBe(true);
+        expect(getSignInNotice()).toContain('다시 로그인');
+        saveAuthTokens('new-access', 'new-refresh');
+        expect(getSignInNotice()).toBeNull();
+        clearAuthSession();
+        expect(isAutoLoginEnabled()).toBe(false);
+        expect(getSignInNotice()).toBeNull();
+    });
     beforeEach(() => {
         Object.defineProperty(globalThis, 'localStorage', {
             configurable: true,

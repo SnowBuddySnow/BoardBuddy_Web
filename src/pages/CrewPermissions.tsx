@@ -39,6 +39,9 @@ export default function CrewPermissions({
   const [actorId, setActorId] = useState<number>();
   const [pendingCount, setPendingCount] = useState<number>();
   const [captain, setCaptain] = useState(false);
+  const [transferred, setTransferred] = useState(false);
+  const [notice, setNotice] = useState('');
+  const canEditRoles = canAssignRoles && !transferred;
   const [removal, setRemoval] = useState<CrewMemberAccess>();
   const [impact, setImpact] = useState<MemberRemovalImpact>();
   const [reason, setReason] = useState('');
@@ -140,7 +143,7 @@ export default function CrewPermissions({
   }, [canManageCrew, crewId, section]);
 
   const toggleCrewManager = async (member: CrewMemberAccess) => {
-    if (!canAssignRoles || changingRole || crewId == null || member.crewRole === "CREW_CAPTAIN")
+    if (!canEditRoles || changingRole || crewId == null || member.crewRole === "CREW_CAPTAIN")
       return;
     const nextRole = member.crewRole === "CREW_MANAGER" ? "CREW_MEMBER" : "CREW_MANAGER";
     setChangingRole(true);
@@ -189,7 +192,7 @@ export default function CrewPermissions({
   );
   const memberActions = (member: CrewMemberAccess, name: string) => {
     const canRemove = member.accountId !== actorId && member.crewRole !== 'CREW_CAPTAIN' && (captain || member.crewRole === 'CREW_MEMBER');
-    const canToggleRole = canAssignRoles && member.crewRole !== "CREW_CAPTAIN";
+    const canToggleRole = canEditRoles && member.crewRole !== "CREW_CAPTAIN";
     const roleAction = member.crewRole === "CREW_MANAGER" ? "매니저 해제" : "매니저 지정";
     if (!canRemove && !canToggleRole) return null;
     return (
@@ -373,8 +376,15 @@ export default function CrewPermissions({
             })}
           </div>
         )}
+        {notice && <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{notice}</p>}
         {detail && crewId && <MemberDetailSheet key={detail.accountId} crewId={crewId} member={members.find(item => item.accountId === detail.accountId) ?? detail} showSeason
-          canChangeRole={canAssignRoles} roleBusy={changingRole}
+          canChangeRole={canEditRoles} roleBusy={changingRole}
+          onTransferCaptain={captain && detail.accountId !== actorId && detail.crewRole !== 'CREW_CAPTAIN' ? () => {
+            setMembers(current => current.map(member => member.accountId === detail.accountId ? { ...member, crewRole: 'CREW_CAPTAIN' } : member.accountId === actorId ? { ...member, crewRole: 'CREW_MANAGER' } : member));
+            setCaptain(false); setTransferred(true); setDetail(undefined);
+            setNotice('크루장을 넘겼어요. 나는 크루 매니저로 남아요.');
+            onPermissionsChanged?.();
+          } : undefined}
           onToggleRole={() => void toggleCrewManager(members.find(item => item.accountId === detail.accountId) ?? detail)} onClose={() => setDetail(undefined)} />}
         {removal && <div role="dialog" aria-modal="true" aria-labelledby="member-removal-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"><section className="max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5"><h2 id="member-removal-title" className="text-lg font-bold">{removal.displayName || '이 멤버'}님을 크루에서 내보낼까요?</h2><p className="mt-2 text-sm text-slate-600">{crewName}의 소속만 종료합니다. 계정과 과거 기록은 삭제되지 않습니다. 이벤트 참가는 자동 취소되지 않으며, 기존 이용권은 새 소속으로 자동 이전되지 않습니다.</p>{impact ? <div className="my-3 rounded-xl bg-slate-50 p-3 text-sm"><p>보존할 이용권 {impact.retainedPassCount}개 · 미입금 정산 {impact.unpaidChargeCount}건</p>{impact.futureReservationCount > 0 ? <p role="alert" className="mt-2 font-bold text-red-700">미래 숙박 예약·대기 {impact.futureReservationCount}건을 먼저 정리해 주세요: {impact.futureReservationDates.join(', ')}</p> : <p className="mt-2">미래 숙박 예약·대기가 없어 소속을 종료할 수 있습니다.</p>}</div> : !removalError && <p role="status" className="my-3">예약·이용권 영향을 확인하고 있어요…</p>}<label className="mt-3 block text-sm font-bold">내보내기 사유<textarea aria-label="내보내기 사유" value={reason} onChange={e => setReason(e.target.value)} disabled={removing} maxLength={300} rows={3} className="reservation-input mt-1 w-full" /></label>{removalError && <p role="alert" className="mt-3 text-sm text-red-700">{removalError}</p>}<div className="mt-4 flex gap-3"><button disabled={removing} onClick={() => setRemoval(undefined)} className="reservation-secondary flex-1 py-3">취소</button>{removalError && <button disabled={removing} onClick={() => void inspectRemoval(removal, true)} className="reservation-secondary flex-1">다시 확인</button>}<button disabled={removing || !impact || impact.futureReservationCount > 0 || !reason.trim()} onClick={() => void confirmRemoval()} className="flex-1 rounded-xl bg-red-700 py-3 font-bold text-white disabled:opacity-40">{removing ? '처리 중…' : '내보내기'}</button></div></section></div>}
       </div>

@@ -21,7 +21,9 @@ try {
       await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
       const fits=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${name}/${width} page overflow`);
       await page.goto(`${origin}/?view=operations_center`);
-      await page.getByRole('button',{name:'시즌방 설정',exact:true}).click();
+      // Desktop widths also list these destinations in the sidebar nav once ops data loads; always click the page card.
+      const opsCard=name=>page.locator('#main-content').getByRole('button',{name,exact:typeof name==='string'});
+      await opsCard('시즌방 설정').click();
       const field=page.getByRole('spinbutton',{name:'첫 숙박일까지의 일수',exact:true});
       const savedLead=(await field.inputValue())==='7'?'1':'7';await field.fill(savedLead);
       await page.getByRole('img',{name:/^예약 일정 달력\. .*예약 가능 일자/}).waitFor();
@@ -33,7 +35,7 @@ try {
       await page.reload();await page.getByRole('spinbutton',{name:'첫 숙박일까지의 일수',exact:true}).waitFor();
       assert(await page.getByRole('spinbutton',{name:'첫 숙박일까지의 일수',exact:true}).inputValue()===savedLead,'Saved policy survives revisit');
       await page.getByRole('button',{name:'뒤로 가기',exact:true}).click();
-      await page.getByRole('button',{name:'이용 현황',exact:true}).click();
+      await opsCard(/^이용 현황(, |$)/).click(); // the card name gains a badge suffix when work is pending
       const heads=page.locator('th[data-day-col]');await heads.first().waitFor();assert(await heads.count()===42,'Initial full six weeks');
       const first=await heads.first().getAttribute('data-day-col');
       await page.getByRole('button',{name:'다음 6주 불러오기',exact:true}).click();await page.waitForFunction(()=>document.querySelectorAll('th[data-day-col]').length===84);

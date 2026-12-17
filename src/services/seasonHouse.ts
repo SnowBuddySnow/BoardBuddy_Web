@@ -19,6 +19,7 @@ export interface ConnectedCrewView {
   guestEnabled: boolean | null;
   guestApprovalMode: GuestApprovalMode | null;
   guestPerNightFeeKrw: number | null;
+  paygPerNightFeeKrw?: number | null;
   joinedAt: string;
 }
 
@@ -216,6 +217,7 @@ export async function updateSeasonHouseCrewLink(
     guestEnabled?: boolean;
     guestApprovalMode?: GuestApprovalMode;
     guestPerNightFeeKrw?: number;
+    paygPerNightFeeKrw?: number;
   }
 ): Promise<SeasonHouseDetailView> {
   const res = await apiClient.put<ApiResponse<SeasonHouseDetailView>>(
@@ -281,6 +283,9 @@ export function getSeasonHouseErrorCode(error: unknown): string | null {
   const data = (error as { response?: { data?: { data?: { errorCode?: unknown } } } })?.response?.data?.data;
   return typeof data?.errorCode === 'string' ? data.errorCode : null;
 }
+
+/** Confirm copy for approving a request under review into a full house. */
+export const CAPACITY_OVERRIDE_CONFIRM = '이 날은 이미 정원이 가득 찼어요.\n정원을 넘겨서 승인할까요?';
 
 export function isTransientSeasonHouseError(error: unknown): boolean {
   const status = (error as { response?: { status?: number } })?.response?.status;

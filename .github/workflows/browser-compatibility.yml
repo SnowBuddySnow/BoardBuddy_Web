@@ -3,8 +3,8 @@ name: Web Browser Compatibility
 on:
   schedule:
     - cron: '23 20 * * 0'
+  # Stacked PRs target their parent feature branch and still need validation.
   pull_request:
-    branches: [ develop, main ]
     paths:
       - '.github/workflows/browser-compatibility.yml'
       - 'e2e/**'

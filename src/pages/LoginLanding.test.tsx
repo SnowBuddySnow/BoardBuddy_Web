@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import apiClient from '../lib/axios';
 import { consumePendingNaverAuth, savePendingNaverAuth } from '../lib/naverOAuth';
 import { getSignupPrefill } from '../lib/signupPrefill';
-import { getAccessToken, getSignupToken, isAutoLoginEnabled } from '../lib/session';
+import { expireAuthSession, getAccessToken, getSignupToken, isAutoLoginEnabled, saveAuthTokens, setAutoLoginPreference } from '../lib/session';
 import LoginLanding from './LoginLanding';
 
 let container: HTMLDivElement;
@@ -66,6 +66,16 @@ const findNaverButton = () =>
   Array.from(container.querySelectorAll('button')).find((button) =>
     button.textContent?.includes('네이버 로그인'),
   )!;
+
+it('explains expiration and keeps automatic login selected without retaining credentials', async () => {
+  setAutoLoginPreference(true);
+  saveAuthTokens('old-access', 'old-refresh');
+  expireAuthSession();
+  await renderLoginLanding();
+  expect(container.textContent).toContain('로그인 시간이 만료되었어요. 다시 로그인해 주세요.');
+  expect((container.querySelector('input[type="checkbox"]') as HTMLInputElement).checked).toBe(true);
+  expect(getAccessToken()).toBeNull();
+});
 
 it('keeps signed-out event browsing and legal document access together', async () => {
   const onBrowseEvents = vi.fn();

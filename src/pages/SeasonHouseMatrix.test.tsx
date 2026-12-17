@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as houseApi from '../services/seasonHouse';
 import * as matrixApi from '../services/seasonHouseMatrix';
 import * as crewApi from '../services/crew';
+import * as cleaningApi from '../services/cleaningDraw';
 import SeasonHouseMatrix from './SeasonHouseMatrix';
 import { addStayDays } from '../lib/stayDate';
 
@@ -15,10 +16,21 @@ vi.mock('../services/seasonHouseMatrix', async () => {
     getSeasonHouseMatrix: vi.fn(),
     listMemberManagerNotes: vi.fn(),
     addMemberManagerNote: vi.fn(),
+    deleteMemberManagerNote: vi.fn(),
     upsertStayCharge: vi.fn(),
     updateSeasonHousePolicy: vi.fn(),
+    reviewReservation: vi.fn(),
   };
 });
+
+const flagState = vi.hoisted(() => ({ flags: {} as Record<string, boolean> }));
+vi.mock('../hooks/useFeatureFlags', () => ({ useFeatureFlags: () => flagState.flags }));
+
+vi.mock('../services/cleaningDraw', () => ({
+  getCleaningDay: vi.fn(async () => ({ date: '2026-12-10', eligibleMembers: [], draws: [] })),
+  previewCleaningDraw: vi.fn(),
+  confirmCleaningDraw: vi.fn(),
+}));
 
 vi.mock('../services/crew', async () => ({
   ...await vi.importActual<typeof import('../services/crew')>('../services/crew'),
@@ -189,6 +201,7 @@ describe('SeasonHouseMatrix', () => {
     Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value: function (this: HTMLDialogElement) { this.setAttribute('open', ''); } });
     Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value: function (this: HTMLDialogElement) { this.removeAttribute('open'); this.dispatchEvent(new Event('close')); } });
     vi.mocked(matrixApi.getSeasonHouseMatrix).mockResolvedValue(sampleMatrix);
+    flagState.flags = {};
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
@@ -305,6 +318,40 @@ describe('SeasonHouseMatrix', () => {
     expect(actions.includes('대기자 직접 승인')).toBe(status === 'WAITING');
     expect(container.querySelector('[title*="연락처 비공개"]')).not.toBeNull();
   });
+  it('approves a late member application into a full house only after an explicit override', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    vi.mocked(matrixApi.reviewReservation)
+      .mockRejectedValueOnce({ isAxiosError: true, response: { status: 409, data: { message: '방 총 정원(12명)이 가득 차 있습니다.', data: { errorCode: 'CAPACITY_OVERRIDE_REQUIRED' } } } })
+      .mockResolvedValueOnce(undefined);
+    const base = sampleMatrix.members[0];
+    const member = { ...base, cells: { '2026-12-12': { ...base.cells['2026-12-12'], status: 'PENDING_APPROVAL' as const, stayCompleted: false, lateApplication: true } } };
+    vi.mocked(matrixApi.getSeasonHouseMatrix).mockResolvedValue({ ...sampleMatrix, members: [member, sampleMatrix.members[1]] });
+    await act(async () => root.render(<SeasonHouseMatrix crewId={10} onBack={() => {}} />));
+    const cellButton = Array.from(container.querySelectorAll('button')).find(b => b.getAttribute('aria-label')?.includes('한지우') && b.getAttribute('aria-label')?.includes('2026-12-12'))!;
+    await act(async () => cellButton.click());
+    const dialog = container.querySelector<HTMLDialogElement>('dialog[aria-labelledby="stay-detail-title"]')!;
+    expect(dialog.textContent).toContain('마감 후 신청 · 승인 대기 중');
+    const approve = Array.from(dialog.querySelectorAll('button')).find(b => b.textContent?.trim() === '승인')!;
+    await act(async () => approve.click());
+    expect(confirm).toHaveBeenCalledExactlyOnceWith('이 날은 이미 정원이 가득 찼어요.\n정원을 넘겨서 승인할까요?');
+    expect(matrixApi.reviewReservation).toHaveBeenNthCalledWith(1, 10, 700, true, false);
+    expect(matrixApi.reviewReservation).toHaveBeenNthCalledWith(2, 10, 700, true, true);
+    expect(container.textContent).toContain('추가 신청을 정원 초과로 승인했습니다.');
+  });
+
+  it('asks the same single capacity question before force-approving a waitlisted stay', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    vi.mocked(houseApi.approveWaitlistByCrew)
+      .mockRejectedValueOnce({ isAxiosError: true, response: { status: 409, data: { message: '방 총 정원(12명)이 가득 차 있습니다.', data: { errorCode: 'CAPACITY_OVERRIDE_REQUIRED' } } } })
+      .mockResolvedValueOnce(undefined as never);
+    const dialog = await renderPartnerCell('WAITING', false);
+    const approve = Array.from(dialog.querySelectorAll('button')).find(b => b.textContent?.trim() === '대기자 직접 승인')!;
+    await act(async () => approve.click());
+    expect(confirm).toHaveBeenCalledExactlyOnceWith('이 날은 이미 정원이 가득 찼어요.\n정원을 넘겨서 승인할까요?');
+    expect(houseApi.approveWaitlistByCrew).toHaveBeenNthCalledWith(1, 10, 902, false);
+    expect(houseApi.approveWaitlistByCrew).toHaveBeenNthCalledWith(2, 10, 902, true);
+  });
+
   it('does not reinterpret an unrelated 409 as permission to override capacity', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     vi.mocked(houseApi.approveWaitlistByCrew).mockRejectedValue({ isAxiosError: true, response: { status: 409, data: { message: '설정 충돌', data: { errorCode: 'VERSION_CONFLICT' } } } });
@@ -409,5 +456,67 @@ describe('SeasonHouseMatrix', () => {
     });
     expect(container.querySelector('[aria-label="비공개 메모 있음"]')).toBeNull();
     expect(container.textContent).toContain('벌1');
+  });
+
+  it('replaces the "recorded" banner after a private note is deleted', async () => {
+    const note: matrixApi.ManagerNoteView = { id: 7, membershipId: 2, category: 'GENERAL', occurredOn: null, penaltyDelta: 0, content: '테스트 메모', authorName: '운영진', createdAt: '2026-12-10T11:10:00' };
+    vi.mocked(matrixApi.listMemberManagerNotes).mockResolvedValue([]);
+    vi.mocked(matrixApi.addMemberManagerNote).mockResolvedValue(note);
+    vi.mocked(matrixApi.deleteMemberManagerNote).mockResolvedValue(undefined);
+    await act(async () => root.render(<SeasonHouseMatrix crewId={10} onBack={() => {}} />));
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="한지우 이용권과 메모 관리"]')!.click());
+    const textarea = container.querySelector<HTMLTextAreaElement>('textarea[placeholder^="벌점 사유"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(textarea, '테스트 메모');
+      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => Array.from(container.querySelectorAll('button')).find(b => b.textContent?.includes('메모 추가'))!.click());
+    expect(container.textContent).toContain('운영진 비공개 메모를 기록했습니다.');
+
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="메모 삭제"]')!.click());
+
+    expect(matrixApi.deleteMemberManagerNote).toHaveBeenCalledWith(10, 2, 7);
+    expect(container.textContent).toContain('운영진 비공개 메모를 삭제했습니다.');
+    expect(container.textContent).not.toContain('운영진 비공개 메모를 기록했습니다.');
+  });
+
+  it('hides the cleaning draw while its release flag is off or missing', async () => {
+    flagState.flags = { 'cleaning-draw': false };
+    await act(async () => root.render(<SeasonHouseMatrix crewId={10} onBack={() => {}} />));
+    expect(Array.from(container.querySelectorAll('button')).some(b => b.textContent === '청소 뽑기')).toBe(false);
+    flagState.flags = {};
+    await act(async () => root.render(<SeasonHouseMatrix crewId={10} onBack={() => {}} />));
+    expect(Array.from(container.querySelectorAll('button')).some(b => b.textContent === '청소 뽑기')).toBe(false);
+    expect(cleaningApi.getCleaningDay).not.toHaveBeenCalled();
+  });
+
+  it('closes an open draw when the flag turns off and does not reopen it when the flag returns', async () => {
+    const render = () => act(async () => root.render(<SeasonHouseMatrix crewId={10} onBack={() => {}} />));
+    const drawButton = () => Array.from(container.querySelectorAll('button')).find(b => b.textContent === '청소 뽑기');
+    flagState.flags = { 'cleaning-draw': true };
+    await render();
+    await act(async () => drawButton()!.click());
+    expect(container.querySelector('dialog[open]')).not.toBeNull();
+    expect(cleaningApi.getCleaningDay).toHaveBeenCalledTimes(1);
+
+    flagState.flags = { 'cleaning-draw': false };
+    await render();
+    expect(container.querySelector('dialog[open]')).toBeNull();
+    expect(drawButton()).toBeUndefined();
+
+    flagState.flags = { 'cleaning-draw': true };
+    await render();
+    expect(drawButton()).toBeDefined();
+    expect(container.querySelector('dialog[open]')).toBeNull();
+    expect(cleaningApi.getCleaningDay).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers the cleaning draw when its release flag is on', async () => {
+    flagState.flags = { 'cleaning-draw': true };
+    await act(async () => root.render(<SeasonHouseMatrix crewId={10} onBack={() => {}} />));
+    const open = Array.from(container.querySelectorAll('button')).find(b => b.textContent === '청소 뽑기');
+    expect(open).toBeDefined();
+    await act(async () => open!.click());
+    expect(container.querySelector('dialog[open]')).not.toBeNull();
   });
 });

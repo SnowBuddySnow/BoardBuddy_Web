@@ -115,4 +115,40 @@ describe('Notifications page integration', () => {
         });
         expect(container.textContent).toContain('알림을 불러오지 못했습니다.');
     });
+    it('opens the operations center from a late application review request', async () => {
+        vi.mocked(getNotifications).mockResolvedValueOnce({
+            unreadCount: 0,
+            items: [{
+                id: 21, type: 'RESERVATION_APPROVAL_REQUESTED', audienceType: 'ACCOUNT', senderType: 'SYSTEM',
+                title: '마감 후 추가 신청이 들어왔어요', body: '12월 20일 시즌방에 부원 추가 신청이 들어왔어요.',
+                actionUrl: '?view=operations_center', channels: ['IN_APP'], publishedAt: '2026-11-20T09:00:00', read: true,
+            }],
+        });
+        const onOperationsCenter = vi.fn();
+        await act(async () => {
+            root.render(<Notifications onBack={vi.fn()} onChanged={vi.fn()} onOperationsCenter={onOperationsCenter} />);
+        });
+        expect(container.textContent).toContain('운영 센터 열기');
+        const item = Array.from(container.querySelectorAll('button')).find(b => b.textContent?.includes('마감 후 추가 신청이 들어왔어요'));
+        await act(async () => { item?.click(); });
+        expect(onOperationsCenter).toHaveBeenCalledTimes(1);
+    });
+    it('opens season-house settings from a partner crew policy notice', async () => {
+        vi.mocked(getNotifications).mockResolvedValueOnce({
+            unreadCount: 0,
+            items: [{
+                id: 31, type: 'SEASON_HOUSE_POLICY_CHANGED', audienceType: 'ACCOUNT', senderType: 'MANAGER',
+                title: '공동 시즌방 설정이 바뀌었어요', body: '정원이 바뀌었어요.',
+                actionUrl: '?view=season_house_settings', channels: ['IN_APP'], publishedAt: '2026-11-20T09:00:00', read: true,
+            }],
+        });
+        const onSeasonHouseSettings = vi.fn();
+        await act(async () => {
+            root.render(<Notifications onBack={vi.fn()} onChanged={vi.fn()} onSeasonHouseSettings={onSeasonHouseSettings} />);
+        });
+        expect(container.textContent).toContain('시즌방 설정 보기');
+        const item = Array.from(container.querySelectorAll('button')).find(b => b.textContent?.includes('공동 시즌방 설정이 바뀌었어요'));
+        await act(async () => { item?.click(); });
+        expect(onSeasonHouseSettings).toHaveBeenCalledTimes(1);
+    });
 });

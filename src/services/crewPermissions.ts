@@ -79,3 +79,8 @@ export async function getMemberRemovalImpact(crewId: number, membershipId: numbe
 export async function removeCrewMember(crewId: number, membershipId: number, reason: string): Promise<MemberRemovalImpact> {
   return (await apiClient.post<ApiResponse<MemberRemovalImpact>>(`/crews/${crewId}/memberships/${membershipId}/removal`, { reason })).data.data;
 }
+
+/** Fails explicitly against an older backend; never falls back to manager assignment. */
+export async function transferCrewCaptain(crewId: number, targetAccountId: number): Promise<void> {
+  await apiClient.post<ApiResponse<void>>(`/crews/${crewId}/captain/transfer`, { targetAccountId });
+}

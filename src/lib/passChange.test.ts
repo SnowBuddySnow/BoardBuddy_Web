@@ -35,3 +35,10 @@ describe("passChange mirrors what the server does when it changes a pass", () =>
       .toMatchObject({ from: "없음", remainingFrom: "–", remainingTo: "5박", renewal: false });
   });
 });
+
+it('shows PAYG as per-visit settlement without inventing a remaining allowance', () => {
+  const source = pass({ endsOn: '2027-03-31', usedNights: 3, reservedNights: 4 });
+  expect(passChange(source, 'payg', '2026-12-12')).toMatchObject({ to: '방문형 이용권', remainingTo: '방문 시 정산', overCommitted: false });
+  expect(passChange({ ...source, passType: 'PAYG', totalNights: null, remainingNights: null }, '10', '2026-12-12'))
+    .toMatchObject({ remainingFrom: '방문 시 정산', remainingTo: '3박' });
+});
