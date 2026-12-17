@@ -293,7 +293,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
                 }
                 await cancelReservation(crewId, reservation.reservation_id);
                 setPassRevision(value => value + 1);
-                toast({ message: `${currentMonthIndex + 1}/${withdrawDay} ${reviewPending ? '추가 신청을 철회했어요.' : '예약을 취소했어요.'}` });
+                toast({ message: `${currentMonthIndex + 1}/${withdrawDay} ${reviewPending ? '추가 신청을 취소했어요.' : '예약을 취소했어요.'}` });
 
                 // Refresh list
                 await fetchReservations();
@@ -569,13 +569,13 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
             {/* Withdrawal confirmation */}
             <ConfirmDialog
                 open={withdrawDay !== null}
-                title={withdrawingReview ? '추가 신청을 철회할까요?' : '예약을 취소할까요?'}
-                confirmLabel={withdrawingReview ? '철회하기' : '취소하기'}
+                title={withdrawingReview ? '추가 신청을 취소할까요?' : '예약을 취소할까요?'}
+                confirmLabel={withdrawingReview ? '취소하기' : '취소하기'}
                 busy={withdrawing}
                 onConfirm={() => void confirmWithdraw()}
                 onCancel={() => setWithdrawDay(null)}
             >
-                <strong className="text-zinc-900">{currentMonthIndex + 1}월 {shownWithdrawDay.current}일</strong> {withdrawingReview ? '운영진 검토 중인 신청을 철회해요. 다시 신청하려면 남은 자리가 있어야 해요.' : '예약을 취소하면 되돌릴 수 없어요. 다시 이용하려면 새로 예약해야 해요.'}
+                <strong className="text-zinc-900">{currentMonthIndex + 1}월 {shownWithdrawDay.current}일</strong> {withdrawingReview ? '운영진 검토 중인 신청을 취소해요. 다시 신청하려면 남은 자리가 있어야 해요.' : '예약을 취소하면 되돌릴 수 없어요. 다시 이용하려면 새로 예약해야 해요.'}
             </ConfirmDialog>
 
             {/* Guest Info Modal */}
