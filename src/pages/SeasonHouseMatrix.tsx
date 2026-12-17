@@ -433,8 +433,7 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
       await loadMatrix();
     } catch (err) {
       if (getApiErrorStatus(err) === 409 && getSeasonHouseErrorCode(err) === 'CAPACITY_OVERRIDE_REQUIRED') {
-        const msg = getApiErrorMessage(err) || '방 총 정원이 가득 차 있습니다. 정원 초과로 승인할까요?';
-        if (window.confirm(`${msg}\n\n방 전체 또는 게스트 정원을 초과하여 확정할까요?`)) {
+        if (window.confirm(CAPACITY_OVERRIDE_CONFIRM)) {
           try {
             await approveWaitlistByCrew(crewId, selectedCell.cell.reservationId, true);
             setSelectedCell(null);
