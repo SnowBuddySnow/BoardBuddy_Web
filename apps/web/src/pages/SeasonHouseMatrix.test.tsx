@@ -333,10 +333,23 @@ describe('SeasonHouseMatrix', () => {
     expect(dialog.textContent).toContain('마감 후 신청 · 승인 대기 중');
     const approve = Array.from(dialog.querySelectorAll('button')).find(b => b.textContent?.trim() === '승인')!;
     await act(async () => approve.click());
-    expect(confirm).toHaveBeenCalledOnce();
+    expect(confirm).toHaveBeenCalledExactlyOnceWith('이 날은 이미 정원이 가득 찼어요.\n정원을 넘겨서 승인할까요?');
     expect(matrixApi.reviewReservation).toHaveBeenNthCalledWith(1, 10, 700, true, false);
     expect(matrixApi.reviewReservation).toHaveBeenNthCalledWith(2, 10, 700, true, true);
     expect(container.textContent).toContain('추가 신청을 정원 초과로 승인했습니다.');
+  });
+
+  it('asks the same single capacity question before force-approving a waitlisted stay', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    vi.mocked(houseApi.approveWaitlistByCrew)
+      .mockRejectedValueOnce({ isAxiosError: true, response: { status: 409, data: { message: '방 총 정원(12명)이 가득 차 있습니다.', data: { errorCode: 'CAPACITY_OVERRIDE_REQUIRED' } } } })
+      .mockResolvedValueOnce(undefined as never);
+    const dialog = await renderPartnerCell('WAITING', false);
+    const approve = Array.from(dialog.querySelectorAll('button')).find(b => b.textContent?.trim() === '대기자 직접 승인')!;
+    await act(async () => approve.click());
+    expect(confirm).toHaveBeenCalledExactlyOnceWith('이 날은 이미 정원이 가득 찼어요.\n정원을 넘겨서 승인할까요?');
+    expect(houseApi.approveWaitlistByCrew).toHaveBeenNthCalledWith(1, 10, 902, false);
+    expect(houseApi.approveWaitlistByCrew).toHaveBeenNthCalledWith(2, 10, 902, true);
   });
 
   it('does not reinterpret an unrelated 409 as permission to override capacity', async () => {
