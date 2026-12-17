@@ -254,8 +254,8 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
         try {
             mutationBusy.current = true; setShowProcessing(false); setSubmitting(true);
             const result = await cancelReservation(crewId, reservation.reservation_id);
-            if (!result.success) { showResult({ tone: 'error', title: withdrawing ? '신청을 철회하지 못했어요' : '예약을 취소하지 못했어요', body: result.message || '다시 확인해 주세요.' }); return; }
-            toast({ message: `${currentMonthIndex + 1}/${selectedDay} ${withdrawing ? '추가 신청을 철회했어요.' : '예약을 취소했어요.'}` });
+            if (!result.success) { showResult({ tone: 'error', title: withdrawing ? '신청을 취소하지 못했어요' : '예약을 취소하지 못했어요', body: result.message || '다시 확인해 주세요.' }); return; }
+            toast({ message: `${currentMonthIndex + 1}/${selectedDay} ${withdrawing ? '추가 신청을 취소했어요.' : '예약을 취소했어요.'}` });
 
             // Refresh data
             const calDateStr = `${currentYear}-${String(currentMonthIndex + 1).padStart(2, '0')}-15`;
@@ -793,7 +793,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                         onClick={() => setConfirmCancel(true)}
                                         className="reservation-secondary w-full h-12 text-sm"
                                     >
-                                        {reviewPendingDay(selectedDay) ? '신청 철회' : currentDetail?.cancellable === false ? '취소 불가' : '예약 취소하기'}
+                                        {reviewPendingDay(selectedDay) ? '신청 취소' : currentDetail?.cancellable === false ? '취소 불가' : '예약 취소하기'}
                                     </Button>
                                 ) : (
                                     <Button
@@ -875,13 +875,13 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
 
             <ConfirmDialog
                 open={confirmCancel}
-                title={reviewPendingDay(selectedDay) ? '추가 신청을 철회할까요?' : pendingDays.includes(selectedDay) ? '예약 대기를 취소할까요?' : '예약을 취소할까요?'}
-                confirmLabel={reviewPendingDay(selectedDay) ? '철회하기' : '취소하기'}
+                title={reviewPendingDay(selectedDay) ? '추가 신청을 취소할까요?' : pendingDays.includes(selectedDay) ? '예약 대기를 취소할까요?' : '예약을 취소할까요?'}
+                confirmLabel={reviewPendingDay(selectedDay) ? '취소하기' : '취소하기'}
                 busy={submitting}
                 onConfirm={() => { void handleCancelReservation().finally(() => setConfirmCancel(false)); }}
                 onCancel={() => setConfirmCancel(false)}
             >
-                <strong className="text-zinc-900">{currentMonthIndex + 1}월 {selectedDay}일</strong> {reviewPendingDay(selectedDay) ? '운영진 검토 중인 신청을 철회해요. 다시 신청하려면 남은 자리가 있어야 해요.' : pendingDays.includes(selectedDay) ? '대기를 취소하면 순번이 사라져요.' : '예약을 취소하면 되돌릴 수 없어요.'}
+                <strong className="text-zinc-900">{currentMonthIndex + 1}월 {selectedDay}일</strong> {reviewPendingDay(selectedDay) ? '운영진 검토 중인 신청을 취소해요. 다시 신청하려면 남은 자리가 있어야 해요.' : pendingDays.includes(selectedDay) ? '대기를 취소하면 순번이 사라져요.' : '예약을 취소하면 되돌릴 수 없어요.'}
             </ConfirmDialog>
         </ReservationLayout>
     );
