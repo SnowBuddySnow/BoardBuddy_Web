@@ -19,8 +19,18 @@ This first slice contains:
   rejected session returns to `/sign-in`.
 - `/home` loads the notification count through the shared session client and can sign out.
 
-Kakao, Naver and Sign in with Apple come next, with their native SDKs. They need the bundle ID
-confirmed and registered with each provider.
+## Sign-in
+
+- Every request carries `X-BoardBuddy-Client: native` (the `requestHeaders` platform binding), so
+  the server issues a 30-day rolling session instead of the web's 7 days.
+- **Sign in with Apple** (iOS): `expo-apple-authentication` sends the identity token to
+  `POST /api/auth/social/apple`. The button appears only when the device supports it and
+  `GET /api/auth/social/apple/config` reports it enabled (`APPLE_SIGN_IN_AUDIENCES` on the server
+  must list the bundle ID).
+- **Kakao and Naver**: not wired yet; native SDKs or browser OAuth is still to be decided.
+- Signup is not in the app (member-only v1). A new account, or one without a member type, lands on
+  `/finish-signup`, which drops the partial session and opens the web (`stg.boardbuddy.kr` for
+  development and staging, `www.boardbuddy.kr` for production).
 
 ## Environments
 
