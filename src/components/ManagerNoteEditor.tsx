@@ -1,6 +1,6 @@
 import MemoHistory from './MemoHistory';
 import { useRef, useState } from 'react';
-import { getApiErrorMessage } from '../lib/apiError';
+import { CONCURRENT_EDIT_MESSAGE, getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
 import { updateMemberManagerNote, type ManagerNoteView } from '../services/seasonHouseMatrix';
 
 export default function ManagerNoteEditor({ crewId, membershipId, note, onSaved }: { crewId: number; membershipId: number; note: ManagerNoteView; onSaved: (note: ManagerNoteView) => void }) {
@@ -16,7 +16,8 @@ export default function ManagerNoteEditor({ crewId, membershipId, note, onSaved 
     try {
       const result = await updateMemberManagerNote(crewId, membershipId, note.id, { content: content.trim(), expectedContent });
       onSaved(result); setEditing(false);
-    } catch (failure) { setError(getApiErrorMessage(failure) || '메모를 수정하지 못했어요. 입력 내용을 확인하고 다시 시도해 주세요.'); }
+    } catch (failure) { setError(getApiErrorMessage(failure)
+      || (getApiErrorStatus(failure) === 409 ? CONCURRENT_EDIT_MESSAGE : '메모를 수정하지 못했어요. 잠시 후 다시 시도해 주세요.')); }
     finally { lock.current = false; setBusy(false); }
   };
   return <div className="min-w-0 space-y-2">

@@ -33,6 +33,15 @@ it('keeps the original conflict precondition if a background response changes th
   expect(container.querySelector('textarea')!.value).toBe('내가 작성 중인 초안');
 });
 
+it('tells the manager another manager saved first when the server reports a conflict', async () => {
+  await click('메모 수정'); await type('내 수정');
+  update.mockRejectedValueOnce(Object.assign(new Error('Request failed with status code 409'), { isAxiosError: true, response: { status: 409, data: { message: 'This resource was changed by another request. Reload it before saving again.' } } }));
+  await click('메모 저장');
+  expect(container.querySelector('[role=alert]')!.textContent).toBe('다른 운영진이 먼저 수정했어요. 새로고침해서 최신 내용을 확인한 뒤 다시 저장해 주세요. 입력한 내용은 그대로 있어요.');
+  expect(container.textContent).not.toContain('This resource');
+  expect(container.querySelector('textarea')!.value).toBe('내 수정');
+});
+
 it('loads only on request, shows both revisions and clears the panel on close', async () => {
   expect(history).not.toHaveBeenCalled();
   history.mockResolvedValue([{ id: 10, editorName: '운영진 A', editedAt: '2026-12-14T00:02:00', previousContent: '첫 기록', newContent: '두 번째 기록' }]);
