@@ -19,17 +19,17 @@ it('blocks OFF values at the shared screen boundary without mounting the screen'
     const mounted = vi.fn();
     function Screen() { mounted(); return <h1>Released screen</h1>; }
     try {
-        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: { 'season-guest-self-booking': false, 'cleaning-draw': false }, status: 'ready' });
+        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: { 'season-guest-self-booking': false, 'cleaning-draw': false, 'season-late-application': false }, status: 'ready' });
         const render = () => root.render(<FeatureFlagGate flag={'season-guest-self-booking' as PublicFlagKey} onBack={back}><Screen /></FeatureFlagGate>);
         await act(async () => render());
         expect(node.textContent).toContain('페이지를 찾을 수 없습니다');
         expect(mounted).not.toHaveBeenCalled();
         await act(async () => node.querySelector('button')!.click());
         expect(back).toHaveBeenCalledOnce();
-        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: { 'season-guest-self-booking': true, 'cleaning-draw': false }, status: 'ready' });
+        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: { 'season-guest-self-booking': true, 'cleaning-draw': false, 'season-late-application': false }, status: 'ready' });
         await act(async () => render());
         expect(node.textContent).toBe('Released screen');
-        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: { 'season-guest-self-booking': false, 'cleaning-draw': false }, status: 'ready' });
+        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: { 'season-guest-self-booking': false, 'cleaning-draw': false, 'season-late-application': false }, status: 'ready' });
         await act(async () => render());
         expect(node.textContent).toContain('페이지를 찾을 수 없습니다');
     } finally { await act(async () => root.unmount()); }
@@ -42,7 +42,7 @@ it('shows initial loading instead of not-found without blocking an unflagged scr
     const mounted = vi.fn();
     function Screen() { mounted(); return <h1>Released screen</h1>; }
     try {
-        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: { 'season-guest-self-booking': false, 'cleaning-draw': false }, status: 'loading' });
+        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: { 'season-guest-self-booking': false, 'cleaning-draw': false, 'season-late-application': false }, status: 'loading' });
         const render = (flag?: PublicFlagKey) => root.render(<FeatureFlagGate flag={flag} onBack={vi.fn()}><Screen /></FeatureFlagGate>);
         await act(async () => render('season-guest-self-booking' as PublicFlagKey));
         expect(node.querySelector('[role="status"]')).not.toBeNull();
@@ -50,7 +50,7 @@ it('shows initial loading instead of not-found without blocking an unflagged scr
         expect(mounted).not.toHaveBeenCalled();
         await act(async () => render());
         expect(node.textContent).toBe('Released screen');
-        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: { 'season-guest-self-booking': false, 'cleaning-draw': false }, status: 'unavailable' });
+        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: { 'season-guest-self-booking': false, 'cleaning-draw': false, 'season-late-application': false }, status: 'unavailable' });
         await act(async () => render('season-guest-self-booking' as PublicFlagKey));
         expect(node.textContent).toContain('페이지를 찾을 수 없습니다');
     } finally { await act(async () => root.unmount()); }
