@@ -67,5 +67,9 @@ Cloud builds: `eas build --profile development|staging|production` from `apps/mo
 - Add Expo modules with `pnpm --filter @boardbuddy/mobile exec expo install <package>` so versions
   match SDK 58. `pnpm-workspace.yaml` pins `@react-native/metro-config` to the React Native version;
   update both together.
+- CI runs expo-doctor without its SDK version check and reports that check as a warning.
+  pnpm's 24-hour `minimumReleaseAge` holds new Expo patches back for a day, so the check would
+  otherwise fail every PR after each Expo release. Bump the flagged packages after that day; do not
+  add `minimumReleaseAgeExclude` entries to skip the wait.
 - Put API calls and platform-neutral logic in `packages/shared`, not here.
 - Icons and splash images are Expo placeholders until brand assets are ready.
