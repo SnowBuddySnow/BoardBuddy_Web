@@ -21,6 +21,17 @@ function publishBuildInfo(revision: string | undefined): Plugin {
   }
 }
 
+/** Social previews point at the site being shared; staging builds are the ones that call the staging API. */
+function socialPreviewOrigin(apiBaseUrl: string | undefined): Plugin {
+  let staging = false
+  try { staging = !!apiBaseUrl && new URL(apiBaseUrl).hostname === 'api-stg.boardbuddy.kr' } catch { /* relative or local API */ }
+  const origin = staging ? 'https://stg.boardbuddy.kr' : 'https://www.boardbuddy.kr'
+  return {
+    name: 'boardbuddy-social-preview-origin',
+    transformIndexHtml: html => html.replaceAll('https://www.boardbuddy.kr/og-image.png', `${origin}/og-image.png`),
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '')
@@ -48,7 +59,7 @@ export default defineConfig(({ mode }) => {
   return {
     // Keep independently configured browser fixtures from invalidating one another.
     cacheDir: env.BOARDBUDDY_VITE_CACHE_DIR || 'node_modules/.vite',
-    plugins: [react(), publishBuildInfo(buildSha)],
+    plugins: [react(), publishBuildInfo(buildSha), socialPreviewOrigin(env.VITE_API_BASE_URL)],
     resolve: {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },

@@ -133,4 +133,22 @@ describe('Notifications page integration', () => {
         await act(async () => { item?.click(); });
         expect(onOperationsCenter).toHaveBeenCalledTimes(1);
     });
+    it('opens season-house settings from a partner crew policy notice', async () => {
+        vi.mocked(getNotifications).mockResolvedValueOnce({
+            unreadCount: 0,
+            items: [{
+                id: 31, type: 'SEASON_HOUSE_POLICY_CHANGED', audienceType: 'ACCOUNT', senderType: 'MANAGER',
+                title: '공동 시즌방 설정이 바뀌었어요', body: '정원이 바뀌었어요.',
+                actionUrl: '?view=season_house_settings', channels: ['IN_APP'], publishedAt: '2026-11-20T09:00:00', read: true,
+            }],
+        });
+        const onSeasonHouseSettings = vi.fn();
+        await act(async () => {
+            root.render(<Notifications onBack={vi.fn()} onChanged={vi.fn()} onSeasonHouseSettings={onSeasonHouseSettings} />);
+        });
+        expect(container.textContent).toContain('시즌방 설정 보기');
+        const item = Array.from(container.querySelectorAll('button')).find(b => b.textContent?.includes('공동 시즌방 설정이 바뀌었어요'));
+        await act(async () => { item?.click(); });
+        expect(onSeasonHouseSettings).toHaveBeenCalledTimes(1);
+    });
 });
