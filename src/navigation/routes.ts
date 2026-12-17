@@ -105,7 +105,9 @@ const knownViews = new Set<View>([
   'terms_of_service',
 ]);
 
-const publicEntryViews = new Set<View>(['login', 'guest_access', 'crew_invite', 'season_house_invite', 'public_events', 'public_event', 'non_member_lookup', 'privacy_policy', 'terms_of_service']);
+const publicEntryViews = new Set<View>(['login', 'guest_access', 'guest_reservation', 'crew_invite', 'season_house_invite', 'public_events', 'public_event', 'non_member_lookup', 'privacy_policy', 'terms_of_service']);
+
+export const viewAfterSessionExpiry = (view: View): View => publicEntryViews.has(view) ? view : 'login';
 const signupViews = new Set<View>(['user_info', 'profile_type_confirmation', 'student_verification']);
 export const eventGuideEntryViews = new Set<View>(['home', 'my_page', 'operations_center', 'dashboard_groups', 'dashboard_parties']);
 

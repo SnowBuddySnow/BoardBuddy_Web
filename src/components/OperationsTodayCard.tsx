@@ -29,7 +29,7 @@ export default function OperationsTodayCard({ crewId, showCrew, showSeason, onJo
   const items = today ? [
     { key: 'join', label: '가입 승인 대기', value: today.pendingJoinRequests, unit: '건', show: showCrew, alert: today.pendingJoinRequests > 0, action: onJoinRequests },
     { key: 'unpaid', label: '미입금', value: today.unpaidCharges, unit: '건', show: showSeason, alert: today.unpaidCharges > 0, action: onUnpaid },
-    { key: 'guest', label: '게스트 승인 대기', value: today.pendingGuestApprovals, unit: '건', show: showSeason, alert: today.pendingGuestApprovals > 0, action: onGuestApprovals },
+    { key: 'guest', label: '예약 승인 대기', value: today.pendingGuestApprovals, unit: '건', show: showSeason, alert: today.pendingGuestApprovals > 0, action: onGuestApprovals },
     { key: 'tonight', label: '오늘 숙박', value: today.staysTonight, unit: '명', show: showSeason, alert: false, action: onTonight },
   ].filter(item => item.show) : [];
 

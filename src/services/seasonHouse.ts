@@ -19,6 +19,7 @@ export interface ConnectedCrewView {
   guestEnabled: boolean | null;
   guestApprovalMode: GuestApprovalMode | null;
   guestPerNightFeeKrw: number | null;
+  paygPerNightFeeKrw?: number | null;
   joinedAt: string;
 }
 
@@ -216,6 +217,7 @@ export async function updateSeasonHouseCrewLink(
     guestEnabled?: boolean;
     guestApprovalMode?: GuestApprovalMode;
     guestPerNightFeeKrw?: number;
+    paygPerNightFeeKrw?: number;
   }
 ): Promise<SeasonHouseDetailView> {
   const res = await apiClient.put<ApiResponse<SeasonHouseDetailView>>(

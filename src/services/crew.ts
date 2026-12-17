@@ -308,10 +308,11 @@ export const updateReservationManagement = async (
     reservationId: number,
     paymentStatus: 'UNPAID' | 'PAID' | null,
     managerMemo: string | null,
+    expectedManagerMemo: string,
 ): Promise<{ reservationId: number; paymentStatus: 'UNPAID' | 'PAID' | null; managerMemo: string | null }> => {
     const response = await apiClient.patch<ApiResponse<{ reservationId: number; paymentStatus: 'UNPAID' | 'PAID' | null; managerMemo: string | null }>>(
         `/crews/${crewId}/reservations/${reservationId}/management`,
-        { paymentStatus, managerMemo },
+        { paymentStatus, managerMemo, expectedManagerMemo },
     );
     return response.data.data;
 };

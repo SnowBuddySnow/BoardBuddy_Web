@@ -116,6 +116,7 @@ export interface ReservationResultResponse {
     attempts: number;
     success: boolean;
     message?: string;
+    verificationRequired?: boolean;
 }
 
 export interface ReservationCreateResponse {
@@ -162,6 +163,7 @@ export interface ReservationBookingResponse {
     waitlistPosition?: number;
     waitlistReason?: WaitlistReason | null;
     quotaOverridden?: boolean;
+    lateApplication?: boolean;
     paymentStatus?: PaymentStatus | null;
     managerMemo?: string | null;
 }
@@ -171,6 +173,8 @@ export interface ReservationDayResponse {
     cancellable?: boolean | null;
     opensAt?: string | null;
     unavailableReason?: string | null;
+    /** REGULAR, LATE_AUTO or LATE_REVIEW while bookable. */
+    bookingMode?: 'REGULAR' | 'LATE_AUTO' | 'LATE_REVIEW' | null;
     reservationDayId: number | null;
     crewId: number;
     seasonHouseId?: number | null;
@@ -192,6 +196,7 @@ export interface ReservationDayAvailability {
     bookable: boolean;
     opensAt: string | null;
     unavailableReason: string | null;
+    bookingMode?: 'REGULAR' | 'LATE_AUTO' | 'LATE_REVIEW' | null;
 }
 
 export interface ReservationDaysPrepareRequest {

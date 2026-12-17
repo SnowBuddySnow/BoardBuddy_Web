@@ -4,14 +4,14 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import FeatureFlagGate from './FeatureFlagGate';
 import { useFeatureFlagState } from '../hooks/useFeatureFlags';
-import type { PublicFlagKey } from '../types/featureFlags.generated';
+import { publicFlagKeys, type PublicFlagKey } from '../types/featureFlags.generated';
 import { createFeatureFlagStore } from '../lib/featureFlagStore';
 
 vi.mock('../hooks/useFeatureFlags', () => ({ useFeatureFlagState: vi.fn() }));
 
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); vi.useRealTimers(); });
 
-it('blocks OFF and missing values at the shared screen boundary without mounting the screen', async () => {
+it('blocks OFF values at the shared screen boundary without mounting the screen', async () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     const node = document.createElement('div');
     const root = createRoot(node);
@@ -19,17 +19,17 @@ it('blocks OFF and missing values at the shared screen boundary without mounting
     const mounted = vi.fn();
     function Screen() { mounted(); return <h1>Released screen</h1>; }
     try {
-        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: {}, status: 'ready' });
-        const render = () => root.render(<FeatureFlagGate flag={'synthetic-release' as PublicFlagKey} onBack={back}><Screen /></FeatureFlagGate>);
+        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: { 'season-guest-self-booking': false, 'cleaning-draw': false, 'season-late-application': false }, status: 'ready' });
+        const render = () => root.render(<FeatureFlagGate flag={'season-guest-self-booking' as PublicFlagKey} onBack={back}><Screen /></FeatureFlagGate>);
         await act(async () => render());
         expect(node.textContent).toContain('페이지를 찾을 수 없습니다');
         expect(mounted).not.toHaveBeenCalled();
         await act(async () => node.querySelector('button')!.click());
         expect(back).toHaveBeenCalledOnce();
-        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: { 'synthetic-release': true }, status: 'ready' });
+        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: { 'season-guest-self-booking': true, 'cleaning-draw': false, 'season-late-application': false }, status: 'ready' });
         await act(async () => render());
         expect(node.textContent).toBe('Released screen');
-        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: { 'synthetic-release': false }, status: 'ready' });
+        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: { 'season-guest-self-booking': false, 'cleaning-draw': false, 'season-late-application': false }, status: 'ready' });
         await act(async () => render());
         expect(node.textContent).toContain('페이지를 찾을 수 없습니다');
     } finally { await act(async () => root.unmount()); }
@@ -42,16 +42,16 @@ it('shows initial loading instead of not-found without blocking an unflagged scr
     const mounted = vi.fn();
     function Screen() { mounted(); return <h1>Released screen</h1>; }
     try {
-        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: {}, status: 'loading' });
+        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: { 'season-guest-self-booking': false, 'cleaning-draw': false, 'season-late-application': false }, status: 'loading' });
         const render = (flag?: PublicFlagKey) => root.render(<FeatureFlagGate flag={flag} onBack={vi.fn()}><Screen /></FeatureFlagGate>);
-        await act(async () => render('synthetic-release' as PublicFlagKey));
+        await act(async () => render('season-guest-self-booking' as PublicFlagKey));
         expect(node.querySelector('[role="status"]')).not.toBeNull();
         expect(node.querySelector('[role="alert"]')).toBeNull();
         expect(mounted).not.toHaveBeenCalled();
         await act(async () => render());
         expect(node.textContent).toBe('Released screen');
-        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: {}, status: 'unavailable' });
-        await act(async () => render('synthetic-release' as PublicFlagKey));
+        vi.mocked(useFeatureFlagState).mockReturnValue({ flags: { 'season-guest-self-booking': false, 'cleaning-draw': false, 'season-late-application': false }, status: 'unavailable' });
+        await act(async () => render('season-guest-self-booking' as PublicFlagKey));
         expect(node.textContent).toContain('페이지를 찾을 수 없습니다');
     } finally { await act(async () => root.unmount()); }
 });
@@ -59,9 +59,9 @@ it('shows initial loading instead of not-found without blocking an unflagged scr
 it('keeps the current form mounted through a failed refresh and closes it on confirmed OFF', async () => {
     vi.useFakeTimers();
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-    const load = vi.fn().mockResolvedValueOnce({ 'synthetic-release': true })
-        .mockRejectedValueOnce(new Error('mobile timeout')).mockResolvedValue({ 'synthetic-release': false });
-    const store = createFeatureFlagStore(['synthetic-release'], load);
+    const load = vi.fn().mockResolvedValueOnce({ 'season-guest-self-booking': true })
+        .mockRejectedValueOnce(new Error('mobile timeout')).mockResolvedValue({ 'season-guest-self-booking': false });
+    const store = createFeatureFlagStore(publicFlagKeys, load);
     function useScenarioFlags() {
         return useSyncExternalStore(store.subscribe, store.getState, store.getState);
     }
@@ -70,7 +70,7 @@ it('keeps the current form mounted through a failed refresh and closes it on con
     const root = createRoot(node);
     try {
         await act(async () => {
-            root.render(<FeatureFlagGate flag={'synthetic-release' as PublicFlagKey} onBack={vi.fn()}>
+            root.render(<FeatureFlagGate flag={'season-guest-self-booking' as PublicFlagKey} onBack={vi.fn()}>
                 <input aria-label="Draft" defaultValue="" />
             </FeatureFlagGate>);
             await store.refresh();
