@@ -333,7 +333,7 @@ describe('SeasonHouseMatrix', () => {
     expect(dialog.textContent).toContain('마감 후 신청 · 승인 대기 중');
     const approve = Array.from(dialog.querySelectorAll('button')).find(b => b.textContent?.trim() === '승인')!;
     await act(async () => approve.click());
-    expect(confirm).toHaveBeenCalledOnce();
+    expect(confirm).toHaveBeenCalledExactlyOnceWith('이 날은 이미 정원이 가득 찼어요.\n정원을 넘겨서 승인할까요?');
     expect(matrixApi.reviewReservation).toHaveBeenNthCalledWith(1, 10, 700, true, false);
     expect(matrixApi.reviewReservation).toHaveBeenNthCalledWith(2, 10, 700, true, true);
     expect(container.textContent).toContain('추가 신청을 정원 초과로 승인했습니다.');

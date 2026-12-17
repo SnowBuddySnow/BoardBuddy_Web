@@ -284,6 +284,9 @@ export function getSeasonHouseErrorCode(error: unknown): string | null {
   return typeof data?.errorCode === 'string' ? data.errorCode : null;
 }
 
+/** Confirm copy for approving a request under review into a full house. */
+export const CAPACITY_OVERRIDE_CONFIRM = '이 날은 이미 정원이 가득 찼어요.\n정원을 넘겨서 승인할까요?';
+
 export function isTransientSeasonHouseError(error: unknown): boolean {
   const status = (error as { response?: { status?: number } })?.response?.status;
   return status == null || status >= 500 || status === 429 || status === 408;
