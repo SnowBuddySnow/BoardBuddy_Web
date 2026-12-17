@@ -136,7 +136,7 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
         expect(Array.from(container.querySelectorAll('button')).some(button => /예약하기|신청 마감|예약 오픈 전/.test(button.textContent ?? ''))).toBe(false);
     });
 
-    it('labels and withdraws a late application under review after cancellation closes', async () => {
+    it('labels and cancels a late application under review after cancellation closes', async () => {
         http.get.mockImplementation(async (path: string) => {
             if (path.endsWith('/season-stays/pass')) return result({ registered: false });
             if (path === '/users/me') return result({ userId: 7, crew: { crewId: 1 } });
@@ -149,7 +149,7 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
         await act(async () => root.render(<ReservationStats onBack={vi.fn()} />));
         await click('Synthetic day 19');
         expect(container.querySelector<HTMLButtonElement>('button[aria-controls="my-booking-for-day"]')!.textContent).toBe('내 예약 · 승인 대기');
-        const withdraw = Array.from(container.querySelectorAll<HTMLButtonElement>('button')).find(button => button.textContent === '신청 철회');
+        const withdraw = Array.from(container.querySelectorAll<HTMLButtonElement>('button')).find(button => button.textContent === '신청 취소');
         expect(withdraw?.disabled).toBe(false);
     });
 
