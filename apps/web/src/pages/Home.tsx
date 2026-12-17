@@ -169,7 +169,7 @@ export default function Home({
             setApplicationToWithdraw(null);
         } catch (error) {
             console.error('Failed to withdraw crew application', error);
-            setWithdrawError('신청을 철회하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+            setWithdrawError('신청을 취소하지 못했어요. 잠시 후 다시 시도해 주세요.');
         } finally {
             setIsWithdrawing(false);
         }
@@ -224,7 +224,7 @@ export default function Home({
                                     onClick={() => setApplicationToWithdraw(pendingApplication)}
                                     className="shrink-0 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-black text-zinc-600 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600"
                                 >
-                                    신청 철회
+                                    신청 취소
                                 </button>
                             </div>
                         </div>
@@ -265,19 +265,19 @@ export default function Home({
                         <div className="w-full max-w-sm rounded-3xl bg-white p-5 shadow-2xl">
                             <div className="flex items-start justify-between gap-4">
                                 <div>
-                                    <p className="text-xs font-black text-red-600">가입 신청 철회</p>
-                                    <h2 id="withdraw-title" className="mt-1 text-lg font-black text-zinc-900">{applicationToWithdraw.crew_name} 신청을 철회할까요?</h2>
+                                    <p className="text-xs font-black text-red-600">가입 신청 취소</p>
+                                    <h2 id="withdraw-title" className="mt-1 text-lg font-black text-zinc-900">{applicationToWithdraw.crew_name} 신청을 취소할까요?</h2>
                                 </div>
                                 <button type="button" onClick={() => setApplicationToWithdraw(null)} disabled={isWithdrawing} className="rounded-full p-1.5 text-zinc-500 hover:bg-zinc-100" aria-label="닫기">
                                     <X className="h-5 w-5" />
                                 </button>
                             </div>
-                            <p className="mt-3 text-sm leading-6 text-zinc-500">철회하면 승인 대기 목록에서 사라집니다. 다시 가입하려면 크루를 검색해 새로 신청해야 해요.</p>
+                            <p className="mt-3 text-sm leading-6 text-zinc-500">취소하면 승인 대기 목록에서 사라져요. 다시 가입하려면 크루를 검색해 새로 신청해야 해요.</p>
                             {withdrawError && <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-bold text-red-600">{withdrawError}</p>}
                             <div className="mt-5 flex gap-2">
                                 <button type="button" onClick={() => setApplicationToWithdraw(null)} disabled={isWithdrawing} className="flex-1 rounded-xl bg-zinc-100 px-4 py-3 text-sm font-black text-zinc-700 hover:bg-zinc-200 disabled:opacity-50">계속 기다리기</button>
                                 <button type="button" onClick={handleWithdrawApplication} disabled={isWithdrawing} className="flex-1 rounded-xl bg-red-600 px-4 py-3 text-sm font-black text-white hover:bg-red-700 disabled:opacity-50">
-                                    {isWithdrawing ? '철회 중...' : '신청 철회하기'}
+                                    {isWithdrawing ? '취소 중...' : '취소하기'}
                                 </button>
                             </div>
                         </div>

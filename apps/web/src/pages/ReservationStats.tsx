@@ -10,7 +10,7 @@ import { managerCancelOverride, reviewReservation, upsertStayCharge, type StayCh
 import { parseStayDate, validStayKey, stayKey } from '../lib/stayDate';
 import StayPolicyConsent from '../components/reservation/StayPolicyConsent';
 import StayDetailSheet, { type StaySheetSaved } from '../components/reservation/StayDetailSheet';
-import { approveWaitlistByCrew, getBadgeColorStyle, getSeasonHouseErrorCode } from '../services/seasonHouse';
+import { approveWaitlistByCrew, getBadgeColorStyle, CAPACITY_OVERRIDE_CONFIRM, getSeasonHouseErrorCode } from '../services/seasonHouse';
 import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
 import ReservationWindowNotice from '../components/ReservationWindowNotice';
 import BuddyNote from '../components/BuddyNote';
@@ -437,7 +437,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
             await refresh();
         } catch (err) {
             if (approve && getApiErrorStatus(err) === 409 && getSeasonHouseErrorCode(err) === 'CAPACITY_OVERRIDE_REQUIRED'
-                && window.confirm(`${getApiErrorMessage(err) || '정원이 가득 찼어요.'}\n\n정원을 초과해서 승인할까요?`)) {
+                && window.confirm(CAPACITY_OVERRIDE_CONFIRM)) {
                 try {
                     await reviewReservation(crewId, member.reservationId, true, true);
                     toast({ message: `${participantName}님의 신청을 정원 초과로 승인했어요.` });
@@ -474,8 +474,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
             await fetchDetailForDay(selectedDay, true);
         } catch (err) {
             if (getApiErrorStatus(err) === 409 && getSeasonHouseErrorCode(err) === 'CAPACITY_OVERRIDE_REQUIRED') {
-                const msg = getApiErrorMessage(err) || '방 총 정원이 가득 차 있습니다. 정원 초과로 승인할까요?';
-                if (window.confirm(`${msg}\n\n방 전체 또는 게스트 정원을 초과하여 확정할까요?`)) {
+                if (window.confirm(CAPACITY_OVERRIDE_CONFIRM)) {
                     try {
                         await approveWaitlistByCrew(crewId, member.reservationId, true);
                         toast({ message: `${participantName}님의 대기 예약을 정원 초과로 승인했어요.` });
