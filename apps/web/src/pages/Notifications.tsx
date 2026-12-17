@@ -1,4 +1,4 @@
-import { validStayKey } from '@boardbuddy/shared/lib/stayDate';
+import { groupNotifications, notificationSenderLabel as senderLabel, notificationStayDate, notificationTimeLabel as timeLabel } from '@boardbuddy/shared/lib/notificationFeed';
 import { displayBody, displayTitle } from '@boardbuddy/shared/lib/notificationText';
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
@@ -9,8 +9,6 @@ import { ReservationLayout } from '../components/reservation/ReservationLayout';
 
 interface Props { onBack: () => void; onChanged: () => void; onOnboarding?: () => void; onMyReservations?: (date?: string) => void; onOperationsCenter?: () => void; onSeasonHouseSettings?: () => void; }
 
-const senderLabel = (item: NotificationItem) => item.senderType === 'MANAGER' ? '크루 매니저' : item.senderType === 'DEVELOPER' ? 'BoardBuddy' : '시스템';
-
 /** The one thing a notification asks the member to do next, if it links somewhere. */
 const actionLabel = (item: NotificationItem) =>
     item.actionUrl?.startsWith('?view=my_reservations') ? '나의 달력 보기'
@@ -19,18 +17,6 @@ const actionLabel = (item: NotificationItem) =>
     : item.actionUrl === '?view=season_house_settings' ? '시즌방 설정 보기'
     : item.actionUrl?.startsWith('http') ? '열기'
     : null;
-
-const dayStart = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-function groupLabel(publishedAt: string, now = new Date()) {
-    const diff = Math.round((dayStart(now) - dayStart(new Date(publishedAt))) / 86_400_000);
-    return diff <= 0 ? '오늘' : diff === 1 ? '어제' : diff < 7 ? '이번 주' : '이전';
-}
-const timeLabel = (publishedAt: string) => {
-    const date = new Date(publishedAt);
-    return groupLabel(publishedAt) === '오늘' || groupLabel(publishedAt) === '어제'
-        ? date.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })
-        : date.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' });
-};
 
 export default function Notifications({ onBack, onChanged, onOnboarding, onMyReservations, onOperationsCenter, onSeasonHouseSettings }: Props) {
     const [feed, setFeed] = useState<NotificationFeed | null>(null);
@@ -47,18 +33,15 @@ export default function Notifications({ onBack, onChanged, onOnboarding, onMyRes
                 onChanged();
             }
         } catch { setError('읽음 상태를 저장하지 못했습니다. 다시 시도해 주세요.'); return; }
-        if (item.actionUrl?.startsWith('?view=my_reservations')) { const date = new URLSearchParams(item.actionUrl.slice(1)).get('date') ?? item.contextDate; onMyReservations?.(validStayKey(date) ? date : undefined); }
+        const stayDate = notificationStayDate(item);
+        if (stayDate !== null) onMyReservations?.(stayDate);
         else if (item.actionUrl === '?view=onboarding') onOnboarding?.();
         else if (item.actionUrl === '?view=operations_center') onOperationsCenter?.();
         else if (item.actionUrl === '?view=season_house_settings') onSeasonHouseSettings?.();
         else if (item.actionUrl?.startsWith('http')) window.location.assign(item.actionUrl);
     };
 
-    const groups = useMemo(() => {
-        const visible = (feed?.items ?? []).filter(item => !unreadOnly || !item.read);
-        const order = ['오늘', '어제', '이번 주', '이전'];
-        return order.map(label => ({ label, items: visible.filter(item => groupLabel(item.publishedAt) === label) })).filter(group => group.items.length);
-    }, [feed, unreadOnly]);
+    const groups = useMemo(() => groupNotifications((feed?.items ?? []).filter(item => !unreadOnly || !item.read)), [feed, unreadOnly]);
 
     return (
         <ReservationLayout title="알림" onBack={onBack} action={feed && feed.items.length > 0 && (

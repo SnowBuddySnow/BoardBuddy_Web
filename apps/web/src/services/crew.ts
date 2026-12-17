@@ -14,7 +14,6 @@ import {
     ReservationCreateResponse,
     ReservationDayAvailability,
     ReservationDayResponse,
-    ReservationResultResponse,
     ReservationDaysPrepareRequest
 } from '@boardbuddy/shared/types/api';
 import { getDevCrewOverride, hasDevOverride } from '@boardbuddy/shared/lib/session';
@@ -298,10 +297,7 @@ export const createReservation = async (crewId: number, dates: string[], guestId
     return response.data.data;
 };
 
-export const cancelReservation = async (crewId: number, reservationId: number): Promise<ReservationResultResponse> => {
-    const response = await apiClient.delete<ApiResponse<ReservationResultResponse>>(`/crews/${crewId}/reservations/${reservationId}`);
-    return response.data.data;
-};
+export { cancelReservation } from '@boardbuddy/shared/services/member';
 
 export const updateReservationManagement = async (
     crewId: number,

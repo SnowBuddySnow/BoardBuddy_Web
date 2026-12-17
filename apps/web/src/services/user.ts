@@ -1,14 +1,16 @@
 import apiClient from '@boardbuddy/shared/lib/axios';
-import { ApiResponse, UserDetail, MyReservation } from '@boardbuddy/shared/types/api';
+import { ApiResponse, UserDetail } from '@boardbuddy/shared/types/api';
+import { fetchCurrentUser } from '@boardbuddy/shared/services/member';
 import { getDevUser, isDevMode } from './devMocks';
+
+export { getMyReservations } from '@boardbuddy/shared/services/member';
 
 export const getUserInfo = async (): Promise<UserDetail> => {
     if (isDevMode()) {
         return getDevUser();
     }
 
-    const response = await apiClient.get<ApiResponse<UserDetail>>('/users/me');
-    return response.data.data;
+    return fetchCurrentUser();
 };
 
 export const confirmProfileType = async (request: {
@@ -22,11 +24,6 @@ export const confirmProfileType = async (request: {
         '/accounts/profile-type',
         request,
     );
-    return response.data.data;
-};
-
-export const getMyReservations = async (): Promise<MyReservation[]> => {
-    const response = await apiClient.get<ApiResponse<MyReservation[]>>('/users/me/reservations');
     return response.data.data;
 };
 
