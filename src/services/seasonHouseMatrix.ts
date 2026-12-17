@@ -4,6 +4,7 @@ import type { ApiResponse } from '../types/api';
 export type DayOfWeek = 'SUNDAY' | 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY';
 export type CancelCutoffMode = 'STAY_DATE' | 'PREVIOUS_WEEK' | 'BOOKING_PERIOD';
 export type GuestApprovalMode = 'INVITE_REQUIRED' | 'INVITE_WITH_MANAGER_APPROVAL' | 'OPEN_LINK';
+export type LateApplicationApprovalMode = 'AUTO_APPROVE' | 'MANAGER_APPROVAL';
 export type StayChargeKind = 'PASS_FEE' | 'STAY_USAGE_FEE';
 export type StayChargeStatus = 'UNPAID' | 'PAID' | 'WAIVED' | 'REFUNDED';
 export type ManagerNoteCategory = 'PENALTY' | 'CLEANING' | 'FACILITY' | 'GENERAL';
@@ -27,6 +28,9 @@ export interface SeasonHousePolicyView {
   guestApprovalMode: GuestApprovalMode;
   guestDailyCapacity: number | null;
   guestPerNightFeeKrw: number;
+  lateApplicationEnabled?: boolean;
+  lateApplicationApprovalMode?: LateApplicationApprovalMode;
+  lateApplicationSameDayBlocked?: boolean;
 }
 
 export interface SeasonPassPlanView {
@@ -54,6 +58,7 @@ export interface StayChargeView {
 }
 
 export interface PassCellSummary {
+  passType?: "ALLOWANCE" | "PAYG";
   passId: number;
   planId: number | null;
   name: string;
@@ -75,6 +80,7 @@ export interface MatrixCellView {
   waitlistPosition: number | null;
   waitlistReason?: 'CREW_QUOTA_FULL' | 'HOUSE_FULL' | 'GUEST_QUOTA_FULL' | null;
   quotaOverridden?: boolean;
+  lateApplication?: boolean;
   teachingRequested: boolean;
   managerMemo: string | null;
   usageCharge: StayChargeView | null;
@@ -202,6 +208,9 @@ export interface UpdatePolicyPayload {
   guestDailyCapacity?: number | null;
   clearGuestDailyCapacity?: boolean;
   guestPerNightFeeKrw?: number;
+  lateApplicationEnabled?: boolean;
+  lateApplicationApprovalMode?: LateApplicationApprovalMode;
+  lateApplicationSameDayBlocked?: boolean;
 }
 
 export interface UpsertChargePayload {
@@ -274,6 +283,10 @@ export async function addMemberManagerNote(
   return res.data.data;
 }
 
+export async function updateMemberManagerNote(crewId: number, membershipId: number, noteId: number, payload: { content: string; expectedContent: string }): Promise<ManagerNoteView> {
+  return (await apiClient.patch<ApiResponse<ManagerNoteView>>(`/crews/${crewId}/season-house/members/${membershipId}/notes/${noteId}`, payload)).data.data;
+}
+
 export async function deleteMemberManagerNote(
   crewId: number,
   membershipId: number,
@@ -282,12 +295,14 @@ export async function deleteMemberManagerNote(
   await apiClient.delete(`/crews/${crewId}/season-house/members/${membershipId}/notes/${noteId}`);
 }
 
-export async function reviewGuestReservation(
+/** Approves or rejects a pending guest booking or post-deadline application of the crew. */
+export async function reviewReservation(
   crewId: number,
   reservationId: number,
   approve: boolean,
+  allowCapacityOverride = false,
 ): Promise<void> {
-  await apiClient.post(`/crews/${crewId}/season-house/reservations/${reservationId}/approval`, { approve });
+  await apiClient.post(`/crews/${crewId}/season-house/reservations/${reservationId}/approval`, { approve, ...(allowCapacityOverride ? { allowCapacityOverride } : {}) });
 }
 
 export async function managerCancelOverride(
@@ -312,4 +327,24 @@ export interface UsageSummaryRow { kind: 'MEMBER' | 'GUEST'; id: number; name: s
 export interface UsageSummary { from: string; to: string; members: UsageSummaryRow[]; guests: UsageSummaryRow[] }
 export async function getSeasonUsageSummary(crewId: number, from: string, to: string, sort: 'name' | 'completed'): Promise<UsageSummary> {
   return (await apiClient.get<ApiResponse<UsageSummary>>(`/crews/${crewId}/season-house/usage-summary`, { params: { from, to, sort } })).data.data;
+}
+
+export interface MemoRevision {
+  id: number;
+  editorName: string;
+  editedAt: string;
+  previousContent: string | null;
+  newContent: string;
+}
+
+export type MemoSource = { crewId: number } & ({ reservationId: number } | { membershipId: number; noteId: number });
+
+export async function getMemoHistory(source: MemoSource): Promise<MemoRevision[]> {
+  const { crewId } = source;
+  if ('reservationId' in source) {
+    const { reservationId } = source;
+    return (await apiClient.get<ApiResponse<MemoRevision[]>>(`/crews/${crewId}/reservations/${reservationId}/memo-history`)).data.data;
+  }
+  const { membershipId, noteId } = source;
+  return (await apiClient.get<ApiResponse<MemoRevision[]>>(`/crews/${crewId}/season-house/members/${membershipId}/notes/${noteId}/history`)).data.data;
 }

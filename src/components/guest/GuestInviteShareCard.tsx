@@ -313,7 +313,7 @@ export function GuestInviteShareCard({
                             )}
                             {qrError && <p role="alert" className="text-xs font-semibold text-red-600">{qrError}</p>}
                             <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-                                QR을 스캔하거나 위 링크를 열면 1회 사용되며 게스트 신청 화면으로 연결돼요.
+                                {destinationType === 'SEASON' ? '게스트가 QR·링크에서 본인 인증 후 직접 숙박일을 선택해요. 한 링크는 한 명만 사용할 수 있어요.' : 'QR을 스캔하거나 위 링크를 열면 1회 사용되며 게스트 신청 화면으로 연결돼요.'}
                             </p>
                         </div>
                     )}
@@ -358,7 +358,7 @@ export function GuestInviteShareCard({
                                             만료 {formatKoreanDateTime(item.expiresAt)}
                                         </span>
                                     </span>
-                                    {item.status === 'AVAILABLE' && (
+                                    {(item.status === 'AVAILABLE' || (destinationType === 'SEASON' && item.status === 'USED')) && (
                                         <button
                                             type="button"
                                             disabled={busy}

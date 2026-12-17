@@ -4,6 +4,20 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { navigationUrl, readNavigation, useBrowserNavigation, type NavigationState } from './useBrowserNavigation';
 
+import { viewAfterSessionExpiry } from './routes';
+
+describe('account session expiry', () => {
+    it('keeps every public entry open', () => {
+        for (const view of ['login', 'guest_access', 'guest_reservation', 'crew_invite', 'season_house_invite',
+            'public_events', 'public_event', 'non_member_lookup', 'privacy_policy', 'terms_of_service'] as const) {
+            expect(viewAfterSessionExpiry(view)).toBe(view);
+        }
+    });
+    it('redirects protected screens to login', () => {
+        expect(viewAfterSessionExpiry('home')).toBe('login');
+    });
+});
+
 describe('URL navigation with existing authentication gates', () => {
     let container: HTMLDivElement;
     let root: ReturnType<typeof createRoot>;

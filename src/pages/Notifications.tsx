@@ -7,7 +7,7 @@ import BuddyMascot from '../components/BuddyMascot';
 import { SkeletonCard } from '../components/Skeleton';
 import { ReservationLayout } from '../components/reservation/ReservationLayout';
 
-interface Props { onBack: () => void; onChanged: () => void; onOnboarding?: () => void; onMyReservations?: (date?: string) => void; }
+interface Props { onBack: () => void; onChanged: () => void; onOnboarding?: () => void; onMyReservations?: (date?: string) => void; onOperationsCenter?: () => void; }
 
 const senderLabel = (item: NotificationItem) => item.senderType === 'MANAGER' ? '크루 매니저' : item.senderType === 'DEVELOPER' ? 'BoardBuddy' : '시스템';
 
@@ -15,6 +15,7 @@ const senderLabel = (item: NotificationItem) => item.senderType === 'MANAGER' ? 
 const actionLabel = (item: NotificationItem) =>
     item.actionUrl?.startsWith('?view=my_reservations') ? '나의 달력 보기'
     : item.actionUrl === '?view=onboarding' ? '이어서 진행'
+    : item.actionUrl === '?view=operations_center' ? '운영 센터 열기'
     : item.actionUrl?.startsWith('http') ? '열기'
     : null;
 
@@ -30,7 +31,7 @@ const timeLabel = (publishedAt: string) => {
         : date.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' });
 };
 
-export default function Notifications({ onBack, onChanged, onOnboarding, onMyReservations }: Props) {
+export default function Notifications({ onBack, onChanged, onOnboarding, onMyReservations, onOperationsCenter }: Props) {
     const [feed, setFeed] = useState<NotificationFeed | null>(null);
     const [error, setError] = useState('');
     const [unreadOnly, setUnreadOnly] = useState(false);
@@ -47,6 +48,7 @@ export default function Notifications({ onBack, onChanged, onOnboarding, onMyRes
         } catch { setError('읽음 상태를 저장하지 못했습니다. 다시 시도해 주세요.'); return; }
         if (item.actionUrl?.startsWith('?view=my_reservations')) { const date = new URLSearchParams(item.actionUrl.slice(1)).get('date') ?? item.contextDate; onMyReservations?.(validStayKey(date) ? date : undefined); }
         else if (item.actionUrl === '?view=onboarding') onOnboarding?.();
+        else if (item.actionUrl === '?view=operations_center') onOperationsCenter?.();
         else if (item.actionUrl?.startsWith('http')) window.location.assign(item.actionUrl);
     };
 

@@ -58,7 +58,7 @@ export async function renderBookingWindowImage(model: BookingWindowCalendarModel
 
   ctx.textAlign = 'left'; ctx.font = font(24, 500); ctx.fillStyle = '#64748b';
   const footY = headerH + 44 + model.weeks.length * (cellH + gap) + 24;
-  ctx.fillText('모든 시각은 한국 시간(KST) · 날짜는 그날 밤 숙박 기준', pad, footY);
+  ctx.fillText('모든 시각은 한국 시간 · 날짜는 그날 밤 숙박 기준', pad, footY);
   ctx.fillText('보드버디 www.boardbuddy.kr', pad, footY + 36);
 
   return new Promise((resolve, reject) => canvas.toBlob(b => (b ? resolve(b) : reject(new Error('empty image'))), 'image/png'));

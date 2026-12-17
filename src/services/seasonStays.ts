@@ -1,7 +1,11 @@
 import apiClient from "../lib/axios";
 import type { ApiResponse } from "../types/api";
 
+export type SeasonPassType = "ALLOWANCE" | "PAYG";
 export interface SeasonPassSummary {
+  passType?: SeasonPassType;
+  perNightFeeKrw?: number;
+  paygPerNightFeeKrw?: number;
   registered: boolean;
   name: string | null;
   startsOn: string | null;
@@ -12,6 +16,7 @@ export interface SeasonPassSummary {
   remainingNights: number | null;
 }
 export interface SeasonPassInput {
+  passType?: SeasonPassType;
   name: string;
   totalNights: number | null;
 }
@@ -30,6 +35,7 @@ export interface StayHistoryItem {
   completed: boolean;
 }
 export interface PagedItems<T> {
+  paygPerNightFeeKrw?: number;
   items: T[];
   total: number;
   page: number;
@@ -64,6 +70,9 @@ export async function assignSeasonPasses(
   memberIds: number[],
   input: SeasonPassInput,
 ): Promise<{ updated: number }> {
+  if (input.passType === 'PAYG') return (await apiClient.put<ApiResponse<{ updated: number }>>(
+    `/crews/${crewId}/season-stays/passes/payg`, { ...input, memberIds },
+  )).data.data;
   return (
     await apiClient.put<ApiResponse<{ updated: number }>>(
       `/crews/${crewId}/season-stays/passes`,
@@ -103,6 +112,9 @@ export async function saveSeasonPass(
   memberId: number,
   input: SeasonPassInput,
 ): Promise<SeasonPassSummary> {
+  if (input.passType === 'PAYG') return (await apiClient.put<ApiResponse<SeasonPassSummary>>(
+    `/crews/${crewId}/season-stays/passes/${memberId}/payg`, input,
+  )).data.data;
   return (
     await apiClient.put<ApiResponse<SeasonPassSummary>>(
       `/crews/${crewId}/season-stays/passes/${memberId}`,

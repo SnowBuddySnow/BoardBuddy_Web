@@ -36,3 +36,13 @@ it("reloads the open usage history after a booking change (Web #76)", async () =
   expect(container.textContent).not.toContain("2026.12.05");
   expect(container.textContent).toContain("아직 이용한 날이 없어요.");
 });
+
+it('shows PAYG nightly pricing without calling it a free unlimited balance', async () => {
+  api.pass.mockResolvedValue({ ...pass, name: '방문형 이용권', totalNights: null, remainingNights: null, passType: 'PAYG', perNightFeeKrw: 17000 });
+  await render(0);
+  expect(container.textContent).toContain('1박 이용금');
+  expect(container.textContent).toContain('17,000원');
+  expect(container.textContent).toContain('선불 박수 없이');
+  expect(container.textContent).not.toContain('무제한');
+  expect(container.querySelector('[role="progressbar"]')).toBeNull();
+});

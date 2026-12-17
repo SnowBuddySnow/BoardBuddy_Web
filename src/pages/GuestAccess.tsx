@@ -12,16 +12,15 @@ import {
     type GuestDestination,
 } from '../lib/guestInvitation';
 import { redeemGuestInvitation } from '../services/guestInvitation';
+import { previewGuestInvitation } from '../services/seasonGuest';
 import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
 
 interface GuestAccessProps {
     onBack: () => void;
-    onSeasonHouseAccess: (crewId: number) => void;
+    onSeasonHouseAccess: (token: string) => void;
     onEventAccess: (eventId: number) => void;
     seasonAvailable: boolean;
     offSeasonAvailable: boolean;
-    seasonBookingCrewId: number | null;
-    seasonGuestEnabled?: boolean;
     initialCode?: string | null;
     accessResolved?: boolean;
     onInitialCodeConsumed?: () => void;
@@ -33,8 +32,6 @@ export default function GuestAccess({
     onEventAccess,
     seasonAvailable,
     offSeasonAvailable,
-    seasonBookingCrewId,
-    seasonGuestEnabled = true,
     initialCode = null,
     accessResolved = true,
     onInitialCodeConsumed,
@@ -82,15 +79,7 @@ export default function GuestAccess({
                 setError('현재는 오프시즌 운영 중이라 시즌방 게스트 예약을 이용할 수 없습니다.');
                 return;
             }
-            if (seasonBookingCrewId !== destination.id) {
-                setError('시즌방 게스트 예약은 해당 크루의 부원이 대신 접수할 수 있어요. 크루 운영진이나 초대한 부원에게 요청해 주세요.');
-                return;
-            }
-            if (!seasonGuestEnabled) {
-                setError('이 크루는 현재 시즌방 게스트 예약을 사용하지 않습니다.');
-                return;
-            }
-            onSeasonHouseAccess(destination.id);
+            setError('크루 번호 코드로는 예약할 수 없습니다. 초대한 부원에게 게스트 전용 초대 링크를 요청해 주세요.');
         } else {
             if (!offSeasonAvailable) {
                 setError('현재는 시즌 운영 중이라 이벤트 게스트 신청을 이용할 수 없습니다.');
@@ -109,6 +98,15 @@ export default function GuestAccess({
             redeemingRef.current = true;
             setRedeeming(true);
             try {
+                const preview = await previewGuestInvitation(token);
+                if (preview.targetType === 'SEASON') {
+                    if (!SEASON_HOUSE_RESERVATIONS_ENABLED || !seasonAvailable) {
+                        setError('현재는 시즌방 게스트 예약을 이용할 수 없습니다.');
+                        return;
+                    }
+                    onSeasonHouseAccess(token);
+                    return;
+                }
                 const redeemed = await redeemGuestInvitation(token);
                 const id = redeemed.targetType === 'SEASON' ? redeemed.crewId : redeemed.eventId;
                 if (!id) {
@@ -131,7 +129,7 @@ export default function GuestAccess({
 
         const destination = parseGuestCode(rawCode);
         if (!destination) {
-            setError('초대 코드를 확인해 주세요. 예: BB:SEASON:12 또는 BB:EVENT:34');
+            setError('초대 코드를 확인해 주세요. 게스트 초대 링크 또는 BB:EVENT:34');
             return;
         }
         stopScanner();
@@ -279,17 +277,17 @@ export default function GuestAccess({
                     <div className="my-5 flex items-center gap-3 text-xs font-bold text-zinc-500"><span className="h-px flex-1 bg-zinc-200" />또는 코드 입력<span className="h-px flex-1 bg-zinc-200" /></div>
                     <label htmlFor="guest-invite-code" className="block text-sm font-black text-zinc-800">초대 코드</label>
                     <div className="mt-2 flex gap-2">
-                        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl border border-zinc-200 bg-white px-3 focus-within:border-[#162660]"><Keyboard aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" /><input id="guest-invite-code" value={code} onChange={event => setCode(event.target.value)} onKeyDown={event => event.key === 'Enter' && void openDestination(code)} placeholder={seasonAvailable ? 'BB:SEASON:12' : 'BB:EVENT:34'} className="min-w-0 flex-1 py-3 text-sm font-semibold outline-none" /></div>
+                        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl border border-zinc-200 bg-white px-3 focus-within:border-[#162660]"><Keyboard aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" /><input id="guest-invite-code" value={code} onChange={event => setCode(event.target.value)} onKeyDown={event => event.key === 'Enter' && void openDestination(code)} placeholder={seasonAvailable ? '게스트 초대 링크 또는 BB:GUEST:코드' : 'BB:EVENT:34'} className="min-w-0 flex-1 py-3 text-sm font-semibold outline-none" /></div>
                         <button type="button" disabled={redeeming} onClick={() => void openDestination(code)} className="reservation-primary px-4 text-sm disabled:opacity-60">{redeeming ? '확인 중' : '확인'}</button>
                     </div>
                     {error && <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-bold leading-5 text-red-600">{error}</p>}
                     <p className="mt-3 text-xs leading-5 text-zinc-500">
-                        {seasonAvailable && <span>시즌방: <strong>BB:SEASON:크루번호</strong></span>}
+                        {seasonAvailable && <span>시즌방: <strong>게스트 전용 초대 링크·QR</strong></span>}
                         {seasonAvailable && offSeasonAvailable && <span> · </span>}
                         {offSeasonAvailable && <span>이벤트: <strong>BB:EVENT:이벤트번호</strong></span>}
                     </p>
                     <p className="mt-3 text-xs leading-5 text-zinc-500">확인 후 신청 화면으로 이동해요.<br />예약·참여는 신청을 마쳐야 접수돼요.</p>
-                    {seasonAvailable && <p className="mt-2 text-xs leading-5 text-zinc-500">시즌방 게스트 예약은 해당 크루의 부원이<br />로그인한 뒤 대신 접수해요.</p>}
+                    {seasonAvailable && <p className="mt-2 text-xs leading-5 text-zinc-500">시즌방은 게스트가 본인 휴대전화로 인증한 뒤<br />직접 날짜를 선택하고 예약해요.</p>}
                     <p className="mt-2 text-xs leading-5 text-zinc-500">크루 가입 초대 링크는 이곳에 입력하지 않고,<br />전달받은 링크를 직접 열어 주세요.</p>
 
                 </div>
