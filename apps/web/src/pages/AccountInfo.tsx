@@ -168,7 +168,7 @@ export default function AccountInfo({ onBack, onStudentVerificationClick }: Acco
                                             ? [userInfo.socialProvider]
                                             : []
                                 ).map(provider =>
-                                    provider === 'KAKAO' ? '카카오' : provider === 'NAVER' ? '네이버' : provider
+                                    provider === 'KAKAO' ? '카카오' : provider === 'NAVER' ? '네이버' : provider === 'APPLE' ? 'Apple' : provider
                                 );
                                 if (providers.length === 0) return null;
                                 return (
