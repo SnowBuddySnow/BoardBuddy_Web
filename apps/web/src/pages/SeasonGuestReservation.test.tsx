@@ -6,6 +6,7 @@ const api = vi.hoisted(() => ({ previewGuestInvitation: vi.fn(), startSeasonGues
 const admission = vi.hoisted(() => ({ run: vi.fn(), view: null, cancel: vi.fn() }));
 vi.mock('@boardbuddy/shared/services/seasonGuest', () => api);
 vi.mock('../hooks/useApplicationAdmission', () => ({ useApplicationAdmission: () => admission }));
+import { AdmissionCancelled } from '@boardbuddy/shared/lib/applicationAdmission';
 import SeasonGuestReservation from './SeasonGuestReservation';
 
 describe('season guest self booking', () => {
@@ -51,7 +52,8 @@ describe('season guest self booking', () => {
         await verify();
         await act(async () => day(14).click());
         await act(async () => container.querySelector<HTMLInputElement>('input[type=checkbox]')!.click());
-        admission.run.mockRejectedValueOnce(new DOMException('Cancelled', 'AbortError'));
+        // The shared admission runner rejects with AdmissionCancelled, an Error, not a DOMException.
+        admission.run.mockRejectedValueOnce(new AdmissionCancelled());
         await act(async () => button('1박 예약 신청').click());
         expect(container.querySelector('[role="alert"]')).toBeNull();
         expect(api.reserveSeasonGuest).not.toHaveBeenCalled();

@@ -5,6 +5,7 @@ import StayPolicyConsent from '../components/reservation/StayPolicyConsent';
 import ApplicationQueueNotice from '../components/ApplicationQueueNotice';
 import { useApplicationAdmission } from '../hooks/useApplicationAdmission';
 import { getApiErrorMessage, getApiErrorStatus, userFacingMessage } from '@boardbuddy/shared/lib/apiError';
+import { isAdmissionCancelled } from '@boardbuddy/shared/lib/applicationAdmission';
 import ReservationWindowNotice from '../components/ReservationWindowNotice';
 import { kstToDate } from '../lib/calendarReminder';
 import { PRE_OPEN_WAIT_MS } from '@boardbuddy/shared/lib/eventDateTime';
@@ -74,7 +75,8 @@ export default function SeasonGuestReservation({ token, onBack }: { token: strin
         lock.current = true; setBusy(true); setError(''); setNotice('');
         try { await work(); }
         catch (err) {
-            if (err instanceof DOMException && err.name === 'AbortError') return;
+            // Leaving the waiting room rejects with AdmissionCancelled, an Error rather than a DOMException.
+            if (isAdmissionCancelled(err)) return;
             setError(getApiErrorMessage(err) || userFacingMessage(err instanceof Error ? err.message : undefined) || '요청을 처리하지 못했어요. 다시 시도해 주세요.');
             if (verified && [403, 404].includes(getApiErrorStatus(err) ?? 0)) setExpired(true);
         }

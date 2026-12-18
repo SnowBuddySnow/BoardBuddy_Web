@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
 import { getApiErrorMessage, userFacingMessage } from '@boardbuddy/shared/lib/apiError';
@@ -6,7 +6,6 @@ import { cancelCopy, splitStays, stayDateLabel, stayStatusLabel, type ActiveStay
 import { kstDateKey } from '@boardbuddy/shared/lib/stayDate';
 import { cancelReservation, getMyReservations } from '@boardbuddy/shared/services/member';
 import { useFocusedLoad } from '../../lib/useFocusedLoad';
-import { openWeb } from '../../lib/web';
 import { Badge, Body, Card, ErrorNotice, Muted, PrimaryButton, SecondaryButton, SectionTitle, TabScreen } from '../../lib/ui';
 
 const badgeTone = (stay: ActiveStay) => stay.state === 'confirmed' ? 'navy' : stay.state === 'pending_approval' ? 'amber' : 'slate';
@@ -78,7 +77,7 @@ export default function Stays() {
                     ) : null}
                 </Card>
             ))}
-            {data ? <PrimaryButton label="웹에서 예약하기" onPress={() => openWeb('reservation')} /> : null}
+            {data ? <PrimaryButton label="예약하기" onPress={() => router.push('/book')} /> : null}
 
             {data && data.past.length > 0 ? <SectionTitle>지난 일정</SectionTitle> : null}
             {data?.past.map(stay => (
