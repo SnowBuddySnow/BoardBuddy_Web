@@ -1,6 +1,6 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getApiErrorMessage, getApiErrorStatus } from '@boardbuddy/shared/lib/apiError';
 import { admissionQueueHint, admissionQueueMessage, isAdmissionCancelled } from '@boardbuddy/shared/lib/applicationAdmission';
@@ -11,7 +11,7 @@ import {
     availabilityMessage, bookingOutcome, canSelectDay, countdownParts, dayBookingState, lateBookingMode, monthGrid,
     nextOpening, stayPolicyCopy, waitDateFor, type DayBookingState,
 } from '@boardbuddy/shared/lib/stayBooking';
-import { parseStayDate, validStayKey } from '@boardbuddy/shared/lib/stayDate';
+import { kstDateKey, parseStayDate, validStayKey } from '@boardbuddy/shared/lib/stayDate';
 import { getAccessToken } from '@boardbuddy/shared/lib/session';
 import { fetchCurrentUser, getMyReservations } from '@boardbuddy/shared/services/member';
 import { createReservation, getDayAvailability, reservationAdmissionPath, updatePhoneSharing } from '@boardbuddy/shared/services/stayBooking';
@@ -36,7 +36,10 @@ export default function BookRoute() {
  */
 function Book() {
     const { date: initialDate } = useLocalSearchParams<{ date?: string }>();
-    const season = useMemo(() => getReservationSeason(), []);
+    const [now, setNow] = useState(() => Date.now());
+    // Seasons, past nights and booking windows follow the Korean calendar.
+    const todayKey = kstDateKey(now);
+    const season = useMemo(() => getReservationSeason(parseStayDate(todayKey)), [todayKey]);
     const [month, setMonth] = useState(() => {
         const start = validStayKey(initialDate) ? parseStayDate(initialDate) : season.initialDate;
         return new Date(start.getFullYear(), start.getMonth(), 1);
@@ -54,9 +57,14 @@ function Book() {
     const [selected, setSelected] = useState<string[]>(() => (validStayKey(initialDate) ? [initialDate] : []));
     const [agreedFor, setAgreedFor] = useState('');
     const [submitting, setSubmitting] = useState(false);
-    const [now, setNow] = useState(() => Date.now());
     const admission = useAdmission();
     const lock = useRef(false);
+    // Alerts and navigation from a booking that finishes after the screen closed are dropped.
+    const mounted = useRef(true);
+    useEffect(() => {
+        mounted.current = true;
+        return () => { mounted.current = false; };
+    }, []);
     const crewId = user?.crew?.crewId;
 
     const loadMine = useCallback(async () => {
@@ -90,6 +98,25 @@ function Book() {
         const timer = setInterval(() => setNow(Date.now()), 1000);
         return () => clearInterval(timer);
     }, []);
+
+    // Booking windows close at cutoffs the screen cannot see, so ask the server again when the app
+    // returns to the foreground, when the Korean date changes and every five minutes.
+    const reloadAvailability = useCallback(() => setAvailabilityRevision(value => value + 1), []);
+    useEffect(() => {
+        const subscription = AppState.addEventListener('change', state => {
+            if (state !== 'active') return;
+            setNow(Date.now());
+            reloadAvailability();
+        });
+        const timer = setInterval(reloadAvailability, 5 * 60_000);
+        return () => { subscription.remove(); clearInterval(timer); };
+    }, [reloadAvailability]);
+    const firstDay = useRef(todayKey);
+    useEffect(() => {
+        if (firstDay.current === todayKey) return;
+        firstDay.current = todayKey;
+        reloadAvailability();
+    }, [todayKey, reloadAvailability]);
 
     const days = availability?.month === monthKey ? availability.days : undefined;
     const dateOf = (day: number) => `${monthKey}-${pad(day)}`;
@@ -160,13 +187,16 @@ function Book() {
                 { path: reservationAdmissionPath(crewId), payload: { date: waitDateFor(dates, days), guestId: undefined } },
                 ticket => createReservation(crewId, dates, undefined, 1, ticket, sharePhone),
             );
-            const outcome = bookingOutcome(result);
-            if (outcome.tone !== 'error') { setSelected([]); setAgreedFor(''); }
+            const outcome = bookingOutcome(result, dates);
+            if (!mounted.current) return;
+            // Booked nights leave the selection; nights that failed stay for another try.
+            setSelected(outcome.failedDates);
+            setAgreedFor('');
             Alert.alert(outcome.title, outcome.body, outcome.tone === 'error'
                 ? [{ text: '확인' }]
                 : [{ text: '계속 예약' }, { text: '나의 시즌방 보기', onPress: () => router.replace('/stays') }]);
         } catch (error) {
-            if (!isAdmissionCancelled(error)) {
+            if (mounted.current && !isAdmissionCancelled(error)) {
                 const reason = getApiErrorMessage(error) || (getApiErrorStatus(error)
                     ? '선택한 날짜를 지금은 신청할 수 없어요. 날짜를 확인한 뒤 다시 시도해 주세요.'
                     : '연결 상태를 확인한 뒤 다시 시도해 주세요.');
@@ -174,9 +204,11 @@ function Book() {
             }
         } finally {
             lock.current = false;
-            setSubmitting(false);
-            setAvailabilityRevision(value => value + 1);
-            void loadMine();
+            if (mounted.current) {
+                setSubmitting(false);
+                reloadAvailability();
+                void loadMine();
+            }
         }
     };
 

@@ -45,10 +45,29 @@ describe('stayBooking', () => {
         expect(bookingOutcome({ crewId: 1, accountId: 1, results: [
             { date: '2026-12-20', success: true, status: 'CONFIRMED', attempts: 1 },
             { date: '2026-12-21', success: true, status: 'WAITING', attempts: 1 },
-        ] })).toEqual({ tone: 'success', title: '2일 예약 신청을 마쳤어요', body: '확정 1일 · 대기 1일 (자리가 나면 자동 확정 후 알림)' });
-        expect(bookingOutcome({ crewId: 1, accountId: 1, results: [{ date: '2026-12-21', success: true, status: 'PENDING_APPROVAL', attempts: 1 }] }).tone).toBe('waiting');
-        expect(bookingOutcome({ crewId: 1, accountId: 1, results: [{ date: '2026-12-21', success: false, attempts: 1 }] }))
-            .toMatchObject({ tone: 'error', body: expect.stringContaining('12/21') });
+        ] }, ['2026-12-20', '2026-12-21'])).toEqual({ tone: 'success', title: '2일 예약 신청을 마쳤어요', body: '확정 1일 · 대기 1일 (자리가 나면 자동 확정 후 알림)', failedDates: [] });
+        expect(bookingOutcome({ crewId: 1, accountId: 1, results: [{ date: '2026-12-21', success: true, status: 'PENDING_APPROVAL', attempts: 1 }] }, ['2026-12-21']).tone).toBe('waiting');
+        expect(bookingOutcome({ crewId: 1, accountId: 1, results: [{ date: '2026-12-21', success: false, attempts: 1 }] }, ['2026-12-21']))
+            .toMatchObject({ tone: 'error', body: expect.stringContaining('12/21'), failedDates: ['2026-12-21'] });
+    });
+
+    it('never reports nights the server did not answer for as booked', () => {
+        const ok = (date: string) => ({ date, success: true, status: 'CONFIRMED', attempts: 1 });
+        // Two nights asked, one answered: the missing night stays selected.
+        expect(bookingOutcome({ crewId: 1, accountId: 1, results: [ok('2026-12-20')] }, ['2026-12-20', '2026-12-21']))
+            .toMatchObject({ tone: 'error', failedDates: ['2026-12-21'], body: expect.stringContaining('나머지 1일은 신청을 마쳤어요') });
+        expect(bookingOutcome({ crewId: 1, accountId: 1, results: [] }, ['2026-12-20'])).toMatchObject({ tone: 'error', failedDates: ['2026-12-20'] });
+        // A duplicate or an unrelated night is not trusted as a success.
+        expect(bookingOutcome({ crewId: 1, accountId: 1, results: [ok('2026-12-20'), ok('2026-12-20')] }, ['2026-12-20']))
+            .toMatchObject({ tone: 'error', title: '예약 결과를 확인해 주세요' });
+        expect(bookingOutcome({ crewId: 1, accountId: 1, results: [ok('2026-12-20'), ok('2026-12-25')] }, ['2026-12-20']))
+            .toMatchObject({ tone: 'error', title: '예약 결과를 확인해 주세요', failedDates: [] });
+    });
+
+    it('shows a per-night reason only when it is Korean', () => {
+        const failed = (message: string) => bookingOutcome({ crewId: 1, accountId: 1, results: [{ date: '2026-12-21', success: false, message, attempts: 1 }] }, ['2026-12-21']);
+        expect(failed('이미 마감된 날짜예요.').body).toBe('이미 마감된 날짜예요. (12/21)');
+        expect(failed('Reservation window is closed').body).not.toContain('Reservation');
     });
 
     it('words the stay-night rule for the earliest night', () => {
