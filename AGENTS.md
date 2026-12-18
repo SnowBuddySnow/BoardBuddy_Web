@@ -17,3 +17,12 @@ tables, database views, or assumptions that would require adding a backend datab
 The authoritative backend decision is
 `BoardBuddy_Backend/docs/architecture-decisions/0001-atlas-without-database-views.md` in the sibling
 repository.
+
+## Workspace layout
+
+This repository is a pnpm workspace. The web client lives in `apps/web`, the backend route
+snapshot in `packages/contracts`, and platform-neutral code for web and mobile in
+`packages/shared`. Run commands from the repository root (root scripts forward to
+`@boardbuddy/web`). Keep `packages/shared` free of DOM, `import.meta.env` and React Native
+imports. Vercel builds from the repository root through `vercel.json`; do not move that file
+into `apps/web` without changing the Vercel project's Root Directory in the same release.

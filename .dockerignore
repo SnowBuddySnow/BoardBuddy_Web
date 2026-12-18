@@ -3,14 +3,14 @@
 .idea
 .vscode
 
-node_modules
-dist
-dist-ssr
-output
+**/node_modules
+**/dist
+**/dist-ssr
+**/output
 
-.env
-.env.*
-!.env.example
+**/.env
+**/.env.*
+!**/.env.example
 
 *.log
 *.local

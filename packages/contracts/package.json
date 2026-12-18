@@ -1,0 +1,9 @@
+{
+  "name": "@boardbuddy/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Backend HTTP route snapshot shared by the web and mobile clients.",
+  "exports": {
+    "./backend-routes.json": "./backend-routes.json"
+  }
+}

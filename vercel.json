@@ -1,8 +1,8 @@
 {
     "$schema": "https://openapi.vercel.sh/vercel.json",
     "installCommand": "pnpm install --frozen-lockfile",
-    "buildCommand": "pnpm run build",
-    "outputDirectory": "dist",
+    "buildCommand": "pnpm --filter @boardbuddy/web run build",
+    "outputDirectory": "apps/web/dist",
     "rewrites": [
         { "source": "/privacy", "destination": "/index.html" },
         { "source": "/privacy/", "destination": "/index.html" },
