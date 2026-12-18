@@ -42,6 +42,22 @@ This first slice contains:
   Web through the same handoff and comes back signed in. Opening the route from a link never signs
   anyone out.
 
+## Push notifications
+
+- After sign-in, `/home` asks for notification permission once (the OS remembers a refusal) and
+  registers the installation's Expo push token with
+  `PUT /api/notifications/devices/{installationId}`. It re-registers on every start and when the
+  OS rotates the token.
+- The installation ID is a random UUID kept in secure storage, so other accounts cannot guess it.
+- Sign-out sends `DELETE /api/notifications/devices/{installationId}` first, while the session
+  is still valid. Offline, sign-out still completes locally.
+- Registration is skipped on simulators and until an EAS project exists (`EAS_PROJECT_ID`),
+  because Expo push tokens are scoped to the project.
+- Android delivery goes through FCM. Set `GOOGLE_SERVICES_JSON` as an EAS file environment variable
+  and upload the FCM service-account key to the EAS project; never commit either file.
+- Sending pushes is server work for Phase 4; the app only registers devices today. A session that
+  expires without sign-out stays registered until the next sign-in reassigns the installation.
+
 ## Environments
 
 `APP_ENV` selects the API (see `app.config.ts`):
