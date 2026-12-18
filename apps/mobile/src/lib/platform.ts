@@ -5,7 +5,7 @@ import { configurePlatform } from '@boardbuddy/shared/platform';
 import { hydrateStorage } from '@boardbuddy/shared/lib/hydratedStorage';
 import { SESSION_KEYS } from '@boardbuddy/shared/lib/session';
 
-const extra = (Constants.expoConfig?.extra ?? {}) as { apiBaseUrl?: string; appEnv?: string };
+const extra = (Constants.expoConfig?.extra ?? {}) as { apiBaseUrl?: string; appEnv?: string; webUrl?: string };
 
 // Credentials stay on this device (no iCloud Keychain sync) and are readable after the first
 // unlock, so background tasks such as notification handling can use them.
@@ -34,6 +34,8 @@ export function initializePlatform(): Promise<void> {
             isDev: () => __DEV__,
             onSessionExpired: () => router.replace('/sign-in'),
             onSessionInvalidated: () => router.replace('/sign-in'),
+            // Marks sessions as native so the server issues the 30-day rolling app session.
+            requestHeaders: () => ({ 'X-BoardBuddy-Client': 'native' }),
             // A single JavaScript context: the shared client's in-process single flight is enough.
         });
     })();
@@ -41,3 +43,4 @@ export function initializePlatform(): Promise<void> {
 }
 
 export const appEnv = extra.appEnv ?? 'development';
+export const webUrl = extra.webUrl ?? 'https://www.boardbuddy.kr';

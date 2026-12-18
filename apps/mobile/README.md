@@ -19,8 +19,28 @@ This first slice contains:
   rejected session returns to `/sign-in`.
 - `/home` loads the notification count through the shared session client and can sign out.
 
-Kakao, Naver and Sign in with Apple come next, with their native SDKs. They need the bundle ID
-confirmed and registered with each provider.
+## Sign-in
+
+- Every request carries `X-BoardBuddy-Client: native` (the `requestHeaders` platform binding), so
+  the server issues a 30-day rolling session instead of the web's 7 days.
+- **Kakao and Naver** (both platforms) reuse the Web login (decided 2026-12-18, no native SDKs).
+  The app makes a random PKCE verifier and opens `<web>/?native_challenge=<S256>&native_redirect=boardbuddy://auth`
+  in an ephemeral sign-in browser (`expo-web-browser`). The member signs in there, or signs up first.
+  The Web then asks `POST /api/users/me/native-handoff` for a two-minute, one-time code, signs its
+  own session out, and redirects to the app. The app redeems the code with its verifier at
+  `POST /api/auth/native-handoff/redeem` for a native session (Backend #159). Another app that
+  intercepts the redirect cannot use the code. Kakao and Naver need no new redirect URIs, because
+  OAuth still returns to the Web origin.
+- **Sign in with Apple** (iOS) is hidden until the `apple-sign-in` flag is on (Backend #139, #158)
+  and the server lists the bundle ID in `APPLE_SIGN_IN_AUDIENCES`. The app asks
+  `POST /api/auth/social/apple/nonce` for a one-time nonce, passes it to Apple, and sends the
+  identity token, nonce and authorization code to `POST /api/auth/social/apple/token`. The server
+  keeps the Apple refresh token so account deletion can revoke it. If the availability check
+  fails, the app shows a retry button and checks again when it returns to the foreground.
+- Signup is not in the app (member-only v1). A new account, or one without a member type, has its
+  partial session dropped at sign-in and lands on `/finish-signup`. That screen continues on the
+  Web through the same handoff and comes back signed in. Opening the route from a link never signs
+  anyone out.
 
 ## Environments
 

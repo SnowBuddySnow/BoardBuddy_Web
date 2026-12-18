@@ -32,6 +32,12 @@ export interface Platform {
      * (web: all tabs, via Web Locks). Omit when the platform has a single context.
      */
     withExclusiveLock?<T>(name: string, run: () => T | Promise<T>): Promise<T>;
+    /**
+     * Extra headers for every API request, session and public clients alike. Native apps send
+     * `X-BoardBuddy-Client: native` so the server issues app-length sessions. Never overrides a
+     * header the request already sets.
+     */
+    requestHeaders?(): Record<string, string>;
 }
 
 // Kept on globalThis so the binding survives module re-evaluation (vi.resetModules, HMR).
@@ -50,6 +56,14 @@ export function platform(): Platform {
     }
     return configured;
 }
+
+/** Applies {@link Platform.requestHeaders} without replacing headers a request set explicitly. */
+export const applyPlatformHeaders = (headers: { has(name: string): boolean; set(name: string, value: string): unknown }): void => {
+    const extra = platform().requestHeaders?.() ?? {};
+    for (const [name, value] of Object.entries(extra)) {
+        if (!headers.has(name)) headers.set(name, value);
+    }
+};
 
 /** Base URL for clients that bypass the session client. Falls back to the same-origin `/api` proxy. */
 export const publicApiBaseUrl = (): string => (platform().apiBaseUrl() || '/api').replace(/\/$/, '');

@@ -7,7 +7,7 @@ import {
     getSignupToken,
     saveAuthTokens,
 } from './session';
-import { platform, publicApiBaseUrl } from '../platform';
+import { applyPlatformHeaders, platform, publicApiBaseUrl } from '../platform';
 
 // The base URL is resolved per request (see the request interceptor) so the platform can be
 // configured after this module loads.
@@ -61,6 +61,7 @@ const refreshSession = async (session: AuthSessionSnapshot): Promise<AuthSession
             {},
             {
                 headers: {
+                    ...platform().requestHeaders?.(),
                     'Content-Type': 'application/json',
                     Authorization: `Bearer ${session.refreshToken}`,
                 },
@@ -140,6 +141,7 @@ const needsRefreshBeforeSending = (session: AuthSessionSnapshot, now = Date.now(
 
 apiClient.interceptors.request.use(async (config: SessionRequest) => {
     config.baseURL ??= platform().apiBaseUrl();
+    applyPlatformHeaders(config.headers);
     let session = currentSession();
     // On app start with an expired token, the first screen fires several requests at once. Refresh once
     // before sending them instead of letting each fail with 401 and replay (#102). Explicit credentials

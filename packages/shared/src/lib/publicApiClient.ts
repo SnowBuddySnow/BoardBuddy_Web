@@ -1,5 +1,5 @@
 import axios, { type CreateAxiosDefaults } from 'axios';
-import { publicApiBaseUrl } from '../platform';
+import { applyPlatformHeaders, publicApiBaseUrl } from '../platform';
 
 /**
  * A client for public endpoints. It never attaches, refreshes or clears the account session,
@@ -9,6 +9,7 @@ export const createPublicApiClient = (options: CreateAxiosDefaults = {}) => {
     const client = axios.create(options);
     client.interceptors.request.use(config => {
         config.baseURL ??= publicApiBaseUrl();
+        applyPlatformHeaders(config.headers);
         return config;
     });
     return client;
