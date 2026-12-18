@@ -6,8 +6,10 @@ on:
     paths:
       - 'apps/mobile/**'
       - 'packages/shared/**'
+      - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
+      - '.npmrc'
       - '.github/workflows/mobile.yml'
   # Stacked PRs target their parent feature branch and still need validation.
   pull_request:
