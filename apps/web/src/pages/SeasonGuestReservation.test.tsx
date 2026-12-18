@@ -111,5 +111,14 @@ describe('season guest self booking', () => {
         await act(async () => button('인증번호 받기').click());
         expect(api.startSeasonGuestPhone).toHaveBeenCalledExactlyOnceWith(token, '+82 10-1234-5678', true);
     });
+    it('never shows an English library error when the server message is not Korean', async () => {
+        const failure = Object.assign(new Error('Request failed with status code 400'), { isAxiosError: true, response: { status: 400, data: { message: 'Wait 60 seconds before requesting another verification code' } } });
+        api.startSeasonGuestPhone.mockRejectedValueOnce(failure);
+        await fill('휴대전화번호', '01012345678');
+        await act(async () => container.querySelector<HTMLInputElement>('input[type=checkbox]')!.click());
+        await act(async () => button('인증번호 받기').click());
+        expect(container.textContent).not.toContain('Request failed');
+        expect(container.textContent).toContain('요청을 처리하지 못했어요. 다시 시도해 주세요.');
+    });
 
 });
