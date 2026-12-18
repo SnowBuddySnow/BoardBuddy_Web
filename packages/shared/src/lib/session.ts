@@ -22,6 +22,12 @@ export const SESSION_KEYS = {
 let authSessionRevision = 0;
 export const getAuthSessionRevision = () => authSessionRevision;
 
+// The lineage changes on sign-in, sign-out and signup transitions but not when a refresh rotates the
+// tokens of the same sign-in. A request that raced a rotation may be replayed; one from an earlier
+// sign-in may not.
+let authSessionLineage = 0;
+export const getAuthSessionLineage = () => authSessionLineage;
+
 export const getAccessToken = () => storage().getItem(SESSION_KEYS.accessToken);
 
 export const getRefreshToken = () => storage().getItem(SESSION_KEYS.refreshToken);
@@ -64,9 +70,11 @@ export const clearAccountId = () => {
     storage().removeItem(SESSION_KEYS.accountId);
 };
 
-export const saveAuthTokens = (accessToken?: string, refreshToken?: string) => {
+/** Stores a session. `rotation` marks a refresh of the current sign-in rather than a new one. */
+export const saveAuthTokens = (accessToken?: string, refreshToken?: string, options?: { rotation?: boolean }) => {
     storage().removeItem(SESSION_KEYS.signInNotice);
     authSessionRevision += 1;
+    if (!options?.rotation) authSessionLineage += 1;
     storage().removeItem(SESSION_KEYS.tempAccessToken);
     if (accessToken) {
         storage().setItem(SESSION_KEYS.accessToken, accessToken);
@@ -78,6 +86,7 @@ export const saveAuthTokens = (accessToken?: string, refreshToken?: string) => {
 
 export const saveTempAccessToken = (tempAccessToken?: string) => {
     authSessionRevision += 1;
+    authSessionLineage += 1;
     storage().removeItem(SESSION_KEYS.accessToken);
     storage().removeItem(SESSION_KEYS.refreshToken);
     if (tempAccessToken) {
@@ -87,12 +96,14 @@ export const saveTempAccessToken = (tempAccessToken?: string) => {
 
 export const clearTempAccessToken = () => {
     authSessionRevision += 1;
+    authSessionLineage += 1;
     storage().removeItem(SESSION_KEYS.tempAccessToken);
 };
 
 export const clearAuthSession = () => {
     storage().removeItem(SESSION_KEYS.signInNotice);
     authSessionRevision += 1;
+    authSessionLineage += 1;
     storage().removeItem(SESSION_KEYS.accessToken);
     storage().removeItem(SESSION_KEYS.refreshToken);
     storage().removeItem(SESSION_KEYS.tempAccessToken);
