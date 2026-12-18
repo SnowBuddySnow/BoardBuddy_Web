@@ -146,3 +146,13 @@ it('preserves roster gender visibility and leadership in the unified detail shee
   await render({ participantGender: 'FEMALE', showGender: false });
   expect(container.querySelector('[data-gender]')).toBeNull();
 });
+
+it('explains a reservation memo conflict instead of a generic failure and keeps the draft', async () => {
+  await render({ managerMemo: '기존 예약 메모' });
+  await type(container.querySelector('textarea')!, '내 예약 메모');
+  api.update.mockRejectedValueOnce(Object.assign(new Error('Request failed with status code 409'), { isAxiosError: true, response: { status: 409, data: { message: 'This resource was changed by another request. Reload it before saving again.' } } }));
+  await act(async () => button('관리 정보 저장')!.click());
+  expect(container.textContent).toContain('다른 운영진이 먼저 수정했어요. 새로고침해서 최신 내용을 확인한 뒤 다시 저장해 주세요.');
+  expect(container.textContent).not.toContain('This resource');
+  expect(container.querySelector('textarea')!.value).toBe('내 예약 메모');
+});
