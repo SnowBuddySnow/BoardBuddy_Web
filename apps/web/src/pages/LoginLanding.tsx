@@ -27,6 +27,8 @@ import {
 } from '../lib/naverOAuth';
 import { isAutoLoginEnabled, getSignInNotice } from '@boardbuddy/shared/lib/session';
 import { hasNativeHandoffIntent } from '../lib/nativeHandoff';
+import { isPreparedFresh, prepareAppleSignIn, signInWithAppleOnWeb, type PreparedAppleSignIn } from '../lib/appleSignIn';
+import { useFeatureFlags } from '../hooks/useFeatureFlags';
 import {
     clearNonMemberConversionIntent,
     getNonMemberConversionToken,
@@ -54,7 +56,11 @@ export default function LoginLanding({
     const [autoLogin, setAutoLogin] = useState(isAutoLoginEnabled());
     const [signInNotice] = useState(getSignInNotice);
     const [fromApp] = useState(hasNativeHandoffIntent);
-    const [loggingInProvider, setLoggingInProvider] = useState<'kakao' | 'naver' | null>(null);
+    const [loggingInProvider, setLoggingInProvider] = useState<'kakao' | 'naver' | 'apple' | null>(null);
+    // Apple is offered only while the apple-sign-in release flag is on.
+    const appleReleased = useFeatureFlags()['apple-sign-in'] === true;
+    const [appleSignIn, setAppleSignIn] = useState<PreparedAppleSignIn | null>(null);
+    const [appleRevision, setAppleRevision] = useState(0);
     const [hasNonMemberConversion, setHasNonMemberConversion] = useState(() => Boolean(getNonMemberConversionToken()));
     const nonMemberCrewHint = getNonMemberCrewHint();
     const isLoggingIn = loggingInProvider !== null;
@@ -158,6 +164,47 @@ export default function LoginLanding({
             }
         })();
     }, []);
+
+    // Apple's popup must open straight from the click, so its script and nonce are fetched ahead.
+    useEffect(() => {
+        if (!appleReleased) { setAppleSignIn(null); return undefined; }
+        let active = true;
+        prepareAppleSignIn()
+            .then(prepared => { if (active) setAppleSignIn(prepared); })
+            .catch(() => { if (active) setAppleSignIn(null); });
+        return () => { active = false; };
+    }, [appleReleased, appleRevision]);
+
+    const handleAppleLogin = async () => {
+        if (isLoggingIn || !appleSignIn) return;
+        if (!isPreparedFresh(appleSignIn)) {
+            // The prepared nonce is about to expire: fetch a new one and ask for another tap.
+            setAppleRevision(value => value + 1);
+            alert('Apple 로그인을 준비하고 있어요. 잠시 후 다시 눌러 주세요.');
+            return;
+        }
+        setLoggingInProvider('apple');
+        const continuation = beginOnboardingLogin();
+        try {
+            const outcome = await signInWithAppleOnWeb(appleSignIn, autoLogin);
+            if (outcome === 'cancelled') return;
+            if (!isCurrentOnboardingLogin(continuation)) {
+                alert('로그인 중 초대가 변경되었습니다. 현재 초대를 확인한 뒤 다시 로그인해 주세요.');
+                return;
+            }
+            if (outcome === 'signup-needed') callbacksRef.current.onSignupNeeded();
+            else if (outcome === 'profile-type-needed') callbacksRef.current.onProfileTypeNeeded();
+            else callbacksRef.current.onLogin();
+        } catch (error: unknown) {
+            alert(getApiErrorMessage(error) || 'Apple 로그인을 마치지 못했습니다. 다시 시도해 주세요.');
+        } finally {
+            // Each nonce works once; prepare the next attempt.
+            if (mountedRef.current) {
+                setLoggingInProvider(null);
+                setAppleRevision(value => value + 1);
+            }
+        }
+    };
 
     const handleKakaoLogin = () => {
         if (isLoggingIn) return;
@@ -326,6 +373,23 @@ export default function LoginLanding({
                             <span>네이버 로그인</span>
                             {loggingInProvider === 'naver' && <span role="status" className="absolute inset-0 flex items-center justify-center bg-[#03C75A] text-sm font-bold text-zinc-950">네이버 로그인 처리 중...</span>}
                         </m.button>
+                        {appleReleased && appleSignIn && (
+                            <m.button
+                                type="button"
+                                onClick={() => void handleAppleLogin()}
+                                disabled={isLoggingIn}
+                                whileTap={isLoggingIn ? undefined : tapPress}
+                                className="relative flex h-12 w-full items-center justify-center overflow-hidden rounded-xl bg-black px-12 text-[15px] font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-wait disabled:opacity-70"
+                            >
+                                <span aria-hidden="true" className="absolute left-4 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center">
+                                    <svg viewBox="0 0 17 20" className="h-5 w-5 fill-current">
+                                        <path d="M14.06 10.63c-.02-2.33 1.9-3.45 1.99-3.5-1.08-1.59-2.77-1.8-3.37-1.83-1.43-.15-2.8.84-3.53.84-.73 0-1.85-.82-3.04-.8-1.56.02-3 .91-3.81 2.31-1.62 2.82-.41 6.99 1.17 9.28.77 1.12 1.69 2.38 2.9 2.33 1.16-.05 1.6-.75 3.01-.75 1.4 0 1.8.75 3.03.73 1.25-.02 2.04-1.14 2.81-2.27.88-1.3 1.25-2.56 1.27-2.62-.03-.01-2.43-.93-2.43-3.72zM11.76 3.77c.64-.78 1.07-1.85.95-2.93-.92.04-2.04.62-2.7 1.39-.59.69-1.11 1.79-.97 2.84 1.03.08 2.07-.52 2.72-1.3z" />
+                                    </svg>
+                                </span>
+                                <span>Apple로 로그인</span>
+                                {loggingInProvider === 'apple' && <span role="status" className="absolute inset-0 flex items-center justify-center bg-black text-sm font-bold text-white">Apple 로그인 처리 중...</span>}
+                            </m.button>
+                        )}
                     </div>
                     {signInNotice && <p role="status" className="mt-3 rounded-xl bg-amber-50 p-3 text-sm leading-6 text-amber-900">{signInNotice}</p>}
                     {fromApp && <p role="status" className="mt-3 rounded-xl bg-brand-cream p-3 text-sm leading-6 text-brand-navy">BoardBuddy 앱에서 로그인을 시작했어요. 로그인하면 앱으로 돌아가요.</p>}

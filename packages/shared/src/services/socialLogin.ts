@@ -99,6 +99,8 @@ export interface AppleCredential {
     nonce: string;
     /** Lets the server revoke the Apple authorization when the account is deleted. */
     authorizationCode?: string | null;
+    /** Web only: the redirect URI the page authorized with, which Apple binds the code to. */
+    redirectUri?: string | null;
 }
 
 export const signInWithAppleCredential = async (
@@ -109,6 +111,7 @@ export const signInWithAppleCredential = async (
         identityToken: credential.identityToken,
         nonce: credential.nonce,
         authorizationCode: credential.authorizationCode ?? undefined,
+        redirectUri: credential.redirectUri ?? undefined,
     });
     const payload = response.data?.data;
     if (!payload || typeof payload.accessToken !== 'string' || !payload.accessToken) {
