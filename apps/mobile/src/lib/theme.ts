@@ -7,4 +7,10 @@ export const colors = {
     muted: '#5b6472',
     white: '#FFFFFF',
     lightBlue: '#d4e7fa',
+    border: '#e4e4e7',
+    slateSurface: '#e2e8f0',
+    amberSurface: '#fde68a',
+    danger: '#991b1b',
+    dangerSurface: '#fef2f2',
+    dangerBorder: '#fecaca',
 } as const;

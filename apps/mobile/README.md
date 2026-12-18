@@ -17,7 +17,29 @@ This first slice contains:
   screens. An unreachable server never blocks the app.
 - Routing: `/` sends signed-in users to `/home` and everyone else to `/sign-in`. An expired or
   rejected session returns to `/sign-in`.
-- `/home` loads the notification count through the shared session client and can sign out.
+
+## Member screens
+
+Native tabs (`src/app/(tabs)`, `expo-router/native-tabs`: SF Symbols on iOS, Material Symbols
+through `expo-symbols` on Android). The tab layout sends signed-out visitors to `/sign-in`. Each
+screen reloads when it gains focus and supports pull to refresh.
+
+- **홈** (`/home`): the crew name, the next three stays and the unread notification count. A member
+  without a crew gets a link to find one on the web.
+- **나의 시즌방** (`/stays`): every active stay from `GET /api/users/me/reservations`, across crews,
+  split into upcoming and past. Upcoming stays, waitlist places and late applications can be
+  cancelled (`DELETE /api/crews/{crewId}/reservations/{reservationId}`) after a confirmation.
+  `?date=` highlights one stay.
+- **알림** (`/notifications`): the feed grouped by day, an unread filter, and read marks. Links to
+  the member's calendar open `/stays`; operator links (settings, operations) stay on the web. The
+  tab badge shows the unread count.
+- **내 정보** (`/me`): profile summary, sign-out, app version, and web links for account
+  management (phone sharing, personal data export, account deletion) and the legal documents.
+
+Booking, crew search and account settings open the web (`src/lib/web.ts`) for now. The browser
+keeps its own session, so the member may sign in there once. Native booking is the next step.
+API calls and display logic live in `@boardbuddy/shared` (`services/member.ts`,
+`lib/memberStays.ts`, `lib/notificationFeed.ts`) and are shared with the web.
 
 ## Sign-in
 
@@ -44,7 +66,7 @@ This first slice contains:
 
 ## Push notifications
 
-- After sign-in, `/home` asks for notification permission once (the OS remembers a refusal) and
+- After sign-in, the tab layout asks for notification permission once (the OS remembers a refusal) and
   registers the installation's Expo push token with
   `PUT /api/notifications/devices/{installationId}`. It re-registers on every start and when the
   OS rotates the token.
