@@ -7,16 +7,16 @@ import {
 } from '../services/event';
 import { EventSaveError, saveEventConfiguration } from '../services/eventSave';
 import { listOrganizerGroups } from '../services/organizerGroup';
-import { ConsentConfigurationInput, JoinPolicy, OrganizerGroup, EventPlanningMode, EventStatus, VisibilityType } from '../types/api';
+import { ConsentConfigurationInput, JoinPolicy, OrganizerGroup, EventPlanningMode, EventStatus, VisibilityType } from '@boardbuddy/shared/types/api';
 import { PlanningModeSelector } from '../components/event/PlanningModeSelector';
-import { EVENT_ACTIVITY_OPTIONS, EventActivityType } from '../constants/eventActivity';
+import { EVENT_ACTIVITY_OPTIONS, EventActivityType } from '@boardbuddy/shared/constants/eventActivity';
 import { ActivityTypeSelector } from '../components/event/ActivityTypeSelector';
 import { ChevronLeft, Save } from 'lucide-react';
-import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
+import { getApiErrorMessage, getApiErrorStatus } from '@boardbuddy/shared/lib/apiError';
 import { EventConsentEditor } from '../components/event/EventConsentEditor';
 import { EventRefundPolicyEditor } from '../components/event/EventRefundPolicyEditor';
-import { eventStatusLabel, joinPolicyLabel, visibilityTypeLabel } from '../constants/displayLabels';
-import { formatEventDateTimeInput, parseEventDateTime } from '../lib/eventDateTime';
+import { eventStatusLabel, joinPolicyLabel, visibilityTypeLabel } from '@boardbuddy/shared/constants/displayLabels';
+import { formatEventDateTimeInput, parseEventDateTime } from '@boardbuddy/shared/lib/eventDateTime';
 import { LoadingState } from '../components/LoadState';
 
 interface DashboardEventEditProps {

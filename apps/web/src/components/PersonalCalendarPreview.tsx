@@ -5,8 +5,8 @@ import {
   localDateKey,
   reservationOn,
   reservationState,
-} from "../lib/personalCalendar";
-import type { MyReservation } from "../types/api";
+} from "@boardbuddy/shared/lib/personalCalendar";
+import type { MyReservation } from "@boardbuddy/shared/types/api";
 
 export default function PersonalCalendarPreview({
   crewId,

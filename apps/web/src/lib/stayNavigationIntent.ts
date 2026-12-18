@@ -1,4 +1,4 @@
-import { validStayKey } from './stayDate';
+import { validStayKey } from '@boardbuddy/shared/lib/stayDate';
 const KEY = 'boardbuddy_stay_entry';
 const views = new Set(['my_reservations', 'season_calendar', 'reservation']);
 export function rememberStayEntry(view: string, date: string | null) {

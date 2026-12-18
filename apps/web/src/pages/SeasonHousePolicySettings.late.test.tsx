@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({ get: vi.fn(), preview: vi.fn(), save: vi.fn() }));
 const flagState = vi.hoisted(() => ({ flags: {} as Record<string, boolean> }));
-vi.mock('../services/seasonHouseMatrix', () => ({ getSeasonHousePolicy: api.get, previewSeasonHousePolicy: api.preview, updateSeasonHousePolicy: api.save }));
+vi.mock('@boardbuddy/shared/services/seasonHouseMatrix', () => ({ getSeasonHousePolicy: api.get, previewSeasonHousePolicy: api.preview, updateSeasonHousePolicy: api.save }));
 vi.mock('../hooks/useFeatureFlags', () => ({ useFeatureFlags: () => flagState.flags }));
 import SeasonHousePolicySettings from './SeasonHousePolicySettings';
 

@@ -1,5 +1,5 @@
-import apiClient from '../lib/axios';
-import type { ApiResponse } from '../types/api';
+import apiClient from '@boardbuddy/shared/lib/axios';
+import type { ApiResponse } from '@boardbuddy/shared/types/api';
 
 export interface SchoolOption {
     id: number;

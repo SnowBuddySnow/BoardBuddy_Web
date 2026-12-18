@@ -17,8 +17,8 @@ const nonMemberApi = vi.hoisted(() => ({
 vi.mock('../services/event', async importOriginal => ({
     ...await importOriginal<typeof import('../services/event')>(), ...api,
 }));
-vi.mock('../services/nonMemberEvent', async importOriginal => ({
-    ...await importOriginal<typeof import('../services/nonMemberEvent')>(), ...nonMemberApi,
+vi.mock('@boardbuddy/shared/services/nonMemberEvent', async importOriginal => ({
+    ...await importOriginal<typeof import('@boardbuddy/shared/services/nonMemberEvent')>(), ...nonMemberApi,
 }));
 import DashboardEventDetail from './DashboardEventDetail';
 

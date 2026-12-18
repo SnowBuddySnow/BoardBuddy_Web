@@ -1,6 +1,6 @@
 import type { HTMLInputTypeAttribute } from 'react';
-import type { ConsentResponseType } from '../../types/api';
-import type { ConsentDraft, ConsentFieldItem } from '../../lib/consentResponse';
+import type { ConsentResponseType } from '@boardbuddy/shared/types/api';
+import type { ConsentDraft, ConsentFieldItem } from '@boardbuddy/shared/lib/consentResponse';
 
 const inputConfig: Partial<Record<ConsentResponseType, {
     type: HTMLInputTypeAttribute;

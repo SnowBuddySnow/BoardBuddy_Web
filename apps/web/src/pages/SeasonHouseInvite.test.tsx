@@ -23,7 +23,7 @@ vi.mock('../services/seasonHouse', async (importOriginal) => {
   };
 });
 
-vi.mock('../lib/session', () => ({
+vi.mock('@boardbuddy/shared/lib/session', () => ({
   getAccessToken: () => sessionMock.token,
 }));
 

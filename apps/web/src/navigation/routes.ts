@@ -1,7 +1,7 @@
 import { rememberStayEntry } from '../lib/stayNavigationIntent';
 import { eventsEnabled } from '../constants/operatingSeason';
-import { getAccessToken, getSignupToken, hasDevOverride, isAutoLoginEnabled } from '../lib/session';
-import { isSchoolEmailActivationEntry } from '../lib/schoolEmailActivation';
+import { getAccessToken, getSignupToken, hasDevOverride, isAutoLoginEnabled } from '@boardbuddy/shared/lib/session';
+import { isSchoolEmailActivationEntry } from '@boardbuddy/shared/lib/schoolEmailActivation';
 import { captureCrewInvitation } from '../lib/onboardingIntent';
 import { captureSeasonHouseInvitation } from '../lib/seasonHouseInvitationIntent';
 import { readGuestInvitationEntryFromUrl } from '../lib/guestInvitation';

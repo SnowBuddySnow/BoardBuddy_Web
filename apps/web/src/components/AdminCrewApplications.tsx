@@ -1,4 +1,4 @@
-import type { AdminCrewApplication, AdminUser, CrewApplicationStatus } from '../services/userAdmin';
+import type { AdminCrewApplication, AdminUser, CrewApplicationStatus } from '@boardbuddy/shared/services/userAdmin';
 
 const statusCopy: Record<CrewApplicationStatus, string> = {
     PENDING: '가입 승인 대기',

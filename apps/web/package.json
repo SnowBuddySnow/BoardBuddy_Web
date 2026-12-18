@@ -25,6 +25,7 @@
     "test:captain-transfer": "node scripts/test/run-captain-transfer.mjs"
   },
   "dependencies": {
+    "@boardbuddy/shared": "workspace:*",
     "@number-flow/react": "^0.6.2",
     "@sentry/react": "^10.74.0",
     "animejs": "^4.5.0",

@@ -15,7 +15,7 @@ import { ErrorState } from '../components/LoadState';
 import { SaveBar } from '../components/SaveBar';
 import { ReservationLayout } from '../components/reservation/ReservationLayout';
 import { getUserInfo } from '../services/user';
-import { isCrewManagerRole } from '../constants/crewRole';
+import { isCrewManagerRole } from '@boardbuddy/shared/constants/crewRole';
 import {
   BADGE_COLOR_STYLES,
   buildSeasonHouseInviteUrl,
@@ -34,8 +34,8 @@ import {
   type SeasonHouseDetailView,
   type SeasonHouseInvitationView,
 } from '../services/seasonHouse';
-import type { GuestApprovalMode, SeasonHousePolicyView } from '../services/seasonHouseMatrix';
-import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
+import type { GuestApprovalMode, SeasonHousePolicyView } from '@boardbuddy/shared/services/seasonHouseMatrix';
+import { getApiErrorMessage, getApiErrorStatus } from '@boardbuddy/shared/lib/apiError';
 
 interface SeasonHouseSettingsProps {
   onBack: () => void;

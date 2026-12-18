@@ -1,7 +1,7 @@
 import MemoHistory from './MemoHistory';
 import { useRef, useState } from 'react';
-import { CONCURRENT_EDIT_MESSAGE, getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
-import { updateMemberManagerNote, type ManagerNoteView } from '../services/seasonHouseMatrix';
+import { CONCURRENT_EDIT_MESSAGE, getApiErrorMessage, getApiErrorStatus } from '@boardbuddy/shared/lib/apiError';
+import { updateMemberManagerNote, type ManagerNoteView } from '@boardbuddy/shared/services/seasonHouseMatrix';
 
 export default function ManagerNoteEditor({ crewId, membershipId, note, onSaved }: { crewId: number; membershipId: number; note: ManagerNoteView; onSaved: (note: ManagerNoteView) => void }) {
   const [editing, setEditing] = useState(false);

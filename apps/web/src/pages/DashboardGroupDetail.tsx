@@ -1,6 +1,6 @@
 import { overlayMotion, dialogMotion } from '../lib/motion';
 import { m, AnimatePresence } from 'motion/react';
-import { formatEventDateTime } from '../lib/eventDateTime';
+import { formatEventDateTime } from '@boardbuddy/shared/lib/eventDateTime';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '../components/Button';
 import {
@@ -21,11 +21,11 @@ import {
     OrganizerGroupCrew,
     OrganizerGroupInviteLink,
     OrganizerGroupMembership,
-} from '../types/api';
+} from '@boardbuddy/shared/types/api';
 import { ChevronLeft, Copy, Crown, Info, Link2, Search, Trash2, UserPlus, Users, X } from 'lucide-react';
-import { getApiErrorMessage, getRawApiErrorMessage } from '../lib/apiError';
+import { getApiErrorMessage, getRawApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
 import { getUserInfo } from '../services/user';
-import { crewRoleLabel, eventGroupRoleLabel, inviteLinkStatusLabel } from '../constants/displayLabels';
+import { crewRoleLabel, eventGroupRoleLabel, inviteLinkStatusLabel } from '@boardbuddy/shared/constants/displayLabels';
 import { LoadingState } from '../components/LoadState';
 
 interface DashboardGroupDetailProps {

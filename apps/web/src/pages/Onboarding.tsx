@@ -4,11 +4,11 @@ import { Button } from '../components/Button';
 import { CrewInvitationPanel } from '../components/onboarding/CrewInvitationPanel';
 import { getUserInfo } from '../services/user';
 import { getMyApplications } from '../services/crew';
-import { getCrewAdminData, type AdminCrew } from '../services/crewAdmin';
+import { getCrewAdminData, type AdminCrew } from '@boardbuddy/shared/services/crewAdmin';
 import { listOrganizerGroups } from '../services/organizerGroup';
 import { getCrewInvitationIntent, clearCrewInvitationIntent } from '../lib/onboardingIntent';
-import type { MyApplication, UserDetail } from '../types/api';
-import { isCrewCaptainRole } from '../constants/crewRole';
+import type { MyApplication, UserDetail } from '@boardbuddy/shared/types/api';
+import { isCrewCaptainRole } from '@boardbuddy/shared/constants/crewRole';
 interface Props { onBack: () => void; onSearch: () => void; onCreate: () => void; onCrew: (eventId?: number) => void; /** Omitted while events are hidden. */
     onEvents?: () => void; onFirstEvent?: (hasGroup: boolean) => void; }
 export default function Onboarding({ onBack, onSearch, onCreate, onCrew, onEvents, onFirstEvent }: Props) {

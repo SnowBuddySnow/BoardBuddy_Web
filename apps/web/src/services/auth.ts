@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { clearAuthSession, getRefreshToken } from '../lib/session';
+import { clearAuthSession, getRefreshToken } from '@boardbuddy/shared/lib/session';
 import { clearCrewInvitationIntent } from '../lib/onboardingIntent';
 
 /** Clear local access immediately; revoke the server refresh family without replay/interceptors. */

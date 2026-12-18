@@ -62,8 +62,8 @@ No Kakao request, live API request, real session token, new account or live even
 | Case-insensitive current-session Authorization header | 1 | Refresh still works with a lowercase header name |
 | **New tests** | **27** | **All pass locally** |
 
-Test source: [axios.test.ts](../src/lib/axios.test.ts).
-Implementation: [axios.ts](../src/lib/axios.ts), [session.ts](../src/lib/session.ts).
+Test source: [axios.test.ts](../packages/shared/src/lib/axios.test.ts).
+Implementation: [axios.ts](../packages/shared/src/lib/axios.ts), [session.ts](../packages/shared/src/lib/session.ts).
 
 ## Validation
 

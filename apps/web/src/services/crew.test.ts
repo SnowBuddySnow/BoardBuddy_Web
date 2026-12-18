@@ -2,8 +2,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const http = vi.hoisted(() => ({ post: vi.fn() }));
-vi.mock('../lib/axios', () => ({ default: http }));
-vi.mock('../lib/session', () => ({ getDevCrewOverride: () => null, hasDevOverride: () => false }));
+vi.mock('@boardbuddy/shared/lib/axios', () => ({ default: http }));
+vi.mock('@boardbuddy/shared/lib/session', () => ({ getDevCrewOverride: () => null, hasDevOverride: () => false }));
 
 import { applyToCrew } from './crew';
 

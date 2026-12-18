@@ -78,7 +78,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: web-unit-results
-          path: apps/web/output/test-results/
+          path: |
+            apps/web/output/test-results/
+            packages/shared/output/test-results/
 
   browser-smoke:
     name: Synthetic Browser Journeys

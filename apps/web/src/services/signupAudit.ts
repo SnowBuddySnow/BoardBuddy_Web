@@ -1,6 +1,6 @@
 import axios from 'axios';
-import apiClient from '../lib/axios';
-import type { ApiResponse } from '../types/api';
+import apiClient from '@boardbuddy/shared/lib/axios';
+import type { ApiResponse } from '@boardbuddy/shared/types/api';
 import type { SchoolOption } from './schools';
 
 export interface SignupAuditAccount {

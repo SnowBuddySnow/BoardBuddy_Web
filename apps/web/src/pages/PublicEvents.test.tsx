@@ -6,7 +6,7 @@ import PublicEvents from './PublicEvents';
 import { getInitialView } from '../navigation/routes';
 import { navigationUrl } from '../navigation/useBrowserNavigation';
 const api = vi.hoisted(() => ({ listPublicEvents: vi.fn() }));
-vi.mock('../services/publicEvents', () => api);
+vi.mock('@boardbuddy/shared/services/publicEvents', () => api);
 let root: Root;
 let container: HTMLDivElement;
 const onOpenEvent = vi.fn();

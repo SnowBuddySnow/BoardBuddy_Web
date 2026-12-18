@@ -3,8 +3,8 @@ import { BadgeCheck, ChevronLeftIcon, ShieldCheck, UsersRound, X } from 'lucide-
 import SearchField from '../components/SearchField';
 import { Button } from '../components/Button';
 import { applyToCrew, discoverCrews, type DiscoverableCrew } from '../services/crew';
-import { getApiErrorMessage, getRawApiErrorMessage } from '../lib/apiError';
-import { isCrewSchoolVerificationRequired } from '../lib/crewSchoolVerification';
+import { getApiErrorMessage, getRawApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
+import { isCrewSchoolVerificationRequired } from '@boardbuddy/shared/lib/crewSchoolVerification';
 import { consumeNonMemberPostSignupBanner } from '../lib/nonMemberConversion';
 import { LoadingState } from '../components/LoadState';
 

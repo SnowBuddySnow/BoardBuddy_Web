@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Button } from '../Button';
-import { getApiErrorStatus } from '../../lib/apiError';
+import { getApiErrorStatus } from '@boardbuddy/shared/lib/apiError';
 import {
     listIncomingEventCrewInvitations,
     respondToEventCrewInvitation,
     type EventCrewInvitation,
-} from '../../services/eventCrewInvitations';
+} from '@boardbuddy/shared/services/eventCrewInvitations';
 
 export function IncomingEventCrewInvitations({ onAccept }: { onAccept: (eventId: number) => void }) {
     const [invitations, setInvitations] = useState<EventCrewInvitation[]>([]);

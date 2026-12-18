@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { transferCrewCaptain } from '../services/crewPermissions';
-import { getApiErrorMessage } from '../lib/apiError';
+import { getApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
 
 interface Props { crewId: number; accountId: number; name: string; onTransferred: () => void }
 

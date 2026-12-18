@@ -82,6 +82,8 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       exclude: [...configDefaults.exclude, 'e2e/**'],
+      // Binds @boardbuddy/shared to the browser before any test imports a shared service.
+      setupFiles: ['src/platform.ts'],
       // Unit tests keep covering the event screens; the release flag itself is tested with vi.stubEnv.
       env: { VITE_EVENTS_ENABLED: 'true' },
       coverage: {
@@ -94,7 +96,6 @@ export default defineConfig(({ mode }) => {
         thresholds: {
           lines: 58,
           branches: 53,
-          'src/lib/axios.ts': { lines: 97, branches: 90 },
           'src/lib/naverOAuth.ts': { lines: 95, branches: 95 },
           'src/services/eventSave.ts': { lines: 60, branches: 60 },
         },

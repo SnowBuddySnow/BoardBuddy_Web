@@ -3,9 +3,9 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Notifications from './Notifications';
-import { getNotifications, markNotificationRead } from '../services/notifications';
+import { getNotifications, markNotificationRead } from '@boardbuddy/shared/services/notifications';
 
-vi.mock('../services/notifications', () => ({
+vi.mock('@boardbuddy/shared/services/notifications', () => ({
     getNotifications: vi.fn(),
     markNotificationRead: vi.fn(),
 }));

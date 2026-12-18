@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { getMemoHistory, type MemoRevision, type MemoSource } from '../services/seasonHouseMatrix';
+import { getMemoHistory, type MemoRevision, type MemoSource } from '@boardbuddy/shared/services/seasonHouseMatrix';
 
 export default function MemoHistory(source: MemoSource) {
   const [entries, setEntries] = useState<MemoRevision[] | null>(null);

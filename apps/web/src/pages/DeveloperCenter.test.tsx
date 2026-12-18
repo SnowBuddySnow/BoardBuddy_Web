@@ -3,7 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({ getDeveloperControls: vi.fn() }));
-vi.mock('../services/developerControls', () => api);
+vi.mock('@boardbuddy/shared/services/developerControls', () => api);
 vi.mock('../components/FeatureFlagSettings', () => ({ default: () => <div>flag-panel</div> }));
 vi.mock('../components/SignupPolicySettings', () => ({ default: () => <div>policy-panel</div> }));
 import DeveloperCenter from './DeveloperCenter';

@@ -3,15 +3,15 @@
 The backend owns the registry and operator state. Web reads only the public HTTP contract;
 it never reads MySQL. See the backend `docs/feature-flags.md` for defaults, API and lifecycle.
 
-`src/types/featureFlags.generated.ts` is copied from the backend's generated public contract.
+`packages/shared/src/types/featureFlags.generated.ts` is copied from the backend's generated public contract.
 There are initially no public RELEASE flags. Do not invent a placeholder production feature
 just to populate this list. OPS flags must never enter the public response or generated keys.
 
 For a new release:
 
 1. Register a concrete RELEASE and implement the server guard in the backend.
-2. Regenerate its contracts and copy `docs/contracts/feature-flags.generated.ts` here.
-3. Add the view's generated key to `src/navigation/featureFlags.ts`.
+2. Regenerate its contracts and copy `docs/contracts/feature-flags.generated.ts` to the path above.
+3. Add the view's generated key to `apps/web/src/navigation/featureFlags.ts`.
 4. App's common `FeatureFlagGate` blocks the screen while OFF. Desktop and bottom navigation
    use the same mapping through a `flag` field. Apply `isFlagVisible` to any additional links
    and gate parent-level data loading as needed.
@@ -49,7 +49,7 @@ removal also needs a source search. Missing retired keys evaluate as OFF in olde
 
 Developers enter **기능·운영 설정** from the desktop Developer section or mobile **내 정보**.
 The `developer_center` view first checks the server's developer-only inventory endpoint;
-a direct URL does not bypass authorization. The shared `src/navigation/developer.ts` registry
+a direct URL does not bypass authorization. The shared `apps/web/src/navigation/developer.ts` registry
 also groups user permissions, crew reviews, school catalogs and signup diagnostics.
 
 | Area | Controls | Change mechanism |

@@ -4,8 +4,8 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import FeatureFlagGate from './FeatureFlagGate';
 import { useFeatureFlagState } from '../hooks/useFeatureFlags';
-import { publicFlagKeys, type PublicFlagKey } from '../types/featureFlags.generated';
-import { createFeatureFlagStore } from '../lib/featureFlagStore';
+import { publicFlagKeys, type PublicFlagKey } from '@boardbuddy/shared/types/featureFlags.generated';
+import { createFeatureFlagStore } from '@boardbuddy/shared/lib/featureFlagStore';
 
 vi.mock('../hooks/useFeatureFlags', () => ({ useFeatureFlagState: vi.fn() }));
 

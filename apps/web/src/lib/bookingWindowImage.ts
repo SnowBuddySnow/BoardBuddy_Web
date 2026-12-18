@@ -1,5 +1,5 @@
-import { bookingWindowSummary, type BookingWindowCalendarModel } from './bookingWindowCalendar';
-import { parseStayDate } from './stayDate';
+import { bookingWindowSummary, type BookingWindowCalendarModel } from '@boardbuddy/shared/lib/bookingWindowCalendar';
+import { parseStayDate } from '@boardbuddy/shared/lib/stayDate';
 
 export const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일'];
 export const BOOKING_COLORS = { navy: '#162660', open: '#0f766e', close: '#be123c' } as const;

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, RefreshCw, ShieldCheck } from 'lucide-react';
 import { developerNavigation, type DeveloperDestination } from '../navigation/developer';
-import { getApiErrorStatus } from '../lib/apiError';
-import { getDeveloperControls, type DeveloperControls } from '../services/developerControls';
+import { getApiErrorStatus } from '@boardbuddy/shared/lib/apiError';
+import { getDeveloperControls, type DeveloperControls } from '@boardbuddy/shared/services/developerControls';
 import SignupPolicySettings from '../components/SignupPolicySettings';
 import FeatureFlagSettings from '../components/FeatureFlagSettings';
 import DeveloperDeploymentSettings from '../components/DeveloperDeploymentSettings';

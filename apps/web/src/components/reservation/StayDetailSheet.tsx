@@ -1,14 +1,14 @@
 import MemoHistory from '../MemoHistory';
 import { ParticipantGenderMark } from './participantGender';
 import { RoleCrown } from './RoleCrown';
-import type { CrewLeadRole } from '../../lib/rosterOrder';
+import type { CrewLeadRole } from '@boardbuddy/shared/lib/rosterOrder';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { CONCURRENT_EDIT_MESSAGE, getApiErrorMessage, getApiErrorStatus, userFacingMessage } from '../../lib/apiError';
+import { CONCURRENT_EDIT_MESSAGE, getApiErrorMessage, getApiErrorStatus, userFacingMessage } from '@boardbuddy/shared/lib/apiError';
 import { attachLightDismissFallback, closeDialog, openModalDialog } from '../../lib/dialog';
 import { formatPhoneNumber } from '../../lib/phoneSharing';
-import { settlementLabel } from '../../lib/settlement';
+import { settlementLabel } from '@boardbuddy/shared/lib/settlement';
 import { updateReservationManagement } from '../../services/crew';
-import { upsertStayCharge, type StayChargeStatus } from '../../services/seasonHouseMatrix';
+import { upsertStayCharge, type StayChargeStatus } from '@boardbuddy/shared/services/seasonHouseMatrix';
 
 /** A settlement the stay actually carries. Prepaid-pass stays have none. */
 export interface StaySettlement {

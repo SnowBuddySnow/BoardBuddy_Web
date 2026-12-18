@@ -1,5 +1,5 @@
 import { Crown } from 'lucide-react';
-import type { CrewLeadRole } from '../../lib/rosterOrder';
+import type { CrewLeadRole } from '@boardbuddy/shared/lib/rosterOrder';
 
 /** 크루장 gets a filled gold crown, 운영진 an outlined navy one. */
 export function RoleCrown({ role }: { role: CrewLeadRole | null }) {

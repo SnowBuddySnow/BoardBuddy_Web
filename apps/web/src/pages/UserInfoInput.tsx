@@ -4,7 +4,7 @@ import SignupSchoolEmailVerification, {
   type VerifiedSignupEmail,
 } from "../components/SignupSchoolEmailVerification";
 import { SchoolEmailInput } from "../components/SchoolEmailInput";
-import { getSignupPrefill, setSignupPrefill } from "../lib/signupPrefill";
+import { getSignupPrefill, setSignupPrefill } from "@boardbuddy/shared/lib/signupPrefill";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
@@ -17,7 +17,7 @@ import { Button } from "../components/Button";
 import { SchoolPicker } from "../components/SchoolPicker";
 import { TermsModal } from "../components/TermsModal";
 import { SIGNUP_TERMS } from "../content/signupTerms";
-import apiClient from "../lib/axios";
+import apiClient from "@boardbuddy/shared/lib/axios";
 import {
   clearTempAccessToken,
   getAccountId,
@@ -25,18 +25,18 @@ import {
   saveAccountId,
   saveAuthTokens,
   saveTempAccessToken,
-} from "../lib/session";
+} from "@boardbuddy/shared/lib/session";
 import {
   confirmPhoneVerification,
   requestPhoneVerification,
-} from "../services/phoneVerification";
+} from "@boardbuddy/shared/services/phoneVerification";
 import { getSchools, type SchoolOption } from "../services/schools";
-import { getApiErrorMessage, getApiErrorStatus } from "../lib/apiError";
+import { getApiErrorMessage, getApiErrorStatus } from "@boardbuddy/shared/lib/apiError";
 import { cachePhoneSharing, savePhoneSharing } from "../lib/phoneSharing";
 import { useFeedback } from "../components/feedback/feedbackContext";
 import { SCHOOL_EMAIL_AUTH_AVAILABLE } from "../config/features";
-import { getSignupPolicy, type SignupPolicy } from "../services/signupPolicy";
-import { getOnboardingStatus } from "../services/onboarding";
+import { getSignupPolicy, type SignupPolicy } from "@boardbuddy/shared/services/signupPolicy";
+import { getOnboardingStatus } from "@boardbuddy/shared/services/onboarding";
 import {
   clearNonMemberConversionIntent,
   getNonMemberConversionToken,
@@ -45,8 +45,8 @@ import {
 import {
   prefillNonMemberConversion,
   type NonMemberConversionPrefill,
-} from "../services/nonMemberEvent";
-import type { UserType } from "../types/api";
+} from "@boardbuddy/shared/services/nonMemberEvent";
+import type { UserType } from "@boardbuddy/shared/types/api";
 
 interface UserInfoInputProps {
   onBack: () => void;

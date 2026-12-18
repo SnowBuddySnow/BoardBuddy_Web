@@ -1,8 +1,8 @@
-import { getApiErrorMessage, userFacingMessage } from '../lib/apiError';
+import { getApiErrorMessage, userFacingMessage } from '@boardbuddy/shared/lib/apiError';
 import { useReservationAdmission } from '../hooks/useReservationAdmission';
 import ApplicationQueueNotice from '../components/ApplicationQueueNotice';
 import { RefreshCw, RotateCw } from 'lucide-react';
-import { parseStayDate, validStayKey, stayKey } from '../lib/stayDate';
+import { parseStayDate, validStayKey, stayKey } from '@boardbuddy/shared/lib/stayDate';
 import StayPolicyConsent from '../components/reservation/StayPolicyConsent';
 import SeasonPassCard from '../components/reservation/SeasonPassCard';
 import { useEffect, useRef, useState } from 'react';
@@ -14,11 +14,11 @@ import { useFeedback } from '../components/feedback/feedbackContext';
 import { Calendar } from '../components/Calendar';
 import { ReservationLayout } from '../components/reservation/ReservationLayout';
 import '../components/reservation/crew-calendar.css';
-import { getReservationSeason } from '../lib/reservationSeason';
-import { localDateKey, reservationOn, reservationState } from '../lib/personalCalendar';
+import { getReservationSeason } from '@boardbuddy/shared/lib/reservationSeason';
+import { localDateKey, reservationOn, reservationState } from '@boardbuddy/shared/lib/personalCalendar';
 import { getUserInfo } from '../services/user';
 import { getReservationDetail, getCrewInfo, getMyCrewCalendar, cancelReservation, applyForTeaching, withdrawFromTeaching } from '../services/crew';
-import type { MyReservation } from '../types/api';
+import type { MyReservation } from '@boardbuddy/shared/types/api';
 import AddToCalendar from '../components/AddToCalendar';
 import { stayEntry } from '../lib/calendarReminder';
 

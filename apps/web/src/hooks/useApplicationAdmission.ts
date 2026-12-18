@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import apiClient from '../lib/axios';
+import apiClient from '@boardbuddy/shared/lib/axios';
 import type { AxiosInstance } from 'axios';
-import { getApiErrorStatus } from '../lib/apiError';
-import type { ApiResponse } from '../types/api';
+import { getApiErrorStatus } from '@boardbuddy/shared/lib/apiError';
+import type { ApiResponse } from '@boardbuddy/shared/types/api';
 
 export interface AdmissionView {
     status: 'NONE' | 'WAITING' | 'ADMITTED' | 'LEFT' | 'EXPIRED';

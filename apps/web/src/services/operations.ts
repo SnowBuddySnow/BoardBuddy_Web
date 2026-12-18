@@ -1,7 +1,7 @@
-import apiClient from '../lib/axios';
-import { ApiResponse } from '../types/api';
+import apiClient from '@boardbuddy/shared/lib/axios';
+import { ApiResponse } from '@boardbuddy/shared/types/api';
 import { isDevMode } from './devMocks';
-import { getDevRoleOverride } from '../lib/session';
+import { getDevRoleOverride } from '@boardbuddy/shared/lib/session';
 
 export type OperationPermission =
   | 'CREW_MEMBERS_MANAGE'

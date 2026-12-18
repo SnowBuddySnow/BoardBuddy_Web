@@ -3,9 +3,9 @@ import {
   confirmSignupSchoolEmail,
   getSignupSchoolEmail,
   requestSignupSchoolEmail,
-} from "../services/schoolEmailVerification";
-import { getApiErrorMessage, getApiErrorStatus } from "../lib/apiError";
-import { getAccountId } from "../lib/session";
+} from "@boardbuddy/shared/services/schoolEmailVerification";
+import { getApiErrorMessage, getApiErrorStatus } from "@boardbuddy/shared/lib/apiError";
+import { getAccountId } from "@boardbuddy/shared/lib/session";
 
 export interface VerifiedSignupEmail {
   challengeId: string;

@@ -1,5 +1,5 @@
-import type { ApiResponse, ConsentConfigurationInput, Event } from '../types/api';
-import apiClient from '../lib/axios';
+import type { ApiResponse, ConsentConfigurationInput, Event } from '@boardbuddy/shared/types/api';
+import apiClient from '@boardbuddy/shared/lib/axios';
 import { isDevMode } from './devMocks';
 import {
     configureEventConsents, configureEventRefundPolicy, createEvent, updateEvent,

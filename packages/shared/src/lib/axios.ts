@@ -1,14 +1,17 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import {
     expireAuthSession,
+    getAuthSessionLineage,
     getAuthSessionRevision,
     getRefreshToken,
     getSignupToken,
     saveAuthTokens,
 } from './session';
+import { platform, publicApiBaseUrl } from '../platform';
 
+// The base URL is resolved per request (see the request interceptor) so the platform can be
+// configured after this module loads.
 const apiClient = axios.create({
-    baseURL: import.meta.env.VITE_API_BASE_URL,
     headers: { 'Content-Type': 'application/json' },
     withCredentials: true,
 });
@@ -22,6 +25,7 @@ interface AuthSessionSnapshot {
 type SessionRequest = InternalAxiosRequestConfig & {
     _authRetry?: boolean;
     _authSessionRevision?: number;
+    _authSessionLineage?: number;
 };
 
 const currentSession = (): AuthSessionSnapshot => ({
@@ -39,7 +43,7 @@ const sameSession = (left: AuthSessionSnapshot, right: AuthSessionSnapshot) => (
 const invalidateSession = (session: AuthSessionSnapshot) => {
     if (!sameSession(session, currentSession())) return;
     expireAuthSession();
-    if (window.location.pathname !== '/') window.location.href = '/';
+    platform().onSessionInvalidated();
 };
 
 let pendingRefresh: { session: AuthSessionSnapshot; promise: Promise<AuthSessionSnapshot> } | null = null;
@@ -53,7 +57,7 @@ const refreshSession = async (session: AuthSessionSnapshot): Promise<AuthSession
             code?: number;
             data?: { accessToken?: unknown; refreshToken?: unknown };
         }>(
-            `${import.meta.env.VITE_API_BASE_URL || '/api'}/auth/refresh`,
+            `${publicApiBaseUrl()}/auth/refresh`,
             {},
             {
                 headers: {
@@ -82,7 +86,7 @@ const refreshSession = async (session: AuthSessionSnapshot): Promise<AuthSession
         || typeof data?.refreshToken !== 'string' || !data.refreshToken.trim()) {
         throw new Error('Invalid refresh response format');
     }
-    saveAuthTokens(data.accessToken, data.refreshToken);
+    saveAuthTokens(data.accessToken, data.refreshToken, { rotation: true });
     return currentSession();
 };
 
@@ -95,8 +99,9 @@ const getRefreshedSession = (session: AuthSessionSnapshot) => {
         if (!sameSession(session, currentSession())) throw new axios.CanceledError('Authentication session changed');
         return refreshSession(session);
     };
-    const promise = typeof navigator !== 'undefined' && navigator.locks
-        ? navigator.locks.request('boardbuddy-token-refresh', run)
+    const host = platform();
+    const promise = host.withExclusiveLock
+        ? host.withExclusiveLock('boardbuddy-token-refresh', run)
         : Promise.resolve().then(run);
     const flight = { session, promise };
     pendingRefresh = flight;
@@ -134,6 +139,7 @@ const needsRefreshBeforeSending = (session: AuthSessionSnapshot, now = Date.now(
 };
 
 apiClient.interceptors.request.use(async (config: SessionRequest) => {
+    config.baseURL ??= platform().apiBaseUrl();
     let session = currentSession();
     // On app start with an expired token, the first screen fires several requests at once. Refresh once
     // before sending them instead of letting each fail with 401 and replay (#102). Explicit credentials
@@ -162,9 +168,10 @@ apiClient.interceptors.request.use(async (config: SessionRequest) => {
     }
     // Only the revision is attached to request configs: never copy the refresh
     // credential into a config that a page may log when handling an error.
-    config._authSessionRevision = session.accessToken
-        && config.headers.get('Authorization') === `Bearer ${session.accessToken}`
-        ? session.revision : undefined;
+    const ownSession = Boolean(session.accessToken)
+        && config.headers.get('Authorization') === `Bearer ${session.accessToken}`;
+    config._authSessionRevision = ownSession ? session.revision : undefined;
+    config._authSessionLineage = ownSession ? getAuthSessionLineage() : undefined;
     return config;
 });
 
@@ -175,7 +182,23 @@ apiClient.interceptors.response.use(
         const body = error.response?.data as { code?: number; message?: unknown } | undefined;
         const expired = error.response?.status === 401
             && (body?.code === 401 || (typeof body?.message === 'string' && body.message.includes('만료된 JWT 토큰')));
-        const session = currentSession();
+        let session = currentSession();
+        if (expired && request && !request._authRetry && session.accessToken && session.refreshToken
+            && request._authSessionRevision !== undefined && request._authSessionRevision !== session.revision
+            && request._authSessionLineage === getAuthSessionLineage()) {
+            // This request was sent before another request rotated the same sign-in's tokens (for
+            // example a screen loading several resources at once). Replay it once with the new token
+            // instead of failing the screen.
+            request._authRetry = true;
+            if (pendingRefresh && sameSession(pendingRefresh.session, session)) {
+                session = await pendingRefresh.promise;
+                if (!sameSession(session, currentSession())) throw new axios.CanceledError('Authentication session changed');
+            }
+            request.headers.Authorization = `Bearer ${session.accessToken}`;
+            request._authSessionRevision = session.revision;
+            request._authSessionLineage = getAuthSessionLineage();
+            return apiClient(request);
+        }
         if (!expired || !request || !session.accessToken
             || request._authSessionRevision !== session.revision
             || request.headers.get('Authorization') !== `Bearer ${session.accessToken}`) throw error;
@@ -193,6 +216,7 @@ apiClient.interceptors.response.use(
         }
         request.headers.Authorization = `Bearer ${refreshed.accessToken}`;
         request._authSessionRevision = refreshed.revision;
+        request._authSessionLineage = getAuthSessionLineage();
         return apiClient(request);
     },
 );

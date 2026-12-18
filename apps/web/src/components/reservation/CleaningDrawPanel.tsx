@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { openModalDialog } from '../../lib/dialog';
-import { getApiErrorMessage } from '../../lib/apiError';
-import { confirmCleaningDraw, getCleaningDay, previewCleaningDraw, type CleaningDay, type CleaningDraw } from '../../services/cleaningDraw';
+import { getApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
+import { confirmCleaningDraw, getCleaningDay, previewCleaningDraw, type CleaningDay, type CleaningDraw } from '@boardbuddy/shared/services/cleaningDraw';
 
 export default function CleaningDrawPanel({ crewId, initialDate, onClose }: { crewId: number; initialDate: string; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);

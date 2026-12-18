@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { getApiErrorMessage, getApiErrorStatus } from '../../lib/apiError';
-import { participantStatusLabel } from '../../constants/displayLabels';
+import { getApiErrorMessage, getApiErrorStatus } from '@boardbuddy/shared/lib/apiError';
+import { participantStatusLabel } from '@boardbuddy/shared/constants/displayLabels';
 import { applyAllocation, configureGroupize, createSubevents, getGroupize, previewAllocation,
-    type AllocationPlan, type GroupizeState, type Placement } from '../../services/groupize';
+    type AllocationPlan, type GroupizeState, type Placement } from '@boardbuddy/shared/services/groupize';
 
 interface Props { eventId: number; onOpenEvent: (id: number) => void; onChanged?: () => void }
 

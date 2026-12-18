@@ -3,7 +3,7 @@ import { m } from 'motion/react';
 import { cn } from '../lib/utils';
 import { springSnappy, tapPress } from '../lib/motion';
 import { useFeatureFlags } from '../hooks/useFeatureFlags';
-import { isFlagVisible } from '../lib/featureFlagStore';
+import { isFlagVisible } from '@boardbuddy/shared/lib/featureFlagStore';
 import { viewFeatureFlags } from '../navigation/featureFlags';
 import { tabViews } from '../navigation/routes';
 

@@ -19,7 +19,7 @@ import type {
     ConsentConfigurationInput,
     ConsentItemInput,
     ConsentResponseType,
-} from '../../types/api';
+} from '@boardbuddy/shared/types/api';
 import { EventConsentPreview } from './EventConsentPreview';
 
 interface EventConsentEditorProps {

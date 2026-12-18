@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Clock3, RefreshCw, ToggleLeft } from 'lucide-react';
-import { getApiErrorStatus } from '../lib/apiError';
-import { changeOperatorFlag, getFlagAuditLogs, getOperatorFlags, type FlagAudit, type OperatorFlag } from '../services/developerControls';
+import { getApiErrorStatus } from '@boardbuddy/shared/lib/apiError';
+import { changeOperatorFlag, getFlagAuditLogs, getOperatorFlags, type FlagAudit, type OperatorFlag } from '@boardbuddy/shared/services/developerControls';
 
 const descriptions: Record<string, { title: string; detail: string }> = {
     'sms-verification': { title: '인증 문자 전송', detail: 'OFF이면 새 인증 문자를 보내지 않습니다. 기존 인증 내역은 유지됩니다.' },

@@ -1,5 +1,4 @@
-// Platform-neutral code shared by apps/web and apps/mobile.
-// Phase 2 moves API types, the HTTP client factory, services and domain logic here.
-// Keep this package free of DOM, Vite (`import.meta.env`) and React Native imports;
-// platform specifics are injected by each app.
-export {};
+// Platform-neutral code shared by apps/web and apps/mobile. Import modules by path,
+// for example `@boardbuddy/shared/services/seasonStays`; this entry exposes the platform binding.
+export { configurePlatform, platform, publicApiBaseUrl } from './platform';
+export type { Platform, PlatformStorage } from './platform';

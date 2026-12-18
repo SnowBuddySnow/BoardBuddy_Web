@@ -4,8 +4,8 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { LazyMotion, domMax } from "motion/react";
 const api = vi.hoisted(() => ({ pass: vi.fn(), history: vi.fn() }));
-vi.mock("../../services/seasonStays", () => ({ getSeasonPass: api.pass, getMemberStayHistory: api.history }));
-vi.mock("../../lib/session", () => ({ getAccountId: () => "41" }));
+vi.mock("@boardbuddy/shared/services/seasonStays", () => ({ getSeasonPass: api.pass, getMemberStayHistory: api.history }));
+vi.mock("@boardbuddy/shared/lib/session", () => ({ getAccountId: () => "41" }));
 import SeasonPassCard from "./SeasonPassCard";
 
 let root: ReturnType<typeof createRoot>, container: HTMLDivElement;

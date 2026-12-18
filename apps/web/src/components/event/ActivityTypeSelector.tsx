@@ -1,4 +1,4 @@
-import { EVENT_ACTIVITY_OPTIONS, EventActivityType } from '../../constants/eventActivity';
+import { EVENT_ACTIVITY_OPTIONS, EventActivityType } from '@boardbuddy/shared/constants/eventActivity';
 
 interface ActivityTypeSelectorProps {
     value: EventActivityType;

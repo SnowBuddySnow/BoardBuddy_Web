@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { CalendarDays, MapPin, Users } from 'lucide-react';
 import boardBuddyLogo from '../assets/boardbuddy-logo.svg';
 import { Button } from '../components/Button';
-import { formatEventDateTime } from '../lib/eventDateTime';
-import { listPublicEvents, type PublicEventListing } from '../services/publicEvents';
+import { formatEventDateTime } from '@boardbuddy/shared/lib/eventDateTime';
+import { listPublicEvents, type PublicEventListing } from '@boardbuddy/shared/services/publicEvents';
 
 const stateLabels = { OPEN: '신청 가능', UPCOMING: '신청 예정', FULL: '정원 마감', CLOSED: '신청 마감' };
 

@@ -1,0 +1,50 @@
+/**
+ * Platform services injected by each app. Shared code never touches `window`, `localStorage`,
+ * `import.meta.env` or React Native APIs directly; it goes through {@link platform}.
+ *
+ * Web wires these to the browser (apps/web/src/platform.ts). Mobile will back `storage` with an
+ * in-memory cache hydrated from expo-secure-store before the first render, so reads stay synchronous.
+ */
+export interface PlatformStorage {
+    getItem(key: string): string | null;
+    setItem(key: string, value: string): void;
+    removeItem(key: string): void;
+}
+
+export interface Platform {
+    /** Persistent synchronous key-value storage for session credentials and small preferences. */
+    storage: PlatformStorage;
+    /** Configured API base URL (for example `https://api.boardbuddy.kr/api`). Read on every request. */
+    apiBaseUrl(): string | undefined;
+    /** Development build: enables dev-only overrides. */
+    isDev(): boolean;
+    /** Called after an expired session's credentials were cleared, so the UI can show sign-in. */
+    onSessionExpired(): void;
+    /** Called when the refresh credential was rejected. Web returns to the start page. */
+    onSessionInvalidated(): void;
+    /**
+     * Runs a token refresh exclusively across every context sharing {@link storage}
+     * (web: all tabs, via Web Locks). Omit when the platform has a single context.
+     */
+    withExclusiveLock?<T>(name: string, run: () => T | Promise<T>): Promise<T>;
+}
+
+// Kept on globalThis so the binding survives module re-evaluation (vi.resetModules, HMR).
+const KEY = Symbol.for('@boardbuddy/shared/platform');
+type Holder = { [KEY]?: Platform };
+
+/** Call once at startup, before any shared service runs. Later calls replace the platform (tests). */
+export function configurePlatform(next: Platform): void {
+    (globalThis as Holder)[KEY] = next;
+}
+
+export function platform(): Platform {
+    const configured = (globalThis as Holder)[KEY];
+    if (!configured) {
+        throw new Error('@boardbuddy/shared: configurePlatform() must be called before using shared services');
+    }
+    return configured;
+}
+
+/** Base URL for clients that bypass the session client. Falls back to the same-origin `/api` proxy. */
+export const publicApiBaseUrl = (): string => (platform().apiBaseUrl() || '/api').replace(/\/$/, '');

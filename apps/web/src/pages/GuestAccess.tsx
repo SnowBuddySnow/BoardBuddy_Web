@@ -12,8 +12,8 @@ import {
     type GuestDestination,
 } from '../lib/guestInvitation';
 import { redeemGuestInvitation } from '../services/guestInvitation';
-import { previewGuestInvitation } from '../services/seasonGuest';
-import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
+import { previewGuestInvitation } from '@boardbuddy/shared/services/seasonGuest';
+import { getApiErrorMessage, getApiErrorStatus } from '@boardbuddy/shared/lib/apiError';
 
 interface GuestAccessProps {
     onBack: () => void;

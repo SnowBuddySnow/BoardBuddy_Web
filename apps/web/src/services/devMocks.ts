@@ -14,8 +14,8 @@ import {
     ParticipantConsentState,
     ManagerConsentResponseSheet,
     UserDetail,
-} from '../types/api';
-import { getDevCrewOverride, getDevEventDataMode, getDevRoleOverride, getDevSchoolOverride, hasDevOverride } from '../lib/session';
+} from '@boardbuddy/shared/types/api';
+import { getDevCrewOverride, getDevEventDataMode, getDevRoleOverride, getDevSchoolOverride, hasDevOverride } from '@boardbuddy/shared/lib/session';
 import type { CreateEventPayload, UpdateEventPayload } from './event';
 
 const now = () => new Date().toISOString();

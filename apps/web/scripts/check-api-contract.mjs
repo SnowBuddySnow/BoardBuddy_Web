@@ -4,6 +4,8 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+// Client calls live in the web app and in the platform-neutral services of @boardbuddy/shared.
+const sourceRoots = [path.join(root, 'src'), fileURLToPath(new URL('../../../packages/shared/src', import.meta.url))];
 const canonical = value => value.split('?')[0].replace(/\$\{[^}]+\}/g, '{}').replace(/\{[^}]*\}/g, '{}');
 const snapshotPath = createRequire(import.meta.url).resolve('@boardbuddy/contracts/backend-routes.json');
 const snapshot = JSON.parse(readFileSync(snapshotPath, 'utf8'));
@@ -19,7 +21,7 @@ const files = directory => readdirSync(directory, { withFileTypes: true }).flatM
 });
 let checked = 0;
 const missing = [];
-for (const file of files(path.join(root, 'src'))) {
+for (const file of sourceRoots.flatMap(files)) {
     const source = readFileSync(file, 'utf8');
     const calls = /apiClient\.(get|post|put|patch|delete)\s*(?:<[^;\n()]*>)?\s*\(\s*(['"`])([^'"`]+)\2/g;
     for (const match of source.matchAll(calls)) {

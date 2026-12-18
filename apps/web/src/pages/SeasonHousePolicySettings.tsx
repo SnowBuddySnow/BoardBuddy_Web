@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { PolicyVersionAdvance } from '../lib/seasonHouseSettingsState';
 import { ReservationLayout } from '../components/reservation/ReservationLayout';
-import { getApiErrorMessage } from '../lib/apiError';
-import { kstWallLabel } from '../lib/stayDate';
+import { getApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
+import { kstWallLabel } from '@boardbuddy/shared/lib/stayDate';
 import { BookingWindowCalendar } from '../components/reservation/BookingWindowCalendar';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { SaveBar } from '../components/SaveBar';
 import { useFeatureFlags } from '../hooks/useFeatureFlags';
-import type { CutoffRule } from '../lib/bookingWindowCalendar';
-import { getSeasonHousePolicy, previewSeasonHousePolicy, updateSeasonHousePolicy, type CancelCutoffMode, type DayOfWeek, type GuestApprovalMode, type LateApplicationApprovalMode, type PolicyPreview, type PolicyWindow, type SeasonHousePolicyView, type UpdatePolicyPayload } from '../services/seasonHouseMatrix';
+import type { CutoffRule } from '@boardbuddy/shared/lib/bookingWindowCalendar';
+import { getSeasonHousePolicy, previewSeasonHousePolicy, updateSeasonHousePolicy, type CancelCutoffMode, type DayOfWeek, type GuestApprovalMode, type LateApplicationApprovalMode, type PolicyPreview, type PolicyWindow, type SeasonHousePolicyView, type UpdatePolicyPayload } from '@boardbuddy/shared/services/seasonHouseMatrix';
 
 const DAYS: DayOfWeek[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 const DAY_LABELS = ['월', '화', '수', '목', '금', '토', '일'];

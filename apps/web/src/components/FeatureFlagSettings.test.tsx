@@ -3,7 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({ getOperatorFlags: vi.fn(), changeOperatorFlag: vi.fn(), getFlagAuditLogs: vi.fn() }));
-vi.mock('../services/developerControls', () => api);
+vi.mock('@boardbuddy/shared/services/developerControls', () => api);
 import FeatureFlagSettings from './FeatureFlagSettings';
 
 const active = (enabled = true) => ({ key: 'sms-verification', enabled, source: 'ROW', lastChange: null,

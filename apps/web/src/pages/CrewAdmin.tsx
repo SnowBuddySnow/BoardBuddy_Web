@@ -1,6 +1,6 @@
 import { overlayMotion, dialogMotion } from '../lib/motion';
 import { m, AnimatePresence } from 'motion/react';
-import { getApiErrorMessage, getRawApiErrorMessage, userFacingMessage } from '../lib/apiError';
+import { getApiErrorMessage, getRawApiErrorMessage, userFacingMessage } from '@boardbuddy/shared/lib/apiError';
 import {
     CheckCircle2,
     ChevronLeftIcon,
@@ -23,7 +23,7 @@ import {
     type AdminCrew,
     type AdminCrewData,
     type AdminSchool,
-} from '../services/crewAdmin';
+} from '@boardbuddy/shared/services/crewAdmin';
 
 interface CrewAdminProps {
     onBack: () => void;

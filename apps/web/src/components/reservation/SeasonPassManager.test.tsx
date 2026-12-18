@@ -9,7 +9,7 @@ const api = vi.hoisted(() => ({
   history: vi.fn(),
   save: vi.fn(),
 }));
-vi.mock("../../services/seasonStays", () => ({
+vi.mock("@boardbuddy/shared/services/seasonStays", () => ({
   listSeasonPassMembers: api.list,
   assignSeasonPasses: api.assign,
   getSeasonPass: api.get,

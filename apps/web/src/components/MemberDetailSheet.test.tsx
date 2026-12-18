@@ -5,9 +5,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({
   pass: vi.fn(), history: vi.fn(), unpaid: vi.fn(), notes: vi.fn(), addNote: vi.fn(), day: vi.fn(),
 }));
-vi.mock('../services/seasonStays', () => ({ getSeasonPass: api.pass, getMemberStayHistory: api.history }));
+vi.mock('@boardbuddy/shared/services/seasonStays', () => ({ getSeasonPass: api.pass, getMemberStayHistory: api.history }));
 vi.mock('../services/operations', () => ({ getMemberUnpaidCount: api.unpaid }));
-vi.mock('../services/seasonHouseMatrix', () => ({ listMemberManagerNotes: api.notes, addMemberManagerNote: api.addNote, managerCancelOverride: vi.fn() }));
+vi.mock('@boardbuddy/shared/services/seasonHouseMatrix', () => ({ listMemberManagerNotes: api.notes, addMemberManagerNote: api.addNote, managerCancelOverride: vi.fn() }));
 vi.mock('../services/crew', () => ({ getReservationDetail: api.day, deleteReservation: vi.fn() }));
 vi.mock('./reservation/SeasonPassEditor', () => ({ default: () => <p>이용권 편집기</p> }));
 vi.mock('./reservation/StayDetailSheet', () => ({ default: (props: { reservationId: number; date: string; status: string }) => <p data-testid="stay">{props.reservationId} {props.date} {props.status}</p> }));

@@ -2,7 +2,7 @@ import { GroupizePanel } from '../components/event/GroupizePanel';
 import { EventCrewCollaborationPanel } from '../components/event/EventCrewCollaborationPanel';
 import { EventFamilyLinks } from '../components/event/EventFamilyLinks';
 import { useState, useEffect, useCallback } from 'react';
-import { formatEventDateTime } from '../lib/eventDateTime';
+import { formatEventDateTime } from '@boardbuddy/shared/lib/eventDateTime';
 import { Button } from '../components/Button';
 import {
     getEventChatAccess,
@@ -18,9 +18,9 @@ import {
     updateNonMemberParticipantManagement,
     updateNonMemberParticipantStatus,
     type UnifiedRosterParticipant,
-} from '../services/nonMemberEvent';
+} from '@boardbuddy/shared/services/nonMemberEvent';
 import { buildPublicEventUrl } from '../lib/nonMemberConversion';
-import { Event, EventChatAccess, EventParticipant, PaymentStatus } from '../types/api';
+import { Event, EventChatAccess, EventParticipant, PaymentStatus } from '@boardbuddy/shared/types/api';
 import {
     ChevronLeft,
     Play,
@@ -35,7 +35,7 @@ import {
     UserCheck,
 } from 'lucide-react';
 import { PlanningModeBadge } from '../components/event/PlanningModeBadge';
-import { eventStatusLabel, joinPolicyLabel, participantStatusLabel } from '../constants/displayLabels';
+import { eventStatusLabel, joinPolicyLabel, participantStatusLabel } from '@boardbuddy/shared/constants/displayLabels';
 import { ManagerConsentResponseSheet } from '../components/event/ManagerConsentResponseSheet';
 import { LoadingState } from '../components/LoadState';
 

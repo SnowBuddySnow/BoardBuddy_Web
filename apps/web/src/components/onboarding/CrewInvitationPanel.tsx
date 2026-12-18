@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Copy, Link2 } from 'lucide-react';
 import { Button } from '../Button';
-import { createCrewInvitation, listCrewInvitations, revokeCrewInvitation, type CrewInvitation } from '../../services/onboarding';
+import { createCrewInvitation, listCrewInvitations, revokeCrewInvitation, type CrewInvitation } from '@boardbuddy/shared/services/onboarding';
 import { crewInvitationUrl } from '../../lib/onboardingIntent';
-import { parseEventDateTime } from '../../lib/eventDateTime';
-import { getApiErrorMessage } from '../../lib/apiError';
+import { parseEventDateTime } from '@boardbuddy/shared/lib/eventDateTime';
+import { getApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
 const expiry = (value: string) => parseEventDateTime(value)?.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' }) || '만료 시간 확인 필요';
 export function CrewInvitationPanel({ crewId }: { crewId: number }) {
     const loadRevision = useRef(0);

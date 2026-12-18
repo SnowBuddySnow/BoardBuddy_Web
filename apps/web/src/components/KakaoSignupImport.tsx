@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import apiClient from "../lib/axios";
+import apiClient from "@boardbuddy/shared/lib/axios";
 import {
   getAccountId,
   getAuthSessionRevision,
   saveTempAccessToken,
-} from "../lib/session";
-import { setSignupPrefill, type SignupPrefill } from "../lib/signupPrefill";
+} from "@boardbuddy/shared/lib/session";
+import { setSignupPrefill, type SignupPrefill } from "@boardbuddy/shared/lib/signupPrefill";
 
 export default function KakaoSignupImport({
   scopes,

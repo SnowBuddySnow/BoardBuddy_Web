@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { getApiErrorMessage, getApiErrorStatus } from '../lib/apiError';
-import { getSignupPolicy, updateSignupPolicy, type SignupPolicy, type SignupPolicySetting } from '../services/signupPolicy';
+import { getApiErrorMessage, getApiErrorStatus } from '@boardbuddy/shared/lib/apiError';
+import { getSignupPolicy, updateSignupPolicy, type SignupPolicy, type SignupPolicySetting } from '@boardbuddy/shared/services/signupPolicy';
 
 const types = [
     { type: 'REGULAR', label: '일반회원', key: 'regularEnabled' },

@@ -1,6 +1,6 @@
-import { PASS_KINDS } from '../../lib/passChange';
+import { PASS_KINDS } from '@boardbuddy/shared/lib/passChange';
 
-import { draftForKind, type PassDraft } from "../../lib/passDraft";
+import { draftForKind, type PassDraft } from "@boardbuddy/shared/lib/passDraft";
 
 export default function PassFields({ value, onChange, disabled = false, paygNightFeeKrw }: { value: PassDraft; onChange: (draft: PassDraft) => void; disabled?: boolean; paygNightFeeKrw?: number }) {
   return <fieldset disabled={disabled} className="min-w-0 space-y-3">

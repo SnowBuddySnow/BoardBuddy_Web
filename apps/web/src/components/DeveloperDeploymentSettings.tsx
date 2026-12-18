@@ -1,6 +1,6 @@
 import { SCHOOL_EMAIL_AUTH_AVAILABLE } from '../config/features';
 import { eventsEnabled, SEASON_HOUSE_RESERVATIONS_ENABLED } from '../constants/operatingSeason';
-import type { DeploymentSettings } from '../services/developerControls';
+import type { DeploymentSettings } from '@boardbuddy/shared/services/developerControls';
 
 const backendControls: { key: keyof DeploymentSettings; title: string; source: string; detail: string }[] = [
     { key: 'seasonHouseReservations', title: '시즌방 API 접근', source: 'SEASON_HOUSE_RESERVATIONS_ENABLED', detail: '시즌방·예약 API의 전체 접근을 제어하는 기존 배포 설정입니다.' },

@@ -1,12 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
-import { formatEventDateTime, formatEventDateTimeInput, getEventRegistrationLabel, getEventRegistrationState, isEventRegistrationAvailable } from '../lib/eventDateTime';
+import { formatEventDateTime, formatEventDateTimeInput, getEventRegistrationLabel, getEventRegistrationState, isEventRegistrationAvailable } from '@boardbuddy/shared/lib/eventDateTime';
 import { Button } from '../components/Button';
 import { listParties } from '../services/event';
-import { Event } from '../types/api';
+import { Event } from '@boardbuddy/shared/types/api';
 import { ChevronLeft, Calendar, MapPin, Users, Sparkles, AlertCircle } from 'lucide-react';
 import SearchField from '../components/SearchField';
 import { PlanningModeBadge } from '../components/event/PlanningModeBadge';
-import { getEventActivityLabel, EVENT_ACTIVITY_OPTIONS } from '../constants/eventActivity';
+import { getEventActivityLabel, EVENT_ACTIVITY_OPTIONS } from '@boardbuddy/shared/constants/eventActivity';
 import { LoadingState } from '../components/LoadState';
 
 interface PartiesProps {

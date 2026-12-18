@@ -7,8 +7,8 @@ import {
     revokeGuestInvitation,
     type GuestInvitationRecord,
 } from '../../services/guestInvitation';
-import { getApiErrorMessage } from '../../lib/apiError';
-import { parseEventDateTime } from '../../lib/eventDateTime';
+import { getApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
+import { parseEventDateTime } from '@boardbuddy/shared/lib/eventDateTime';
 
 interface GuestInviteShareCardProps {
     destination: GuestDestination;

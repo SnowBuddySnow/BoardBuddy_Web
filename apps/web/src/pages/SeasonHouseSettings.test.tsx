@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
   createSeasonHouseForCrew: vi.fn(),
 }));
 
-vi.mock('../services/seasonHouseMatrix', () => ({ getSeasonHousePolicy: mocks.getPolicy, updateSeasonHousePolicy: mocks.savePolicy, previewSeasonHousePolicy: mocks.previewPolicy }));
+vi.mock('@boardbuddy/shared/services/seasonHouseMatrix', () => ({ getSeasonHousePolicy: mocks.getPolicy, updateSeasonHousePolicy: mocks.savePolicy, previewSeasonHousePolicy: mocks.previewPolicy }));
 
 vi.mock('../services/user', () => ({ getUserInfo: mocks.getUserInfo }));
 vi.mock('../services/seasonHouse', async (importOriginal) => {

@@ -3,9 +3,9 @@ import { m } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Clock3, Eye, Info, ShieldCheck, X } from 'lucide-react';
-import type { ConsentItemInput } from '../../types/api';
+import type { ConsentItemInput } from '@boardbuddy/shared/types/api';
 import { ConsentResponseField } from './ConsentResponseField';
-import { isConsentItemComplete, type ConsentDraft } from '../../lib/consentResponse';
+import { isConsentItemComplete, type ConsentDraft } from '@boardbuddy/shared/lib/consentResponse';
 
 interface EventConsentPreviewProps {
     items: ConsentItemInput[];

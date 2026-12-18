@@ -3,12 +3,12 @@ import { Download, LogOut, Trash2, UserMinus } from 'lucide-react';
 import { ReservationLayout } from '../components/reservation/ReservationLayout';
 import { getUserInfo, deleteAccount, downloadPersonalData } from '../services/user';
 import { leaveCrew } from '../services/crew';
-import { UserDetail } from '../types/api';
-import { clearAuthSession } from '../lib/session';
+import { UserDetail } from '@boardbuddy/shared/types/api';
+import { clearAuthSession } from '@boardbuddy/shared/lib/session';
 import { signOut } from '../services/auth';
-import { isCrewCaptainRole } from '../constants/crewRole';
+import { isCrewCaptainRole } from '@boardbuddy/shared/constants/crewRole';
 import { SCHOOL_EMAIL_AUTH_AVAILABLE } from '../config/features';
-import { getRawApiErrorMessage } from '../lib/apiError';
+import { getRawApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
 import { cachedPhoneSharing, savePhoneSharing, syncPhoneSharing, type PhoneSharingPreference } from '../lib/phoneSharing';
 
 interface AccountInfoProps {

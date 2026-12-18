@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
-import { formatEventDateTime } from '../lib/eventDateTime';
+import { formatEventDateTime } from '@boardbuddy/shared/lib/eventDateTime';
 import { Button } from '../components/Button';
 import { listParties } from '../services/event';
-import { Event } from '../types/api';
-import { getEventActivityLabel } from '../constants/eventActivity';
+import { Event } from '@boardbuddy/shared/types/api';
+import { getEventActivityLabel } from '@boardbuddy/shared/constants/eventActivity';
 import { ChevronLeft, Calendar, MapPin, Users, Heart } from 'lucide-react';
 import { LoadingState } from '../components/LoadState';
 

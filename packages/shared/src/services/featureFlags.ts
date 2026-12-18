@@ -1,9 +1,10 @@
+import { publicApiBaseUrl } from '../platform';
 import type { PublicFlags } from '../types/featureFlags.generated';
 import { publicFlagKeys } from '../types/featureFlags.generated';
 
 /** Public flag requests must not refresh credentials or depend on the user's session. */
 export async function getPublicFeatureFlags(): Promise<PublicFlags> {
-    const base = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
+    const base = publicApiBaseUrl();
     // AbortSignal.timeout is unavailable in older Safari. Keep the same deadline
     // with AbortController, including response-body reads, and always clear it.
     const controller = new AbortController();

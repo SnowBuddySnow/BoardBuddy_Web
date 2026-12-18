@@ -1,6 +1,6 @@
-import apiClient from '../lib/axios';
-import { admissionHeaders } from '../lib/admissionTicket';
-import { getSignupToken } from '../lib/session';
+import apiClient from '@boardbuddy/shared/lib/axios';
+import { admissionHeaders } from '@boardbuddy/shared/lib/admissionTicket';
+import { getSignupToken } from '@boardbuddy/shared/lib/session';
 import {
     ApiResponse,
     ConsentConfiguration,
@@ -19,7 +19,7 @@ import {
     ParticipantStatus,
     PaymentStatus,
     VisibilityType,
-} from '../types/api';
+} from '@boardbuddy/shared/types/api';
 import {
     createDevEvent,
     deleteDevEvent,

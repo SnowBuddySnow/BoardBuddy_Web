@@ -2,8 +2,8 @@ import { ChevronLeftIcon, SearchIcon, UserIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "../components/Button";
 import { getCrewManagers, getCrewMembers, promoteMember, demoteManager } from "../services/crew";
-import { CrewMember } from "../types/api";
-import { isCrewCaptainRole } from "../constants/crewRole";
+import { CrewMember } from "@boardbuddy/shared/types/api";
+import { isCrewCaptainRole } from "@boardbuddy/shared/constants/crewRole";
 import { ErrorState, LoadingState } from "../components/LoadState";
 
 interface PromoteProps {

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { ROSTER_SORTS, type RosterSort } from '../../lib/rosterOrder';
+import { ROSTER_SORTS, type RosterSort } from '@boardbuddy/shared/lib/rosterOrder';
 import { ParticipantGenderToggle } from './participantGender';
 
 const MENU_WIDTH = 208;

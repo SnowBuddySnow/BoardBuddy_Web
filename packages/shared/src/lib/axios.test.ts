@@ -66,6 +66,45 @@ describe('session recovery (synthetic adapters only; no network or real credenti
         }));
     });
 
+    it('replays a request whose 401 arrives after another request already rotated the same sign-in', async () => {
+        refresh.mockResolvedValue(tokens());
+        const late = deferred<void>();
+        const seen: string[] = [];
+        install(async config => {
+            const auth = String(config.headers.Authorization);
+            seen.push(`${config.url} ${auth}`);
+            if (config.url === '/events/2' && auth === 'Bearer synthetic-old-access') {
+                // B's original 401 is delayed until A has refreshed and succeeded.
+                await late.promise;
+                throw httpError(config);
+            }
+            if (auth === 'Bearer synthetic-old-access') throw httpError(config);
+            return success(config);
+        });
+        const second = client.get('/events/2');
+        await expect(client.get('/events/1')).resolves.toBeTruthy();
+        expect(refresh).toHaveBeenCalledOnce();
+        late.resolve();
+        await expect(second).resolves.toBeTruthy();
+        expect(refresh).toHaveBeenCalledOnce();
+        expect(seen.at(-1)).toBe('/events/2 Bearer synthetic-new-access');
+    });
+
+    it('still refuses to replay a late 401 that belongs to an earlier sign-in', async () => {
+        const late = deferred<void>();
+        install(async config => {
+            await late.promise;
+            throw httpError(config);
+        });
+        const stale = client.get('/events/9');
+        await vi.waitFor(() => expect(session.getAccessToken()).toBe('synthetic-old-access'));
+        session.saveAuthTokens('synthetic-other-access', 'synthetic-other-refresh');
+        late.resolve();
+        await expect(stale).rejects.toBeTruthy();
+        expect(session.getAccessToken()).toBe('synthetic-other-access');
+        expect(refresh).not.toHaveBeenCalled();
+    });
+
     it('limits every queued request to one auth replay when the renewed token is also rejected', async () => {
         const gate = deferred<ReturnType<typeof tokens>>();
         refresh.mockReturnValueOnce(gate.promise).mockResolvedValue(tokens('synthetic-another-access'));

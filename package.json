@@ -6,10 +6,10 @@
   "scripts": {
     "dev": "pnpm --filter @boardbuddy/web run dev",
     "build": "pnpm --filter @boardbuddy/web run build",
-    "test": "pnpm --filter @boardbuddy/web run test",
-    "test:coverage": "pnpm --filter @boardbuddy/web run test:coverage",
+    "test": "pnpm -r --if-present run test",
+    "test:coverage": "pnpm -r --if-present run test:coverage",
     "typecheck": "pnpm -r --if-present run typecheck",
-    "lint": "pnpm --filter @boardbuddy/web run lint",
+    "lint": "pnpm -r --if-present run lint",
     "check:contracts": "pnpm --filter @boardbuddy/web run check:contracts",
     "test:browser": "pnpm --filter @boardbuddy/web run test:browser",
     "test:browser:extended": "pnpm --filter @boardbuddy/web run test:browser:extended",

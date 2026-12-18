@@ -1,8 +1,8 @@
-import axios from 'axios';
+import { createPublicApiClient } from '../lib/publicApiClient';
 import type { ApiResponse, ReservationResultResponse, ReservationDayAvailability } from '../types/api';
 
 // Public guest credentials never enter account refresh/logout interceptors or browser storage.
-export const guestClient = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL || '/api', timeout: 15_000 });
+export const guestClient = createPublicApiClient({ timeout: 15_000 });
 export interface GuestPreview { targetType: 'SEASON' | 'EVENT'; crewName: string | null; perNightFeeKrw: number | null; expiresAt: string }
 export interface GuestVerification { bookingToken: string; name: string; expiresAt: string }
 export interface GuestReceipt { date: string; reservationCode: string; status: string; waitlistPosition: number | null }
