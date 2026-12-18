@@ -4,3 +4,8 @@ packages:
 
 allowBuilds:
   esbuild: true
+
+overrides:
+  # react-native 0.88's CLI plugin expects the matching metro-config; without this pnpm
+  # auto-installs the newest (0.89) as its peer. Keep in step with react-native in apps/mobile.
+  '@react-native/metro-config': 0.88.2

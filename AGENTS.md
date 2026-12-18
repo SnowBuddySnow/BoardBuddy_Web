@@ -20,11 +20,14 @@ repository.
 
 ## Workspace layout
 
-This repository is a pnpm workspace. The web client lives in `apps/web`, the backend route
-snapshot in `packages/contracts`, and platform-neutral code for web and mobile in
-`packages/shared`. Run commands from the repository root (`test`, `test:coverage`, `typecheck` and
-`lint` run in every package; other root scripts forward to `@boardbuddy/web`). Keep
-`packages/shared` free of DOM, `import.meta.env` and React Native imports; platform services are
-injected through `configurePlatform()` (web binding: `apps/web/src/platform.ts`). Put new
-platform-neutral API calls and helpers in `packages/shared`. Vercel builds from the repository root through `vercel.json`; do not move that file
-into `apps/web` without changing the Vercel project's Root Directory in the same release.
+This repository is a pnpm workspace. The web client lives in `apps/web`, the Expo iOS/Android
+app in `apps/mobile` (see its README), the backend route snapshot in `packages/contracts`, and
+platform-neutral code for web and mobile in `packages/shared`. Run commands from the repository
+root (`test`, `test:coverage`, `typecheck` and `lint` run in every package; other root scripts
+forward to `@boardbuddy/web`). Keep `packages/shared` free of DOM, `import.meta.env` and React
+Native imports; platform services are injected through `configurePlatform()` (web binding:
+`apps/web/src/platform.ts`, mobile binding: `apps/mobile/src/lib/platform.ts`). Put new
+platform-neutral API calls and helpers in `packages/shared`. Vercel builds from the repository
+root through `vercel.json` and installs only `@boardbuddy/web` and its workspace dependencies; do
+not move that file into `apps/web` without changing the Vercel project's Root Directory in the
+same release. Mobile v1 covers member journeys only; do not port admin or desktop tools.
