@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import { configurePlatform } from '@boardbuddy/shared/platform';
 import { hydrateStorage } from '@boardbuddy/shared/lib/hydratedStorage';
+import { SESSION_KEYS } from '@boardbuddy/shared/lib/session';
 
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiBaseUrl?: string; appEnv?: string };
 
@@ -22,7 +23,10 @@ export function initializePlatform(): Promise<void> {
             getItemAsync: key => SecureStore.getItemAsync(key, secureStoreOptions),
             setItemAsync: (key, value) => SecureStore.setItemAsync(key, value, secureStoreOptions),
             deleteItemAsync: key => SecureStore.deleteItemAsync(key, secureStoreOptions),
-        }, error => console.warn('Secure storage failed', error));
+        }, error => console.warn('Secure storage failed', error instanceof Error ? error.name : 'unknown'), {
+            // The token pair is written as one keychain record so it can never be restored half-rotated.
+            bundles: { session: [SESSION_KEYS.accessToken, SESSION_KEYS.refreshToken] },
+        });
 
         configurePlatform({
             storage,
