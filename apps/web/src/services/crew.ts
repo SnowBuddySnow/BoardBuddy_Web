@@ -13,6 +13,7 @@ import {
     ReservationDaysPrepareRequest
 } from '@boardbuddy/shared/types/api';
 import { getDevCrewOverride, hasDevOverride } from '@boardbuddy/shared/lib/session';
+import { fetchCrewDetail } from '@boardbuddy/shared/services/member';
 
 export interface DiscoverableCrew {
     crewId: number;
@@ -71,8 +72,7 @@ export const getCrewInfo = async (crewId: number): Promise<CrewDetail> => {
         };
     }
 
-    const response = await apiClient.get<ApiResponse<CrewDetail>>(`/crews/${crewId}`);
-    return response.data.data;
+    return fetchCrewDetail(crewId);
 };
 
 export const getCrewMembers = async (crewId: number): Promise<CrewMember[]> => {

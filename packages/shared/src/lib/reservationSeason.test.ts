@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getReservationSeason, kstReservationSeason } from './reservationSeason';
+import { getReservationSeason, inReservationSeason } from './reservationSeason';
 
 describe('reservation season calendar', () => {
     it.each([
@@ -21,7 +21,10 @@ describe('reservation season calendar', () => {
 
     it('switches seasons on the Korean calendar', () => {
         // March 31 15:00 UTC is already April 1 in Korea: the coming season is shown.
-        expect(kstReservationSeason(Date.parse('2027-03-31T14:59:59Z')).start).toEqual(new Date(2026, 9, 1));
-        expect(kstReservationSeason(Date.parse('2027-03-31T15:00:00Z')).start).toEqual(new Date(2027, 9, 1));
+        // March 31 15:00 UTC is already April 1 in Korea; September 30 15:00 UTC is October 1.
+        expect(inReservationSeason(Date.parse('2027-03-31T14:59:59Z'))).toBe(true);
+        expect(inReservationSeason(Date.parse('2027-03-31T15:00:00Z'))).toBe(false);
+        expect(inReservationSeason(Date.parse('2027-09-30T14:59:59Z'))).toBe(false);
+        expect(inReservationSeason(Date.parse('2027-09-30T15:00:00Z'))).toBe(true);
     });
 });

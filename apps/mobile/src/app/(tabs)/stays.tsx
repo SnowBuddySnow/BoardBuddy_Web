@@ -4,7 +4,8 @@ import { Alert } from 'react-native';
 import { getApiErrorMessage, userFacingMessage } from '@boardbuddy/shared/lib/apiError';
 import { cancelCopy, splitStays, stayDateLabel, stayStatusLabel, type ActiveStay } from '@boardbuddy/shared/lib/memberStays';
 import { kstDateKey } from '@boardbuddy/shared/lib/stayDate';
-import { cancelReservation, getMyReservations } from '@boardbuddy/shared/services/member';
+import { cancelReservation, fetchCurrentUser, getMyReservations } from '@boardbuddy/shared/services/member';
+import { SeasonPassCard } from '../../components/SeasonPassCard';
 import { useFocusedLoad } from '../../lib/useFocusedLoad';
 import { Badge, Body, Card, ErrorNotice, Muted, PrimaryButton, SecondaryButton, SectionTitle, TabScreen } from '../../lib/ui';
 
@@ -21,7 +22,11 @@ export default function Stays() {
     const [busyId, setBusyId] = useState<number | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [actionError, setActionError] = useState<string | null>(null);
-    const load = useCallback(async () => splitStays(await getMyReservations(), kstDateKey()), []);
+    const load = useCallback(async () => {
+        const [user, stays] = await Promise.all([fetchCurrentUser(), getMyReservations()]);
+        // loadedAt reloads the pass card whenever the stays reload (focus, pull to refresh, cancellation).
+        return { ...splitStays(stays, kstDateKey()), crewId: user.crew?.crewId ?? null, loadedAt: Date.now() };
+    }, []);
     const { data, error, loading, refreshing, refresh, reload } = useFocusedLoad(load, '예약 현황을 불러오지 못했어요.');
 
     const cancel = async (stay: ActiveStay) => {
@@ -58,6 +63,7 @@ export default function Stays() {
             {actionError ? <ErrorNotice message={actionError} /> : null}
             {notice ? <Muted>{notice}</Muted> : null}
             {loading && !data ? <Muted>예약 현황을 확인하고 있어요.</Muted> : null}
+            {data?.crewId != null ? <SeasonPassCard crewId={data.crewId} refreshKey={data.loadedAt} /> : null}
 
             {data ? <SectionTitle>예정</SectionTitle> : null}
             {data && data.upcoming.length === 0 ? <Card><Muted>예정된 시즌방이 없어요.</Muted></Card> : null}

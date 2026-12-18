@@ -8,6 +8,7 @@ import {
   type StayHistoryItem,
 } from "@boardbuddy/shared/services/seasonStays";
 import { getAccountId } from "@boardbuddy/shared/lib/session";
+import { NO_PASS_MESSAGE, passBadge, passFootnote, passHeadline, passSummaryLine, passUsage, stayHistoryStatus } from "@boardbuddy/shared/lib/seasonPass";
 import { Skeleton } from "../Skeleton";
 import { CountUpNumber } from "../KpiStat";
 
@@ -53,7 +54,7 @@ function PassHistory({ crewId, refreshKey }: { crewId: number; refreshKey: numbe
               <li key={item.reservationId} className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-slate-700 tabular-nums">{dateLabel(item.date)}</span>
                 <span className={item.completed ? "font-bold text-emerald-700" : item.status === "WAITING" ? "font-bold text-amber-700" : "font-bold text-brand-navy"}>
-                  {item.completed ? "이용 완료" : item.status === "WAITING" ? "대기" : item.status === "CONFIRMED" ? "확정" : "취소"}
+                  {stayHistoryStatus(item).label}
                 </span>
               </li>
             ))}
@@ -66,9 +67,7 @@ function PassHistory({ crewId, refreshKey }: { crewId: number; refreshKey: numbe
 
 /** Booked nights include stays already completed: "3박 / 5박" means 3 of 5 nights are spoken for. */
 function PassUsage({ pass }: { pass: SeasonPassSummary }) {
-  const booked = pass.usedNights + pass.reservedNights;
-  const total = pass.totalNights;
-  const ratio = total ? Math.min(1, booked / total) : 0;
+  const { booked, total, ratio } = passUsage(pass);
   return (
     <div className="mt-3">
       <div className="flex items-baseline justify-between gap-3">
@@ -136,9 +135,7 @@ export default function SeasonPassCard({
         </h2>
         {pass?.registered && (
           <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-bold text-blue-700">
-            {pass.remainingNights == null
-              ? "박수 제한 없음"
-              : `추가 예약 ${pass.remainingNights}박 가능`}
+            {passBadge(pass)}
           </span>
         )}
       </div>
@@ -154,24 +151,24 @@ export default function SeasonPassCard({
       ) : pass.registered ? (
         compact ? (
           <p className="mt-2 text-xs text-slate-500">
-            {pass.passType === "PAYG" && `1박 ${(pass.perNightFeeKrw ?? 0).toLocaleString()}원 · `}이용 완료 {pass.usedNights}박 · 확정 예약 {pass.reservedNights}박
+            {passSummaryLine(pass)}
           </p>
         ) : (
           <>
             <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
-              <div><p className="text-xs font-semibold text-slate-500">{pass.passType === 'PAYG' ? '1박 이용금' : '잔여 박수'}</p><p className="mt-1 text-3xl font-black text-brand-navy">{pass.passType === 'PAYG' ? `${(pass.perNightFeeKrw ?? 0).toLocaleString()}원` : pass.remainingNights == null ? '무제한' : `${pass.remainingNights}박`}</p></div>
+              <div><p className="text-xs font-semibold text-slate-500">{passHeadline(pass).label}</p><p className="mt-1 text-3xl font-black text-brand-navy">{passHeadline(pass).value}</p></div>
               <dl className="grid grid-cols-2 gap-4 text-xs text-slate-600"><div><dt>이용 완료</dt><dd className="mt-1 text-sm font-bold text-brand-navy">{pass.usedNights}박</dd></div><div><dt>확정 예약</dt><dd className="mt-1 text-sm font-bold text-brand-navy">{pass.reservedNights}박</dd></div></dl>
             </div>
             {pass.passType === 'PAYG' ? <p className="mt-3 text-sm font-bold text-brand-navy">선불 박수 없이, 이용할 때마다 정산해요.</p> : <PassUsage pass={pass} />}
             <p className="mt-2.5 text-xs leading-5 text-slate-500">
-              {pass.endsOn ? `${dateLabel(pass.endsOn)}까지 사용할 수 있어요. ` : ""}{pass.passType === 'PAYG' ? '방문형 이용권도 날짜별 정원에 따라 대기할 수 있어요.' : '대기는 차감하지 않으며, 잔여 박수가 없으면 승격이 보류돼요.'}
+              {passFootnote(pass)}
             </p>
             <PassHistory crewId={crewId} refreshKey={refreshKey} />
           </>
         )
       ) : (
         <p className="mt-2 text-xs leading-5 text-slate-500">
-          아직 등록된 이용권이 없어요. 운영진에게 이용권 등록을 요청해 주세요.
+          {NO_PASS_MESSAGE}
         </p>
       )}
     </section>

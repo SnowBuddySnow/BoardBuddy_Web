@@ -1,4 +1,4 @@
-import { kstDateKey, parseStayDate } from './stayDate';
+import { kstDateKey } from './stayDate';
 
 /**
  * Reservation season: October 1 – March 31 (same rule as the server's automatic pass period).
@@ -13,7 +13,11 @@ export function getReservationSeason(now = new Date()) {
     return { start, end, initialDate };
 }
 
-/** The reservation season for today's date in Korea, whatever the device's time zone. */
-export function kstReservationSeason(now: number = Date.now()) {
-    return getReservationSeason(parseStayDate(kstDateKey(now)));
+/**
+ * Whether season-house features run now: October through March on the Korean calendar, the same
+ * window as the web.
+ */
+export function inReservationSeason(now: number = Date.now()): boolean {
+    const month = Number(kstDateKey(now).slice(5, 7));
+    return month >= 10 || month <= 3;
 }
