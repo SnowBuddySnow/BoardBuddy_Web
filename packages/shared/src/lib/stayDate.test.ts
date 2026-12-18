@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { addStayDays, parseStayDate, stayKey, validStayKey, weekStartKey } from './stayDate';
+import { addStayDays, kstDateKey, parseStayDate, stayKey, validStayKey, weekStartKey } from './stayDate';
 it('keeps overnight date keys through leap days and year boundaries',()=>{
  expect(addStayDays('2028-02-28',1)).toBe('2028-02-29');
  expect(addStayDays('2028-02-29',1)).toBe('2028-03-01');
@@ -14,4 +14,12 @@ it('keeps complete weeks across months and the season boundary',()=>{
  expect(weekStartKey('2026-12-01',1)).toBe('2026-11-30');
  expect(weekStartKey('2027-01-01',0)).toBe('2026-12-27');
  expect(weekStartKey('2026-10-01',1)).toBe('2026-09-28');
+});
+it('reads today on the Korean calendar from any instant',()=>{
+ // 14:59 UTC is 23:59 in Seoul and 06:59 in California, the same calendar day in both.
+ expect(kstDateKey(Date.parse('2026-12-16T14:59:59Z'))).toBe('2026-12-16');
+ // One second later Korea reaches December 17 while California is still on December 16.
+ expect(kstDateKey(Date.parse('2026-12-16T15:00:00Z'))).toBe('2026-12-17');
+ expect(kstDateKey(Date.parse('2026-12-31T15:00:00Z'))).toBe('2027-01-01');
+ expect(kstDateKey(Date.parse('2027-03-31T15:00:00Z'))).toBe('2027-04-01');
 });

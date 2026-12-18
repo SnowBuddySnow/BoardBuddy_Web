@@ -1,5 +1,5 @@
 import { validStayKey } from '@boardbuddy/shared/lib/stayDate';
-import { consumeStayEntry } from './lib/stayNavigationIntent';
+import { consumeAccountEntry, consumeStayEntry } from './lib/stayNavigationIntent';
 import ManagerFeatureOnboarding from './components/ManagerFeatureOnboarding';
 import { claimEventManagerOnboarding, completeEventManagerOnboarding, dismissEventManagerOnboarding, hasEventManagementAccess } from './lib/eventManagerOnboarding';
 import EventManagerOnboarding, { EventManagerOnboardingReturnButton, type EventManagerOnboardingDestination } from './components/EventManagerOnboarding';
@@ -254,6 +254,8 @@ function App() {
 
   useEffect(() => { if (currentView === 'public_events' && !eventsEnabled()) setCurrentView('login'); }, [currentView]);
   useEffect(() => { if (currentView === 'home' && hasCrew && crewAccessResolved) { const intent = consumeStayEntry(); if (intent) { usedDesktopLanding.current = true; setSelectedStayDate(intent.date); setCurrentView(intent.view); } } }, [currentView, hasCrew, crewAccessResolved]);
+  // Account management and crew search links from the mobile app survive the browser's own sign-in.
+  useEffect(() => { if (currentView === 'home' && crewAccessResolved) { const view = consumeAccountEntry(); if (view) { usedDesktopLanding.current = true; setCurrentView(view); } } }, [currentView, crewAccessResolved]);
 
   const canUseEventManagerGuide = shouldLoadPermissions
     && managementAccessResolved
