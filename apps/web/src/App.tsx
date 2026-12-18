@@ -47,6 +47,10 @@ import {
   saveNonMemberConversionIntent,
 } from './lib/nonMemberConversion';
 import { linkNonMemberConversion } from '@boardbuddy/shared/services/nonMemberEvent';
+import { captureNativeHandoffIntent, completeNativeHandoff, hasNativeHandoffIntent } from './lib/nativeHandoff';
+
+// Before the first render, so the app's sign-in parameters never reach routing or analytics.
+captureNativeHandoffIntent();
 
 // Keep login/home immediate; fetch heavier screens only when their existing route is entered.
 const Reservation = lazy(() => import('./pages/Reservation'));
@@ -278,6 +282,8 @@ function App() {
           setCurrentView('profile_type_confirmation');
           return;
         }
+        // Opened from the mobile app's sign-in browser: once fully signed in, go back to the app.
+        if (hasNativeHandoffIntent() && await completeNativeHandoff()) return;
         setIsCaptain(isCrewCaptainRole(user.role));
         setOnboardingUserId(user.userId);
         setHasCrew(Boolean(user.crew));

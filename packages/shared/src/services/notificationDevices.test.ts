@@ -31,6 +31,39 @@ describe('notification device registration (synthetic adapter only)', () => {
         });
     });
 
+    it('sends the installation secret it holds and returns one the server issues', async () => {
+        expect(await devices.registerNotificationDevice('install-0001-aaaa', {
+            platform: 'ANDROID', provider: 'EXPO', pushToken: 'ExponentPushToken[synthetic]',
+        })).toEqual({});
+        expect(seen[0].headers.get('X-Installation-Secret')).toBeUndefined();
+        expect(seen[0].timeout).toBe(10_000);
+
+        (await import('../lib/axios')).default.defaults.adapter = async config => {
+            seen.push(config);
+            return { data: { code: 200, data: { installationSecret: 'synthetic-secret' } }, status: 200, statusText: 'OK', headers: {}, config };
+        };
+        expect(await devices.registerNotificationDevice('install-0001-aaaa', {
+            platform: 'ANDROID', provider: 'EXPO', pushToken: 'ExponentPushToken[synthetic]',
+        }, 'held-secret')).toEqual({ installationSecret: 'synthetic-secret' });
+        expect(seen[1].headers.get('X-Installation-Secret')).toBe('held-secret');
+    });
+
+    it('recognises only the installation secret mismatch refusal', async () => {
+        const refuse = async (status: number, errorCode: string) => {
+            (await import('../lib/axios')).default.defaults.adapter = async config => {
+                const { AxiosError } = await import('axios');
+                const response = { data: { code: status, data: { errorCode } }, status, statusText: '', headers: {}, config };
+                throw new AxiosError('refused', 'ERR_BAD_REQUEST', config, null, response);
+            };
+            return devices.registerNotificationDevice('install-0001-aaaa', {
+                platform: 'IOS', provider: 'EXPO', pushToken: 'ExponentPushToken[synthetic]',
+            }).catch((error: unknown) => error);
+        };
+        expect(devices.isInstallationSecretMismatch(await refuse(403, 'INSTALLATION_SECRET_MISMATCH'))).toBe(true);
+        expect(devices.isInstallationSecretMismatch(await refuse(403, 'ACCOUNT_SUSPENDED'))).toBe(false);
+        expect(devices.isInstallationSecretMismatch(await refuse(409, 'INSTALLATION_SECRET_MISMATCH'))).toBe(false);
+    });
+
     it('unregisters with a bounded timeout', async () => {
         await devices.unregisterNotificationDevice('install-0001-aaaa');
         expect(seen[0].method).toBe('delete');
