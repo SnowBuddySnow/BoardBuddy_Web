@@ -4,6 +4,7 @@ import { splitStays, stayDateLabel, stayStatusLabel, type ActiveStay } from '@bo
 import { inReservationSeason } from '@boardbuddy/shared/lib/reservationSeason';
 import { kstDateKey } from '@boardbuddy/shared/lib/stayDate';
 import { fetchCrewDetail, fetchCurrentUser, getMyReservations } from '@boardbuddy/shared/services/member';
+import { isFeatureEnabled } from '../../lib/featureFlags';
 import { useFocusedLoad } from '../../lib/useFocusedLoad';
 import { refreshUnreadCount, useUnreadCount } from '../../lib/unread';
 import { openWeb } from '../../lib/web';
@@ -17,8 +18,12 @@ export default function Home() {
     const load = useCallback(async () => {
         const [user, stays] = await Promise.all([fetchCurrentUser(), getMyReservations(), refreshUnreadCount()]);
         // Guest invitations need the crew's season-house settings; home still works without them.
-        const crew = user.crew ? await fetchCrewDetail(user.crew.crewId).catch(() => null) : null;
-        const guestsAllowed = inReservationSeason() && crew != null && crew.seasonHouseActive !== false && crew.seasonHouseGuestEnabled !== false;
+        // The entry also follows the guest self-booking release, and stays hidden when flags cannot be read.
+        const [crew, guestRelease] = await Promise.all([
+            user.crew ? fetchCrewDetail(user.crew.crewId).catch(() => null) : null,
+            isFeatureEnabled('season-guest-self-booking'),
+        ]);
+        const guestsAllowed = guestRelease && inReservationSeason() && crew != null && crew.seasonHouseActive !== false && crew.seasonHouseGuestEnabled !== false;
         return { user, guestsAllowed, upcoming: splitStays(stays, kstDateKey()).upcoming };
     }, []);
     const { data, error, loading, refreshing, refresh } = useFocusedLoad(load, '정보를 불러오지 못했어요.');

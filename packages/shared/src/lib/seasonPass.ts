@@ -36,7 +36,11 @@ export function stayHistoryStatus(item: Pick<StayHistoryItem, 'completed' | 'sta
     if (item.completed) return { label: '이용 완료', tone: 'done' };
     if (item.status === 'WAITING') return { label: '대기', tone: 'waiting' };
     if (item.status === 'CONFIRMED') return { label: '확정', tone: 'booked' };
-    return { label: '취소', tone: 'cancelled' };
+    if (item.status === 'PENDING_APPROVAL') return { label: '승인 대기', tone: 'waiting' };
+    if (item.status === 'REJECTED') return { label: '반려', tone: 'cancelled' };
+    if (item.status === 'CANCELED' || item.status === 'CANCELLED') return { label: '취소', tone: 'cancelled' };
+    // A status this app does not know yet (a newer server): say nothing wrong about it.
+    return { label: '상태 확인 필요', tone: 'cancelled' };
 }
 
 export const stayHistoryDate = (item: Pick<StayHistoryItem, 'date'>) => dateLabel(item.date);

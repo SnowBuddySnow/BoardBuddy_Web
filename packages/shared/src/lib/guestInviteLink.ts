@@ -34,3 +34,9 @@ export function guestInvitationExpiry(expiresAt: string): string {
         timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit',
     }) : expiresAt;
 }
+
+/** Whether a link can still be handed to a guest: unused, not revoked and not past its expiry. */
+export function isGuestInvitationShareable(item: Pick<GuestInvitationRecord, 'status' | 'expiresAt'>, now = Date.now()): boolean {
+    const expires = parseEventDateTime(item.expiresAt).getTime();
+    return item.status === 'AVAILABLE' && Number.isFinite(expires) && expires > now;
+}

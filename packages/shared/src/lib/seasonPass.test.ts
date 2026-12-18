@@ -30,5 +30,8 @@ describe('seasonPass', () => {
         expect(stayHistoryStatus({ completed: false, status: 'WAITING' }).label).toBe('대기');
         expect(stayHistoryStatus({ completed: false, status: 'CONFIRMED' }).label).toBe('확정');
         expect(stayHistoryStatus({ completed: false, status: 'CANCELED' }).label).toBe('취소');
+        expect(stayHistoryStatus({ completed: false, status: 'PENDING_APPROVAL' })).toEqual({ label: '승인 대기', tone: 'waiting' });
+        expect(stayHistoryStatus({ completed: false, status: 'REJECTED' }).label).toBe('반려');
+        expect(stayHistoryStatus({ completed: false, status: 'SOMETHING_NEW' }).label).toBe('상태 확인 필요');
     });
 });
