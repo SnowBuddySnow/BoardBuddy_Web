@@ -29,3 +29,6 @@ export const getRawApiErrorMessage = (error: unknown) => {
 
 /** The server's message when it is fit to show (Korean), otherwise undefined. */
 export const getApiErrorMessage = (error: unknown) => userFacingMessage(getRawApiErrorMessage(error));
+
+/** Shown when another manager saved first (409). The caller keeps the user's draft. */
+export const CONCURRENT_EDIT_MESSAGE = '다른 운영진이 먼저 수정했어요. 새로고침해서 최신 내용을 확인한 뒤 다시 저장해 주세요. 입력한 내용은 그대로 있어요.';
