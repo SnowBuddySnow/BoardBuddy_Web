@@ -6,14 +6,20 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 import { platform } from '@boardbuddy/shared/platform';
+import { getApiErrorStatus } from '@boardbuddy/shared/lib/apiError';
 import { getAccessToken } from '@boardbuddy/shared/lib/session';
 import {
     INSTALLATION_ID,
+    isInstallationSecretMismatch,
     registerNotificationDevice,
     unregisterNotificationDevice,
+    type NotificationDeviceRegistration,
 } from '@boardbuddy/shared/services/notificationDevices';
 
 const INSTALLATION_KEY = 'boardbuddy.installation-id';
+const SECRET_KEY = 'boardbuddy.installation-secret';
+/** How long sign-out waits for a registration that is already on the wire. */
+const SIGN_OUT_WAIT_MS = 12_000;
 const ANDROID_CHANNEL = 'default';
 
 // Show notifications that arrive while the app is open, without sound or badge changes.
@@ -36,8 +42,52 @@ export function installationId(): string {
     if (!id || !INSTALLATION_ID.test(id)) {
         id = Crypto.randomUUID();
         storage.setItem(INSTALLATION_KEY, id);
+        storage.removeItem(SECRET_KEY);
     }
     return id;
+}
+
+/** Starts over as a new installation when the server holds this one under a secret we lost. */
+function resetInstallation(): void {
+    const storage = platform().storage;
+    storage.setItem(INSTALLATION_KEY, Crypto.randomUUID());
+    storage.removeItem(SECRET_KEY);
+}
+
+/** Logs a push failure without the error object, whose request config can carry the session token. */
+export function logPushFailure(context: string, error: unknown): void {
+    const status = getApiErrorStatus(error);
+    console.warn(context, status ?? (error instanceof Error ? error.name : 'unknown'));
+}
+
+// Registration and sign-out share this state so a registration still on the wire cannot re-link the
+// device after sign-out has unlinked it. Sign-out bumps the generation; queued work for an older
+// generation stops before its request.
+let generation = 0;
+let queue: Promise<unknown> = Promise.resolve();
+
+function enqueue<T>(task: () => Promise<T>): Promise<T> {
+    const run = queue.then(task, task);
+    queue = run.catch(() => undefined);
+    return run;
+}
+
+async function putRegistration(registration: NotificationDeviceRegistration, owner: number): Promise<PushRegistration> {
+    const storage = platform().storage;
+    for (let attempt = 0; ; attempt += 1) {
+        if (owner !== generation || !getAccessToken()) return 'signed-out';
+        try {
+            const { installationSecret } = await registerNotificationDevice(
+                installationId(), registration, storage.getItem(SECRET_KEY));
+            if (installationSecret) storage.setItem(SECRET_KEY, installationSecret);
+            return 'registered';
+        } catch (error) {
+            if (attempt > 0) throw error;
+            if (isInstallationSecretMismatch(error)) resetInstallation();
+            // 409: another request moved the same installation or token at the same moment.
+            else if (getApiErrorStatus(error) !== 409) throw error;
+        }
+    }
 }
 
 export type PushRegistration = 'registered' | 'denied' | 'unsupported' | 'not-configured' | 'signed-out';
@@ -46,8 +96,13 @@ export type PushRegistration = 'registered' | 'denied' | 'unsupported' | 'not-co
  * Asks for notification permission (once; the OS remembers a refusal) and links this installation's
  * Expo push token to the signed-in account. Safe to call on every start and on token rotation.
  */
-export async function registerForPush(): Promise<PushRegistration> {
-    if (!getAccessToken()) return 'signed-out';
+export function registerForPush(): Promise<PushRegistration> {
+    const owner = generation;
+    return enqueue(() => register(owner));
+}
+
+async function register(owner: number): Promise<PushRegistration> {
+    if (owner !== generation || !getAccessToken()) return 'signed-out';
     // Simulators and emulators cannot receive remote notifications.
     if (!Device.isDevice) return 'unsupported';
     const projectId = (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId;
@@ -67,33 +122,39 @@ export async function registerForPush(): Promise<PushRegistration> {
 
     const { data: pushToken } = await Notifications.getExpoPushTokenAsync({ projectId });
     // The user may have signed out while the token was being fetched.
-    if (!getAccessToken()) return 'signed-out';
-    await registerNotificationDevice(installationId(), {
+    return putRegistration({
         platform: Platform.OS === 'ios' ? 'IOS' : 'ANDROID',
         provider: 'EXPO',
         pushToken,
         appVersion: Application.nativeApplicationVersion,
-    });
-    return 'registered';
+    }, owner);
 }
 
 /** Re-registers when the OS rotates the push token. Returns the unsubscribe function. */
 export function watchPushToken(): () => void {
     const subscription = Notifications.addPushTokenListener(() => {
-        void registerForPush().catch(error => console.warn('Push re-registration failed', error));
+        void registerForPush().catch(error => logPushFailure('Push re-registration failed', error));
     });
     return () => subscription.remove();
 }
 
 /**
- * Stops pushes to this installation. Runs before sign-out because the request needs the session;
- * a failure (offline) never blocks signing out.
+ * Stops pushes to this installation. Runs before sign-out because the request needs the session.
+ * It first cancels queued registrations and waits (bounded) for one already sent, so that one cannot
+ * land after the DELETE. A failure (offline) never blocks signing out.
  */
 export async function unregisterPush(): Promise<void> {
+    generation += 1;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([
+        queue,
+        new Promise<void>(resolve => { timer = setTimeout(resolve, SIGN_OUT_WAIT_MS); }),
+    ]);
+    clearTimeout(timer);
     if (!getAccessToken()) return;
     try {
         await unregisterNotificationDevice(installationId());
     } catch (error) {
-        console.warn('Push unregistration failed', error);
+        logPushFailure('Push unregistration failed', error);
     }
 }

@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { fetchCurrentUser } from '@boardbuddy/shared/services/member';
 import { signOut } from '../../lib/signOut';
-import { setUnreadCount } from '../../lib/unread';
+import { resetUnreadCount } from '../../lib/unread';
 import { useFocusedLoad } from '../../lib/useFocusedLoad';
 import { openWeb } from '../../lib/web';
 import { Card, ErrorNotice, Muted, Row, SecondaryButton, SectionTitle, TabScreen } from '../../lib/ui';
@@ -27,7 +27,7 @@ export default function Me() {
         try {
             await signOut();
         } finally {
-            setUnreadCount(0);
+            resetUnreadCount();
             router.replace('/sign-in');
         }
     };

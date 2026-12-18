@@ -1,19 +1,26 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
-import { groupNotifications, notificationSenderLabel, notificationStayDate, notificationTimeLabel } from '@boardbuddy/shared/lib/notificationFeed';
+import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
+import { groupNotifications, notificationDestination, notificationSenderLabel, notificationTimeLabel } from '@boardbuddy/shared/lib/notificationFeed';
 import { displayBody, displayTitle } from '@boardbuddy/shared/lib/notificationText';
+import { getAuthSessionLineage } from '@boardbuddy/shared/lib/session';
 import { getNotifications, markNotificationRead, type NotificationFeed, type NotificationItem } from '@boardbuddy/shared/services/notifications';
+import { webUrl } from '../../lib/platform';
 import { colors } from '../../lib/theme';
-import { setUnreadCount } from '../../lib/unread';
+import { NOTIFICATION_WINDOW, setUnreadCount } from '../../lib/unread';
 import { useFocusedLoad } from '../../lib/useFocusedLoad';
 import { Card, ErrorNotice, Muted, SectionTitle, TabScreen, TextButton } from '../../lib/ui';
 
-/** Where a notification leads in the app. Operator links (settings, operations) stay on the web. */
-const actionLabel = (item: NotificationItem) =>
-    notificationStayDate(item) !== null ? '나의 시즌방 보기'
-    : item.actionUrl?.startsWith('https://') ? '열기'
-    : null;
+const destination = (item: NotificationItem) => notificationDestination(item, webUrl);
+
+/** Where a notification leads. Operator screens (settings, operations) open on the web. */
+const actionLabel = (item: NotificationItem) => {
+    const target = destination(item);
+    return target?.kind === 'stays' ? '나의 시즌방 보기'
+        : target?.kind === 'web' ? '웹에서 열기'
+        : target?.kind === 'external' ? `${target.host} 열기`
+        : null;
+};
 
 export default function Notifications() {
     const [unreadOnly, setUnreadOnly] = useState(false);
@@ -21,20 +28,21 @@ export default function Notifications() {
     // Read marks made here, applied on top of the last loaded feed until the next load.
     const [readHere, setReadHere] = useState<ReadonlySet<number>>(() => new Set());
     const load = useCallback(async () => {
-        const next = await getNotifications(50);
+        const lineage = getAuthSessionLineage();
+        const next = await getNotifications(NOTIFICATION_WINDOW);
         setReadHere(new Set());
-        return next;
+        return { ...next, lineage };
     }, []);
     const { data, error, loading, refreshing, refresh } = useFocusedLoad(load, '알림을 불러오지 못했어요.');
 
-    const feed = useMemo<NotificationFeed | undefined>(() => {
+    const feed = useMemo<NotificationFeed & { lineage: number } | undefined>(() => {
         if (!data) return undefined;
         const items = data.items.map(item => readHere.has(item.id) ? { ...item, read: true } : item);
         const newlyRead = data.items.filter(item => !item.read && readHere.has(item.id)).length;
-        return { items, unreadCount: Math.max(0, data.unreadCount - newlyRead) };
+        return { items, unreadCount: Math.max(0, data.unreadCount - newlyRead), lineage: data.lineage };
     }, [data, readHere]);
 
-    useEffect(() => { if (feed) setUnreadCount(feed.unreadCount); }, [feed]);
+    useEffect(() => { if (feed) setUnreadCount(feed.unreadCount, feed.lineage); }, [feed]);
 
     const groups = useMemo(() => groupNotifications((feed?.items ?? []).filter(item => !unreadOnly || !item.read)), [feed, unreadOnly]);
 
@@ -49,9 +57,15 @@ export default function Notifications() {
             }
             setReadHere(current => new Set(current).add(item.id));
         }
-        const stayDate = notificationStayDate(item);
-        if (stayDate !== null) router.navigate({ pathname: '/stays', params: stayDate ? { date: stayDate } : {} });
-        else if (item.actionUrl?.startsWith('https://')) void Linking.openURL(item.actionUrl);
+        const target = destination(item);
+        if (target?.kind === 'stays') router.navigate({ pathname: '/stays', params: target.date ? { date: target.date } : {} });
+        else if (target?.kind === 'web') void Linking.openURL(target.url);
+        else if (target?.kind === 'external') {
+            Alert.alert('외부 사이트로 이동할까요?', `${target.host}에서 열려요. BoardBuddy가 운영하는 사이트가 아니에요.`, [
+                { text: '닫기', style: 'cancel' },
+                { text: '열기', onPress: () => { void Linking.openURL(target.url); } },
+            ]);
+        }
     };
 
     const hasItems = Boolean(feed && feed.items.length > 0);

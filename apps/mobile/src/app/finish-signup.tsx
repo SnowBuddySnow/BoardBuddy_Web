@@ -1,27 +1,48 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect } from 'react';
-import { Linking } from 'react-native';
-import { signOutSession } from '@boardbuddy/shared/services/authSession';
-import { webUrl } from '../lib/platform';
+import { useRef, useState } from 'react';
+import { getApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
+import { SignInCancelled, signInOnWeb } from '../lib/signIn';
 import { Body, PrimaryButton, Screen, Title } from '../lib/ui';
 
 /**
- * Mobile v1 covers member journeys only. A new account (signup) or one without a member type is
- * finished on the web; the app drops its partial session so nothing lingers in the keychain.
+ * Mobile v1 covers member journeys only. A new account, or one without a member type, finishes on the
+ * BoardBuddy Web in the sign-in browser and comes straight back signed in.
+ *
+ * The partial session is dropped at sign-in (sign-in.tsx), not here, so opening this route from a link
+ * never signs anyone out.
  */
 export default function FinishSignup() {
     const { step } = useLocalSearchParams<{ step?: string }>();
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const busyRef = useRef(false);
 
-    useEffect(() => {
-        void signOutSession();
-    }, []);
+    const continueOnWeb = async () => {
+        if (busyRef.current) return;
+        busyRef.current = true;
+        setBusy(true);
+        setError(null);
+        try {
+            const outcome = await signInOnWeb();
+            if (outcome === 'signed-in') router.replace('/home');
+            else setError('웹에서 회원 유형 선택을 마친 뒤 다시 시도해 주세요.');
+        } catch (failure) {
+            if (!(failure instanceof SignInCancelled)) {
+                setError(getApiErrorMessage(failure) ?? '가입을 이어가지 못했어요. 다시 시도해 주세요.');
+            }
+        } finally {
+            busyRef.current = false;
+            setBusy(false);
+        }
+    };
 
     return (
         <Screen>
             <Title>{step === 'profile-type-needed' ? '회원 유형을 선택해 주세요' : '가입을 마쳐 주세요'}</Title>
-            <Body>BoardBuddy 웹에서 가입을 마친 뒤 앱에서 다시 로그인하면 바로 이용할 수 있어요.</Body>
-            <PrimaryButton label="웹에서 계속하기" onPress={() => { void Linking.openURL(webUrl); }} />
-            <PrimaryButton label="로그인 화면으로" onPress={() => router.replace('/sign-in')} />
+            <Body>BoardBuddy 웹에서 가입을 마치면 앱으로 바로 돌아와요.</Body>
+            <PrimaryButton label={busy ? '여는 중…' : '웹에서 가입 마치기'} disabled={busy} onPress={() => { void continueOnWeb(); }} />
+            <PrimaryButton label="로그인 화면으로" disabled={busy} onPress={() => router.replace('/')} />
+            {error ? <Body>{error}</Body> : null}
         </Screen>
     );
 }

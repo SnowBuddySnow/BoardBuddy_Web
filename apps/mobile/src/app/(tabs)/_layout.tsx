@@ -2,7 +2,7 @@ import { Redirect } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { useEffect } from 'react';
 import { getAccessToken } from '@boardbuddy/shared/lib/session';
-import { registerForPush, watchPushToken } from '../../lib/push';
+import { logPushFailure, registerForPush, watchPushToken } from '../../lib/push';
 import { colors } from '../../lib/theme';
 import { refreshUnreadCount, useUnreadCount } from '../../lib/unread';
 
@@ -14,7 +14,7 @@ export default function MemberTabs() {
     useEffect(() => {
         if (!signedIn) return undefined;
         void refreshUnreadCount();
-        void registerForPush().catch(error => console.warn('Push registration failed', error));
+        void registerForPush().catch(error => logPushFailure('Push registration failed', error));
         return watchPushToken();
     }, [signedIn]);
 

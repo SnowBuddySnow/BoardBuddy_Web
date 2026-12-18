@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useCallback } from 'react';
 import { splitStays, stayDateLabel, stayStatusLabel, type ActiveStay } from '@boardbuddy/shared/lib/memberStays';
-import { localDateKey } from '@boardbuddy/shared/lib/personalCalendar';
+import { kstDateKey } from '@boardbuddy/shared/lib/stayDate';
 import { fetchCurrentUser, getMyReservations } from '@boardbuddy/shared/services/member';
 import { useFocusedLoad } from '../../lib/useFocusedLoad';
 import { refreshUnreadCount, useUnreadCount } from '../../lib/unread';
@@ -15,7 +15,7 @@ export default function Home() {
     const unread = useUnreadCount();
     const load = useCallback(async () => {
         const [user, stays] = await Promise.all([fetchCurrentUser(), getMyReservations(), refreshUnreadCount()]);
-        return { user, upcoming: splitStays(stays, localDateKey(new Date())).upcoming };
+        return { user, upcoming: splitStays(stays, kstDateKey()).upcoming };
     }, []);
     const { data, error, loading, refreshing, refresh } = useFocusedLoad(load, '정보를 불러오지 못했어요.');
 

@@ -1,5 +1,5 @@
 import { validStayKey } from '@boardbuddy/shared/lib/stayDate';
-import { consumeStayEntry } from './lib/stayNavigationIntent';
+import { consumeAccountEntry, consumeStayEntry } from './lib/stayNavigationIntent';
 import ManagerFeatureOnboarding from './components/ManagerFeatureOnboarding';
 import { claimEventManagerOnboarding, completeEventManagerOnboarding, dismissEventManagerOnboarding, hasEventManagementAccess } from './lib/eventManagerOnboarding';
 import EventManagerOnboarding, { EventManagerOnboardingReturnButton, type EventManagerOnboardingDestination } from './components/EventManagerOnboarding';
@@ -47,6 +47,10 @@ import {
   saveNonMemberConversionIntent,
 } from './lib/nonMemberConversion';
 import { linkNonMemberConversion } from '@boardbuddy/shared/services/nonMemberEvent';
+import { captureNativeHandoffIntent, completeNativeHandoff, hasNativeHandoffIntent } from './lib/nativeHandoff';
+
+// Before the first render, so the app's sign-in parameters never reach routing or analytics.
+captureNativeHandoffIntent();
 
 // Keep login/home immediate; fetch heavier screens only when their existing route is entered.
 const Reservation = lazy(() => import('./pages/Reservation'));
@@ -250,6 +254,8 @@ function App() {
 
   useEffect(() => { if (currentView === 'public_events' && !eventsEnabled()) setCurrentView('login'); }, [currentView]);
   useEffect(() => { if (currentView === 'home' && hasCrew && crewAccessResolved) { const intent = consumeStayEntry(); if (intent) { usedDesktopLanding.current = true; setSelectedStayDate(intent.date); setCurrentView(intent.view); } } }, [currentView, hasCrew, crewAccessResolved]);
+  // Account management and crew search links from the mobile app survive the browser's own sign-in.
+  useEffect(() => { if (currentView === 'home' && crewAccessResolved) { const view = consumeAccountEntry(); if (view) { usedDesktopLanding.current = true; setCurrentView(view); } } }, [currentView, crewAccessResolved]);
 
   const canUseEventManagerGuide = shouldLoadPermissions
     && managementAccessResolved
@@ -278,6 +284,8 @@ function App() {
           setCurrentView('profile_type_confirmation');
           return;
         }
+        // Opened from the mobile app's sign-in browser: once fully signed in, go back to the app.
+        if (hasNativeHandoffIntent() && await completeNativeHandoff()) return;
         setIsCaptain(isCrewCaptainRole(user.role));
         setOnboardingUserId(user.userId);
         setHasCrew(Boolean(user.crew));

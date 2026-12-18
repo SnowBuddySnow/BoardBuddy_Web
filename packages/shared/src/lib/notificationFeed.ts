@@ -40,3 +40,33 @@ export function notificationStayDate(item: Pick<NotificationItem, 'actionUrl' | 
     const date = param ?? item.contextDate;
     return validStayKey(date) ? date : undefined;
 }
+
+export type NotificationDestination =
+    /** The member's stays, focused on a date when the link names a valid one. */
+    | { kind: 'stays'; date?: string }
+    /** A BoardBuddy web screen. */
+    | { kind: 'web'; url: string }
+    /** Another site. Crew managers can attach any HTTPS link, so name the host before opening it. */
+    | { kind: 'external'; url: string; host: string };
+
+// Relative links the server writes, such as `?view=operations_center` or `?view=onboarding&step=2`.
+const RELATIVE_VIEW = /^\?view=[a-z_]+(?:&[A-Za-z0-9_.~%=&-]*)?$/;
+// No user info, whitespace or other schemes; the host is everything up to the port or path.
+const HTTPS_LINK = /^https:\/\/([A-Za-z0-9.-]+)(?::\d{1,5})?(?:[/?#][^\s]*)?$/;
+
+/** Where opening a notification leads, or null when it only marks the notification read. */
+export function notificationDestination(
+    item: Pick<NotificationItem, 'actionUrl' | 'contextDate'>,
+    webOrigin: string,
+): NotificationDestination | null {
+    const stayDate = notificationStayDate(item);
+    if (stayDate !== null) return stayDate ? { kind: 'stays', date: stayDate } : { kind: 'stays' };
+    const link = item.actionUrl?.trim();
+    if (!link) return null;
+    const origin = webOrigin.replace(/\/+$/, '');
+    if (RELATIVE_VIEW.test(link)) return { kind: 'web', url: `${origin}/${link}` };
+    const host = HTTPS_LINK.exec(link)?.[1]?.toLowerCase();
+    if (!host) return null;
+    const webHost = HTTPS_LINK.exec(`${origin}/`)?.[1]?.toLowerCase();
+    return host === webHost ? { kind: 'web', url: link } : { kind: 'external', url: link, host };
+}
