@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { useCallback } from 'react';
 import { splitStays, stayDateLabel, stayStatusLabel, type ActiveStay } from '@boardbuddy/shared/lib/memberStays';
-import { localDateKey } from '@boardbuddy/shared/lib/personalCalendar';
 import { inReservationSeason } from '@boardbuddy/shared/lib/reservationSeason';
+import { kstDateKey } from '@boardbuddy/shared/lib/stayDate';
 import { fetchCrewDetail, fetchCurrentUser, getMyReservations } from '@boardbuddy/shared/services/member';
 import { useFocusedLoad } from '../../lib/useFocusedLoad';
 import { refreshUnreadCount, useUnreadCount } from '../../lib/unread';
@@ -19,7 +19,7 @@ export default function Home() {
         // Guest invitations need the crew's season-house settings; home still works without them.
         const crew = user.crew ? await fetchCrewDetail(user.crew.crewId).catch(() => null) : null;
         const guestsAllowed = inReservationSeason() && crew != null && crew.seasonHouseActive !== false && crew.seasonHouseGuestEnabled !== false;
-        return { user, guestsAllowed, upcoming: splitStays(stays, localDateKey(new Date())).upcoming };
+        return { user, guestsAllowed, upcoming: splitStays(stays, kstDateKey()).upcoming };
     }, []);
     const { data, error, loading, refreshing, refresh } = useFocusedLoad(load, '정보를 불러오지 못했어요.');
 

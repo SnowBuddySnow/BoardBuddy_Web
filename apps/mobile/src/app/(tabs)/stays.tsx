@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
-import { getApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
+import { getApiErrorMessage, userFacingMessage } from '@boardbuddy/shared/lib/apiError';
 import { cancelCopy, splitStays, stayDateLabel, stayStatusLabel, type ActiveStay } from '@boardbuddy/shared/lib/memberStays';
-import { localDateKey } from '@boardbuddy/shared/lib/personalCalendar';
+import { kstDateKey } from '@boardbuddy/shared/lib/stayDate';
 import { cancelReservation, fetchCurrentUser, getMyReservations } from '@boardbuddy/shared/services/member';
 import { SeasonPassCard } from '../../components/SeasonPassCard';
 import { useFocusedLoad } from '../../lib/useFocusedLoad';
@@ -25,7 +25,7 @@ export default function Stays() {
     const load = useCallback(async () => {
         const [user, stays] = await Promise.all([fetchCurrentUser(), getMyReservations()]);
         // loadedAt reloads the pass card whenever the stays reload (focus, pull to refresh, cancellation).
-        return { ...splitStays(stays, localDateKey(new Date())), crewId: user.crew?.crewId ?? null, loadedAt: Date.now() };
+        return { ...splitStays(stays, kstDateKey()), crewId: user.crew?.crewId ?? null, loadedAt: Date.now() };
     }, []);
     const { data, error, loading, refreshing, refresh, reload } = useFocusedLoad(load, '예약 현황을 불러오지 못했어요.');
 
@@ -36,11 +36,14 @@ export default function Stays() {
         setNotice(null);
         try {
             const result = await cancelReservation(stay.crew_id, stay.reservation_id);
-            if (!result.success) throw new Error(result.message || '취소하지 못했어요.');
+            if (!result.success) throw new Error(userFacingMessage(result.message) ?? '취소하지 못했어요.');
             setNotice(`${stayDateLabel(stay.date)} ${cancelCopy(stay.state).done}`);
             await reload();
         } catch (failure) {
-            setActionError(getApiErrorMessage(failure) ?? (failure instanceof Error ? failure.message : '취소하지 못했어요. 다시 확인해 주세요.'));
+            // Transport errors ("Network Error") and English server messages fall back to Korean copy.
+            setActionError(getApiErrorMessage(failure)
+                ?? (failure instanceof Error ? userFacingMessage(failure.message) : undefined)
+                ?? '취소하지 못했어요. 다시 확인해 주세요.');
         } finally {
             setBusyId(null);
         }

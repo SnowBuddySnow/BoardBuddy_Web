@@ -9,6 +9,11 @@ export interface PlatformStorage {
     getItem(key: string): string | null;
     setItem(key: string, value: string): void;
     removeItem(key: string): void;
+    /**
+     * Resolves once earlier writes are durable. Browser storage is synchronous and omits it; mobile
+     * secure storage persists in the background, so sign-out awaits it before reporting success.
+     */
+    flush?(): Promise<void>;
 }
 
 export interface Platform {

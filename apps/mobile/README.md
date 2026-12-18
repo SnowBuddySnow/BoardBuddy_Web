@@ -79,14 +79,24 @@ API calls and display logic live in `@boardbuddy/shared` (`services/member.ts`,
 
 - Every request carries `X-BoardBuddy-Client: native` (the `requestHeaders` platform binding), so
   the server issues a 30-day rolling session instead of the web's 7 days.
-- **Sign in with Apple** (iOS): `expo-apple-authentication` sends the identity token to
-  `POST /api/auth/social/apple`. The button appears only when the device supports it and
-  `GET /api/auth/social/apple/config` reports it enabled (`APPLE_SIGN_IN_AUDIENCES` on the server
-  must list the bundle ID).
-- **Kakao and Naver**: not wired yet; native SDKs or browser OAuth is still to be decided.
-- Signup is not in the app (member-only v1). A new account, or one without a member type, lands on
-  `/finish-signup`, which drops the partial session and opens the web (`stg.boardbuddy.kr` for
-  development and staging, `www.boardbuddy.kr` for production).
+- **Kakao and Naver** (both platforms) reuse the Web login (decided 2026-12-18, no native SDKs).
+  The app makes a random PKCE verifier and opens `<web>/?native_challenge=<S256>&native_redirect=boardbuddy://auth`
+  in an ephemeral sign-in browser (`expo-web-browser`). The member signs in there, or signs up first.
+  The Web then asks `POST /api/users/me/native-handoff` for a two-minute, one-time code, signs its
+  own session out, and redirects to the app. The app redeems the code with its verifier at
+  `POST /api/auth/native-handoff/redeem` for a native session (Backend #159). Another app that
+  intercepts the redirect cannot use the code. Kakao and Naver need no new redirect URIs, because
+  OAuth still returns to the Web origin.
+- **Sign in with Apple** (iOS) is hidden until the `apple-sign-in` flag is on (Backend #139, #158)
+  and the server lists the bundle ID in `APPLE_SIGN_IN_AUDIENCES`. The app asks
+  `POST /api/auth/social/apple/nonce` for a one-time nonce, passes it to Apple, and sends the
+  identity token, nonce and authorization code to `POST /api/auth/social/apple/token`. The server
+  keeps the Apple refresh token so account deletion can revoke it. If the availability check
+  fails, the app shows a retry button and checks again when it returns to the foreground.
+- Signup is not in the app (member-only v1). A new account, or one without a member type, has its
+  partial session dropped at sign-in and lands on `/finish-signup`. That screen continues on the
+  Web through the same handoff and comes back signed in. Opening the route from a link never signs
+  anyone out.
 
 ## Push notifications
 

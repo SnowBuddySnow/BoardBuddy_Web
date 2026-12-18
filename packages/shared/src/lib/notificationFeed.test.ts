@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupNotifications, notificationGroupLabel, notificationSenderLabel, notificationStayDate } from './notificationFeed';
+import { groupNotifications, notificationGroupLabel, notificationSenderLabel, notificationDestination, notificationStayDate } from './notificationFeed';
 
 const now = new Date(2026, 11, 17, 15, 0);
 const at = (day: number, hour = 9) => new Date(2026, 11, day, hour).toISOString();
@@ -29,5 +29,27 @@ describe('notificationFeed', () => {
         expect(notificationStayDate({ actionUrl: '?view=my_reservations&date=bad', contextDate: null })).toBeUndefined();
         expect(notificationStayDate({ actionUrl: '?view=onboarding', contextDate: '2026-12-20' })).toBeNull();
         expect(notificationStayDate({ actionUrl: null })).toBeNull();
+    });
+});
+
+describe('notificationDestination', () => {
+    const web = 'https://boardbuddy.example/';
+    const at = (actionUrl: string | null) => notificationDestination({ actionUrl, contextDate: null }, web);
+
+    it('keeps stay links in the app and sends other relative links to the web', () => {
+        expect(at('?view=my_reservations&date=2026-12-24')).toEqual({ kind: 'stays', date: '2026-12-24' });
+        expect(at('?view=my_reservations')).toEqual({ kind: 'stays' });
+        expect(at('?view=operations_center')).toEqual({ kind: 'web', url: 'https://boardbuddy.example/?view=operations_center' });
+        expect(at('?view=onboarding&step=2')).toEqual({ kind: 'web', url: 'https://boardbuddy.example/?view=onboarding&step=2' });
+    });
+
+    it('names the host of any other site and refuses links that are not plain HTTPS', () => {
+        expect(at('https://BoardBuddy.example/?view=season_house_settings')).toEqual({ kind: 'web', url: 'https://BoardBuddy.example/?view=season_house_settings' });
+        expect(at('https://forms.example.org/a?b=c')).toEqual({ kind: 'external', url: 'https://forms.example.org/a?b=c', host: 'forms.example.org' });
+        expect(at('https://boardbuddy.example@evil.example/')).toBeNull();
+        expect(at('http://forms.example.org/')).toBeNull();
+        expect(at('javascript:alert(1)')).toBeNull();
+        expect(at('?view=x"><script>')).toBeNull();
+        expect(at(null)).toBeNull();
     });
 });

@@ -1,3 +1,5 @@
+import { kstDateKey } from './stayDate';
+
 /**
  * Reservation season: October 1 – March 31 (same rule as the server's automatic pass period).
  * January–March belong to the season that began the previous October; from April the calendar
@@ -11,5 +13,11 @@ export function getReservationSeason(now = new Date()) {
     return { start, end, initialDate };
 }
 
-/** Whether season-house features run now: October through March, the same window as the web. */
-export const inReservationSeason = (now = new Date()) => now.getMonth() >= 9 || now.getMonth() <= 2;
+/**
+ * Whether season-house features run now: October through March on the Korean calendar, the same
+ * window as the web.
+ */
+export function inReservationSeason(now: number = Date.now()): boolean {
+    const month = Number(kstDateKey(now).slice(5, 7));
+    return month >= 10 || month <= 3;
+}

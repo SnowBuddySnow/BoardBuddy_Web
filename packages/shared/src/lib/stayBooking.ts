@@ -1,4 +1,5 @@
-import type { ReservationCreateResponse, ReservationDayAvailability } from '../types/api';
+import type { ReservationCreateResponse, ReservationDayAvailability, ReservationResultResponse } from '../types/api';
+import { userFacingMessage } from './apiError';
 import { PRE_OPEN_WAIT_MS } from './eventDateTime';
 import { kstToDate } from './kstTime';
 import { parseStayDate } from './stayDate';
@@ -64,25 +65,64 @@ export function waitDateFor(dates: string[], availability: Record<string, Reserv
     return [...dates].sort((a, b) => (opensAtMs(availability[b]) ?? 0) - (opensAtMs(availability[a]) ?? 0))[0] ?? dates[0];
 }
 
-export interface BookingOutcome { tone: 'success' | 'waiting' | 'error'; title: string; body: string }
+export interface BookingOutcome {
+    tone: 'success' | 'waiting' | 'error';
+    title: string;
+    body: string;
+    /** Requested nights that were not booked, to keep selected for another try. */
+    failedDates: string[];
+}
 
 const monthDay = (date: string) => date.slice(5).replace('-', '/');
 
-/** Summarises a booking response the way the web booking screen does. */
-export function bookingOutcome(result: ReservationCreateResponse): BookingOutcome {
-    const results = result.results ?? [];
-    const failed = results.filter(item => !item.success);
-    if (!results.length || failed.length) {
-        const reason = failed.find(item => item.message)?.message;
-        return { tone: 'error', title: '예약하지 못한 날짜가 있어요', body: reason ?? `아직 오픈되지 않은 날짜는 크루 달력에서 오픈 시각을 확인해 주세요. (${failed.map(item => monthDay(item.date)).join(', ')})` };
+/**
+ * Summarises a booking response the way the web booking screen does. Every requested night must
+ * come back exactly once: a night missing from the answer counts as not booked, and an answer for a
+ * night nobody asked for, or for the same night twice, is not trusted as a success.
+ */
+export function bookingOutcome(result: ReservationCreateResponse, requested: string[]): BookingOutcome {
+    const wanted = new Set(requested);
+    const byDate = new Map<string, ReservationResultResponse>();
+    let inconsistent = false;
+    for (const item of result.results ?? []) {
+        const date = typeof item.date === 'string' ? item.date.slice(0, 10) : '';
+        if (!wanted.has(date) || byDate.has(date)) inconsistent = true;
+        else byDate.set(date, item);
     }
-    const waiting = results.filter(item => item.status === 'WAITING').length;
-    const pending = results.filter(item => item.status === 'PENDING_APPROVAL').length;
-    const confirmed = results.length - waiting - pending;
+    const nights = [...wanted].sort();
+    const booked = nights.flatMap(date => { const item = byDate.get(date); return item?.success ? [item] : []; });
+    const failedDates = nights.filter(date => !byDate.get(date)?.success);
+
+    if (inconsistent) {
+        return {
+            tone: 'error',
+            title: '예약 결과를 확인해 주세요',
+            body: '일부 날짜의 신청 결과를 확인하지 못했어요. 나의 시즌방에서 예약 상태를 확인한 뒤 필요하면 다시 신청해 주세요.',
+            failedDates,
+        };
+    }
+    if (failedDates.length || !booked.length) {
+        // Per-night server messages can be English (reservation window rules); only Korean is shown.
+        const reason = failedDates.map(date => userFacingMessage(byDate.get(date)?.message)).find(Boolean);
+        const missed = `(${failedDates.map(monthDay).join(', ')})`;
+        return {
+            tone: 'error',
+            title: '예약하지 못한 날짜가 있어요',
+            body: [
+                reason ? `${reason} ${missed}` : `아직 오픈되지 않은 날짜는 크루 달력에서 오픈 시각을 확인해 주세요. ${missed}`,
+                booked.length ? `나머지 ${booked.length}일은 신청을 마쳤어요.` : '',
+            ].filter(Boolean).join(' '),
+            failedDates,
+        };
+    }
+    const waiting = booked.filter(item => item.status === 'WAITING').length;
+    const pending = booked.filter(item => item.status === 'PENDING_APPROVAL').length;
+    const confirmed = booked.length - waiting - pending;
     return {
         tone: (waiting || pending) && !confirmed ? 'waiting' : 'success',
-        title: `${results.length}일 예약 신청을 마쳤어요`,
+        title: `${booked.length}일 예약 신청을 마쳤어요`,
         body: [confirmed ? `확정 ${confirmed}일` : '', pending ? `승인 대기 ${pending}일 (운영진 확인 후 확정)` : '', waiting ? `대기 ${waiting}일 (자리가 나면 자동 확정 후 알림)` : ''].filter(Boolean).join(' · '),
+        failedDates: [],
     };
 }
 

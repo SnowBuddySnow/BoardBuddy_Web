@@ -1,5 +1,6 @@
 import { clearAuthSession, getRefreshToken } from '../lib/session';
 import { createPublicApiClient } from '../lib/publicApiClient';
+import { platform } from '../platform';
 
 // Logout must not pass through the session client's refresh and replay interceptors.
 const apiClient = createPublicApiClient({ timeout: 5_000 });
@@ -11,6 +12,9 @@ const apiClient = createPublicApiClient({ timeout: 5_000 });
 export async function signOutSession(): Promise<void> {
     const refreshToken = getRefreshToken();
     clearAuthSession();
+    // Mobile secure storage deletes in the background: do not report sign-out until it is on disk,
+    // or a restart right after signing out could restore the credentials.
+    await platform().storage.flush?.();
     if (!refreshToken) return;
     try {
         await apiClient.post('/auth/logout', {}, { headers: { Authorization: `Bearer ${refreshToken}` } });
