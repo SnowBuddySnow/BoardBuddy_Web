@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { getAccessToken } from '@boardbuddy/shared/lib/session';
 import { getNotifications } from '@boardbuddy/shared/services/notifications';
 import { getApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
-import { registerForPush, watchPushToken } from '../lib/push';
+import { logPushFailure, registerForPush, watchPushToken } from '../lib/push';
 import { signOut } from '../lib/signOut';
 import { Body, PrimaryButton, Screen, Title } from '../lib/ui';
 
@@ -25,7 +25,7 @@ export default function Home() {
 
     useEffect(() => {
         if (!getAccessToken()) return undefined;
-        void registerForPush().catch(error => console.warn('Push registration failed', error));
+        void registerForPush().catch(error => logPushFailure('Push registration failed', error));
         return watchPushToken();
     }, []);
 
