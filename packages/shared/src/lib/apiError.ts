@@ -32,3 +32,14 @@ export const getApiErrorMessage = (error: unknown) => userFacingMessage(getRawAp
 
 /** Shown when another manager saved first (409). The caller keeps the user's draft. */
 export const CONCURRENT_EDIT_MESSAGE = '다른 운영진이 먼저 수정했어요. 새로고침해서 최신 내용을 확인한 뒤 다시 저장해 주세요. 입력한 내용은 그대로 있어요.';
+
+/**
+ * A log-safe description of a failure: the HTTP status or the error's class name. Axios errors carry
+ * the request (provider tokens, authorization codes), so they are never logged whole.
+ */
+export const errorSummary = (error: unknown): string => {
+    const status = getApiErrorStatus(error);
+    if (status) return `HTTP ${status}`;
+    if (axios.isAxiosError(error)) return error.code ?? 'network';
+    return error instanceof Error ? error.name : 'unknown';
+};

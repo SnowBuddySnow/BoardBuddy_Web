@@ -9,7 +9,7 @@ import { reservationState } from '@boardbuddy/shared/lib/personalCalendar';
 import { getReservationSeason } from '@boardbuddy/shared/lib/reservationSeason';
 import {
     availabilityMessage, bookingOutcome, canSelectDay, countdownParts, dayBookingState, lateBookingMode, monthGrid,
-    nextOpening, stayPolicyCopy, waitDateFor, type DayBookingState,
+    nextOpening, retryDates, stayPolicyCopy, waitDateFor, type DayBookingState,
 } from '@boardbuddy/shared/lib/stayBooking';
 import { kstDateKey, parseStayDate, validStayKey } from '@boardbuddy/shared/lib/stayDate';
 import { getAccessToken } from '@boardbuddy/shared/lib/session';
@@ -150,12 +150,15 @@ function Book() {
         const state = dayBookingState(days[date], now);
         return canSelectDay(state) || state === 'awaiting';
     }).sort();
-    const selectionKey = selection.join(',');
+    const late = lateBookingMode(selection.map(date => days?.[date]));
+    // The agreement covers these nights under this booking mode: a night that crosses its deadline and
+    // turns into a late (non-cancellable) booking asks again.
+    const selectionKey = `${selection.join(',')}|${late ?? 'REGULAR'}`;
     const selectionStates = selection.map(date => dayBookingState(days?.[date], now));
-    const selectionReady = selection.length > 0 && selectionStates.every(canSelectDay);
+    // After a failed refresh the nights on screen may be out of date, so nothing can be submitted.
+    const selectionReady = selection.length > 0 && !availabilityError && selectionStates.every(canSelectDay);
     const waitsForOpening = selectionStates.includes('opens-soon');
     const agreed = agreedFor === selectionKey && selection.length > 0;
-    const late = lateBookingMode(selection.map(date => days?.[date]));
     const opening = days ? nextOpening(Object.keys(days), days, now) : null;
     const policy = stayPolicyCopy(selection);
 
@@ -179,23 +182,88 @@ function Book() {
     const canPrev = new Date(month.getFullYear(), month.getMonth() - 1, 1) >= new Date(season.start.getFullYear(), season.start.getMonth(), 1);
     const canNext = new Date(month.getFullYear(), month.getMonth() + 1, 1) <= season.end;
 
-    const book = async (sharePhone: boolean) => {
+    const release = () => {
+        lock.current = false;
+        if (mounted.current) setSubmitting(false);
+    };
+
+    /**
+     * Takes the lock before anything else (saving the standing consent included), so the selection and
+     * agreement this run captured cannot change or be submitted twice while it is in progress. Before
+     * booking, the nights are asked again: if one closed or its booking mode changed since the member
+     * agreed, nothing is booked and the member reviews the new terms.
+     */
+    const startBooking = (saveAlways: boolean) => {
         if (!crewId || !days || lock.current || !agreed || !selectionReady) return;
         lock.current = true;
         setSubmitting(true);
         const dates = selection;
+        const agreedMode = late;
+        void (async () => {
+            if (saveAlways) {
+                let always = false;
+                try {
+                    always = await updatePhoneSharing(true);
+                } catch { /* handled below */ }
+                if (!mounted.current) { release(); return; }
+                if (!always) {
+                    release();
+                    Alert.alert('항상 동의를 저장하지 못했어요', '연결 상태를 확인해 주세요. 이번 예약에만 동의하고 진행할 수도 있어요.', [
+                        { text: '취소', style: 'cancel' },
+                        { text: '이번만 동의하고 진행', onPress: () => startBooking(false) },
+                        { text: '다시 시도', onPress: () => startBooking(true) },
+                    ]);
+                    return;
+                }
+                setUser(current => current ? { ...current, phoneSharingAlways: true } : current);
+            }
+            let fresh: Record<string, ReservationDayAvailability>;
+            try {
+                const list = await getDayAvailability(crewId, dates[0], dates[dates.length - 1]);
+                fresh = Object.fromEntries(list.map(item => [item.date, item]));
+            } catch {
+                release();
+                if (mounted.current) Alert.alert('예약 신청을 마치지 못했어요', '연결 상태를 확인한 뒤 다시 시도해 주세요.');
+                return;
+            }
+            // Left the screen while checking: book nothing the member can no longer see.
+            if (!mounted.current) { release(); return; }
+            const changed = lateBookingMode(dates.map(date => fresh[date])) !== agreedMode
+                || dates.some(date => !canSelectDay(dayBookingState(fresh[date], Date.now())));
+            if (changed) {
+                release();
+                if (!mounted.current) return;
+                setAgreedFor('');
+                reloadAvailability();
+                Alert.alert('예약 조건이 바뀌었어요', '선택한 날짜의 예약 가능 여부나 조건이 바뀌었어요. 안내를 다시 확인한 뒤 동의해 주세요.');
+                return;
+            }
+            await book(dates, fresh);
+        })();
+    };
+
+    const book = async (dates: string[], fresh: Record<string, ReservationDayAvailability>) => {
         try {
             const result = await admission.run(
-                { path: reservationAdmissionPath(crewId), payload: { date: waitDateFor(dates, days), guestId: undefined } },
-                ticket => createReservation(crewId, dates, undefined, 1, ticket, sharePhone),
+                { path: reservationAdmissionPath(crewId!), payload: { date: waitDateFor(dates, fresh), guestId: undefined } },
+                ticket => createReservation(crewId!, dates, undefined, 1, ticket, true),
             );
             const outcome = bookingOutcome(result, dates);
+            // Nights whose outcome the answer left open are checked against the member's reservations.
+            let reserved: Set<string> | null = null;
+            if (outcome.unknownDates.length) {
+                try {
+                    const list = await getMyReservations();
+                    if (mounted.current) setMine(list);
+                    reserved = new Set(list.filter(item => reservationState(item.status)).map(item => item.date.slice(0, 10)));
+                } catch { /* unknown nights are then not offered again */ }
+            }
             if (!mounted.current) return;
-            // Booked nights leave the selection; nights that failed stay for another try.
-            setSelected(outcome.failedDates);
+            // Booked nights leave the selection; nights that failed (or are confirmed not booked) stay.
+            setSelected(retryDates(outcome, reserved));
             setAgreedFor('');
             Alert.alert(outcome.title, outcome.body, outcome.tone === 'error'
-                ? [{ text: '확인' }]
+                ? [{ text: '확인' }, { text: '나의 시즌방 보기', onPress: () => router.replace('/stays') }]
                 : [{ text: '계속 예약' }, { text: '나의 시즌방 보기', onPress: () => router.replace('/stays') }]);
         } catch (error) {
             if (mounted.current && !isAdmissionCancelled(error)) {
@@ -205,9 +273,8 @@ function Book() {
                 Alert.alert('예약 신청을 마치지 못했어요', reason);
             }
         } finally {
-            lock.current = false;
+            release();
             if (mounted.current) {
-                setSubmitting(false);
                 reloadAvailability();
                 setPassRevision(value => value + 1);
                 void loadMine();
@@ -216,9 +283,9 @@ function Book() {
     };
 
     const submit = () => {
-        if (!agreed || !selectionReady || submitting) return;
+        if (!agreed || !selectionReady || submitting || lock.current) return;
         if (user?.phoneSharingAlways) {
-            void book(true);
+            startBooking(false);
             return;
         }
         Alert.alert(
@@ -226,17 +293,9 @@ function Book() {
             "예약 확인, 안내 및 안전 연락 등 원활한 모임 운영을 위해 시즌방 운영진에게 본인의 전화번호를 제공하시겠습니까?\n\n'항상 동의'를 고르면 계정 관리에서 바꾸기 전까지 다시 묻지 않아요.",
             [
                 { text: '취소', style: 'cancel' },
-                { text: '이번만 동의하고 진행', onPress: () => { void book(true); } },
-                {
-                    text: '항상 동의하고 진행',
-                    onPress: () => {
-                        // The stay still carries this consent if saving the standing choice fails.
-                        void updatePhoneSharing(true)
-                            .then(always => setUser(current => current ? { ...current, phoneSharingAlways: always } : current))
-                            .catch(() => {})
-                            .finally(() => { void book(true); });
-                    },
-                },
+                { text: '이번만 동의하고 진행', onPress: () => startBooking(false) },
+                // The standing choice is saved first; if that fails nothing is booked until the member decides.
+                { text: '항상 동의하고 진행', onPress: () => startBooking(true) },
             ],
         );
     };

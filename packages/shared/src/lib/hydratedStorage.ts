@@ -8,7 +8,11 @@ export interface AsyncKeyValueBackend {
 }
 
 export interface HydratedStorage extends PlatformStorage {
-    /** Resolves once every write issued so far has reached the backend (or failed and was reported). */
+    /**
+     * Resolves once every write issued so far has reached the backend. Rejects with the first failure
+     * (after its retry) since the previous flush, so a caller such as sign-out can tell the member that
+     * the credentials may still be on the device.
+     */
     flush(): Promise<void>;
 }
 
@@ -75,9 +79,15 @@ export async function hydrateStorage(
     }));
 
     let queue: Promise<void> = Promise.resolve();
+    // The first write that failed for good since the last flush; flush() reports and clears it.
+    let failure: { error: unknown } | null = null;
+    const report = (error: unknown) => {
+        failure ??= { error };
+        onError(error);
+    };
     const enqueue = (write: () => Promise<void>) => {
         // One retry covers a transient keychain hiccup; a second failure is reported.
-        queue = queue.then(() => write().catch(() => write())).catch(onError);
+        queue = queue.then(() => write().catch(() => write())).catch(report);
     };
     const persistIndex = () => {
         const keys = [...values.keys()].filter(key => !bundleOf.has(key)).sort();
@@ -107,7 +117,7 @@ export async function hydrateStorage(
                 : (snapshot => () => backend.setItemAsync(key, snapshot))(JSON.stringify(record));
             // One retry covers a transient keychain hiccup; a second failure is reported.
             return write().catch(() => write());
-        }).catch(onError);
+        }).catch(report);
     };
 
     return {
@@ -132,6 +142,10 @@ export async function hydrateStorage(
             enqueue(() => backend.deleteItemAsync(backendKey(key)));
             persistIndex();
         },
-        flush: () => queue,
+        flush: () => queue.then(() => {
+            const failed = failure;
+            failure = null;
+            if (failed) throw failed.error;
+        }),
     };
 }

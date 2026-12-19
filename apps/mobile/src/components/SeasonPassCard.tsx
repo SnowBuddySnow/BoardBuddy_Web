@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { getAccountId } from '@boardbuddy/shared/lib/session';
 import {
@@ -6,6 +6,9 @@ import {
 } from '@boardbuddy/shared/lib/seasonPass';
 import { getMemberStayHistory, getSeasonPass, type SeasonPassSummary, type StayHistoryItem } from '@boardbuddy/shared/services/seasonStays';
 import { colors } from '../lib/theme';
+
+/** The page size of getMemberStayHistory. */
+const HISTORY_PAGE = 10;
 
 /**
  * The member's season-house pass for their crew. `refreshKey` reloads it after a booking or a
@@ -83,10 +86,19 @@ function Stat({ label, value }: { label: string; value: string }) {
     );
 }
 
-/** The member's own stay history, loaded on first open. */
+/** The member's own stay history, loaded on first open, ten at a time. */
 function PassHistory({ crewId, refreshKey }: { crewId: number; refreshKey: number }) {
     const [open, setOpen] = useState(false);
-    const [loaded, setLoaded] = useState<{ key: string; items?: StayHistoryItem[]; failed?: boolean }>();
+    // nextPage counts pages fetched, not items shown: a stay added meanwhile shifts pages, and the
+    // duplicate it brings is dropped without making the next request repeat the same page.
+    const [loaded, setLoaded] = useState<{ key: string; items?: StayHistoryItem[]; total?: number; nextPage?: number; lastPageFull?: boolean; failed?: boolean }>();
+    const [loadingMore, setLoadingMore] = useState(false);
+    const loadingRef = useRef(false);
+    const mounted = useRef(true);
+    useEffect(() => {
+        mounted.current = true;
+        return () => { mounted.current = false; };
+    }, []);
     const key = `${crewId}:${refreshKey}`;
     const current = loaded?.key === key ? loaded : undefined;
 
@@ -95,10 +107,34 @@ function PassHistory({ crewId, refreshKey }: { crewId: number; refreshKey: numbe
         const accountId = Number(getAccountId());
         let active = true;
         (accountId ? getMemberStayHistory(crewId, accountId) : Promise.reject(new Error('no account')))
-            .then(page => { if (active) setLoaded({ key, items: page.items }); })
+            .then(page => { if (active) setLoaded({ key, items: page.items, total: page.total, nextPage: 1, lastPageFull: page.items.length >= HISTORY_PAGE }); })
             .catch(() => { if (active) setLoaded({ key, failed: true }); });
         return () => { active = false; };
     }, [open, current, crewId, key]);
+
+    const items = current?.items ?? [];
+    const nextPage = current?.nextPage ?? 1;
+    const hasMore = current?.total != null && current.lastPageFull === true && nextPage * HISTORY_PAGE < current.total;
+    const loadMore = async () => {
+        const accountId = Number(getAccountId());
+        if (!accountId || loadingRef.current || !current?.items) return;
+        loadingRef.current = true;
+        setLoadingMore(true);
+        try {
+            const page = await getMemberStayHistory(crewId, accountId, nextPage);
+            if (!mounted.current) return;
+            setLoaded(previous => previous?.key !== key || !previous.items ? previous : {
+                key,
+                items: [...previous.items, ...page.items.filter(next => !previous.items!.some(item => item.reservationId === next.reservationId))],
+                total: page.total,
+                nextPage: nextPage + 1,
+                lastPageFull: page.items.length >= HISTORY_PAGE,
+            });
+        } catch { /* the button stays for another try */ } finally {
+            loadingRef.current = false;
+            if (mounted.current) setLoadingMore(false);
+        }
+    };
 
     return (
         <View style={styles.history}>
@@ -110,15 +146,23 @@ function PassHistory({ crewId, refreshKey }: { crewId: number; refreshKey: numbe
                 current?.failed ? <Text accessibilityRole="alert" style={styles.error}>사용 이력을 불러오지 못했어요.</Text>
                 : !current?.items ? <Text style={styles.muted}>사용 이력을 불러오는 중이에요.</Text>
                 : current.items.length === 0 ? <Text style={styles.muted}>아직 이용한 날이 없어요.</Text>
-                : current.items.map(item => {
-                    const status = stayHistoryStatus(item);
-                    return (
-                        <View key={item.reservationId} style={styles.historyRow}>
-                            <Text style={styles.historyDate}>{stayHistoryDate(item)}</Text>
-                            <Text style={[styles.historyStatus, status.tone === 'done' && styles.done, status.tone === 'waiting' && styles.waiting, status.tone === 'cancelled' && styles.cancelled]}>{status.label}</Text>
-                        </View>
-                    );
-                })
+                : <>
+                    {current.items.map(item => {
+                        const status = stayHistoryStatus(item);
+                        return (
+                            <View key={item.reservationId} style={styles.historyRow}>
+                                <Text style={styles.historyDate}>{stayHistoryDate(item)}</Text>
+                                <Text style={[styles.historyStatus, status.tone === 'done' && styles.done, status.tone === 'waiting' && styles.waiting, status.tone === 'cancelled' && styles.cancelled]}>{status.label}</Text>
+                            </View>
+                        );
+                    })}
+                    {current.total != null ? <Text style={styles.muted}>최근 {items.length}건 · 전체 {current.total}건</Text> : null}
+                    {hasMore ? (
+                        <Pressable accessibilityRole="button" disabled={loadingMore} onPress={() => { void loadMore(); }} style={styles.historyToggle}>
+                            <Text style={styles.historyTitle}>{loadingMore ? '불러오는 중…' : '더 보기'}</Text>
+                        </Pressable>
+                    ) : null}
+                </>
             ) : null}
         </View>
     );

@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint \"src/**/*.{ts,tsx}\" app.config.ts --max-warnings=0",
     "export:check": "expo export --platform ios --platform android --output-dir dist",
-    "doctor": "pnpm dlx expo-doctor@latest"
+    "doctor": "pnpm dlx expo-doctor@latest",
+    "test": "vitest run"
   },
   "dependencies": {
     "@boardbuddy/shared": "workspace:*",
@@ -42,6 +43,7 @@
     "@types/react": "~19.3.0",
     "eslint": "^9.21.0",
     "eslint-config-expo": "~58.0.4",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^4.1.11"
   }
 }

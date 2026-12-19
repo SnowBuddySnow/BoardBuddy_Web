@@ -47,7 +47,7 @@ describe('Web side of the mobile sign-in handoff', () => {
         expect(handoff.hasNativeHandoffIntent()).toBe(true);
 
         createNativeHandoff.mockResolvedValue('one-time-code');
-        await expect(handoff.completeNativeHandoff()).resolves.toBe(true);
+        await expect(handoff.completeNativeHandoff()).resolves.toMatch(/^boardbuddy(-[a-z]+)?:\/\/auth\?code=/);
         expect(withRefreshTokenLocked).toHaveBeenCalledOnce();
         expect(createNativeHandoff).toHaveBeenCalledWith(challenge, 'web-refresh-token');
         expect(signOutSession).toHaveBeenCalledOnce();
@@ -64,7 +64,7 @@ describe('Web side of the mobile sign-in handoff', () => {
             open(`native_challenge=${challenge}&native_redirect=${encodeURIComponent(redirect)}`);
             handoff.captureNativeHandoffIntent();
             expect(handoff.hasNativeHandoffIntent()).toBe(false);
-            await expect(handoff.completeNativeHandoff()).resolves.toBe(false);
+            await expect(handoff.completeNativeHandoff()).resolves.toBeNull();
         }
         expect(createNativeHandoff).not.toHaveBeenCalled();
     });
@@ -98,7 +98,7 @@ describe('Web side of the mobile sign-in handoff', () => {
         handoff.captureNativeHandoffIntent();
         handoff.cancelNativeHandoff();
         expect(handoff.hasNativeHandoffIntent()).toBe(false);
-        await expect(handoff.completeNativeHandoff()).resolves.toBe(false);
+        await expect(handoff.completeNativeHandoff()).resolves.toBeNull();
         expect(createNativeHandoff).not.toHaveBeenCalled();
     });
 
@@ -108,7 +108,7 @@ describe('Web side of the mobile sign-in handoff', () => {
         handoff.captureNativeHandoffIntent();
         expect(handoff.hasNativeHandoffIntent()).toBe(true);
         createNativeHandoff.mockRejectedValue(new Error('403'));
-        await expect(handoff.completeNativeHandoff()).resolves.toBe(false);
+        await expect(handoff.completeNativeHandoff()).resolves.toBeNull();
         expect(replace).not.toHaveBeenCalled();
         expect(signOutSession).not.toHaveBeenCalled();
         expect(handoff.hasNativeHandoffIntent()).toBe(false);

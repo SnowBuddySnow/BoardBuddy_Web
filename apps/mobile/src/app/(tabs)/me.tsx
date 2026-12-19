@@ -2,6 +2,7 @@ import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { Alert } from 'react-native';
 import { fetchCurrentUser } from '@boardbuddy/shared/services/member';
 import { signOut } from '../../lib/signOut';
 import { resetUnreadCount } from '../../lib/unread';
@@ -25,7 +26,9 @@ export default function Me() {
         if (signingOut) return;
         setSigningOut(true);
         try {
-            await signOut();
+            if (!(await signOut())) {
+                Alert.alert('로그아웃했어요', '이 기기에서 로그인 정보를 지우지 못했어요. 앱을 다시 열었을 때 로그인되어 있다면 다시 로그아웃해 주세요.');
+            }
         } finally {
             resetUnreadCount();
             router.replace('/sign-in');

@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { getApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
+import { signOutSession } from '@boardbuddy/shared/services/authSession';
 import { SignInCancelled, signInOnWeb } from '../lib/signIn';
 import { Body, PrimaryButton, Screen, Title } from '../lib/ui';
 
@@ -24,8 +25,13 @@ export default function FinishSignup() {
         setError(null);
         try {
             const outcome = await signInOnWeb();
-            if (outcome === 'signed-in') router.replace('/home');
-            else setError('웹에서 회원 유형 선택을 마친 뒤 다시 시도해 주세요.');
+            if (outcome === 'signed-in') {
+                router.replace('/home');
+                return;
+            }
+            // Not a finished member yet: keep no session, so '로그인 화면으로' cannot open the home tab.
+            await signOutSession();
+            setError('웹에서 회원 유형 선택을 마친 뒤 다시 시도해 주세요.');
         } catch (failure) {
             if (!(failure instanceof SignInCancelled)) {
                 setError(getApiErrorMessage(failure) ?? '가입을 이어가지 못했어요. 다시 시도해 주세요.');

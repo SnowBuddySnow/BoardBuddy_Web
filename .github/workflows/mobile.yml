@@ -44,6 +44,9 @@ jobs:
         run: pnpm --filter '@boardbuddy/mobile...' run typecheck
       - name: Lint
         run: pnpm --filter '@boardbuddy/mobile...' run lint
+      # App logic with native modules mocked (push ordering, unread badge); shared code has its own suite.
+      - name: Unit tests
+        run: pnpm --filter @boardbuddy/mobile run test
       # The SDK version check compares the lockfile with Expo's live release list. pnpm's 24-hour
       # minimumReleaseAge keeps fresh Expo patches out of the lockfile for a day, so that check
       # fails on every PR after each Expo patch release. It runs as an advisory step below; every

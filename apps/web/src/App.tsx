@@ -1030,9 +1030,9 @@ function App() {
     };
     return <NativeHandoffConfirm name={nativeHandoffName}
       onConfirm={async () => {
-        const handedOff = await completeNativeHandoff();
-        if (!handedOff) stayOnWeb();
-        return handedOff;
+        const appUrl = await completeNativeHandoff();
+        if (!appUrl) stayOnWeb();
+        return appUrl;
       }}
       onCancel={stayOnWeb}
       onSignInAgain={() => { setNativeHandoffName(null); setCurrentView('login'); }} />;

@@ -22,7 +22,7 @@ describe('NativeHandoffConfirm', () => {
     const button = (label: string) => [...container.querySelectorAll('button')].find(b => b.textContent === label)!;
 
     it('names the account and hands over only when the member confirms', async () => {
-        const onConfirm = vi.fn().mockResolvedValue(true);
+        const onConfirm = vi.fn().mockResolvedValue('boardbuddy://auth?code=abc');
         const onCancel = vi.fn();
         const onSignInAgain = vi.fn();
         act(() => root.render(<NativeHandoffConfirm name="김보드" onConfirm={onConfirm} onCancel={onCancel} onSignInAgain={onSignInAgain} />));
@@ -37,6 +37,8 @@ describe('NativeHandoffConfirm', () => {
         // Once handed off, the spent session cannot be offered again.
         expect(container.querySelector('[role="status"] h1')?.textContent).toBe('앱으로 이동했어요');
         expect(button('앱으로 로그인')).toBeUndefined();
+        // A tap on the link opens the app if the browser blocked the automatic redirect.
+        expect(container.querySelector('a')?.getAttribute('href')).toBe('boardbuddy://auth?code=abc');
         act(() => button('웹에서 로그인').click());
         expect(onSignInAgain).toHaveBeenCalledOnce();
     });

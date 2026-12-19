@@ -13,3 +13,16 @@ export async function isFeatureEnabled(key: PublicFlagKey): Promise<boolean> {
     await store.refresh();
     return store.getSnapshot()[key] === true;
 }
+
+/**
+ * For starting something new under a release flag (a guest link): true only when the server answered
+ * just now that the flag is on. Unlike {@link isFeatureEnabled}, a cached answer from before a failed
+ * refresh does not count, so a release turned off is not outlived by an old snapshot.
+ */
+export async function isFeatureConfirmedOn(key: PublicFlagKey): Promise<boolean> {
+    try {
+        return (await getPublicFeatureFlags())[key] === true;
+    } catch {
+        return false;
+    }
+}

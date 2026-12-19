@@ -151,6 +151,53 @@ describe('session recovery (synthetic adapters only; no network or real credenti
         expect(seen.at(-1)).toBe('/events/2 Bearer synthetic-new-access');
     });
 
+    it('does not replay a late 401 with another account a different tab switched to', async () => {
+        session.saveAccountId(7);
+        refresh.mockResolvedValue(tokens());
+        const late = deferred<void>();
+        const seen: string[] = [];
+        install(async config => {
+            const auth = String(config.headers.Authorization);
+            seen.push(`${config.url} ${auth}`);
+            if (config.url === '/events/2' && auth === 'Bearer synthetic-old-access') {
+                await late.promise;
+                throw httpError(config);
+            }
+            if (auth === 'Bearer synthetic-old-access') throw httpError(config);
+            return success(config);
+        });
+        const second = client.get('/events/2');
+        await expect(client.get('/events/1')).resolves.toBeTruthy();
+        // Another tab signs in as account 8; the credentials in shared storage are now its own.
+        localStorage.setItem('accountId', '8');
+        localStorage.setItem('accessToken', 'synthetic-tab-b-access');
+        localStorage.setItem('refreshToken', 'synthetic-tab-b-refresh');
+        late.resolve();
+        await expect(second).rejects.toBeInstanceOf(axios.CanceledError);
+        expect(seen.some(line => line.includes('synthetic-tab-b-access'))).toBe(false);
+    });
+
+    it("never spends another account's refresh token when a tab switched before the first 401", async () => {
+        session.saveAccountId(7);
+        const late = deferred<void>();
+        const sent = deferred<void>();
+        install(async config => {
+            sent.resolve();
+            await late.promise;
+            throw httpError(config);
+        });
+        const request = client.get('/events/3');
+        // The request has been sent (and stamped with account 7) before the other tab switches.
+        await sent.promise;
+        // Another tab signs in as account 8 without this tab's counters changing.
+        localStorage.setItem('accountId', '8');
+        localStorage.setItem('accessToken', 'synthetic-old-access');
+        localStorage.setItem('refreshToken', 'synthetic-tab-b-refresh');
+        late.resolve();
+        await expect(request).rejects.toBeInstanceOf(axios.CanceledError);
+        expect(refresh).not.toHaveBeenCalled();
+    });
+
     it('still refuses to replay a late 401 that belongs to an earlier sign-in', async () => {
         const late = deferred<void>();
         install(async config => {

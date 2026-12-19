@@ -1,6 +1,7 @@
 import {
+    applySocialLogin,
+    exchangeAppleCredential,
     requestAppleNonce,
-    signInWithAppleCredential,
     socialProviderAvailability,
     type SocialLoginOutcome,
 } from '@boardbuddy/shared/services/socialLogin';
@@ -44,11 +45,16 @@ export interface PreparedAppleSignIn { auth: AppleIdAuth; nonce: string; prepare
 
 /**
  * Loads Apple's script and a server nonce when Apple sign-in is offered: the `apple-sign-in` flag is
- * on, the server accepts Apple for this site, and a Services ID is configured. Null otherwise.
+ * on, the server accepts Apple for this site, and a Services ID is configured. Null otherwise; throws
+ * when the server or Apple's script cannot be reached, so the caller can offer a retry.
  */
 export async function prepareAppleSignIn(): Promise<PreparedAppleSignIn | null> {
     if (!appleServicesId()) return null;
-    if (await socialProviderAvailability('apple') !== 'enabled') return null;
+    // Asks with this site's Services ID: a server that would refuse its tokens keeps the button hidden.
+    const availability = await socialProviderAvailability('apple', appleServicesId());
+    // An unreachable server is a failure worth retrying, not a "no".
+    if (availability === 'unreachable') throw new Error('Apple sign-in availability unreachable');
+    if (availability !== 'enabled') return null;
     const [auth, nonce] = await Promise.all([loadAppleJs(), requestAppleNonce()]);
     return { auth, nonce, preparedAt: Date.now() };
 }
@@ -64,8 +70,15 @@ const randomState = () => {
 /**
  * Opens Apple's popup with a prepared nonce and signs in with the result. Call it directly from the
  * click handler. The nonce is single use, so prepare again after every attempt.
+ *
+ * The session is stored only if [stillWanted] holds once the server answered (the invitation the login
+ * started with is still current); otherwise nothing is stored and the result is `stale`.
  */
-export async function signInWithAppleOnWeb(prepared: PreparedAppleSignIn, autoLogin: boolean): Promise<SocialLoginOutcome | 'cancelled'> {
+export async function signInWithAppleOnWeb(
+    prepared: PreparedAppleSignIn,
+    autoLogin: boolean,
+    stillWanted: () => boolean = () => true,
+): Promise<SocialLoginOutcome | 'cancelled' | 'stale'> {
     const state = randomState();
     const redirectUri = appleRedirectUri();
     prepared.auth.init({ clientId: appleServicesId(), scope: '', redirectURI: redirectUri, state, nonce: prepared.nonce, usePopup: true });
@@ -79,10 +92,12 @@ export async function signInWithAppleOnWeb(prepared: PreparedAppleSignIn, autoLo
     }
     const authorization = response.authorization;
     if (!authorization?.id_token || authorization.state !== state) throw new Error('Invalid Apple response');
-    return signInWithAppleCredential({
+    const payload = await exchangeAppleCredential({
         identityToken: authorization.id_token,
         nonce: prepared.nonce,
         authorizationCode: authorization.code,
         redirectUri,
-    }, autoLogin);
+    });
+    if (!stillWanted()) return 'stale';
+    return applySocialLogin(payload, autoLogin);
 }

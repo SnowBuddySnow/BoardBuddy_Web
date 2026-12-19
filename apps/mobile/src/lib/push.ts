@@ -66,6 +66,9 @@ export function logPushFailure(context: string, error: unknown): void {
 // generation stops before its request.
 let generation = 0;
 let queue: Promise<unknown> = Promise.resolve();
+// Set from the start of sign-out until the session is gone, so a token rotation during the DELETE
+// cannot queue a new registration under the new generation while the credentials still exist.
+let signingOut = false;
 
 function enqueue<T>(task: () => Promise<T>): Promise<T> {
     const run = queue.then(task, task);
@@ -76,7 +79,7 @@ function enqueue<T>(task: () => Promise<T>): Promise<T> {
 async function putRegistration(registration: NotificationDeviceRegistration, owner: number): Promise<PushRegistration> {
     const storage = platform().storage;
     for (let attempt = 0; ; attempt += 1) {
-        if (owner !== generation || !getAccessToken()) return 'signed-out';
+        if (signingOut || owner !== generation || !getAccessToken()) return 'signed-out';
         try {
             const { installationSecret } = await registerNotificationDevice(
                 installationId(), registration, storage.getItem(SECRET_KEY));
@@ -100,12 +103,13 @@ export type PushRegistration = 'registered' | 'denied' | 'unsupported' | 'not-co
  * Expo push token to the signed-in account. Safe to call on every start and on token rotation.
  */
 export function registerForPush(): Promise<PushRegistration> {
+    if (signingOut) return Promise.resolve('signed-out');
     const owner = generation;
     return enqueue(() => register(owner));
 }
 
 async function register(owner: number): Promise<PushRegistration> {
-    if (owner !== generation || !getAccessToken()) return 'signed-out';
+    if (signingOut || owner !== generation || !getAccessToken()) return 'signed-out';
     // Simulators and emulators cannot receive remote notifications.
     if (!Device.isDevice) return 'unsupported';
     const projectId = (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId;
@@ -147,6 +151,7 @@ export function watchPushToken(): () => void {
  * land after the DELETE. A failure (offline) never blocks signing out.
  */
 export async function unregisterPush(): Promise<void> {
+    signingOut = true;
     generation += 1;
     let timer: ReturnType<typeof setTimeout> | undefined;
     await Promise.race([
@@ -160,4 +165,9 @@ export async function unregisterPush(): Promise<void> {
     } catch (error) {
         logPushFailure('Push unregistration failed', error);
     }
+}
+
+/** Call once sign-out has cleared the session (also when it failed), so the next sign-in can register. */
+export function finishPushSignOut(): void {
+    signingOut = false;
 }
