@@ -11,6 +11,7 @@ import { getAccessToken } from '@boardbuddy/shared/lib/session';
 import {
     INSTALLATION_ID,
     isInstallationSecretMismatch,
+    isPushTokenInUse,
     registerNotificationDevice,
     unregisterNotificationDevice,
     type NotificationDeviceRegistration,
@@ -82,6 +83,7 @@ async function putRegistration(registration: NotificationDeviceRegistration, own
             if (installationSecret) storage.setItem(SECRET_KEY, installationSecret);
             return 'registered';
         } catch (error) {
+            if (isPushTokenInUse(error)) return 'token-in-use';
             if (attempt > 0) throw error;
             if (isInstallationSecretMismatch(error)) resetInstallation();
             // 409: another request moved the same installation or token at the same moment.
@@ -90,7 +92,8 @@ async function putRegistration(registration: NotificationDeviceRegistration, own
     }
 }
 
-export type PushRegistration = 'registered' | 'denied' | 'unsupported' | 'not-configured' | 'signed-out';
+/** `token-in-use`: another member's installation holds this device's push token; push stays off. */
+export type PushRegistration = 'registered' | 'denied' | 'unsupported' | 'not-configured' | 'signed-out' | 'token-in-use';
 
 /**
  * Asks for notification permission (once; the OS remembers a refusal) and links this installation's
