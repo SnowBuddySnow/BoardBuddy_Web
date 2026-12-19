@@ -89,6 +89,44 @@ describe('session recovery (synthetic adapters only; no network or real credenti
         expect(refresh).not.toHaveBeenCalled();
     });
 
+    it('spends the rotated refresh token when a refresh was already in flight', async () => {
+        const { withRefreshTokenLocked } = await import('./axios');
+        const gate = deferred<ReturnType<typeof tokens>>();
+        refresh.mockReturnValue(gate.promise);
+        install(async config => {
+            if (config.headers.Authorization === 'Bearer synthetic-new-access') return success(config);
+            throw httpError(config);
+        });
+        const request = client.get('/events/1');
+        await vi.waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+        const spent: string[] = [];
+        const handoff = withRefreshTokenLocked(async token => { spent.push(token); return 'code'; });
+        gate.resolve(tokens());
+        await expect(handoff).resolves.toBe('code');
+        await request;
+        expect(spent).toEqual(['synthetic-new-refresh']);
+    });
+
+    it('retries under the new token when the session rotates while waiting, and needs a session', async () => {
+        const { withRefreshTokenLocked } = await import('./axios');
+        const gate = deferred<void>();
+        // The first holder rotates the session before letting go of the lock.
+        const first = withRefreshTokenLocked(async () => {
+            await gate.promise;
+            session.saveAuthTokens('synthetic-rotated-access', 'synthetic-rotated-refresh', { rotation: true });
+            return 'first';
+        });
+        const spent: string[] = [];
+        const second = withRefreshTokenLocked(async token => { spent.push(token); return 'second'; });
+        gate.resolve();
+        await expect(first).resolves.toBe('first');
+        await expect(second).resolves.toBe('second');
+        expect(spent).toEqual(['synthetic-rotated-refresh']);
+
+        session.clearAuthSession();
+        await expect(withRefreshTokenLocked(async () => 'never')).rejects.toThrow('No session');
+    });
+
     it('replays a request whose 401 arrives after another request already rotated the same sign-in', async () => {
         refresh.mockResolvedValue(tokens());
         const late = deferred<void>();
