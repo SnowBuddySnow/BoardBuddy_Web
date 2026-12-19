@@ -48,6 +48,24 @@ const invalidateSession = (session: AuthSessionSnapshot) => {
 
 let pendingRefresh: { session: AuthSessionSnapshot; promise: Promise<AuthSessionSnapshot> } | null = null;
 
+const REFRESH_LOCK = 'boardbuddy-token-refresh';
+// Same-tab fallback when the platform has no cross-tab lock (browsers without Web Locks). Keyed by
+// refresh token: only work on the same credential needs to wait, so an old sign-in's stalled refresh
+// never holds up a newer one.
+const tabLocks = new Map<string, Promise<unknown>>();
+
+/** Runs `run` while no other refresh or token-spending request holds `refreshToken`'s lock. */
+const withRefreshLock = <T>(refreshToken: string | null, run: () => T | Promise<T>): Promise<T> => {
+    const host = platform();
+    if (host.withExclusiveLock) return host.withExclusiveLock(REFRESH_LOCK, run);
+    const key = refreshToken ?? '';
+    const result = (tabLocks.get(key) ?? Promise.resolve()).then(run);
+    const tail = result.catch(() => undefined);
+    tabLocks.set(key, tail);
+    void tail.then(() => { if (tabLocks.get(key) === tail) tabLocks.delete(key); });
+    return result;
+};
+
 const refreshSession = async (session: AuthSessionSnapshot): Promise<AuthSessionSnapshot> => {
     let response;
     try {
@@ -100,16 +118,35 @@ const getRefreshedSession = (session: AuthSessionSnapshot) => {
         if (!sameSession(session, currentSession())) throw new axios.CanceledError('Authentication session changed');
         return refreshSession(session);
     };
-    const host = platform();
-    const promise = host.withExclusiveLock
-        ? host.withExclusiveLock('boardbuddy-token-refresh', run)
-        : Promise.resolve().then(run);
+    const promise = withRefreshLock(session.refreshToken, run);
     const flight = { session, promise };
     pendingRefresh = flight;
     const release = () => { if (pendingRefresh === flight) pendingRefresh = null; };
     // Both handlers consume cleanup without creating an unhandled rejection.
     void flight.promise.then(release, release);
     return flight.promise;
+};
+
+/**
+ * Runs `task` with the current refresh token while nothing can rotate it: waits for this tab's
+ * refresh in flight, then holds the lock that refreshes take. For requests that spend the refresh
+ * token themselves, which a concurrent rotation would turn into a replay. Clear the spent token
+ * inside `task`, or a refresh waiting for the lock will present it.
+ */
+export const withRefreshTokenLocked = async <T>(task: (refreshToken: string) => Promise<T>): Promise<T> => {
+    // A token that rotates while we wait is retried under its new lock; a few rounds are plenty.
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+        if (pendingRefresh && sameSession(pendingRefresh.session, currentSession())) {
+            await pendingRefresh.promise.catch(() => undefined);
+        }
+        const locked = currentSession().refreshToken;
+        if (!locked) throw new Error('No session to hand over');
+        const outcome = await withRefreshLock(locked, async () => (
+            currentSession().refreshToken === locked ? { done: true as const, value: await task(locked) } : { done: false as const }
+        ));
+        if (outcome.done) return outcome.value;
+    }
+    throw new Error('The session kept changing');
 };
 
 /** Seconds of remaining access-token life below which a request waits for one refresh first. */

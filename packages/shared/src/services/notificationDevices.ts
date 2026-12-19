@@ -58,6 +58,15 @@ export function isInstallationSecretMismatch(error: unknown): boolean {
     return error.response?.status === 403 && error.response.data?.data?.errorCode === 'INSTALLATION_SECRET_MISMATCH';
 }
 
+/**
+ * The push token is registered to another member's installation and the server will not move it
+ * without proof of the device. Not retryable; the app works without push.
+ */
+export function isPushTokenInUse(error: unknown): boolean {
+    if (!axios.isAxiosError<{ data?: { errorCode?: unknown } }>(error)) return false;
+    return error.response?.status === 409 && error.response.data?.data?.errorCode === 'PUSH_TOKEN_IN_USE';
+}
+
 /** Stops pushes to this installation. Call before sign-out, while the session is still valid. */
 export async function unregisterNotificationDevice(installationId: string): Promise<void> {
     requireInstallationId(installationId);

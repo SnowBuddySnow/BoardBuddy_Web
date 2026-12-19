@@ -86,19 +86,28 @@ export async function hydrateStorage(
         const snapshot = JSON.stringify(keys);
         enqueue(() => backend.setItemAsync(INDEX_KEY, snapshot));
     };
+    // At most one bundle write waits in the queue. It reads the values when it runs, so tokens saved
+    // together in one call (access and refresh) are always written together: a write taken between
+    // the two setItem calls would pair a new access token with the refresh token it replaced.
+    const pendingBundles = new Set<string>();
     const persistBundle = (name: string) => {
+        if (pendingBundles.has(name)) return;
+        pendingBundles.add(name);
         const members = options.bundles?.[name] ?? [];
-        const record = Object.fromEntries(members.flatMap(member => {
-            const value = values.get(member);
-            return value === undefined ? [] : [[member, value]];
-        }));
         const key = bundleKey(name);
-        if (Object.keys(record).length === 0) {
-            enqueue(() => backend.deleteItemAsync(key));
-        } else {
-            const snapshot = JSON.stringify(record);
-            enqueue(() => backend.setItemAsync(key, snapshot));
-        }
+        queue = queue.then(() => {
+            // Later changes queue a new write from here on; the snapshot is taken once, not per retry.
+            pendingBundles.delete(name);
+            const record = Object.fromEntries(members.flatMap(member => {
+                const value = values.get(member);
+                return value === undefined ? [] : [[member, value]];
+            }));
+            const write = Object.keys(record).length === 0
+                ? () => backend.deleteItemAsync(key)
+                : (snapshot => () => backend.setItemAsync(key, snapshot))(JSON.stringify(record));
+            // One retry covers a transient keychain hiccup; a second failure is reported.
+            return write().catch(() => write());
+        }).catch(onError);
     };
 
     return {

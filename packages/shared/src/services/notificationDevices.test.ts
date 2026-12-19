@@ -62,6 +62,9 @@ describe('notification device registration (synthetic adapter only)', () => {
         expect(devices.isInstallationSecretMismatch(await refuse(403, 'INSTALLATION_SECRET_MISMATCH'))).toBe(true);
         expect(devices.isInstallationSecretMismatch(await refuse(403, 'ACCOUNT_SUSPENDED'))).toBe(false);
         expect(devices.isInstallationSecretMismatch(await refuse(409, 'INSTALLATION_SECRET_MISMATCH'))).toBe(false);
+        expect(devices.isPushTokenInUse(await refuse(409, 'PUSH_TOKEN_IN_USE'))).toBe(true);
+        expect(devices.isPushTokenInUse(await refuse(409, 'CONFLICT'))).toBe(false);
+        expect(devices.isPushTokenInUse(await refuse(403, 'PUSH_TOKEN_IN_USE'))).toBe(false);
     });
 
     it('unregisters with a bounded timeout', async () => {

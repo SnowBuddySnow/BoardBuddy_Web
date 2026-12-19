@@ -47,7 +47,8 @@ import {
   saveNonMemberConversionIntent,
 } from './lib/nonMemberConversion';
 import { linkNonMemberConversion } from '@boardbuddy/shared/services/nonMemberEvent';
-import { captureNativeHandoffIntent, completeNativeHandoff, hasNativeHandoffIntent } from './lib/nativeHandoff';
+import { cancelNativeHandoff, captureNativeHandoffIntent, completeNativeHandoff, hasNativeHandoffIntent } from './lib/nativeHandoff';
+import NativeHandoffConfirm from './components/NativeHandoffConfirm';
 
 // Before the first render, so the app's sign-in parameters never reach routing or analytics.
 captureNativeHandoffIntent();
@@ -196,6 +197,8 @@ function App() {
   const [crewAccessResolved, setCrewAccessResolved] = useState(false);
   const [isCaptain, setIsCaptain] = useState(false);
   const [crewAccessRevision, setCrewAccessRevision] = useState(0);
+  // Name shown while asking whether to hand this sign-in to the mobile app; null when not asking.
+  const [nativeHandoffName, setNativeHandoffName] = useState<string | null>(null);
   const [crewSettingsReturnView, setCrewSettingsReturnView] = useState<View>('operations_center');
   const [seasonHouseSettingsReturnView, setSeasonHouseSettingsReturnView] = useState<View>('operations_center');
   const [crewSearchReturnView, setCrewSearchReturnView] = useState<View>('home');
@@ -284,8 +287,11 @@ function App() {
           setCurrentView('profile_type_confirmation');
           return;
         }
-        // Opened from the mobile app's sign-in browser: once fully signed in, go back to the app.
-        if (hasNativeHandoffIntent() && await completeNativeHandoff()) return;
+        // Opened from the mobile app's sign-in browser: once fully signed in, ask before going back to the app.
+        if (hasNativeHandoffIntent()) {
+          setNativeHandoffName(user.name?.trim() ?? '');
+          return;
+        }
         setIsCaptain(isCrewCaptainRole(user.role));
         setOnboardingUserId(user.userId);
         setHasCrew(Boolean(user.crew));
@@ -1015,6 +1021,22 @@ function App() {
   const currentContent = <FeatureFlagGate flag={viewFeatureFlags[currentView]} onBack={() => setCurrentView('home')}>
     {renderCurrentView()}
   </FeatureFlagGate>;
+
+  if (nativeHandoffName !== null) {
+    const stayOnWeb = () => {
+      cancelNativeHandoff();
+      setNativeHandoffName(null);
+      setCrewAccessRevision(revision => revision + 1);
+    };
+    return <NativeHandoffConfirm name={nativeHandoffName}
+      onConfirm={async () => {
+        const handedOff = await completeNativeHandoff();
+        if (!handedOff) stayOnWeb();
+        return handedOff;
+      }}
+      onCancel={stayOnWeb}
+      onSignInAgain={() => { setNativeHandoffName(null); setCurrentView('login'); }} />;
+  }
 
   return (
     <div className="w-full h-dvh bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center overflow-hidden">
