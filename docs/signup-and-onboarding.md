@@ -187,7 +187,7 @@ Chromium and WebKit mobile browser journeys cover login, back/forward, legacy-en
 logout. These are browser-engine tests, not an assertion of an actual iPhone hardware test. Safe-area
 insets, dynamic viewport height, desktop flex sizing and larger profile inputs improve mobile/PC fit.
 
-Run `pnpm dev:preview` and open http://127.0.0.1:5175 for an interactive sandbox using the actual React
+Run `pnpm --filter @boardbuddy/web run dev:preview` and open http://127.0.0.1:5175 for an interactive sandbox using the actual React
 screens and synthetic HTTP fixtures. It binds loopback only, removes the real Kakao SDK and isolates
 its Vite cache. No staging/production data or actual SMS is used. Click the Kakao button for synthetic
 signup; use a synthetic 010 phone, six digits such as 123456 for SMS and a four-digit PIN such as 1234.

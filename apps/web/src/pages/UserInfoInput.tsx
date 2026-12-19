@@ -56,10 +56,9 @@ interface UserInfoInputProps {
 const inputClass =
   "mt-2 h-12 w-full min-w-0 rounded-2xl border border-zinc-300 bg-white px-4 text-base text-zinc-900 focus-visible:outline-2 focus-visible:outline-[#162660] disabled:bg-zinc-100";
 const steps = ["정보·인증", "약관·가입"];
-const formatLinkedProviders = (providers?: Array<"KAKAO" | "NAVER">) => {
-  const labels = (providers ?? []).map((provider) =>
-    provider === "KAKAO" ? "카카오" : provider === "NAVER" ? "네이버" : provider,
-  );
+const providerLabels: Record<string, string> = { KAKAO: "카카오", NAVER: "네이버", APPLE: "Apple" };
+const formatLinkedProviders = (providers?: Array<"KAKAO" | "NAVER" | "APPLE">) => {
+  const labels = (providers ?? []).map((provider) => providerLabels[provider] ?? provider);
   return labels.length > 0 ? labels.join(" · ") : "카카오 · 네이버";
 };
 
@@ -103,7 +102,7 @@ export default function UserInfoInput({
   const [phoneNotice, setPhoneNotice] = useState("");
   const [linkedExistingAccount, setLinkedExistingAccount] = useState<{
     userType: UserType;
-    linkedProviders: Array<"KAKAO" | "NAVER">;
+    linkedProviders: Array<"KAKAO" | "NAVER" | "APPLE">;
   } | null>(null);
   const [showPausedAccountLink, setShowPausedAccountLink] = useState(false);
   const [terms, setTerms] = useState({

@@ -30,7 +30,7 @@ at 320/390/768/1440px plus mobile WebKit: participant memo/payment save, approva
 member home/bottom-menu geometry and read-only monthly calendar. All HTTP writes are intercepted local
 fixtures, not actual member approvals or legal consent. This is not staging or real-device acceptance.
 
-`pnpm dev:preview` keeps the actual React UI available at http://127.0.0.1:5175. “운영자 보기” enters a
+`pnpm --filter @boardbuddy/web run dev:preview` keeps the actual React UI available at http://127.0.0.1:5175. “운영자 보기” enters a
 synthetic manager fixture for editing/participant management; “가상 승인” applies only to the local mock;
 “처음부터” resets local fixture state. These controls are in a separate localhost-only dev server,
 never the hosted product, and grant no real permissions. The same shared fixture state serves local tabs.

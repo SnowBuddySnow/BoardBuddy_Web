@@ -12,7 +12,8 @@ export interface NotificationDeviceRegistration {
     appVersion?: string | null;
 }
 
-const APP_VERSION = /^\d+(\.\d+){0,2}$/;
+/** Matches the server: at most three numeric parts of up to six digits (fits its VARCHAR(20) column). */
+const APP_VERSION = /^\d{1,6}(\.\d{1,6}){0,2}$/;
 /** Server rule for installation IDs: 8-64 letters, digits or hyphens. */
 export const INSTALLATION_ID = /^[A-Za-z0-9-]{8,64}$/;
 

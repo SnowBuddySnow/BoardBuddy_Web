@@ -23,7 +23,8 @@ let checked = 0;
 const missing = [];
 for (const file of sourceRoots.flatMap(files)) {
     const source = readFileSync(file, 'utf8');
-    const calls = /apiClient\.(get|post|put|patch|delete)\s*(?:<[^;\n()]*>)?\s*\(\s*(['"`])([^'"`]+)\2/g;
+    // Every client bound to the backend (apiClient, publicClient, loginClient, ...), not only apiClient.
+    const calls = /\b\w*[cC]lient\.(get|post|put|patch|delete)\s*(?:<[^;\n()]*>)?\s*\(\s*(['"`])([^'"`]+)\2/g;
     for (const match of source.matchAll(calls)) {
         const [, method, , endpoint] = match;
         if (!endpoint.startsWith('/')) continue;

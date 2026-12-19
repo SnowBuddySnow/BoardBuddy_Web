@@ -1,11 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { groupNotifications, notificationGroupLabel, notificationSenderLabel, notificationDestination, notificationStayDate } from './notificationFeed';
+import { groupNotifications, notificationGroupLabel, notificationSenderLabel, notificationDestination, notificationStayDate, notificationTimeLabel } from './notificationFeed';
+import { kstToDate } from './kstTime';
 
-const now = new Date(2026, 11, 17, 15, 0);
-const at = (day: number, hour = 9) => new Date(2026, 11, day, hour).toISOString();
+// The server's offset-free Korean wall-clock times.
+const now = kstToDate('2026-12-17T15:00:00');
+const at = (day: number, hour = 9) => `2026-12-${String(day).padStart(2, '0')}T${String(hour).padStart(2, '0')}:00:00`;
 
 describe('notificationFeed', () => {
-    it('groups by local day', () => {
+    it('groups and labels by the Korean day whatever the device time zone', () => {
+        // 00:30 on the 17th in Korea is still the 16th in UTC and most of the world.
+        expect(notificationGroupLabel('2026-12-17T00:30:00', now)).toBe('오늘');
+        expect(notificationGroupLabel('2026-12-16T23:30:00', now)).toBe('어제');
+        expect(notificationTimeLabel('2026-12-17T00:30:00', now)).toContain('12:30');
+    });
+
+    it('groups by day', () => {
         expect(notificationGroupLabel(at(17), now)).toBe('오늘');
         expect(notificationGroupLabel(at(16, 23), now)).toBe('어제');
         expect(notificationGroupLabel(at(11), now)).toBe('이번 주');

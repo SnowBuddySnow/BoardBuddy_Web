@@ -3,9 +3,13 @@ const KEY = 'boardbuddy_stay_entry';
 const views = new Set(['my_reservations', 'season_calendar', 'reservation']);
 const ACCOUNT_KEY = 'boardbuddy_account_entry';
 const TTL_MS = 30 * 60_000;
-/** Screens the mobile app opens on the web. They need no crew, so they resume for every member. */
-const accountViews = new Set(['account_info', 'search_crew']);
-export type AccountEntryView = 'account_info' | 'search_crew';
+/**
+ * Screens the mobile app opens on the web (account links and notification destinations). They resume
+ * after the browser's own sign-in; each screen still applies its own permission checks, exactly as
+ * when a signed-in member opens the same link.
+ */
+const accountViews = new Set(['account_info', 'search_crew', 'operations_center', 'season_house_settings', 'onboarding']);
+export type AccountEntryView = 'account_info' | 'search_crew' | 'operations_center' | 'season_house_settings' | 'onboarding';
 export function rememberStayEntry(view: string, date: string | null) {
   try {
     if (views.has(view) && validStayKey(date)) sessionStorage.setItem(KEY, JSON.stringify({ view, date, savedAt: Date.now() }));
