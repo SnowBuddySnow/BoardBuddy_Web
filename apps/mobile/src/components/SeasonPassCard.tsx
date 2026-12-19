@@ -7,6 +7,9 @@ import {
 import { getMemberStayHistory, getSeasonPass, type SeasonPassSummary, type StayHistoryItem } from '@boardbuddy/shared/services/seasonStays';
 import { colors } from '../lib/theme';
 
+/** The page size of getMemberStayHistory. */
+const HISTORY_PAGE = 10;
+
 /**
  * The member's season-house pass for their crew. `refreshKey` reloads it after a booking or a
  * cancellation; `compact` shows one summary line for the booking screen.
@@ -83,10 +86,11 @@ function Stat({ label, value }: { label: string; value: string }) {
     );
 }
 
-/** The member's own stay history, loaded on first open. */
+/** The member's own stay history, loaded on first open, ten at a time. */
 function PassHistory({ crewId, refreshKey }: { crewId: number; refreshKey: number }) {
     const [open, setOpen] = useState(false);
-    const [loaded, setLoaded] = useState<{ key: string; items?: StayHistoryItem[]; failed?: boolean }>();
+    const [loaded, setLoaded] = useState<{ key: string; items?: StayHistoryItem[]; total?: number; failed?: boolean }>();
+    const [loadingMore, setLoadingMore] = useState(false);
     const key = `${crewId}:${refreshKey}`;
     const current = loaded?.key === key ? loaded : undefined;
 
@@ -95,10 +99,28 @@ function PassHistory({ crewId, refreshKey }: { crewId: number; refreshKey: numbe
         const accountId = Number(getAccountId());
         let active = true;
         (accountId ? getMemberStayHistory(crewId, accountId) : Promise.reject(new Error('no account')))
-            .then(page => { if (active) setLoaded({ key, items: page.items }); })
+            .then(page => { if (active) setLoaded({ key, items: page.items, total: page.total }); })
             .catch(() => { if (active) setLoaded({ key, failed: true }); });
         return () => { active = false; };
     }, [open, current, crewId, key]);
+
+    const items = current?.items ?? [];
+    const hasMore = current?.total != null && items.length < current.total;
+    const loadMore = async () => {
+        const accountId = Number(getAccountId());
+        if (!accountId || loadingMore || !current?.items) return;
+        setLoadingMore(true);
+        try {
+            const page = await getMemberStayHistory(crewId, accountId, Math.floor(items.length / HISTORY_PAGE));
+            setLoaded(previous => previous?.key !== key || !previous.items ? previous : {
+                key,
+                items: [...previous.items, ...page.items.filter(next => !previous.items!.some(item => item.reservationId === next.reservationId))],
+                total: page.total,
+            });
+        } catch { /* the button stays for another try */ } finally {
+            setLoadingMore(false);
+        }
+    };
 
     return (
         <View style={styles.history}>
@@ -110,15 +132,23 @@ function PassHistory({ crewId, refreshKey }: { crewId: number; refreshKey: numbe
                 current?.failed ? <Text accessibilityRole="alert" style={styles.error}>사용 이력을 불러오지 못했어요.</Text>
                 : !current?.items ? <Text style={styles.muted}>사용 이력을 불러오는 중이에요.</Text>
                 : current.items.length === 0 ? <Text style={styles.muted}>아직 이용한 날이 없어요.</Text>
-                : current.items.map(item => {
-                    const status = stayHistoryStatus(item);
-                    return (
-                        <View key={item.reservationId} style={styles.historyRow}>
-                            <Text style={styles.historyDate}>{stayHistoryDate(item)}</Text>
-                            <Text style={[styles.historyStatus, status.tone === 'done' && styles.done, status.tone === 'waiting' && styles.waiting, status.tone === 'cancelled' && styles.cancelled]}>{status.label}</Text>
-                        </View>
-                    );
-                })
+                : <>
+                    {current.items.map(item => {
+                        const status = stayHistoryStatus(item);
+                        return (
+                            <View key={item.reservationId} style={styles.historyRow}>
+                                <Text style={styles.historyDate}>{stayHistoryDate(item)}</Text>
+                                <Text style={[styles.historyStatus, status.tone === 'done' && styles.done, status.tone === 'waiting' && styles.waiting, status.tone === 'cancelled' && styles.cancelled]}>{status.label}</Text>
+                            </View>
+                        );
+                    })}
+                    {current.total != null ? <Text style={styles.muted}>최근 {items.length}건 · 전체 {current.total}건</Text> : null}
+                    {hasMore ? (
+                        <Pressable accessibilityRole="button" disabled={loadingMore} onPress={() => { void loadMore(); }} style={styles.historyToggle}>
+                            <Text style={styles.historyTitle}>{loadingMore ? '불러오는 중…' : '더 보기'}</Text>
+                        </Pressable>
+                    ) : null}
+                </>
             ) : null}
         </View>
     );

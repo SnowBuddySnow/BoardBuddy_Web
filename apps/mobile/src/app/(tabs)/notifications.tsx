@@ -7,7 +7,7 @@ import { getAuthSessionLineage } from '@boardbuddy/shared/lib/session';
 import { getNotifications, markNotificationRead, type NotificationFeed, type NotificationItem } from '@boardbuddy/shared/services/notifications';
 import { webUrl } from '../../lib/platform';
 import { colors } from '../../lib/theme';
-import { NOTIFICATION_WINDOW, setUnreadCount } from '../../lib/unread';
+import { applyUnreadCount, NOTIFICATION_WINDOW, noteNotificationRead, unreadTicket, type UnreadTicket } from '../../lib/unread';
 import { useFocusedLoad } from '../../lib/useFocusedLoad';
 import { Card, ErrorNotice, Muted, SectionTitle, TabScreen, TextButton } from '../../lib/ui';
 
@@ -25,24 +25,27 @@ const actionLabel = (item: NotificationItem) => {
 export default function Notifications() {
     const [unreadOnly, setUnreadOnly] = useState(false);
     const [actionError, setActionError] = useState<string | null>(null);
-    // Read marks made here, applied on top of the last loaded feed until the next load.
-    const [readHere, setReadHere] = useState<ReadonlySet<number>>(() => new Set());
+    // Read marks made here, applied on top of whatever feed is shown. They are never cleared by a load:
+    // a load that started before a mark would otherwise show the item unread again. They belong to the
+    // session they were made in.
+    const [readHere, setReadHere] = useState<{ lineage: number; ids: ReadonlySet<number> }>(() => ({ lineage: getAuthSessionLineage(), ids: new Set() }));
     const load = useCallback(async () => {
-        const lineage = getAuthSessionLineage();
+        const ticket: UnreadTicket = unreadTicket();
         const next = await getNotifications(NOTIFICATION_WINDOW);
-        setReadHere(new Set());
-        return { ...next, lineage };
+        return { ...next, lineage: ticket.lineage, ticket };
     }, []);
     const { data, error, loading, refreshing, refresh } = useFocusedLoad(load, '알림을 불러오지 못했어요.');
 
-    const feed = useMemo<NotificationFeed & { lineage: number } | undefined>(() => {
+    const feed = useMemo<NotificationFeed & { ticket: UnreadTicket } | undefined>(() => {
         if (!data) return undefined;
-        const items = data.items.map(item => readHere.has(item.id) ? { ...item, read: true } : item);
-        const newlyRead = data.items.filter(item => !item.read && readHere.has(item.id)).length;
-        return { items, unreadCount: Math.max(0, data.unreadCount - newlyRead), lineage: data.lineage };
+        const marked = readHere.lineage === data.lineage ? readHere.ids : new Set<number>();
+        const items = data.items.map(item => marked.has(item.id) ? { ...item, read: true } : item);
+        const newlyRead = data.items.filter(item => !item.read && marked.has(item.id)).length;
+        return { items, unreadCount: Math.max(0, data.unreadCount - newlyRead), ticket: data.ticket };
     }, [data, readHere]);
 
-    useEffect(() => { if (feed) setUnreadCount(feed.unreadCount, feed.lineage); }, [feed]);
+    // The count already reflects the read marks made here since the load started.
+    useEffect(() => { if (feed) applyUnreadCount(feed.unreadCount, feed.ticket, true); }, [feed]);
 
     const groups = useMemo(() => groupNotifications((feed?.items ?? []).filter(item => !unreadOnly || !item.read)), [feed, unreadOnly]);
 
@@ -55,7 +58,11 @@ export default function Notifications() {
                 setActionError('읽음 상태를 저장하지 못했어요. 다시 시도해 주세요.');
                 return;
             }
-            setReadHere(current => new Set(current).add(item.id));
+            noteNotificationRead();
+            setReadHere(current => {
+                const lineage = getAuthSessionLineage();
+                return { lineage, ids: new Set(current.lineage === lineage ? current.ids : []).add(item.id) };
+            });
         }
         const target = destination(item);
         if (target?.kind === 'stays') router.navigate({ pathname: '/stays', params: target.date ? { date: target.date } : {} });

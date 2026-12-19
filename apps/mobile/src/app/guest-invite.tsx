@@ -1,14 +1,15 @@
 import { Redirect, router, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
-import { Alert, Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, AppState, Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
 import { canRevokeGuestInvitation, guestInvitationExpiry, guestInvitationStatusLabel, guestInviteLink, isGuestInvitationShareable } from '@boardbuddy/shared/lib/guestInviteLink';
+import { parseEventDateTime } from '@boardbuddy/shared/lib/eventDateTime';
 import { inReservationSeason } from '@boardbuddy/shared/lib/reservationSeason';
 import { getAccessToken } from '@boardbuddy/shared/lib/session';
 import { createGuestInvitation, listMyGuestInvitations, revokeGuestInvitation, type GuestInvitationRecord } from '@boardbuddy/shared/services/guestInvitations';
 import { fetchCrewDetail, fetchCurrentUser } from '@boardbuddy/shared/services/member';
-import { isFeatureEnabled } from '../lib/featureFlags';
+import { isFeatureConfirmedOn } from '../lib/featureFlags';
 import { webUrl } from '../lib/platform';
 import { colors } from '../lib/theme';
 import { Body, Card, ErrorNotice, Muted, PrimaryButton, SecondaryButton, TextButton } from '../lib/ui';
@@ -29,9 +30,9 @@ async function loadAccess(): Promise<Access> {
     const user = await fetchCurrentUser();
     if (!user.crew) return { unavailable: '소속 크루가 있어야 게스트를 초대할 수 있어요.' };
     const crewId = user.crew.crewId;
-    // Guests book through the self-booking release. While it is off (or the flags cannot be read),
-    // a link would promise a booking the guest cannot finish.
-    if (!await isFeatureEnabled('season-guest-self-booking')) {
+    // Guests book through the self-booking release. While it is off (or the flags cannot be read just
+    // now), a link would promise a booking the guest cannot finish.
+    if (!await isFeatureConfirmedOn('season-guest-self-booking')) {
         return { crewId, createBlocked: '지금은 게스트 초대 링크를 새로 만들 수 없어요.' };
     }
     if (!inReservationSeason()) return { crewId, createBlocked: '게스트 초대는 시즌방 운영 기간(10월–3월)에만 보낼 수 있어요.' };
@@ -53,6 +54,16 @@ function GuestInvite() {
     const [history, setHistory] = useState<GuestInvitationRecord[]>([]);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    // A ref, not only state: two quick taps must not make two links or revoke twice.
+    const busyRef = useRef(false);
+    // Nothing (a share sheet, an alert) is opened for a request that finishes after the screen closed.
+    const mounted = useRef(true);
+    useEffect(() => {
+        mounted.current = true;
+        return () => { mounted.current = false; };
+    }, []);
+    // Re-renders when a listed link expires, so it stops reading as usable and cannot be re-shared.
+    const [now, setNow] = useState(() => Date.now());
     // Each history request and local change takes a number; an answer older than the latest change
     // is dropped so it cannot undo a revoke or hide a link just made.
     const historySeq = useRef(0);
@@ -68,9 +79,11 @@ function GuestInvite() {
     }, []);
 
     // Links change elsewhere (a guest uses one, another device revokes one, one expires), so both the
-    // access check and the list reload whenever the screen comes back into view.
-    useFocusEffect(useCallback(() => {
+    // access check and the list reload whenever the screen comes back into view or the app returns to
+    // the foreground (closing the share sheet does not refocus the screen).
+    const reload = useCallback(() => {
         let active = true;
+        setNow(Date.now());
         loadAccess()
             .then(next => {
                 if (!active) return;
@@ -80,7 +93,17 @@ function GuestInvite() {
             })
             .catch(failure => { if (active) setLoadError(getApiErrorMessage(failure) ?? '정보를 불러오지 못했어요.'); });
         return () => { active = false; };
-    }, [loadHistory]));
+    }, [loadHistory]);
+    useFocusEffect(reload);
+    useEffect(() => {
+        let cancel: (() => void) | undefined;
+        const subscription = AppState.addEventListener('change', state => {
+            if (state !== 'active') return;
+            cancel?.();
+            cancel = reload();
+        });
+        return () => { subscription.remove(); cancel?.(); };
+    }, [reload]);
 
     const crewId = access && 'crewId' in access ? access.crewId : null;
     const createBlocked = access && 'crewId' in access ? access.createBlocked : null;
@@ -96,37 +119,77 @@ function GuestInvite() {
     };
 
     const generate = async () => {
-        if (crewId == null || createBlocked || busy) return;
+        if (crewId == null || createBlocked || busyRef.current) return;
+        busyRef.current = true;
         setBusy(true);
         setError(null);
         try {
+            // Checked again at the moment of creation: the release may have been turned off since the screen loaded.
+            if (!await isFeatureConfirmedOn('season-guest-self-booking')) {
+                if (!mounted.current) return;
+                setAccess({ crewId, createBlocked: '지금은 게스트 초대 링크를 새로 만들 수 없어요.' });
+                return;
+            }
             const result = await createGuestInvitation({ type: 'SEASON', id: crewId });
+            if (!mounted.current) return;
             const url = guestInviteLink(result.token, webUrl);
             historySeq.current += 1;
             setCreated({ id: result.invitation.id, url });
             setHistory(current => [result.invitation, ...current.filter(item => item.id !== result.invitation.id)]);
             await share(url);
         } catch (failure) {
-            setError(getApiErrorMessage(failure) ?? '게스트 초대 링크를 만들지 못했어요.');
+            if (mounted.current) setError(getApiErrorMessage(failure) ?? '게스트 초대 링크를 만들지 못했어요.');
         } finally {
-            setBusy(false);
+            busyRef.current = false;
+            if (mounted.current) setBusy(false);
+        }
+    };
+
+    /** Asks the server first: a link used, revoked or expired since the list loaded is not handed out again. */
+    const reshare = async (id: string, url: string) => {
+        if (crewId == null || busyRef.current) return;
+        busyRef.current = true;
+        setBusy(true);
+        setError(null);
+        try {
+            const items = await listMyGuestInvitations({ type: 'SEASON', id: crewId });
+            if (!mounted.current) return;
+            historySeq.current += 1;
+            setHistory(items);
+            setNow(Date.now());
+            const current = items.find(item => item.id === id);
+            if (!current || !isGuestInvitationShareable(current)) {
+                setCreated(null);
+                setError('이 초대 링크는 더 이상 사용할 수 없어요. 새 링크를 만들어 주세요.');
+                return;
+            }
+            await share(url);
+        } catch (failure) {
+            if (mounted.current) setError(getApiErrorMessage(failure) ?? '초대 링크 상태를 확인하지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.');
+        } finally {
+            busyRef.current = false;
+            if (mounted.current) setBusy(false);
         }
     };
 
     const revoke = async (item: GuestInvitationRecord) => {
-        if (busy) return;
+        if (busyRef.current) return;
+        busyRef.current = true;
         setBusy(true);
         setError(null);
         try {
             await revokeGuestInvitation(item.id);
+            if (!mounted.current) return;
             historySeq.current += 1;
             if (created?.id === item.id) setCreated(null);
             setHistory(current => current.map(row => row.id === item.id ? { ...row, status: 'REVOKED' } : row));
         } catch (failure) {
+            if (!mounted.current) return;
             setError(getApiErrorMessage(failure) ?? '초대 링크를 회수하지 못했어요.');
             if (crewId != null) void loadHistory(crewId);
         } finally {
-            setBusy(false);
+            busyRef.current = false;
+            if (mounted.current) setBusy(false);
         }
     };
 
@@ -139,10 +202,23 @@ function GuestInvite() {
         ]);
     };
 
-    const availableCount = history.filter(item => item.status === 'AVAILABLE').length;
+    // A link the server still calls available but whose expiry has passed is shown as expired.
+    const shownStatus = (item: GuestInvitationRecord) =>
+        item.status === 'AVAILABLE' && !isGuestInvitationShareable(item, now) ? 'EXPIRED' : item.status;
+    const availableCount = history.filter(item => shownStatus(item) === 'AVAILABLE').length;
     // The link just made stays shareable only while the list still shows it unused and unexpired.
     const createdRecord = created ? history.find(item => item.id === created.id) : undefined;
-    const shareable = created && createdRecord && isGuestInvitationShareable(createdRecord) ? { ...created, expiresAt: createdRecord.expiresAt } : null;
+    const shareable = created && createdRecord && isGuestInvitationShareable(createdRecord, now) ? { ...created, expiresAt: createdRecord.expiresAt } : null;
+
+    const nextExpiry = Math.min(...history
+        .filter(item => isGuestInvitationShareable(item, now))
+        .map(item => parseEventDateTime(item.expiresAt).getTime()));
+    useEffect(() => {
+        if (!Number.isFinite(nextExpiry)) return undefined;
+        // setTimeout holds at most ~24.8 days; links last at most a week.
+        const timer = setTimeout(() => setNow(Date.now()), Math.min(Math.max(0, nextExpiry - Date.now()) + 1000, 2 ** 31 - 1));
+        return () => clearTimeout(timer);
+    }, [nextExpiry]);
 
     return (
         <SafeAreaView style={styles.screen}>
@@ -173,7 +249,7 @@ function GuestInvite() {
                             <Card>
                                 <Muted>게스트 1명당 1회만 사용할 수 있어요. {guestInvitationExpiry(shareable.expiresAt)}까지 유효해요.</Muted>
                                 <Text selectable style={styles.link}>{shareable.url}</Text>
-                                <SecondaryButton label="다시 공유하기" onPress={() => { void share(shareable.url); }} />
+                                <SecondaryButton label="다시 공유하기" disabled={busy} onPress={() => { void reshare(shareable.id, shareable.url); }} />
                             </Card>
                         ) : null}
 
@@ -184,10 +260,10 @@ function GuestInvite() {
                         {history.map(item => (
                             <View key={item.id} style={styles.row}>
                                 <View style={styles.rowText}>
-                                    <Text style={[styles.status, item.status !== 'AVAILABLE' && styles.statusInactive]}>{guestInvitationStatusLabel[item.status]}</Text>
+                                    <Text style={[styles.status, shownStatus(item) !== 'AVAILABLE' && styles.statusInactive]}>{guestInvitationStatusLabel[shownStatus(item)]}</Text>
                                     <Text style={styles.expiry}>만료 {guestInvitationExpiry(item.expiresAt)}</Text>
                                 </View>
-                                {canRevokeGuestInvitation(item) ? <TextButton label="회수" onPress={() => confirmRevoke(item)} /> : null}
+                                {canRevokeGuestInvitation({ ...item, status: shownStatus(item) }) ? <TextButton label="회수" onPress={() => confirmRevoke(item)} /> : null}
                             </View>
                         ))}
                     </>
