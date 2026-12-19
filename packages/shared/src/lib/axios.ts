@@ -256,6 +256,8 @@ apiClient.interceptors.response.use(
             throw error;
         }
 
+        // Another tab switched accounts: never spend that account's refresh token for this request.
+        if (request._authAccountId !== getAccountId()) throw new axios.CanceledError('Authentication session changed');
         // Every waiter gets the same one-replay limit, not just the first request.
         request._authRetry = true;
         const refreshed = await getRefreshedSession(session);

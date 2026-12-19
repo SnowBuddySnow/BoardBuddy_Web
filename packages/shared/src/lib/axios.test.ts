@@ -177,6 +177,24 @@ describe('session recovery (synthetic adapters only; no network or real credenti
         expect(seen.some(line => line.includes('synthetic-tab-b-access'))).toBe(false);
     });
 
+    it("never spends another account's refresh token when a tab switched before the first 401", async () => {
+        session.saveAccountId(7);
+        const late = deferred<void>();
+        install(async config => {
+            await late.promise;
+            throw httpError(config);
+        });
+        const request = client.get('/events/3');
+        await vi.waitFor(() => expect(session.getAccessToken()).toBe('synthetic-old-access'));
+        // Another tab signs in as account 8 without this tab's counters changing.
+        localStorage.setItem('accountId', '8');
+        localStorage.setItem('accessToken', 'synthetic-old-access');
+        localStorage.setItem('refreshToken', 'synthetic-tab-b-refresh');
+        late.resolve();
+        await expect(request).rejects.toBeInstanceOf(axios.CanceledError);
+        expect(refresh).not.toHaveBeenCalled();
+    });
+
     it('still refuses to replay a late 401 that belongs to an earlier sign-in', async () => {
         const late = deferred<void>();
         install(async config => {

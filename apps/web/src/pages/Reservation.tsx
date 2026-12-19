@@ -406,9 +406,13 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
     };
 
     const savingConsent = useRef(false);
+    // Mirrors the ref so the dialog cannot be closed or answered twice while the choice is saved.
+    const [consentBusy, setConsentBusy] = useState(false);
+    const closeConsent = () => { if (!savingConsent.current) setShowPhoneConsentModal(false); };
     const handleConfirmConsent = async (always: boolean) => {
         if (savingConsent.current || stayLock.current) return;
         savingConsent.current = true;
+        setConsentBusy(true);
         try {
             if (always) {
                 const saved = await savePhoneSharing('always').then(value => value === 'always', () => false);
@@ -419,6 +423,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
             await executeSubmitReservation(true);
         } finally {
             savingConsent.current = false;
+            setConsentBusy(false);
         }
     };
 
@@ -650,7 +655,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
             {/* Phone Sharing Consent Modal */}
             <AnimatePresence>{showPhoneConsentModal && (
                 <m.div {...overlayMotion} className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                    <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowPhoneConsentModal(false)} />
+                    <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={closeConsent} />
                     <m.div {...dialogMotion} role="dialog" aria-modal="true" aria-label="전화번호 제공 동의" className="reservation-modal w-full max-w-sm relative z-10">
                         <h3 className="text-lg font-bold text-zinc-900 dark:text-zinc-100 mb-3 text-center">
                             전화번호 제공 동의
@@ -665,6 +670,7 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
                         <div className="flex flex-col gap-2">
                             <Button
                                 onClick={() => handleConfirmConsent(true)}
+                                disabled={consentBusy}
                                 className="reservation-primary w-full text-sm"
                             >
                                 항상 동의하고 진행
@@ -672,12 +678,14 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
                             <Button
                                 variant="outline"
                                 onClick={() => handleConfirmConsent(false)}
+                                disabled={consentBusy}
                                 className="reservation-secondary w-full h-11 text-sm"
                             >
                                 이번만 동의하고 진행
                             </Button>
                             <button
-                                onClick={() => setShowPhoneConsentModal(false)}
+                                onClick={closeConsent}
+                                disabled={consentBusy}
                                 className="w-full h-10 text-xs text-zinc-500 hover:text-zinc-600 font-semibold"
                             >
                                 취소

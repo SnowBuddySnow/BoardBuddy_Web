@@ -45,12 +45,16 @@ export interface PreparedAppleSignIn { auth: AppleIdAuth; nonce: string; prepare
 
 /**
  * Loads Apple's script and a server nonce when Apple sign-in is offered: the `apple-sign-in` flag is
- * on, the server accepts Apple for this site, and a Services ID is configured. Null otherwise.
+ * on, the server accepts Apple for this site, and a Services ID is configured. Null otherwise; throws
+ * when the server or Apple's script cannot be reached, so the caller can offer a retry.
  */
 export async function prepareAppleSignIn(): Promise<PreparedAppleSignIn | null> {
     if (!appleServicesId()) return null;
     // Asks with this site's Services ID: a server that would refuse its tokens keeps the button hidden.
-    if (await socialProviderAvailability('apple', appleServicesId()) !== 'enabled') return null;
+    const availability = await socialProviderAvailability('apple', appleServicesId());
+    // An unreachable server is a failure worth retrying, not a "no".
+    if (availability === 'unreachable') throw new Error('Apple sign-in availability unreachable');
+    if (availability !== 'enabled') return null;
     const [auth, nonce] = await Promise.all([loadAppleJs(), requestAppleNonce()]);
     return { auth, nonce, preparedAt: Date.now() };
 }

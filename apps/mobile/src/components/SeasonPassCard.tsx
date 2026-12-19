@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { getAccountId } from '@boardbuddy/shared/lib/session';
 import {
@@ -89,8 +89,16 @@ function Stat({ label, value }: { label: string; value: string }) {
 /** The member's own stay history, loaded on first open, ten at a time. */
 function PassHistory({ crewId, refreshKey }: { crewId: number; refreshKey: number }) {
     const [open, setOpen] = useState(false);
-    const [loaded, setLoaded] = useState<{ key: string; items?: StayHistoryItem[]; total?: number; failed?: boolean }>();
+    // nextPage counts pages fetched, not items shown: a stay added meanwhile shifts pages, and the
+    // duplicate it brings is dropped without making the next request repeat the same page.
+    const [loaded, setLoaded] = useState<{ key: string; items?: StayHistoryItem[]; total?: number; nextPage?: number; lastPageFull?: boolean; failed?: boolean }>();
     const [loadingMore, setLoadingMore] = useState(false);
+    const loadingRef = useRef(false);
+    const mounted = useRef(true);
+    useEffect(() => {
+        mounted.current = true;
+        return () => { mounted.current = false; };
+    }, []);
     const key = `${crewId}:${refreshKey}`;
     const current = loaded?.key === key ? loaded : undefined;
 
@@ -99,26 +107,32 @@ function PassHistory({ crewId, refreshKey }: { crewId: number; refreshKey: numbe
         const accountId = Number(getAccountId());
         let active = true;
         (accountId ? getMemberStayHistory(crewId, accountId) : Promise.reject(new Error('no account')))
-            .then(page => { if (active) setLoaded({ key, items: page.items, total: page.total }); })
+            .then(page => { if (active) setLoaded({ key, items: page.items, total: page.total, nextPage: 1, lastPageFull: page.items.length >= HISTORY_PAGE }); })
             .catch(() => { if (active) setLoaded({ key, failed: true }); });
         return () => { active = false; };
     }, [open, current, crewId, key]);
 
     const items = current?.items ?? [];
-    const hasMore = current?.total != null && items.length < current.total;
+    const nextPage = current?.nextPage ?? 1;
+    const hasMore = current?.total != null && current.lastPageFull === true && nextPage * HISTORY_PAGE < current.total;
     const loadMore = async () => {
         const accountId = Number(getAccountId());
-        if (!accountId || loadingMore || !current?.items) return;
+        if (!accountId || loadingRef.current || !current?.items) return;
+        loadingRef.current = true;
         setLoadingMore(true);
         try {
-            const page = await getMemberStayHistory(crewId, accountId, Math.floor(items.length / HISTORY_PAGE));
+            const page = await getMemberStayHistory(crewId, accountId, nextPage);
+            if (!mounted.current) return;
             setLoaded(previous => previous?.key !== key || !previous.items ? previous : {
                 key,
                 items: [...previous.items, ...page.items.filter(next => !previous.items!.some(item => item.reservationId === next.reservationId))],
                 total: page.total,
+                nextPage: nextPage + 1,
+                lastPageFull: page.items.length >= HISTORY_PAGE,
             });
         } catch { /* the button stays for another try */ } finally {
-            setLoadingMore(false);
+            loadingRef.current = false;
+            if (mounted.current) setLoadingMore(false);
         }
     };
 

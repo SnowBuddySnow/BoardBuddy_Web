@@ -152,6 +152,12 @@ function GuestInvite() {
         setBusy(true);
         setError(null);
         try {
+            // A link is only worth sending while guests can book with it.
+            if (!await isFeatureConfirmedOn('season-guest-self-booking')) {
+                if (!mounted.current) return;
+                setAccess({ crewId, createBlocked: '지금은 게스트 초대 링크를 새로 만들 수 없어요.' });
+                return;
+            }
             const items = await listMyGuestInvitations({ type: 'SEASON', id: crewId });
             if (!mounted.current) return;
             historySeq.current += 1;
@@ -245,7 +251,7 @@ function GuestInvite() {
                         </Card>
                         )}
                         {error ? <ErrorNotice message={error} /> : null}
-                        {shareable ? (
+                        {shareable && !createBlocked ? (
                             <Card>
                                 <Muted>게스트 1명당 1회만 사용할 수 있어요. {guestInvitationExpiry(shareable.expiresAt)}까지 유효해요.</Muted>
                                 <Text selectable style={styles.link}>{shareable.url}</Text>

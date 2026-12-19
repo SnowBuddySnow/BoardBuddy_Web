@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
 import { groupNotifications, notificationDestination, notificationSenderLabel, notificationTimeLabel } from '@boardbuddy/shared/lib/notificationFeed';
 import { displayBody, displayTitle } from '@boardbuddy/shared/lib/notificationText';
@@ -49,20 +49,26 @@ export default function Notifications() {
 
     const groups = useMemo(() => groupNotifications((feed?.items ?? []).filter(item => !unreadOnly || !item.read)), [feed, unreadOnly]);
 
+    // A notification being marked read is not marked again by a second tap.
+    const marking = useRef(new Set<number>());
     const open = async (item: NotificationItem) => {
         setActionError(null);
         if (!item.read) {
+            if (marking.current.has(item.id)) return;
+            marking.current.add(item.id);
+            const lineage = getAuthSessionLineage();
             try {
                 await markNotificationRead(item.id);
             } catch {
                 setActionError('읽음 상태를 저장하지 못했어요. 다시 시도해 주세요.');
                 return;
+            } finally {
+                marking.current.delete(item.id);
             }
+            // Signed out or switched accounts meanwhile: this read belongs to the earlier session.
+            if (lineage !== getAuthSessionLineage()) return;
             noteNotificationRead();
-            setReadHere(current => {
-                const lineage = getAuthSessionLineage();
-                return { lineage, ids: new Set(current.lineage === lineage ? current.ids : []).add(item.id) };
-            });
+            setReadHere(current => ({ lineage, ids: new Set(current.lineage === lineage ? current.ids : []).add(item.id) }));
         }
         const target = destination(item);
         if (target?.kind === 'stays') router.navigate({ pathname: '/stays', params: target.date ? { date: target.date } : {} });

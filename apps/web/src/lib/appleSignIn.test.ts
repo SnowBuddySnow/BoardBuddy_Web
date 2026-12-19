@@ -35,6 +35,9 @@ describe('web Sign in with Apple', () => {
         expect(await prepareAppleSignIn()).toBeNull();
         // Asked for this site's Services ID, which the server must accept.
         expect(social.socialProviderAvailability).toHaveBeenCalledWith('apple', 'kr.boardbuddy.web');
+        // Unreachable is not a "no": it fails so the page can offer a retry.
+        social.socialProviderAvailability.mockResolvedValue('unreachable');
+        await expect(prepareAppleSignIn()).rejects.toThrow('unreachable');
         expect(social.requestAppleNonce).not.toHaveBeenCalled();
     });
 

@@ -64,6 +64,8 @@ export default function LoginLanding({
     const [applePrepareFailed, setApplePrepareFailed] = useState(false);
     // The nonce of the last attempt: it may be spent on the server, so it is never sent twice.
     const usedAppleNonce = useRef<string | null>(null);
+    // A prepare in flight is never restarted by another tap; its answer replaces the used nonce.
+    const applePreparing = useRef(false);
     const [hasNonMemberConversion, setHasNonMemberConversion] = useState(() => Boolean(getNonMemberConversionToken()));
     const nonMemberCrewHint = getNonMemberCrewHint();
     const isLoggingIn = loggingInProvider !== null;
@@ -173,18 +175,21 @@ export default function LoginLanding({
         if (!appleReleased) { setAppleSignIn(null); return undefined; }
         let active = true;
         setApplePrepareFailed(false);
+        applePreparing.current = true;
         prepareAppleSignIn()
             .then(prepared => { if (active) setAppleSignIn(prepared); })
             // A transient failure (offline, script blocked) offers a retry instead of hiding Apple for good.
-            .catch(() => { if (active) { setAppleSignIn(null); setApplePrepareFailed(true); } });
+            .catch(() => { if (active) { setAppleSignIn(null); setApplePrepareFailed(true); } })
+            .finally(() => { if (active) applePreparing.current = false; });
         return () => { active = false; };
     }, [appleReleased, appleRevision]);
 
     const handleAppleLogin = async () => {
         if (isLoggingIn || !appleSignIn) return;
         if (!isPreparedFresh(appleSignIn) || usedAppleNonce.current === appleSignIn.nonce) {
-            // The prepared nonce is about to expire or was used by the last attempt: fetch a new one.
-            setAppleRevision(value => value + 1);
+            // The prepared nonce is about to expire or was used by the last attempt: fetch a new one,
+            // unless one is already on its way.
+            if (!applePreparing.current) setAppleRevision(value => value + 1);
             alert('Apple 로그인을 준비하고 있어요. 잠시 후 다시 눌러 주세요.');
             return;
         }

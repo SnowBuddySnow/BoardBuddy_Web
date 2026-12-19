@@ -226,6 +226,8 @@ function Book() {
                 if (mounted.current) Alert.alert('예약 신청을 마치지 못했어요', '연결 상태를 확인한 뒤 다시 시도해 주세요.');
                 return;
             }
+            // Left the screen while checking: book nothing the member can no longer see.
+            if (!mounted.current) { release(); return; }
             const changed = lateBookingMode(dates.map(date => fresh[date])) !== agreedMode
                 || dates.some(date => !canSelectDay(dayBookingState(fresh[date], Date.now())));
             if (changed) {
