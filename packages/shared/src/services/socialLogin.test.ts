@@ -90,4 +90,34 @@ describe('social login (synthetic adapters only; no provider or network)', () =>
             vi.doUnmock('axios');
         }
     });
+
+    it('signs in with Apple without the stored session and stores nothing until applied', async () => {
+        session.saveAuthTokens('old-access', 'old-refresh');
+        const axios = (await import('axios')).default;
+        const previous = axios.defaults.adapter;
+        axios.defaults.adapter = async config => {
+            seen.push(config);
+            return { data: { data: payload({ accessToken: 'apple-access', refreshToken: 'apple-refresh' }) }, status: 201, statusText: 'Created', headers: {}, config };
+        };
+        try {
+            vi.resetModules();
+            vi.doMock('axios', () => ({ default: axios }));
+            const fresh = await import('./socialLogin');
+            const freshSession = await import('../lib/session');
+            const exchanged = await fresh.exchangeAppleCredential({ identityToken: 'id', nonce: 'n', authorizationCode: 'c' });
+            expect(seen[0].url).toBe('/auth/social/apple/token');
+            // No preflight refresh of the old session and no old bearer token on a fresh login.
+            expect(seen).toHaveLength(1);
+            expect(seen[0].headers.get('Authorization')).toBeFalsy();
+            expect(freshSession.getAccessToken()).toBe('old-access');
+            expect(fresh.applySocialLogin(exchanged, true)).toBe('signed-in');
+            expect(freshSession.getAccessToken()).toBe('apple-access');
+
+            await fresh.socialProviderAvailability('apple', 'kr.boardbuddy.web');
+            expect(seen[1].params).toEqual({ clientId: 'kr.boardbuddy.web' });
+        } finally {
+            axios.defaults.adapter = previous;
+            vi.doUnmock('axios');
+        }
+    });
 });

@@ -63,6 +63,11 @@ export const signInWithProviderToken = async (
 };
 
 const publicClient = createPublicApiClient({ timeout: 5_000 });
+/**
+ * Apple sign-in waits for the server's own exchange with Apple. It never carries a stored session: an
+ * old one would be refreshed (or attached) first and could block or confuse a fresh login.
+ */
+const loginClient = createPublicApiClient({ timeout: 20_000 });
 
 /** `unreachable` means the server could not be asked (offline, timeout); worth a retry. */
 export type ProviderAvailability = 'enabled' | 'disabled' | 'unreachable';
@@ -72,9 +77,12 @@ export type ProviderAvailability = 'enabled' | 'disabled' | 'unreachable';
  * `apple-sign-in` flag is on and the server is configured for it. A provider the server does not
  * know (an older server) reports disabled.
  */
-export const socialProviderAvailability = async (provider: SocialProvider): Promise<ProviderAvailability> => {
+export const socialProviderAvailability = async (provider: SocialProvider, clientId?: string): Promise<ProviderAvailability> => {
     try {
-        const response = await publicClient.get<{ data?: { enabled?: unknown } }>(`/auth/social/${provider}/config`);
+        // Apple: a client ID (the web Services ID) is enabled only if the server accepts its tokens.
+        const response = await publicClient.get<{ data?: { enabled?: unknown } }>(`/auth/social/${provider}/config`, {
+            params: clientId ? { clientId } : undefined,
+        });
         return response.data?.data?.enabled === true ? 'enabled' : 'disabled';
     } catch (error) {
         const status = (error as { response?: { status?: number } }).response?.status;
@@ -103,11 +111,12 @@ export interface AppleCredential {
     redirectUri?: string | null;
 }
 
-export const signInWithAppleCredential = async (
-    credential: AppleCredential,
-    autoLogin = true,
-): Promise<SocialLoginOutcome> => {
-    const response = await apiClient.post<{ data?: SocialLoginPayload }>('/auth/social/apple/token', {
+/**
+ * Exchanges an Apple credential for a session without storing it, so the caller can check that the
+ * login is still wanted (the invitation did not change meanwhile) before {@link applySocialLogin}.
+ */
+export const exchangeAppleCredential = async (credential: AppleCredential): Promise<SocialLoginPayload> => {
+    const response = await loginClient.post<{ data?: SocialLoginPayload }>('/auth/social/apple/token', {
         identityToken: credential.identityToken,
         nonce: credential.nonce,
         authorizationCode: credential.authorizationCode ?? undefined,
@@ -117,5 +126,10 @@ export const signInWithAppleCredential = async (
     if (!payload || typeof payload.accessToken !== 'string' || !payload.accessToken) {
         throw new Error('Invalid login response');
     }
-    return applySocialLogin(payload, autoLogin);
+    return payload;
 };
+
+export const signInWithAppleCredential = async (
+    credential: AppleCredential,
+    autoLogin = true,
+): Promise<SocialLoginOutcome> => applySocialLogin(await exchangeAppleCredential(credential), autoLogin);

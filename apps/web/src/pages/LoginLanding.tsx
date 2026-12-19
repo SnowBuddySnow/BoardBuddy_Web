@@ -10,7 +10,7 @@ import { useHeroIntro } from '../hooks/useHeroIntro';
 import { tapPress } from '../lib/motion';
 import { APP_VERSION, COPYRIGHT_TEXT } from '../version';
 import apiClient from '@boardbuddy/shared/lib/axios';
-import { getApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
+import { errorSummary, getApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
 import {
     beginOnboardingLogin,
     getCrewInvitationIntent,
@@ -61,6 +61,9 @@ export default function LoginLanding({
     const appleReleased = useFeatureFlags()['apple-sign-in'] === true;
     const [appleSignIn, setAppleSignIn] = useState<PreparedAppleSignIn | null>(null);
     const [appleRevision, setAppleRevision] = useState(0);
+    const [applePrepareFailed, setApplePrepareFailed] = useState(false);
+    // The nonce of the last attempt: it may be spent on the server, so it is never sent twice.
+    const usedAppleNonce = useRef<string | null>(null);
     const [hasNonMemberConversion, setHasNonMemberConversion] = useState(() => Boolean(getNonMemberConversionToken()));
     const nonMemberCrewHint = getNonMemberCrewHint();
     const isLoggingIn = loggingInProvider !== null;
@@ -158,7 +161,7 @@ export default function LoginLanding({
                     pending.organizerInviteToken,
                 );
             } catch (error: unknown) {
-                console.error('Naver Login Exchange Error:', error);
+                console.error('Naver Login Exchange Error:', errorSummary(error));
                 if (mountedRef.current) setLoggingInProvider(null);
                 alert(getApiErrorMessage(error) || '네이버 로그인 처리 중 오류가 발생했습니다.');
             }
@@ -169,26 +172,31 @@ export default function LoginLanding({
     useEffect(() => {
         if (!appleReleased) { setAppleSignIn(null); return undefined; }
         let active = true;
+        setApplePrepareFailed(false);
         prepareAppleSignIn()
             .then(prepared => { if (active) setAppleSignIn(prepared); })
-            .catch(() => { if (active) setAppleSignIn(null); });
+            // A transient failure (offline, script blocked) offers a retry instead of hiding Apple for good.
+            .catch(() => { if (active) { setAppleSignIn(null); setApplePrepareFailed(true); } });
         return () => { active = false; };
     }, [appleReleased, appleRevision]);
 
     const handleAppleLogin = async () => {
         if (isLoggingIn || !appleSignIn) return;
-        if (!isPreparedFresh(appleSignIn)) {
-            // The prepared nonce is about to expire: fetch a new one and ask for another tap.
+        if (!isPreparedFresh(appleSignIn) || usedAppleNonce.current === appleSignIn.nonce) {
+            // The prepared nonce is about to expire or was used by the last attempt: fetch a new one.
             setAppleRevision(value => value + 1);
             alert('Apple 로그인을 준비하고 있어요. 잠시 후 다시 눌러 주세요.');
             return;
         }
+        usedAppleNonce.current = appleSignIn.nonce;
         setLoggingInProvider('apple');
         const continuation = beginOnboardingLogin();
         try {
-            const outcome = await signInWithAppleOnWeb(appleSignIn, autoLogin);
+            // The session is stored only if the invitation this login started with is still current.
+            const outcome = await signInWithAppleOnWeb(appleSignIn, autoLogin, () => mountedRef.current && isCurrentOnboardingLogin(continuation));
             if (outcome === 'cancelled') return;
-            if (!isCurrentOnboardingLogin(continuation)) {
+            if (outcome === 'stale') {
+                if (!mountedRef.current) return;
                 alert('로그인 중 초대가 변경되었습니다. 현재 초대를 확인한 뒤 다시 로그인해 주세요.');
                 return;
             }
@@ -209,7 +217,7 @@ export default function LoginLanding({
     const handleKakaoLogin = () => {
         if (isLoggingIn) return;
         if (!window.Kakao || !window.Kakao.isInitialized()) {
-            alert('Kakao SDK not initialized. Please check your Kakao Key.');
+            alert('카카오 로그인을 준비하지 못했어요. 잠시 후 다시 시도해 주세요.');
             return;
         }
 
@@ -246,19 +254,19 @@ export default function LoginLanding({
                             autoLogin,
                         );
                     } catch (error: unknown) {
-                        console.error('Network Error:', error);
+                        console.error('Network Error:', errorSummary(error));
                         setLoggingInProvider(null);
                         alert(getApiErrorMessage(error) || '로그인 처리 중 네트워크 오류가 발생했습니다.');
                     }
                 },
                 fail: (err) => {
-                    console.error('Kakao Login Failed:', err);
+                    console.error('Kakao Login Failed:', errorSummary(err));
                     setLoggingInProvider(null);
                     alert('카카오 로그인이 취소되었거나 실패했습니다.');
                 },
             });
         } catch (err: unknown) {
-            console.error('Kakao Login Error:', err);
+            console.error('Kakao Login Error:', errorSummary(err));
             setLoggingInProvider(null);
             alert('카카오 로그인을 시작할 수 없습니다. 잠시 후 다시 시도해 주세요.');
         }
@@ -302,7 +310,7 @@ export default function LoginLanding({
                 window.location.assign(authorizeUrl);
             }
         } catch (error: unknown) {
-            console.error('Naver Login Start Error:', error);
+            console.error('Naver Login Start Error:', errorSummary(error));
             if (mountedRef.current) setLoggingInProvider(null);
             alert(getApiErrorMessage(error) || '네이버 로그인을 시작할 수 없습니다. 잠시 후 다시 시도해 주세요.');
         }
@@ -389,6 +397,15 @@ export default function LoginLanding({
                                 <span>Apple로 로그인</span>
                                 {loggingInProvider === 'apple' && <span role="status" className="absolute inset-0 flex items-center justify-center bg-black text-sm font-bold text-white">Apple 로그인 처리 중...</span>}
                             </m.button>
+                        )}
+                        {appleReleased && !appleSignIn && applePrepareFailed && (
+                            <button
+                                type="button"
+                                onClick={() => setAppleRevision(value => value + 1)}
+                                className="h-12 w-full rounded-xl border border-zinc-300 bg-white px-4 text-sm font-bold text-zinc-700"
+                            >
+                                Apple 로그인 다시 불러오기
+                            </button>
                         )}
                     </div>
                     {signInNotice && <p role="status" className="mt-3 rounded-xl bg-amber-50 p-3 text-sm leading-6 text-amber-900">{signInNotice}</p>}
