@@ -4,7 +4,7 @@ import { PRE_OPEN_WAIT_MS } from '@boardbuddy/shared/lib/eventDateTime';
 import { kstToDate } from '../lib/calendarReminder';
 import ApplicationQueueNotice from '../components/ApplicationQueueNotice';
 import { parseStayDate, validStayKey, stayKey } from '@boardbuddy/shared/lib/stayDate';
-import { cachedPhoneSharing, savePhoneSharing } from '../lib/phoneSharing';
+import { cachedPhoneSharing, savePhoneSharing, syncPhoneSharing } from '../lib/phoneSharing';
 import '../components/reservation/crew-calendar.css';
 import { overlayMotion, dialogMotion } from '../lib/motion';
 import { m, AnimatePresence } from 'motion/react';
@@ -124,6 +124,8 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
                 return;
             }
             const userData = await getUserInfo();
+            // The booking question is skipped only while the server still holds 항상 동의.
+            void syncPhoneSharing(userData.phoneSharingAlways);
             if (userData.crew && userData.crew.crewId) {
                 const cId = userData.crew.crewId;
                 setCrewId(cId);

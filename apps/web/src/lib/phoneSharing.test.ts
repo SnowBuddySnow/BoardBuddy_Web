@@ -19,7 +19,7 @@ describe('phone sharing consent', () => {
         expect(cachedPhoneSharing()).toBe('always');
     });
 
-    it('lets the server choice win, but carries an earlier browser-only 항상 동의 over once', async () => {
+    it('lets the server choice win and never restores a withdrawn 항상 동의 from this browser', async () => {
         expect(await syncPhoneSharing(true)).toBe('always');
         expect(api.updatePhoneSharing).not.toHaveBeenCalled();
 
@@ -27,9 +27,11 @@ describe('phone sharing consent', () => {
         expect(await syncPhoneSharing(false)).toBe('each_time');
         expect(api.updatePhoneSharing).not.toHaveBeenCalled();
 
+        // Withdrawn on another device: this browser's old 항상 동의 is dropped, not written back.
         localStorage.setItem('phone_sharing_consent_preference', 'always');
-        expect(await syncPhoneSharing(false)).toBe('always');
-        expect(api.updatePhoneSharing).toHaveBeenCalledWith(true);
+        expect(await syncPhoneSharing(false)).toBe('each_time');
+        expect(cachedPhoneSharing()).toBe('each_time');
+        expect(api.updatePhoneSharing).not.toHaveBeenCalled();
     });
 
     it('formats stored numbers for managers', () => {
