@@ -67,6 +67,52 @@ describe('hydrated secure storage', () => {
         expect(backend.data.has('bb.bundle.session')).toBe(false);
     });
 
+    it('never writes a new access token next to the refresh token it replaced', async () => {
+        const backend = new MemoryBackend();
+        const written: string[] = [];
+        const recording: AsyncKeyValueBackend = {
+            getItemAsync: key => backend.getItemAsync(key),
+            setItemAsync: async (key, value) => { if (key === 'bb.bundle.session') written.push(value); await backend.setItemAsync(key, value); },
+            deleteItemAsync: key => backend.deleteItemAsync(key),
+        };
+        const bundles = { session: ['accessToken', 'refreshToken'] };
+        const storage = await hydrateStorage(recording, undefined, { bundles });
+        storage.setItem('accessToken', 'access-1');
+        storage.setItem('refreshToken', 'refresh-1');
+        await storage.flush();
+
+        // A rotation saves both tokens in one call: one write with both, never { access-2, refresh-1 }.
+        storage.setItem('accessToken', 'access-2');
+        storage.setItem('refreshToken', 'refresh-2');
+        // A change while that write is queued joins it; a change after it starts gets its own write.
+        storage.setItem('accessToken', 'access-3');
+        storage.setItem('refreshToken', 'refresh-3');
+        await storage.flush();
+        expect(written.map(value => JSON.parse(value))).toEqual([
+            { accessToken: 'access-1', refreshToken: 'refresh-1' },
+            { accessToken: 'access-3', refreshToken: 'refresh-3' },
+        ]);
+    });
+
+    it('keeps a change made while a bundle write is retrying', async () => {
+        const backend = new MemoryBackend();
+        let failNext = true;
+        const flaky: AsyncKeyValueBackend = {
+            getItemAsync: key => backend.getItemAsync(key),
+            setItemAsync: async (key, value) => {
+                if (failNext) { failNext = false; storage.setItem('refreshToken', 'refresh-late'); throw new Error('keychain busy'); }
+                await backend.setItemAsync(key, value);
+            },
+            deleteItemAsync: key => backend.deleteItemAsync(key),
+        };
+        const storage = await hydrateStorage(flaky, undefined, { bundles: { session: ['accessToken', 'refreshToken'] } });
+        storage.setItem('accessToken', 'access-1');
+        storage.setItem('refreshToken', 'refresh-1');
+        await storage.flush();
+        await storage.flush();
+        expect(JSON.parse(backend.data.get('bb.bundle.session') ?? '{}')).toEqual({ accessToken: 'access-1', refreshToken: 'refresh-late' });
+    });
+
     it('retries a failed write once before reporting it', async () => {
         const backend = new MemoryBackend();
         let failures = 1;
