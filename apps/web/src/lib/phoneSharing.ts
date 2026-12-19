@@ -31,12 +31,12 @@ export async function savePhoneSharing(preference: PhoneSharingPreference): Prom
 }
 
 /**
- * The server's choice wins, except that an 항상 동의 made in this browser before the server kept it
- * is carried over once instead of being dropped silently.
+ * The server's choice wins and only updates this browser's cache; it never writes back. A server
+ * "not always" can be a withdrawal made on another device, so an older 항상 동의 cached here must not
+ * restore it: the member is simply asked again at the next booking.
  */
 export async function syncPhoneSharing(serverAlways: boolean | undefined): Promise<PhoneSharingPreference> {
     if (serverAlways === undefined) return cachedPhoneSharing();
-    if (!serverAlways && cachedPhoneSharing() === 'always') return savePhoneSharing('always');
     const preference: PhoneSharingPreference = serverAlways ? 'always' : 'each_time';
     cachePhoneSharing(preference);
     return preference;
