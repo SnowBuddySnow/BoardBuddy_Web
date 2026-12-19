@@ -105,7 +105,8 @@ export default function SeasonGuestReservation({ token, onBack }: { token: strin
             ...result.filter(item => item.success).map(item => ({ date: item.date, reservationCode: item.reservationCode ?? '', status: item.status ?? '', waitlistPosition: item.waitlistPosition ?? null }))]);
         setSelected(failed.map(item => item.date)); setConsentKey('');
         if (failed.some(item => item.verificationRequired)) setExpired(true);
-        if (failed.length) setError(failed.map(item => `${item.date}: ${item.message || '예약 실패'}`).join('\n'));
+        // Server reasons can be English developer text; only Korean ones are shown.
+        if (failed.length) setError(failed.map(item => `${item.date}: ${userFacingMessage(item.message) ?? '예약하지 못했어요'}`).join('\n'));
         setNotice(result.some(item => item.success) ? '예약 결과를 확인해 주세요. 대기·승인 대기는 확정 예약이 아니에요.' : '접수된 날짜가 없어요. 안내를 확인한 뒤 다시 신청해 주세요.');
     });
     const days = availability?.month === monthStart ? availability.days : [];

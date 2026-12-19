@@ -19,6 +19,7 @@ import { Calendar } from '../components/Calendar';
 import { cancelReservation, getCrewInfo, getDayAvailability, getMyCrewCalendar, getReservationDetail } from '../services/crew';
 import { getUserInfo } from '../services/user';
 import { reservationState } from '@boardbuddy/shared/lib/personalCalendar';
+import { bookingOutcome, retryDates } from '@boardbuddy/shared/lib/stayBooking';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { useFeedback } from '../components/feedback/feedbackContext';
 import { registerGuest, GuestDetail } from '@boardbuddy/shared/services/guest';
@@ -374,25 +375,25 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
             stayLock.current = true; setSubmittingStay(true);
             // One waiting-room admission covers every selected date and preserves this booking's consent.
             const result = await admission.reserveDates(crewId, formattedDates, guestId, waitDate, sharePhone && guestId === undefined);
-            const failed = result.results?.filter(item => !item.success) ?? [];
-            if (!result.results?.length || failed.length) {
-                const reason = failed.find(item => item.message)?.message;
-                showResult({ tone: 'error', title: '예약하지 못한 날짜가 있어요', body: reason ?? `아직 오픈되지 않은 날짜는 크루 달력에서 오픈 시각을 확인해 주세요. (${failed.map(item => item.date.slice(5).replace('-', '/')).join(', ')})` });
-                return;
+            // Every requested night must be answered exactly once; anything else is checked, not trusted.
+            const outcome = bookingOutcome(result, formattedDates);
+            let reserved: Set<string> | null = null;
+            // The member's own calendar can settle unknown nights; a guest's nights are not on it.
+            if (outcome.unknownDates.length && guestId === undefined) {
+                try {
+                    const calendar = await getMyCrewCalendar(crewId, `${monthKey}-01`);
+                    reserved = new Set((calendar.my_reservations ?? [])
+                        .filter(item => reservationState(item.status))
+                        .map(item => item.date.slice(0, 10)));
+                } catch { /* unknown nights are then not offered again */ }
             }
-            const waiting = result.results.filter(item => item.status === 'WAITING').length;
-            const pending = result.results.filter(item => item.status === 'PENDING_APPROVAL').length;
-            const confirmed = result.results.length - waiting - pending;
-            showResult({
-                tone: (waiting || pending) && !confirmed ? 'waiting' : 'success',
-                title: `${result.results.length}일 예약 신청을 마쳤어요`,
-                body: [confirmed ? `확정 ${confirmed}일` : '', pending ? `승인 대기 ${pending}일 (운영진 확인 후 확정)` : '', waiting ? `대기 ${waiting}일 (자리가 나면 자동 확정 후 알림)` : ''].filter(Boolean).join(' · '),
-            });
+            showResult({ tone: outcome.tone, title: outcome.title, body: outcome.body });
             setPassRevision(value => value + 1);
-            setPolicyDates(''); setSelectedDays([]); // Clear selection
+            setPolicyDates('');
+            // Booked nights leave the selection; failed ones (and unknown ones not on the calendar) stay.
+            setSelectedDays(retryDates(outcome, reserved).map(date => Number(date.slice(8))));
             // Refresh list so the new reservation appears as "reserved" immediately
             await fetchReservations();
-            // Optional: onBack(); 
         } catch (error) {
             await fetchReservations();
             if (error instanceof Error && error.name === 'AbortError') return;
@@ -404,13 +405,21 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
         } finally { stayLock.current = false; setSubmittingStay(false); }
     };
 
+    const savingConsent = useRef(false);
     const handleConfirmConsent = async (always: boolean) => {
-        if (always) {
-            // The stay still carries this consent if saving the standing choice fails.
-            await savePhoneSharing('always').catch(error => console.error('Failed to save phone sharing', error));
+        if (savingConsent.current || stayLock.current) return;
+        savingConsent.current = true;
+        try {
+            if (always) {
+                const saved = await savePhoneSharing('always').then(value => value === 'always', () => false);
+                // Not booked silently on a choice that was not saved: the member decides how to go on.
+                if (!saved && !window.confirm('항상 동의를 저장하지 못했어요. 이번 예약에만 동의하고 진행할까요?')) return;
+            }
+            setShowPhoneConsentModal(false);
+            await executeSubmitReservation(true);
+        } finally {
+            savingConsent.current = false;
         }
-        setShowPhoneConsentModal(false);
-        await executeSubmitReservation(true);
     };
 
     return (

@@ -69,41 +69,59 @@ export interface BookingOutcome {
     tone: 'success' | 'waiting' | 'error';
     title: string;
     body: string;
-    /** Requested nights that were not booked, to keep selected for another try. */
+    /** Requested nights the server said it did not book, to keep selected for another try. */
     failedDates: string[];
+    /**
+     * Requested nights whose outcome the answer does not settle (missing, or answered twice). Check the
+     * member's reservations ({@link retryDates}) before offering them again.
+     */
+    unknownDates: string[];
 }
 
 const monthDay = (date: string) => date.slice(5).replace('-', '/');
 
 /**
- * Summarises a booking response the way the web booking screen does. Every requested night must
- * come back exactly once: a night missing from the answer counts as not booked, and an answer for a
- * night nobody asked for, or for the same night twice, is not trusted as a success.
+ * Summarises a booking response for both the app and the web. Each requested night is booked (the
+ * server answered it once, successfully), failed (answered once, unsuccessfully) or unknown (missing,
+ * or answered more than once). An answer for a night nobody asked for makes the whole response
+ * untrusted as a success.
  */
 export function bookingOutcome(result: ReservationCreateResponse, requested: string[]): BookingOutcome {
     const wanted = new Set(requested);
-    const byDate = new Map<string, ReservationResultResponse>();
-    let inconsistent = false;
+    const answers = new Map<string, ReservationResultResponse[]>();
+    let unrelated = false;
     for (const item of result.results ?? []) {
         const date = typeof item.date === 'string' ? item.date.slice(0, 10) : '';
-        if (!wanted.has(date) || byDate.has(date)) inconsistent = true;
-        else byDate.set(date, item);
+        if (!wanted.has(date)) unrelated = true;
+        else answers.set(date, [...(answers.get(date) ?? []), item]);
     }
     const nights = [...wanted].sort();
-    const booked = nights.flatMap(date => { const item = byDate.get(date); return item?.success ? [item] : []; });
-    const failedDates = nights.filter(date => !byDate.get(date)?.success);
+    const answerFor = (date: string) => {
+        const list = answers.get(date);
+        return list?.length === 1 ? list[0] : undefined;
+    };
+    const unknownDates = nights.filter(date => !answerFor(date));
+    const booked = nights.flatMap(date => { const item = answerFor(date); return item?.success ? [item] : []; });
+    const failedDates = nights.filter(date => { const item = answerFor(date); return item !== undefined && !item.success; });
 
-    if (inconsistent) {
+    if (unknownDates.length || unrelated) {
         return {
             tone: 'error',
             title: '예약 결과를 확인해 주세요',
-            body: '일부 날짜의 신청 결과를 확인하지 못했어요. 나의 시즌방에서 예약 상태를 확인한 뒤 필요하면 다시 신청해 주세요.',
+            body: [
+                unknownDates.length
+                    ? `일부 날짜의 신청 결과를 확인하지 못했어요. (${unknownDates.map(monthDay).join(', ')})`
+                    : '신청 결과를 확인하지 못했어요.',
+                failedDates.length ? `예약하지 못한 날짜: ${failedDates.map(monthDay).join(', ')}.` : '',
+                '나의 시즌방에서 예약 상태를 확인한 뒤 필요하면 다시 신청해 주세요.',
+            ].filter(Boolean).join(' '),
             failedDates,
+            unknownDates,
         };
     }
     if (failedDates.length || !booked.length) {
         // Per-night server messages can be English (reservation window rules); only Korean is shown.
-        const reason = failedDates.map(date => userFacingMessage(byDate.get(date)?.message)).find(Boolean);
+        const reason = failedDates.map(date => userFacingMessage(answerFor(date)?.message)).find(Boolean);
         const missed = `(${failedDates.map(monthDay).join(', ')})`;
         return {
             tone: 'error',
@@ -113,6 +131,7 @@ export function bookingOutcome(result: ReservationCreateResponse, requested: str
                 booked.length ? `나머지 ${booked.length}일은 신청을 마쳤어요.` : '',
             ].filter(Boolean).join(' '),
             failedDates,
+            unknownDates: [],
         };
     }
     const waiting = booked.filter(item => item.status === 'WAITING').length;
@@ -123,7 +142,18 @@ export function bookingOutcome(result: ReservationCreateResponse, requested: str
         title: `${booked.length}일 예약 신청을 마쳤어요`,
         body: [confirmed ? `확정 ${confirmed}일` : '', pending ? `승인 대기 ${pending}일 (운영진 확인 후 확정)` : '', waiting ? `대기 ${waiting}일 (자리가 나면 자동 확정 후 알림)` : ''].filter(Boolean).join(' · '),
         failedDates: [],
+        unknownDates: [],
     };
+}
+
+/**
+ * The nights to keep selected after a booking: the failed ones, plus unknown ones the member's current
+ * reservations do not show. Without fresh reservations (null) unknown nights are not offered again, so
+ * a retry cannot book a night twice.
+ */
+export function retryDates(outcome: BookingOutcome, reservedDates: ReadonlySet<string> | null): string[] {
+    const unresolved = reservedDates ? outcome.unknownDates.filter(date => !reservedDates.has(date)) : [];
+    return [...outcome.failedDates, ...unresolved].sort();
 }
 
 /** The stay-night rule the member agrees to before booking, worded for the earliest selected night. */

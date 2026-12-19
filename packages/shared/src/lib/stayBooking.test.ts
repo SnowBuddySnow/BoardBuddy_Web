@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ReservationDayAvailability } from '../types/api';
-import { availabilityMessage, bookingOutcome, canSelectDay, countdownParts, dayBookingState, lateBookingMode, monthGrid, nextOpening, stayPolicyCopy, waitDateFor } from './stayBooking';
+import { availabilityMessage, bookingOutcome, retryDates, canSelectDay, countdownParts, dayBookingState, lateBookingMode, monthGrid, nextOpening, stayPolicyCopy, waitDateFor } from './stayBooking';
 
 const day = (date: string, extra: Partial<ReservationDayAvailability> = {}): ReservationDayAvailability =>
     ({ date, bookable: false, opensAt: null, unavailableReason: null, ...extra });
@@ -45,7 +45,7 @@ describe('stayBooking', () => {
         expect(bookingOutcome({ crewId: 1, accountId: 1, results: [
             { date: '2026-12-20', success: true, status: 'CONFIRMED', attempts: 1 },
             { date: '2026-12-21', success: true, status: 'WAITING', attempts: 1 },
-        ] }, ['2026-12-20', '2026-12-21'])).toEqual({ tone: 'success', title: '2일 예약 신청을 마쳤어요', body: '확정 1일 · 대기 1일 (자리가 나면 자동 확정 후 알림)', failedDates: [] });
+        ] }, ['2026-12-20', '2026-12-21'])).toEqual({ tone: 'success', title: '2일 예약 신청을 마쳤어요', body: '확정 1일 · 대기 1일 (자리가 나면 자동 확정 후 알림)', failedDates: [], unknownDates: [] });
         expect(bookingOutcome({ crewId: 1, accountId: 1, results: [{ date: '2026-12-21', success: true, status: 'PENDING_APPROVAL', attempts: 1 }] }, ['2026-12-21']).tone).toBe('waiting');
         expect(bookingOutcome({ crewId: 1, accountId: 1, results: [{ date: '2026-12-21', success: false, attempts: 1 }] }, ['2026-12-21']))
             .toMatchObject({ tone: 'error', body: expect.stringContaining('12/21'), failedDates: ['2026-12-21'] });
@@ -53,15 +53,25 @@ describe('stayBooking', () => {
 
     it('never reports nights the server did not answer for as booked', () => {
         const ok = (date: string) => ({ date, success: true, status: 'CONFIRMED', attempts: 1 });
-        // Two nights asked, one answered: the missing night stays selected.
+        const no = (date: string) => ({ date, success: false, attempts: 1 });
+        // Two nights asked, one answered: the missing night's outcome is unknown, not failed.
         expect(bookingOutcome({ crewId: 1, accountId: 1, results: [ok('2026-12-20')] }, ['2026-12-20', '2026-12-21']))
-            .toMatchObject({ tone: 'error', failedDates: ['2026-12-21'], body: expect.stringContaining('나머지 1일은 신청을 마쳤어요') });
-        expect(bookingOutcome({ crewId: 1, accountId: 1, results: [] }, ['2026-12-20'])).toMatchObject({ tone: 'error', failedDates: ['2026-12-20'] });
-        // A duplicate or an unrelated night is not trusted as a success.
-        expect(bookingOutcome({ crewId: 1, accountId: 1, results: [ok('2026-12-20'), ok('2026-12-20')] }, ['2026-12-20']))
-            .toMatchObject({ tone: 'error', title: '예약 결과를 확인해 주세요' });
+            .toMatchObject({ tone: 'error', title: '예약 결과를 확인해 주세요', failedDates: [], unknownDates: ['2026-12-21'], body: expect.stringContaining('12/21') });
+        expect(bookingOutcome({ crewId: 1, accountId: 1, results: [] }, ['2026-12-20'])).toMatchObject({ tone: 'error', failedDates: [], unknownDates: ['2026-12-20'] });
+        // A night answered twice is unknown; a clear failure next to it is still a failure.
+        expect(bookingOutcome({ crewId: 1, accountId: 1, results: [ok('2026-12-20'), ok('2026-12-20'), no('2026-12-21')] }, ['2026-12-20', '2026-12-21']))
+            .toMatchObject({ tone: 'error', title: '예약 결과를 확인해 주세요', failedDates: ['2026-12-21'], unknownDates: ['2026-12-20'] });
+        // An unrelated night makes the answer untrusted, but the requested nights keep their outcomes.
         expect(bookingOutcome({ crewId: 1, accountId: 1, results: [ok('2026-12-20'), ok('2026-12-25')] }, ['2026-12-20']))
-            .toMatchObject({ tone: 'error', title: '예약 결과를 확인해 주세요', failedDates: [] });
+            .toMatchObject({ tone: 'error', title: '예약 결과를 확인해 주세요', failedDates: [], unknownDates: [] });
+    });
+
+    it("offers unknown nights again only when the member's reservations do not show them", () => {
+        const outcome = bookingOutcome({ crewId: 1, accountId: 1, results: [{ date: '2026-12-22', success: false, attempts: 1 }] },
+            ['2026-12-20', '2026-12-21', '2026-12-22']);
+        expect(retryDates(outcome, new Set(['2026-12-20']))).toEqual(['2026-12-21', '2026-12-22']);
+        // Without fresh reservations, unknown nights are not offered (a retry could book one twice).
+        expect(retryDates(outcome, null)).toEqual(['2026-12-22']);
     });
 
     it('shows a per-night reason only when it is Korean', () => {
