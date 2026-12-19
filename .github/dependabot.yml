@@ -1,0 +1,25 @@
+# Dependabot version updates for the BoardBuddy frontend pnpm workspace.
+# Note: GitHub reads this file from the default branch (main) once promoted.
+# Version updates target `develop` so changes go through staging verification
+# before production promotion. GitHub's separate "Dependabot security updates"
+# always target the repository default branch regardless of `target-branch`.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    target-branch: "develop"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Seoul"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    groups:
+      dev-dependencies:
+        dependency-type: "development"
+        update-types:
+          - "minor"
+          - "patch"
