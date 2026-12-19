@@ -1,6 +1,7 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import {
     expireAuthSession,
+    getAccountId,
     getAuthSessionLineage,
     getAuthSessionRevision,
     getRefreshToken,
@@ -26,6 +27,12 @@ type SessionRequest = InternalAxiosRequestConfig & {
     _authRetry?: boolean;
     _authSessionRevision?: number;
     _authSessionLineage?: number;
+    /**
+     * The account the request was sent for. The lineage and revision counters are per tab, but the
+     * credentials are shared by every tab: another tab may switch accounts between this request and its
+     * replay, and the replay must not then carry the other account's token.
+     */
+    _authAccountId?: string | null;
 };
 
 const currentSession = (): AuthSessionSnapshot => ({
@@ -211,6 +218,7 @@ apiClient.interceptors.request.use(async (config: SessionRequest) => {
         && config.headers.get('Authorization') === `Bearer ${session.accessToken}`;
     config._authSessionRevision = ownSession ? session.revision : undefined;
     config._authSessionLineage = ownSession ? getAuthSessionLineage() : undefined;
+    config._authAccountId = ownSession ? getAccountId() : undefined;
     return config;
 });
 
@@ -225,6 +233,7 @@ apiClient.interceptors.response.use(
         if (expired && request && !request._authRetry && session.accessToken && session.refreshToken
             && request._authSessionRevision !== undefined && request._authSessionRevision !== session.revision
             && request._authSessionLineage === getAuthSessionLineage()) {
+            if (request._authAccountId !== getAccountId()) throw new axios.CanceledError('Authentication session changed');
             // This request was sent before another request rotated the same sign-in's tokens (for
             // example a screen loading several resources at once). Replay it once with the new token
             // instead of failing the screen.
@@ -250,7 +259,7 @@ apiClient.interceptors.response.use(
         // Every waiter gets the same one-replay limit, not just the first request.
         request._authRetry = true;
         const refreshed = await getRefreshedSession(session);
-        if (!sameSession(refreshed, currentSession())) {
+        if (!sameSession(refreshed, currentSession()) || request._authAccountId !== getAccountId()) {
             throw new axios.CanceledError('Authentication session changed');
         }
         request.headers.Authorization = `Bearer ${refreshed.accessToken}`;

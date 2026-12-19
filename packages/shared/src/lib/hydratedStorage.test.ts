@@ -42,7 +42,9 @@ describe('hydrated secure storage', () => {
         expect(storage.getItem('accessToken')).toBeNull();
         storage.setItem('accessToken', 'token');
         expect(storage.getItem('accessToken')).toBe('token');
-        await storage.flush();
+        // A write that failed after its retry is reported to the next flush, once.
+        await expect(storage.flush()).rejects.toThrow('keychain locked');
+        await expect(storage.flush()).resolves.toBeUndefined();
         expect(errors.length).toBeGreaterThanOrEqual(2);
     });
 

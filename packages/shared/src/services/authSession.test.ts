@@ -32,11 +32,36 @@ describe('signOutSession', () => {
         const axios = (await import('axios')).default;
         vi.spyOn(axios.Axios.prototype, 'request').mockRejectedValue(new Error('offline'));
 
-        await signOutSession();
+        await expect(signOutSession()).resolves.toBe(true);
 
         // A restart immediately after sign-out reads the keychain afresh.
         const restarted = await hydrateStorage(backend, undefined, { bundles });
         expect(restarted.getItem('accessToken')).toBeNull();
         expect(restarted.getItem('refreshToken')).toBeNull();
+    });
+
+    it('still signs out and asks the server to revoke when the keychain cannot delete, and says so', async () => {
+        const backend = new SlowBackend();
+        const bundles = { session: ['accessToken', 'refreshToken'] };
+        const storage = await hydrateStorage({
+            getItemAsync: key => backend.getItemAsync(key),
+            setItemAsync: (key, value) => backend.setItemAsync(key, value),
+            deleteItemAsync: async () => { throw new Error('keychain locked'); },
+        }, undefined, { bundles });
+        configurePlatform({
+            storage,
+            apiBaseUrl: () => 'http://127.0.0.1:9/api',
+            isDev: () => false,
+            onSessionExpired: () => {},
+            onSessionInvalidated: () => {},
+        });
+        saveAuthTokens('synthetic-access', 'synthetic-refresh');
+        await storage.flush();
+        const axios = (await import('axios')).default;
+        const request = vi.spyOn(axios.Axios.prototype, 'request').mockResolvedValue({ data: {} });
+
+        await expect(signOutSession()).resolves.toBe(false);
+        expect(storage.getItem('accessToken')).toBeNull();
+        expect(request).toHaveBeenCalledWith(expect.objectContaining({ url: '/auth/logout' }));
     });
 });
