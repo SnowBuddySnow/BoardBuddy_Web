@@ -100,9 +100,9 @@ let inFlight = false;
  * this browser's session, so it then signs out locally too. Returns false when there is nothing to
  * hand off or it failed.
  */
-export async function completeNativeHandoff(): Promise<boolean> {
+export async function completeNativeHandoff(): Promise<string | null> {
     const intent = readIntent();
-    if (!intent || inFlight) return false;
+    if (!intent || inFlight) return null;
     inFlight = true;
     try {
         const code = await withRefreshTokenLocked(async refreshToken => {
@@ -112,12 +112,13 @@ export async function completeNativeHandoff(): Promise<boolean> {
             await signOutSession();
             return issued;
         });
-        window.location.replace(nativeRedirectWithCode(intent.redirect, code));
-        return true;
+        const appUrl = nativeRedirectWithCode(intent.redirect, code);
+        window.location.replace(appUrl);
+        return appUrl;
     } catch {
         forget();
         alert('앱으로 돌아가지 못했어요. 앱에서 다시 로그인해 주세요.');
-        return false;
+        return null;
     } finally {
         inFlight = false;
     }
