@@ -180,12 +180,15 @@ describe('session recovery (synthetic adapters only; no network or real credenti
     it("never spends another account's refresh token when a tab switched before the first 401", async () => {
         session.saveAccountId(7);
         const late = deferred<void>();
+        const sent = deferred<void>();
         install(async config => {
+            sent.resolve();
             await late.promise;
             throw httpError(config);
         });
         const request = client.get('/events/3');
-        await vi.waitFor(() => expect(session.getAccessToken()).toBe('synthetic-old-access'));
+        // The request has been sent (and stamped with account 7) before the other tab switches.
+        await sent.promise;
         // Another tab signs in as account 8 without this tab's counters changing.
         localStorage.setItem('accountId', '8');
         localStorage.setItem('accessToken', 'synthetic-old-access');
