@@ -1,22 +1,27 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const init = vi.fn()
-vi.mock('@sentry/react', () => ({ init }))
+const sentryCaptureException = vi.fn()
+vi.mock('@sentry/react', () => ({ init, captureException: sentryCaptureException }))
 
 describe('initializeObservability', () => {
   beforeEach(() => {
     vi.resetModules()
     init.mockReset()
+    sentryCaptureException.mockReset()
     vi.stubGlobal('__APP_VERSION__', '1.0.0+abcdef0')
     vi.stubEnv('VITE_GLITCHTIP_DSN', '')
     vi.stubEnv('VITE_OBSERVABILITY_ENVIRONMENT', '')
   })
 
-  it('does not initialize without a DSN', async () => {
-    const { initializeObservability } = await import('./observability')
+  it('does not initialize without a DSN and keeps captureException as a no-op', async () => {
+    const { initializeObservability, captureException } = await import('./observability')
 
     expect(initializeObservability()).toBe(false)
     expect(init).not.toHaveBeenCalled()
+
+    captureException(new Error('ignored before init'), { boundary: 'page', view: 'home' })
+    expect(sentryCaptureException).not.toHaveBeenCalled()
   })
 
   it('removes identity and request details before sending', async () => {
@@ -46,5 +51,27 @@ describe('initializeObservability', () => {
       data: undefined,
       query_string: undefined,
     })
+  })
+
+  it('captures exceptions with only safe non-PII tags after initialization', async () => {
+    vi.stubEnv('VITE_GLITCHTIP_DSN', 'https://public@example.test/1')
+    vi.stubEnv('VITE_OBSERVABILITY_ENVIRONMENT', 'staging')
+    const { initializeObservability, captureException } = await import('./observability')
+
+    expect(initializeObservability()).toBe(true)
+
+    const error = new Error('render failed')
+    captureException(error, {
+      boundary: ' page ',
+      view: ' my_reservations ',
+      ...({ email: 'secret@example.test' } as Record<string, string>),
+    })
+    expect(sentryCaptureException).toHaveBeenCalledWith(error, {
+      tags: { boundary: 'page', view: 'my_reservations' },
+    })
+
+    sentryCaptureException.mockReset()
+    captureException(error, { boundary: '   ', view: '' })
+    expect(sentryCaptureException).toHaveBeenCalledWith(error, undefined)
   })
 })

@@ -1,5 +1,18 @@
 import * as Sentry from '@sentry/react'
 
+const MAX_TAG_LENGTH = 64
+let observabilityInitialized = false
+
+export interface ObservabilityContext {
+  boundary?: string
+  view?: string
+}
+
+const sanitizeTag = (value: string | undefined): string | undefined => {
+  const trimmed = value?.trim()
+  return trimmed ? trimmed.slice(0, MAX_TAG_LENGTH) : undefined
+}
+
 const stripQueryAndFragment = (value: string | undefined): string | undefined => {
   if (!value) return value
   try {
@@ -15,7 +28,10 @@ const stripQueryAndFragment = (value: string | undefined): string | undefined =>
 export const initializeObservability = (): boolean => {
   const dsn = import.meta.env.VITE_GLITCHTIP_DSN
   const environment = import.meta.env.VITE_OBSERVABILITY_ENVIRONMENT
-  if (!dsn || !environment) return false
+  if (!dsn || !environment) {
+    observabilityInitialized = false
+    return false
+  }
 
   Sentry.init({
     dsn,
@@ -51,7 +67,18 @@ export const initializeObservability = (): boolean => {
       return { ...breadcrumb, data: sanitizedData }
     },
   })
+  observabilityInitialized = true
   return true
+}
+
+export const captureException = (error: unknown, context?: ObservabilityContext): void => {
+  if (!observabilityInitialized) return
+  const tags: Record<string, string> = {}
+  const boundary = sanitizeTag(context?.boundary)
+  const view = sanitizeTag(context?.view)
+  if (boundary) tags.boundary = boundary
+  if (view) tags.view = view
+  Sentry.captureException(error, Object.keys(tags).length > 0 ? { tags } : undefined)
 }
 
 export { Sentry }
