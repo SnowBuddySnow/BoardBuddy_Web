@@ -1,4 +1,3 @@
-import apiClient from '../lib/axios';
 import { createPublicApiClient } from '../lib/publicApiClient';
 import { saveAccountId, saveAuthTokens, setAutoLoginPreference } from '../lib/session';
 import type { SocialLoginOutcome } from './socialLogin';
@@ -7,14 +6,20 @@ import type { SocialLoginOutcome } from './socialLogin';
  * Moving a sign-in finished on the Web into the native app (Backend #159).
  *
  * 1. The app makes a random verifier and opens the Web login with BASE64URL(SHA-256(verifier)).
- * 2. Once the member is signed in there, the Web asks for a one-time code bound to that challenge
- *    ({@link createNativeHandoff}) and redirects to the app with it.
+ * 2. Once the member is signed in there and confirms, the Web spends its own refresh token for a
+ *    one-time code bound to that challenge ({@link createNativeHandoff}) and redirects to the app.
  * 3. The app redeems the code with its verifier for a native session ({@link redeemNativeHandoff}).
  */
 
-/** Web: a one-time code for the app that opened this browser. Needs a full Web session. */
-export const createNativeHandoff = async (codeChallenge: string): Promise<string> => {
-    const response = await apiClient.post<{ data?: { code?: unknown } }>('/users/me/native-handoff', { codeChallenge });
+const publicClient = createPublicApiClient({ timeout: 10_000 });
+
+/**
+ * Web: a one-time code for the app that opened this browser. The Web session's refresh token is the
+ * credential and the server ends that session, so call it while no refresh can rotate the token
+ * (`withRefreshTokenLocked`) and sign out locally afterwards.
+ */
+export const createNativeHandoff = async (codeChallenge: string, refreshToken: string): Promise<string> => {
+    const response = await publicClient.post<{ data?: { code?: unknown } }>('/auth/native-handoff', { refreshToken, codeChallenge });
     const code = response.data?.data?.code;
     if (typeof code !== 'string' || !code) throw new Error('Invalid handoff response');
     return code;
@@ -26,8 +31,6 @@ interface RedeemPayload {
     accessToken?: unknown;
     refreshToken?: unknown;
 }
-
-const publicClient = createPublicApiClient({ timeout: 10_000 });
 
 /** App: exchanges the code from the redirect, with the verifier that never left the app. */
 export const redeemNativeHandoff = async (code: string, codeVerifier: string): Promise<SocialLoginOutcome> => {
@@ -44,9 +47,9 @@ export const redeemNativeHandoff = async (code: string, codeVerifier: string): P
     return data.userType === 'GENERAL' ? 'profile-type-needed' : 'signed-in';
 };
 
-/** Redirect targets the Web may hand a code to: the app's own scheme for each environment. */
-export const isAllowedNativeRedirect = (value: string | null | undefined): value is string =>
-    typeof value === 'string' && /^boardbuddy(-[a-z]+)?:\/\/auth$/.test(value);
+/** Whether the Web may hand a code to this redirect: exactly one of the app URLs the site allows. */
+export const isAllowedNativeRedirect = (value: string | null | undefined, allowed: readonly string[]): value is string =>
+    typeof value === 'string' && allowed.includes(value);
 
 /** PKCE challenges are BASE64URL(SHA-256), 43 characters. */
 export const isValidCodeChallenge = (value: string | null | undefined): value is string =>

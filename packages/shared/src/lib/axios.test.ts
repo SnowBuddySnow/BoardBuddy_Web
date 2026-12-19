@@ -66,6 +66,29 @@ describe('session recovery (synthetic adapters only; no network or real credenti
         }));
     });
 
+    it('lets a request that spends the refresh token finish before any refresh can rotate it', async () => {
+        const { withRefreshTokenLocked } = await import('./axios');
+        const gate = deferred<string>();
+        let spent = '';
+        const handoff = withRefreshTokenLocked(async token => {
+            spent = token;
+            const code = await gate.promise;
+            session.clearAuthSession();
+            return code;
+        });
+        install(async config => { throw httpError(config); });
+        const request = client.get('/events/1').catch((error: unknown) => error);
+        await new Promise(resolve => setTimeout(resolve, 10));
+        expect(refresh).not.toHaveBeenCalled();
+
+        gate.resolve('one-time-code');
+        await expect(handoff).resolves.toBe('one-time-code');
+        await request;
+        expect(spent).toBe('synthetic-old-refresh');
+        // The waiting refresh saw the spent session cleared and never presented it.
+        expect(refresh).not.toHaveBeenCalled();
+    });
+
     it('replays a request whose 401 arrives after another request already rotated the same sign-in', async () => {
         refresh.mockResolvedValue(tokens());
         const late = deferred<void>();
