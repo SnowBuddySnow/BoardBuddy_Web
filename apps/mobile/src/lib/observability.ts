@@ -14,8 +14,8 @@ export interface ParsedGlitchTipDsn {
 
 export interface MobileObservabilityContext {
     boundary?: string;
-    route?: string;
-    area?: string;
+    /** Explicit static diagnostic code (UPPER_SNAKE_CASE); never pass raw runtime messages. */
+    code?: string;
 }
 
 interface SentryStackFrame {
@@ -37,22 +37,104 @@ interface ObservabilityState {
 }
 
 const VALID_ENVIRONMENTS = new Set<ObservabilityEnvironment>(['staging', 'production']);
-const MAX_MESSAGE_LENGTH = 500;
-const MAX_TAG_LENGTH = 64;
+const REDACTED_ERROR_VALUE = '[redacted]';
 const MAX_STACK_FRAMES = 30;
 const DEDUPE_WINDOW_MS = 30_000;
 const MAX_DEDUPE_ENTRIES = 100;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const MAX_EVENTS_PER_WINDOW = 20;
 
-const URL_QUERY_OR_FRAGMENT = /([a-zA-Z][a-zA-Z0-9+.-]*:\/\/[^\s?#"'<>)]+)[?#][^\s"'<>)]*/g;
-const BEARER_TOKEN = /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi;
-const JWT_TOKEN = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g;
-const SENSITIVE_KEY_VALUE =
-    /\b(authorization|set-cookie|cookie|access_token|refresh_token|id_token|token|password|passwd|secret|api_key|apikey|code|nonce|phone_number|phone|email)\s*([:=])\s*([^\s,;'"&)}\]]+)/gi;
-const EMAIL_ADDRESS = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
-const PHONE_NUMBER = /(?:\+82[\s-]?|0)(?:1[016789]|2|[3-6][1-5])[\s-]?\d{3,4}[\s-]?\d{4}\b/g;
-const CONTROL_CHARS = /[\u0000-\u001F\u007F]/g;
+const SAFE_ERROR_TYPE = /^[A-Za-z][A-Za-z0-9_]{0,40}$/;
+const SAFE_STATIC_CODE = /^[A-Z][A-Z0-9_]{1,40}$/;
+const SAFE_BOUNDARY_TAG = /^[A-Za-z0-9_-]{1,64}$/;
+const SAFE_FUNCTION_NAME = /^[A-Za-z0-9_$.<>[\]]{1,80}$/;
+const SAFE_PUBLIC_KEY = /^[\x21-\x7E]{1,128}$/;
+const SAFE_FILENAME_BASENAME = /^[A-Za-z0-9._-]+\.(?:[cm]?js|jsx|ts|tsx|bundle|hbc)$/i;
+
+const UUID_SEGMENT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const NUMERIC_SEGMENT = /^\d+$/;
+const TOKEN_LIKE_SEGMENT = /^(?:tok|inv|token|key|code|secret)[-_].+$/i;
+const JWT_LIKE_SEGMENT = /^eyJ[A-Za-z0-9_-]{6,}/;
+const HEX_OR_OPAQUE_ID = /^[0-9a-f]{16,}$/i;
+const DIGIT_RUN = /\d{3,}/;
+const UNSAFE_SEGMENT_CHARS = /[^\x21-\x7E]|[@%=+{}"'`:;<>]/;
+
+const TOKEN_ONLY_PARENTS = new Set([
+    'season-house-invitations',
+    'guest-invitations',
+    'crew-invitations',
+    'organizer-invitations',
+    'invitations',
+    'invite',
+    'invites',
+    'guest-season',
+    'guest-access',
+    'tokens',
+    'token',
+    'devices',
+]);
+
+const PARAMETERIZED_PARENTS = new Set([
+    'users',
+    'crews',
+    'events',
+    'reservations',
+    'members',
+    'groups',
+    'parties',
+    'applications',
+    'notifications',
+    'schools',
+    'passes',
+    'stays',
+]);
+
+const STATIC_SUBRESOURCES = new Set([
+    'me',
+    'preview',
+    'new',
+    'edit',
+    'availability',
+    'pass',
+    'passes',
+    'settings',
+    'stats',
+    'list',
+    'search',
+    'redeem',
+    'config',
+    'nonce',
+    'callback',
+    'public',
+    'active',
+    'current',
+    'summary',
+    'count',
+    'unread',
+    'read-all',
+    'export',
+    'delete',
+    'cancel',
+    'approve',
+    'reject',
+    'waitlist',
+    'admission',
+    'phone-sharing',
+    'native-handoff',
+    'days',
+    'reservations',
+    'members',
+    'groups',
+    'parties',
+    'events',
+    'invitations',
+    'devices',
+    'status',
+    'verify',
+    'confirm',
+    'accept',
+    'decline',
+]);
 
 let state: ObservabilityState | null = null;
 let globalHandlerInstalled = false;
@@ -61,62 +143,116 @@ const sentTimestamps: number[] = [];
 
 /**
  * Parses and validates a GlitchTip / Sentry HTTPS DSN.
- * Rejects non-HTTPS protocols, missing public keys, and invalid project IDs.
+ * Rejects non-HTTPS protocols, missing public keys, malformed percent-encoding, and invalid project IDs.
  */
 export function parseGlitchTipDsn(raw: string | undefined): ParsedGlitchTipDsn | null {
     const trimmed = raw?.trim();
     if (!trimmed) return null;
 
-    let url: URL;
     try {
-        url = new URL(trimmed);
+        const url = new URL(trimmed);
+        if (url.protocol !== 'https:') return null;
+        if (!url.username || !url.host) return null;
+
+        const segments = url.pathname.split('/').filter(Boolean);
+        const projectId = segments.pop();
+        if (!projectId || !/^\d+$/.test(projectId)) return null;
+
+        const publicKey = decodeURIComponent(url.username);
+        if (!SAFE_PUBLIC_KEY.test(publicKey)) return null;
+
+        const pathPrefix = segments.length > 0 ? `/${segments.join('/')}` : '';
+        return {
+            dsn: `https://${encodeURIComponent(publicKey)}@${url.host}${pathPrefix}/${projectId}`,
+            endpoint: `https://${url.host}${pathPrefix}/api/${projectId}/envelope/`,
+            publicKey,
+            projectId,
+        };
     } catch {
         return null;
     }
-
-    if (url.protocol !== 'https:') return null;
-    if (!url.username || !url.host) return null;
-
-    const segments = url.pathname.split('/').filter(Boolean);
-    const projectId = segments.pop();
-    if (!projectId || !/^\d+$/.test(projectId)) return null;
-
-    const pathPrefix = segments.length > 0 ? `/${segments.join('/')}` : '';
-    const publicKey = decodeURIComponent(url.username);
-
-    return {
-        dsn: `https://${encodeURIComponent(publicKey)}@${url.host}${pathPrefix}/${projectId}`,
-        endpoint: `https://${url.host}${pathPrefix}/api/${projectId}/envelope/`,
-        publicKey,
-        projectId,
-    };
 }
 
-/** Strips tokens, credentials, emails, phone numbers, and URL query/fragment strings. */
-export function scrubPii(input: string, maxLength = MAX_MESSAGE_LENGTH): string {
-    const scrubbed = input
-        .replace(URL_QUERY_OR_FRAGMENT, '$1')
-        .replace(BEARER_TOKEN, 'Bearer [REDACTED]')
-        .replace(JWT_TOKEN, '[REDACTED_TOKEN]')
-        .replace(SENSITIVE_KEY_VALUE, '$1$2[REDACTED]')
-        .replace(EMAIL_ADDRESS, '[REDACTED_EMAIL]')
-        .replace(PHONE_NUMBER, '[REDACTED_PHONE]')
-        .replace(CONTROL_CHARS, ' ')
-        .trim();
-
-    return scrubbed.length > maxLength ? scrubbed.slice(0, maxLength) : scrubbed;
+function sanitizeBoundaryTag(value: string | undefined): string | undefined {
+    const trimmed = value?.trim();
+    if (!trimmed) return undefined;
+    return SAFE_BOUNDARY_TAG.test(trimmed) ? trimmed : undefined;
 }
 
-function sanitizeTag(value: string | undefined): string | undefined {
-    if (!value) return undefined;
-    const cleaned = scrubPii(value, MAX_TAG_LENGTH);
-    return cleaned || undefined;
+function sanitizeStaticCode(value: string | undefined): string | undefined {
+    const trimmed = value?.trim();
+    if (!trimmed) return undefined;
+    return SAFE_STATIC_CODE.test(trimmed) ? trimmed : undefined;
 }
 
-function sanitizeRouteTag(value: string | undefined): string | undefined {
-    if (!value) return undefined;
-    const pathOnly = value.split(/[?#]/, 1)[0];
-    return sanitizeTag(pathOnly);
+function sanitizeErrorType(error: unknown): string {
+    if (error instanceof Error) {
+        const name = error.name?.trim();
+        if (name && SAFE_ERROR_TYPE.test(name)) return name;
+    }
+    return 'Error';
+}
+
+function sanitizeFunctionName(raw: string | undefined): string {
+    const trimmed = raw?.trim();
+    if (!trimmed) return '<anonymous>';
+    if (!SAFE_FUNCTION_NAME.test(trimmed) || DIGIT_RUN.test(trimmed)) return '<anonymous>';
+    return trimmed;
+}
+
+function isDynamicSegment(segment: string, previousSegment: string | undefined): boolean {
+    const prevLower = previousSegment?.toLowerCase();
+    if (prevLower && TOKEN_ONLY_PARENTS.has(prevLower)) return true;
+    if (prevLower && PARAMETERIZED_PARENTS.has(prevLower) && !STATIC_SUBRESOURCES.has(segment.toLowerCase())) {
+        return true;
+    }
+    if (NUMERIC_SEGMENT.test(segment)) return true;
+    if (UUID_SEGMENT.test(segment)) return true;
+    if (UNSAFE_SEGMENT_CHARS.test(segment)) return true;
+    if (TOKEN_LIKE_SEGMENT.test(segment)) return true;
+    if (JWT_LIKE_SEGMENT.test(segment)) return true;
+    if (HEX_OR_OPAQUE_ID.test(segment)) return true;
+    if (DIGIT_RUN.test(segment)) return true;
+    if (segment.length >= 24 && /[A-Z]/.test(segment) && /[a-z0-9]/.test(segment)) return true;
+    return false;
+}
+
+function sanitizeStackFilename(raw: string): string | null {
+    const withoutQueryOrHash = raw.trim().split(/[?#]/, 1)[0];
+    if (!withoutQueryOrHash) return null;
+
+    let pathOnly = withoutQueryOrHash;
+    let hadLeadingSlash = pathOnly.startsWith('/');
+    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(withoutQueryOrHash)) {
+        try {
+            const parsed = new URL(withoutQueryOrHash);
+            pathOnly = parsed.pathname;
+            hadLeadingSlash = true;
+        } catch {
+            return null;
+        }
+    }
+
+    const rawSegments = pathOnly.split('/').filter(Boolean);
+    if (rawSegments.length === 0) return null;
+
+    const sanitized: string[] = [];
+    for (let i = 0; i < rawSegments.length; i += 1) {
+        const segment = rawSegments[i];
+        const isLast = i === rawSegments.length - 1;
+        if (isLast && SAFE_FILENAME_BASENAME.test(segment) && !DIGIT_RUN.test(segment)) {
+            sanitized.push(segment);
+            continue;
+        }
+        const prev = i > 0 ? rawSegments[i - 1] : undefined;
+        sanitized.push(isDynamicSegment(segment, prev) ? ':param' : segment);
+    }
+
+    if (sanitized.every((seg) => seg === ':param')) return null;
+
+    const joined = sanitized.join('/');
+    const result = hadLeadingSlash ? `/${joined}` : joined;
+    return result.slice(0, 200);
 }
 
 function resolveRelease(): string {
@@ -129,29 +265,38 @@ function resolveRelease(): string {
 
 function parseStackFrames(stack: string | undefined): SentryStackFrame[] {
     if (!stack) return [];
+    const lines = stack.split('\n');
     const frames: SentryStackFrame[] = [];
-    for (const rawLine of stack.split('\n')) {
-        const line = rawLine.trim();
+
+    for (let index = 0; index < lines.length; index += 1) {
+        const line = lines[index].trim();
         if (!line) continue;
 
         // V8 / Hermes format: "at fn (file:line:col)" or "at file:line:col"
-        const v8Match = /^at\s+(?:(.+?)\s+\()?(.+?):(\d+):(\d+)\)?$/.exec(line);
+        const v8Match = /^at\s+(?:([A-Za-z0-9_$.<>[\]]+)\s+\()?(.+?):(\d+):(\d+)\)?$/.exec(line);
         if (v8Match) {
+            const filename = sanitizeStackFilename(v8Match[2]);
+            if (!filename) continue;
             frames.push({
-                function: scrubPii(v8Match[1] || '<anonymous>', 120) || '<anonymous>',
-                filename: scrubPii(v8Match[2], 200),
+                function: sanitizeFunctionName(v8Match[1]),
+                filename,
                 lineno: Number(v8Match[3]),
                 colno: Number(v8Match[4]),
             });
             continue;
         }
 
-        // JavaScriptCore / Hermes format: "fn@file:line:col"
-        const jscMatch = /^(.*?)@(.+?):(\d+):(\d+)$/.exec(line);
+        // Skip line 0 error headers (e.g. "TypeError: ...") so error.message can never enter frames.
+        if (index === 0 && line.includes(': ')) continue;
+
+        // JavaScriptCore / Hermes format: "fn@file:line:col" (strict identifier before @ prevents matching error text)
+        const jscMatch = /^([A-Za-z0-9_$.<>[\]]*)@(.+?):(\d+):(\d+)$/.exec(line);
         if (jscMatch) {
+            const filename = sanitizeStackFilename(jscMatch[2]);
+            if (!filename) continue;
             frames.push({
-                function: scrubPii(jscMatch[1] || '<anonymous>', 120) || '<anonymous>',
-                filename: scrubPii(jscMatch[2], 200),
+                function: sanitizeFunctionName(jscMatch[1]),
+                filename,
                 lineno: Number(jscMatch[3]),
                 colno: Number(jscMatch[4]),
             });
@@ -162,31 +307,20 @@ function parseStackFrames(stack: string | undefined): SentryStackFrame[] {
     return frames.slice(0, MAX_STACK_FRAMES).reverse();
 }
 
-function normalizeError(error: unknown): { type: string; value: string; frames: SentryStackFrame[] } {
-    if (error instanceof Error) {
-        return {
-            type: sanitizeTag(error.name) ?? 'Error',
-            value: scrubPii(error.message || 'Unknown error'),
-            frames: parseStackFrames(error.stack),
-        };
-    }
-    if (typeof error === 'string') {
-        return {
-            type: 'Error',
-            value: scrubPii(error || 'Unknown error'),
-            frames: [],
-        };
-    }
+function normalizeError(
+    error: unknown,
+    context?: MobileObservabilityContext,
+): { type: string; value: string; frames: SentryStackFrame[] } {
     return {
-        type: 'Error',
-        value: 'Non-Error exception captured',
-        frames: [],
+        type: sanitizeErrorType(error),
+        value: sanitizeStaticCode(context?.code) ?? REDACTED_ERROR_VALUE,
+        frames: error instanceof Error ? parseStackFrames(error.stack) : [],
     };
 }
 
 /**
- * Builds a zero-PII Sentry Envelope payload compatible with GlitchTip ingestion.
- * Never includes `user`, `request`, headers, cookies, or request/response bodies.
+ * Builds a strict allowlisted zero-PII Sentry Envelope payload compatible with GlitchTip ingestion.
+ * Never serializes raw runtime error messages, `user`, `request`, headers, cookies, or bodies.
  */
 export function buildErrorEnvelope(
     error: unknown,
@@ -196,17 +330,15 @@ export function buildErrorEnvelope(
 ): { eventId: string; body: string; fingerprint: string } {
     const eventId = Crypto.randomUUID().replace(/-/g, '').toLowerCase();
     const sentAt = new Date(nowMs).toISOString();
-    const normalized = normalizeError(error);
+    const normalized = normalizeError(error, context);
 
     const tags: Record<string, string> = {
         platform: Platform.OS,
+        environment: config.environment,
+        release: config.release,
     };
-    const boundary = sanitizeTag(context?.boundary);
-    const route = sanitizeRouteTag(context?.route);
-    const area = sanitizeTag(context?.area);
+    const boundary = sanitizeBoundaryTag(context?.boundary);
     if (boundary) tags.boundary = boundary;
-    if (route) tags.route = route;
-    if (area) tags.area = area;
 
     const envelopeHeader = JSON.stringify({
         event_id: eventId,
@@ -238,7 +370,9 @@ export function buildErrorEnvelope(
         },
     });
 
-    const fingerprint = `${normalized.type}|${normalized.value}|${boundary ?? ''}|${route ?? ''}`;
+    const topFrame = normalized.frames[normalized.frames.length - 1];
+    const frameKey = topFrame ? `${topFrame.filename}:${topFrame.lineno ?? 0}:${topFrame.colno ?? 0}` : '';
+    const fingerprint = `${normalized.type}|${normalized.value}|${frameKey}|${boundary ?? ''}`;
     return {
         eventId,
         body: `${envelopeHeader}\n${itemHeader}\n${eventPayload}`,
@@ -280,8 +414,13 @@ function installGlobalErrorHandler(): void {
 
     const previousHandler = errorUtils.getGlobalHandler();
     errorUtils.setGlobalHandler((error: unknown, isFatal?: boolean) => {
-        captureException(error, { boundary: isFatal ? 'global_fatal' : 'global' });
-        previousHandler?.(error, isFatal);
+        try {
+            captureException(error, { boundary: isFatal ? 'global_fatal' : 'global' });
+        } catch {
+            // Never prevent the original React Native error handler from running.
+        } finally {
+            previousHandler?.(error, isFatal);
+        }
     });
     globalHandlerInstalled = true;
 }
@@ -311,8 +450,8 @@ export function initializeObservability(): boolean {
 }
 
 /**
- * Sends a PII-scrubbed exception event to GlitchTip via a non-blocking HTTPS Envelope request.
- * Returns true if the event was dispatched, or false if disabled, deduped, or rate-limited.
+ * Sends a zero-PII allowlisted exception event to GlitchTip via a non-blocking HTTPS Envelope request.
+ * Returns true if the event was dispatched, or false if disabled, deduped, rate-limited, or failed.
  */
 export function captureException(
     error: unknown,
@@ -320,13 +459,14 @@ export function captureException(
     nowMs = Date.now(),
 ): boolean {
     if (!state) return false;
-    const { body, fingerprint } = buildErrorEnvelope(error, state, context, nowMs);
-    if (!shouldSend(fingerprint, nowMs)) return false;
-
-    const fetchFn = globalThis.fetch;
-    if (typeof fetchFn !== 'function') return false;
 
     try {
+        const { body, fingerprint } = buildErrorEnvelope(error, state, context, nowMs);
+        if (!shouldSend(fingerprint, nowMs)) return false;
+
+        const fetchFn = globalThis.fetch;
+        if (typeof fetchFn !== 'function') return false;
+
         const request = fetchFn(state.dsn.endpoint, {
             method: 'POST',
             headers: {

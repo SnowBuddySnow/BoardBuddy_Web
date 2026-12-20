@@ -2,13 +2,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const init = vi.fn()
 const sentryCaptureException = vi.fn()
-vi.mock('@sentry/react', () => ({ init, captureException: sentryCaptureException }))
+const breadcrumbsIntegration = vi.fn((options?: Record<string, unknown>) => ({
+  name: 'Breadcrumbs',
+  options,
+}))
+vi.mock('@sentry/react', () => ({
+  init,
+  captureException: sentryCaptureException,
+  breadcrumbsIntegration,
+}))
 
 describe('initializeObservability', () => {
   beforeEach(() => {
     vi.resetModules()
     init.mockReset()
     sentryCaptureException.mockReset()
+    breadcrumbsIntegration.mockClear()
     vi.stubGlobal('__APP_VERSION__', '1.0.0+abcdef0')
     vi.stubEnv('VITE_GLITCHTIP_DSN', '')
     vi.stubEnv('VITE_OBSERVABILITY_ENVIRONMENT', '')
@@ -24,33 +33,267 @@ describe('initializeObservability', () => {
     expect(sentryCaptureException).not.toHaveBeenCalled()
   })
 
-  it('removes identity and request details before sending', async () => {
+  it('disables console and DOM automatic breadcrumbs via Sentry.breadcrumbsIntegration', async () => {
     vi.stubEnv('VITE_GLITCHTIP_DSN', 'https://public@example.test/1')
     vi.stubEnv('VITE_OBSERVABILITY_ENVIRONMENT', 'staging')
     const { initializeObservability } = await import('./observability')
 
     expect(initializeObservability()).toBe(true)
+    expect(breadcrumbsIntegration).toHaveBeenCalledWith({ console: false, dom: false })
     const options = init.mock.calls[0][0]
     expect(options.tracesSampleRate).toBe(0)
-    const sanitized = options.beforeSend({
-      user: { id: '42', email: 'person@example.test' },
-      request: {
-        url: 'https://stg.boardbuddy.kr/callback?code=secret#fragment',
-        headers: { Authorization: 'Bearer secret' },
-        cookies: { session: 'secret' },
-        data: 'private',
-        query_string: 'code=secret',
+    expect(options.sendDefaultPii).toBe(false)
+    expect(options.integrations).toEqual([{ name: 'Breadcrumbs', options: { console: false, dom: false } }])
+  })
+
+  it('drops console and ui.input breadcrumbs and sanitizes navigation/fetch/xhr URLs', async () => {
+    vi.stubEnv('VITE_GLITCHTIP_DSN', 'https://public@example.test/1')
+    vi.stubEnv('VITE_OBSERVABILITY_ENVIRONMENT', 'staging')
+    const { initializeObservability } = await import('./observability')
+
+    expect(initializeObservability()).toBe(true)
+    const { beforeBreadcrumb } = init.mock.calls[0][0]
+
+    expect(
+      beforeBreadcrumb({
+        category: 'console',
+        message: 'Logged rider@example.com and 010-1234-5678',
+      }),
+    ).toBeNull()
+
+    expect(
+      beforeBreadcrumb({
+        category: 'ui.input',
+        message: 'input#phone[value="010-1234-5678"]',
+      }),
+    ).toBeNull()
+
+    expect(
+      beforeBreadcrumb({
+        category: 'ui.click',
+        message: 'button.submit',
+      }),
+    ).toBeNull()
+
+    expect(
+      beforeBreadcrumb({
+        type: 'navigation',
+        category: 'navigation',
+        data: {
+          from: 'https://stg.boardbuddy.kr/guest-season/tok-secret?email=rider@example.com#guestInvite=tok-hash',
+          to: '/api/season-house-invitations/tok-secret/preview?code=secret',
+          extraSecret: 'must-not-appear',
+        },
+      }),
+    ).toEqual({
+      type: 'navigation',
+      category: 'navigation',
+      level: undefined,
+      timestamp: undefined,
+      data: {
+        from: '/guest-season/:param',
+        to: '/api/season-house-invitations/:param/preview',
       },
     })
 
-    expect(sanitized.user).toBeUndefined()
-    expect(sanitized.request).toEqual({
-      url: 'https://stg.boardbuddy.kr/callback',
-      headers: undefined,
-      cookies: undefined,
-      data: undefined,
-      query_string: undefined,
+    expect(
+      beforeBreadcrumb({
+        type: 'http',
+        category: 'fetch',
+        data: {
+          method: 'post',
+          status_code: 500,
+          url: 'https://api-stg.boardbuddy.kr/api/season-house-invitations/tok-secret/preview?phone=010-1234-5678',
+          request_body: '{"phone":"010-1234-5678"}',
+          response_body: '{"email":"rider@example.com"}',
+        },
+      }),
+    ).toEqual({
+      type: 'http',
+      category: 'fetch',
+      level: undefined,
+      timestamp: undefined,
+      data: {
+        method: 'POST',
+        status_code: 500,
+        url: '/api/season-house-invitations/:param/preview',
+      },
     })
+  })
+
+  it('constructs a strictly allowlisted zero-PII serialized event in beforeSend', async () => {
+    vi.stubEnv('VITE_GLITCHTIP_DSN', 'https://public@example.test/1')
+    vi.stubEnv('VITE_OBSERVABILITY_ENVIRONMENT', 'staging')
+    const { initializeObservability } = await import('./observability')
+
+    expect(initializeObservability()).toBe(true)
+    const { beforeSend } = init.mock.calls[0][0]
+
+    const sanitized = beforeSend({
+      event_id: 'abc123',
+      level: 'error',
+      environment: 'staging',
+      release: 'boardbuddy-web@1.0.0+abcdef0',
+      message: 'Raw message with synthetic@example.test and 070-0000-0000',
+      user: { id: '42', email: 'person@example.test', ip_address: '203.0.113.10' },
+      extra: { payload: '{"bookingToken":"synthetic-value"}', email: 'extra@example.test' },
+      tags: {
+        boundary: 'page',
+        view: 'guest_season',
+        email: 'tag-leak@example.test',
+        token: 'tok-secret',
+      },
+      contexts: {
+        browser: { name: 'Chrome', version: '130.0', extraPii: 'person@example.test' },
+        os: { name: 'macOS', version: '15.0' },
+        trace: { data: { url: '/guest-season/tok-secret?code=1' } },
+        user_session: { phone: '010-1234-5678' },
+      },
+      request: {
+        url: 'https://stg.boardbuddy.kr/api/season-house-invitations/tok-secret/preview?code=secret#fragment',
+        headers: { Authorization: 'Bearer secret-jwt' },
+        cookies: { session: 'cookie-secret' },
+        data: 'private-body',
+        query_string: 'code=secret',
+      },
+      breadcrumbs: [
+        {
+          category: 'console',
+          message: 'console leak synthetic@example.test',
+        },
+        {
+          category: 'ui.input',
+          message: 'input leak 010-1234-5678',
+        },
+        {
+          type: 'navigation',
+          category: 'navigation',
+          data: {
+            from: '/guest-season/tok-secret?fromQuery=1#fromFrag',
+            to: '/api/season-house-invitations/tok-secret/preview?toQuery=2#toFrag',
+          },
+        },
+        {
+          type: 'http',
+          category: 'xhr',
+          data: {
+            method: 'GET',
+            status_code: 500,
+            url: 'https://api-stg.boardbuddy.kr/api/season-house-invitations/tok-secret/preview?token=xyz',
+          },
+        },
+      ],
+      exception: {
+        values: [
+          {
+            type: 'TypeError',
+            value: 'Failed for synthetic@example.test on /guest-season/tok-secret with 070-0000-0000',
+            stacktrace: {
+              frames: [
+                {
+                  filename: 'https://stg.boardbuddy.kr/assets/index-DXgmINT-.js?token=leak#frag',
+                  abs_path: 'https://stg.boardbuddy.kr/guest-season/tok-secret?abs=1',
+                  function: 'renderGuestSeason',
+                  lineno: 42,
+                  colno: 11,
+                  in_app: true,
+                  vars: { email: 'frame-var@example.test' },
+                },
+                {
+                  filename: 'https://stg.boardbuddy.kr/guest-season/tok-secret?inline=1#hash',
+                  function: 'anonymous',
+                  lineno: 1,
+                  colno: 1,
+                },
+              ],
+            },
+          },
+        ],
+      },
+    })
+
+    const serialized = JSON.stringify(sanitized)
+    const forbiddenFragments = [
+      'synthetic@example.test',
+      'person@example.test',
+      'extra@example.test',
+      'tag-leak@example.test',
+      'frame-var@example.test',
+      '070-0000-0000',
+      '010-1234-5678',
+      'tok-secret',
+      'fromQuery',
+      'fromFrag',
+      'toQuery',
+      'toFrag',
+      'code=secret',
+      'fragment',
+      'secret-jwt',
+      'cookie-secret',
+      'private-body',
+      'synthetic-value',
+      'console leak',
+      'input leak',
+      '203.0.113.10',
+    ]
+
+    for (const fragment of forbiddenFragments) {
+      expect(serialized).not.toContain(fragment)
+    }
+
+    expect(sanitized.user).toBeUndefined()
+    expect(sanitized.extra).toBeUndefined()
+    expect(sanitized.message).toBeUndefined()
+    expect(sanitized.tags).toEqual({ boundary: 'page', view: 'guest_season' })
+    expect(sanitized.request).toEqual({ url: '/api/season-house-invitations/:param/preview' })
+    expect(sanitized.contexts).toEqual({
+      browser: { name: 'Chrome', version: '130.0' },
+      os: { name: 'macOS', version: '15.0' },
+    })
+    expect(sanitized.exception?.values?.[0]).toEqual({
+      type: 'TypeError',
+      value: '[redacted]',
+      stacktrace: {
+        frames: [
+          {
+            filename: '/assets/index-DXgmINT-.js',
+            function: 'renderGuestSeason',
+            lineno: 42,
+            colno: 11,
+            in_app: true,
+          },
+          {
+            filename: '/guest-season/:param',
+            function: 'anonymous',
+            lineno: 1,
+            colno: 1,
+          },
+        ],
+      },
+    })
+    expect(sanitized.breadcrumbs).toEqual([
+      {
+        type: 'navigation',
+        category: 'navigation',
+        level: undefined,
+        timestamp: undefined,
+        data: {
+          from: '/guest-season/:param',
+          to: '/api/season-house-invitations/:param/preview',
+        },
+      },
+      {
+        type: 'http',
+        category: 'xhr',
+        level: undefined,
+        timestamp: undefined,
+        data: {
+          method: 'GET',
+          status_code: 500,
+          url: '/api/season-house-invitations/:param/preview',
+        },
+      },
+    ])
   })
 
   it('captures exceptions with only safe non-PII tags after initialization', async () => {
