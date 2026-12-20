@@ -109,7 +109,8 @@ describe('mobile observability (GlitchTip Envelope reporter)', () => {
             '    at renderScreen (http://localhost:8081/index.bundle?platform=ios&token=secret:120:15)',
             '    at openInvite (https://stg.boardbuddy.kr/api/season-house-invitations/tok-secret/preview?code=abc:18:4)',
             '    at guestView (https://stg.boardbuddy.kr/guest-season/tok-secret#frag:9:2)',
-            '    at RootLayout (app/_layout.tsx:42:5)',
+            '    at RootLayout (app:///index.ios.bundle:42:5)',
+            '    at bootBundle (file:///var/mobile/Containers/Bundle/Application/UUID/BoardBuddy.app/main.jsbundle:7:3)',
         ].join('\n');
 
         const dispatched = captureException(
@@ -179,10 +180,48 @@ describe('mobile observability (GlitchTip Envelope reporter)', () => {
         expect(exception.type).toBe('TypeError');
         expect(exception.value).toBe('[redacted]');
         expect(exception.stacktrace.frames).toEqual([
-            { function: 'RootLayout', filename: 'app/_layout.tsx', lineno: 42, colno: 5 },
-            { function: 'guestView', filename: '/guest-season/:param', lineno: 9, colno: 2 },
-            { function: 'openInvite', filename: '/api/season-house-invitations/:param/preview', lineno: 18, colno: 4 },
-            { function: 'renderScreen', filename: '/index.bundle', lineno: 120, colno: 15 },
+            { function: 'bootBundle', filename: 'main.jsbundle', lineno: 7, colno: 3 },
+            { function: 'RootLayout', filename: 'index.ios.bundle', lineno: 42, colno: 5 },
+            { function: 'renderScreen', filename: 'index.bundle', lineno: 120, colno: 15 },
+        ]);
+    });
+
+    it('never parses multiline error messages as stack frames and rejects non-bundle paths', async () => {
+        const { buildErrorEnvelope, parseGlitchTipDsn } = await import('./observability');
+        const dsn = parseGlitchTipDsn('https://publickey@glitchtip.example.test/12')!;
+        const config = {
+            dsn,
+            environment: 'staging' as const,
+            release: 'boardbuddy-mobile@1.2.0',
+        };
+
+        // 1. Natural V8 multiline error message containing a stack-like line with arbitrary path
+        const injectedError = new Error('fail\n    at bookingToken (/booking/AliceKey/main.js:10:20)');
+        const envelope1 = buildErrorEnvelope(injectedError, config, { boundary: 'root' }, 1_700_000_000_000);
+        const serialized1 = JSON.stringify(envelope1);
+        expect(serialized1).not.toContain('bookingToken');
+        expect(serialized1).not.toContain('AliceKey');
+
+        // 2. Multiline error message attempting to spoof even a recognized bundle filename + real trailing bundle frame
+        const spoofedBundleError = new Error(
+            'fail\n    at bookingToken (/booking/AliceKey/main.js:10:20)\n    at leakBundleFn (index.ios.bundle:11:22)',
+        );
+        spoofedBundleError.stack = [
+            `Error: ${spoofedBundleError.message}`,
+            '    at realScreen (file:///private/var/containers/Bundle/Application/1234/main.jsbundle:88:4)',
+            '    at untrustedPath (/booking/AliceKey/main.js:99:1)',
+        ].join('\n');
+        const envelope2 = buildErrorEnvelope(spoofedBundleError, config, { boundary: 'root' }, 1_700_000_000_000);
+        const serialized2 = JSON.stringify(envelope2);
+        expect(serialized2).not.toContain('bookingToken');
+        expect(serialized2).not.toContain('AliceKey');
+        expect(serialized2).not.toContain('leakBundleFn');
+        expect(serialized2).not.toContain('untrustedPath');
+        expect(serialized2).not.toContain('/private/var');
+
+        const payload2 = JSON.parse(envelope2.body.split('\n')[2]);
+        expect(payload2.exception.values[0].stacktrace.frames).toEqual([
+            { function: 'realScreen', filename: 'main.jsbundle', lineno: 88, colno: 4 },
         ]);
     });
 
@@ -233,7 +272,7 @@ describe('mobile observability (GlitchTip Envelope reporter)', () => {
 
         const makeErrorAtLine = (line: number): Error => {
             const err = new Error('runtime message ignored');
-            err.stack = `Error: ignored\n    at screen (app/home.tsx:${line}:1)`;
+            err.stack = `Error: ignored\n    at screen (index.ios.bundle:${line}:1)`;
             return err;
         };
 

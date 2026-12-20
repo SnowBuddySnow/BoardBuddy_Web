@@ -263,7 +263,7 @@ describe('initializeObservability', () => {
             in_app: true,
           },
           {
-            filename: '/guest-season/:param',
+            filename: '<external>',
             function: 'anonymous',
             lineno: 1,
             colno: 1,
@@ -316,5 +316,118 @@ describe('initializeObservability', () => {
     sentryCaptureException.mockReset()
     captureException(error, { boundary: '   ', view: '' })
     expect(sentryCaptureException).toHaveBeenCalledWith(error, undefined)
+  })
+
+  it('replaces unknown route segments and untrusted stack filenames by default so arbitrary identifiers never leak', async () => {
+    const { sanitizeEvent, sanitizeUrlToPathTemplate } = await import('./observability')
+
+    expect(sanitizeUrlToPathTemplate('https://stg.boardbuddy.kr/booking/AliceKey')).toBe('/:param/:param')
+    expect(sanitizeUrlToPathTemplate('/profile/AliceSmith?tab=private')).toBe('/:param/:param')
+
+    const sanitized = sanitizeEvent({
+      type: undefined,
+      event_id: 'allowlist-check',
+      level: 'error',
+      request: {
+        url: 'https://stg.boardbuddy.kr/booking/AliceKey?next=/profile/AliceSmith',
+      },
+      breadcrumbs: [
+        {
+          type: 'navigation',
+          category: 'navigation',
+          data: {
+            from: '/booking/AliceKey',
+            to: '/profile/AliceSmith',
+          },
+        },
+        {
+          type: 'http',
+          category: 'fetch',
+          data: {
+            method: 'GET',
+            status_code: 404,
+            url: 'https://api-stg.boardbuddy.kr/profile/AliceSmith',
+          },
+        },
+      ],
+      exception: {
+        values: [
+          {
+            type: 'Error',
+            value: 'Failed for AliceKey / AliceSmith',
+            stacktrace: {
+              frames: [
+                {
+                  filename: 'https://stg.boardbuddy.kr/assets/index-DXgmINT-.js',
+                  function: 'loadBooking',
+                  lineno: 10,
+                  colno: 2,
+                },
+                {
+                  filename: 'https://stg.boardbuddy.kr/api/season-house-invitations/AliceKey.js',
+                  function: 'inlineLoader',
+                  lineno: 1,
+                  colno: 1,
+                },
+                {
+                  filename: 'https://stg.boardbuddy.kr/assets/../api/season-house-invitations/AliceSmith.js',
+                  function: 'traversalAttempt',
+                  lineno: 2,
+                  colno: 2,
+                },
+              ],
+            },
+          },
+        ],
+      },
+    })
+
+    const serialized = JSON.stringify(sanitized)
+    expect(serialized).not.toContain('AliceKey')
+    expect(serialized).not.toContain('AliceSmith')
+    expect(sanitized.request).toEqual({ url: '/:param/:param' })
+    expect(sanitized.breadcrumbs).toEqual([
+      {
+        type: 'navigation',
+        category: 'navigation',
+        level: undefined,
+        timestamp: undefined,
+        data: {
+          from: '/:param/:param',
+          to: '/:param/:param',
+        },
+      },
+      {
+        type: 'http',
+        category: 'fetch',
+        level: undefined,
+        timestamp: undefined,
+        data: {
+          method: 'GET',
+          status_code: 404,
+          url: '/:param/:param',
+        },
+      },
+    ])
+    expect(sanitized.exception?.values?.[0].stacktrace?.frames).toEqual([
+      {
+        filename: '/assets/index-DXgmINT-.js',
+        function: 'loadBooking',
+        lineno: 10,
+        colno: 2,
+      },
+      {
+        filename: '<external>',
+        function: 'inlineLoader',
+        lineno: 1,
+        colno: 1,
+      },
+      {
+        filename: '<external>',
+        function: 'traversalAttempt',
+        lineno: 2,
+        colno: 2,
+      },
+    ])
   })
 })

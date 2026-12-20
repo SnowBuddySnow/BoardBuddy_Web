@@ -2,93 +2,91 @@ import * as Sentry from '@sentry/react'
 
 const MAX_TAG_LENGTH = 64
 const REDACTED_EXCEPTION_VALUE = '[redacted]'
+const EXTERNAL_STACK_FILENAME = '<external>'
 const SAFE_TAG_VALUE = /^[A-Za-z0-9_.:/-]{1,64}$/
 const SAFE_ERROR_TYPE = /^[A-Za-z][A-Za-z0-9_]{0,40}$/
-const SAFE_FUNCTION_NAME = /^[A-Za-z0-9_$.<>[\] ]{1,120}$/
-const UUID_SEGMENT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const NUMERIC_SEGMENT = /^\d+$/
-const TOKEN_LIKE_SEGMENT = /^(?:tok|inv|token|key|code|secret)[-_].+$/i
-const JWT_LIKE_SEGMENT = /^eyJ[A-Za-z0-9_-]{6,}/
-const HEX_OR_OPAQUE_ID = /^[0-9a-f]{16,}$/i
-const DIGIT_RUN = /\d{3,}/
-const UNSAFE_SEGMENT_CHARS = /[^\x21-\x7E]|[@%=+]/
-const ASSET_FILENAME = /\.(?:[cm]?js|jsx|ts|tsx|bundle)$/i
+const SAFE_FUNCTION_NAME = /^[A-Za-z_$][A-Za-z0-9_$.<>[\]]{0,119}$/
+const TRUSTED_VITE_ASSET_PATH = /^\/assets\/[A-Za-z0-9._-]+\.(?:js|mjs|cjs)$/
+const TRUSTED_ROOT_ENTRY_PATH = /^\/(?:index|main|app|entry|vendor)\.(?:js|mjs|cjs)$/
+const TRUSTED_SRC_DEV_PATH = /^\/src\/(?:[a-z][a-z0-9._-]*\/)*[A-Za-z0-9._-]+\.(?:ts|tsx|js|jsx|mjs|cjs)$/
 
-const TOKEN_ONLY_PARENTS = new Set([
-  'season-house-invitations',
-  'guest-invitations',
-  'crew-invitations',
-  'organizer-invitations',
-  'invitations',
-  'invite',
-  'invites',
-  'guest-season',
-  'guest-access',
-  'tokens',
-  'token',
-  'devices',
-])
-
-const PARAMETERIZED_PARENTS = new Set([
-  'users',
+/**
+ * Strict allowlist of static BoardBuddy web/API route segments (lowercase kebab-case).
+ * Every segment not in this set is replaced by `:param` by default so unknown routes,
+ * user handles, invitation tokens, or opaque keys can never leak into GlitchTip.
+ */
+const ALLOWED_PATH_SEGMENTS = new Set([
+  'api',
   'crews',
-  'events',
+  'season-house',
+  'season-stays',
+  'season-house-invitations',
+  'season-guests',
   'reservations',
-  'members',
-  'groups',
-  'parties',
-  'applications',
-  'notifications',
-  'schools',
-  'passes',
-  'stays',
-])
-
-const STATIC_SUBRESOURCES = new Set([
-  'me',
-  'preview',
-  'new',
-  'edit',
-  'availability',
-  'pass',
-  'passes',
-  'settings',
-  'stats',
-  'list',
-  'search',
-  'redeem',
-  'config',
-  'nonce',
-  'callback',
+  'events',
   'public',
-  'active',
-  'current',
-  'summary',
-  'count',
-  'unread',
-  'read-all',
-  'export',
-  'delete',
-  'cancel',
-  'approve',
-  'reject',
-  'waitlist',
-  'admission',
-  'phone-sharing',
-  'native-handoff',
-  'days',
-  'reservations',
-  'members',
-  'groups',
-  'parties',
-  'events',
-  'invitations',
-  'devices',
-  'status',
-  'verify',
-  'confirm',
+  'auth',
+  'accounts',
+  'notifications',
+  'passes',
+  'pass',
+  'gifts',
+  'preview',
   'accept',
   'decline',
+  'lookup',
+  'availability',
+  'admission',
+  'guest-season',
+  'operations',
+  'health',
+  'flags',
+  'feature-flags',
+  'app-config',
+  'schools',
+  'members',
+  'invitations',
+  'applications',
+  'my-applications',
+  'discover',
+  'calendar',
+  'dashboard',
+  'admin',
+  'operator',
+  'me',
+  'login',
+  'logout',
+  'social',
+  'kakao',
+  'consents',
+  'responses',
+  'draft',
+  'join',
+  'cancel',
+  'payment-info',
+  'page',
+  'days',
+  'waitlist',
+  'verify',
+  'confirm',
+  'status',
+  'unread',
+  'read-all',
+  'devices',
+  'settings',
+  'summary',
+  'count',
+  'active',
+  'current',
+  'list',
+  'search',
+  'stats',
+  'school-email-verifications',
+  'activate',
+  'signup-audits',
+  'profile-type',
+  'phone-sharing',
+  'native-handoff',
 ])
 
 const ALLOWED_BREADCRUMB_CATEGORIES = new Set(['navigation', 'fetch', 'xhr'])
@@ -107,39 +105,13 @@ const sanitizeTag = (value: string | undefined): string | undefined => {
   return SAFE_TAG_VALUE.test(bounded) ? bounded : undefined
 }
 
-const isDynamicSegment = (segment: string, previousSegment: string | undefined): boolean => {
-  const prevLower = previousSegment?.toLowerCase()
-  if (prevLower && TOKEN_ONLY_PARENTS.has(prevLower)) return true
-  if (prevLower && PARAMETERIZED_PARENTS.has(prevLower) && !STATIC_SUBRESOURCES.has(segment.toLowerCase())) {
-    return true
-  }
-  if (NUMERIC_SEGMENT.test(segment)) return true
-  if (UUID_SEGMENT.test(segment)) return true
-  if (UNSAFE_SEGMENT_CHARS.test(segment)) return true
-  if (TOKEN_LIKE_SEGMENT.test(segment)) return true
-  if (JWT_LIKE_SEGMENT.test(segment)) return true
-  if (HEX_OR_OPAQUE_ID.test(segment)) return true
-  if (DIGIT_RUN.test(segment)) return true
-  if (segment.length >= 24 && /[A-Z]/.test(segment) && /[a-z0-9]/.test(segment)) return true
-  return false
-}
-
-const sanitizePathSegments = (pathname: string, preserveAssetBasename = false): string => {
+const sanitizePathSegments = (pathname: string): string => {
   const rawSegments = pathname.split('/').filter(Boolean)
   if (rawSegments.length === 0) return '/'
 
-  const sanitized: string[] = []
-  for (let i = 0; i < rawSegments.length; i += 1) {
-    const segment = rawSegments[i]
-    const isLast = i === rawSegments.length - 1
-    if (preserveAssetBasename && isLast && ASSET_FILENAME.test(segment) && !UNSAFE_SEGMENT_CHARS.test(segment)) {
-      sanitized.push(segment)
-      continue
-    }
-    const previous = i > 0 ? rawSegments[i - 1] : undefined
-    sanitized.push(isDynamicSegment(segment, previous) ? ':param' : segment)
-  }
-
+  const sanitized = rawSegments.map((segment) =>
+    ALLOWED_PATH_SEGMENTS.has(segment) ? segment : ':param',
+  )
   return `/${sanitized.join('/')}`
 }
 
@@ -150,9 +122,9 @@ export const sanitizeUrlToPathTemplate = (value: string | undefined): string | u
 
   try {
     const parsed = new URL(withoutQueryOrHash, 'https://placeholder.invalid')
-    return sanitizePathSegments(parsed.pathname, false)
+    return sanitizePathSegments(parsed.pathname)
   } catch {
-    return sanitizePathSegments(withoutQueryOrHash, false)
+    return sanitizePathSegments(withoutQueryOrHash)
   }
 }
 
@@ -161,12 +133,24 @@ const sanitizeStackFilename = (value: string | undefined): string | undefined =>
   const withoutQueryOrHash = value.trim().split(/[?#]/, 1)[0]
   if (!withoutQueryOrHash) return undefined
 
+  let pathname: string
   try {
     const parsed = new URL(withoutQueryOrHash, 'https://placeholder.invalid')
-    return sanitizePathSegments(parsed.pathname, true)
+    pathname = parsed.pathname
   } catch {
-    return sanitizePathSegments(withoutQueryOrHash, true)
+    pathname = withoutQueryOrHash.startsWith('/') ? withoutQueryOrHash : `/${withoutQueryOrHash}`
   }
+
+  if (pathname.includes('..')) return EXTERNAL_STACK_FILENAME
+  if (
+    TRUSTED_VITE_ASSET_PATH.test(pathname) ||
+    TRUSTED_ROOT_ENTRY_PATH.test(pathname) ||
+    TRUSTED_SRC_DEV_PATH.test(pathname)
+  ) {
+    return pathname
+  }
+
+  return EXTERNAL_STACK_FILENAME
 }
 
 const sanitizeFunctionName = (value: string | undefined): string | undefined => {

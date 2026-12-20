@@ -47,93 +47,27 @@ const MAX_EVENTS_PER_WINDOW = 20;
 const SAFE_ERROR_TYPE = /^[A-Za-z][A-Za-z0-9_]{0,40}$/;
 const SAFE_STATIC_CODE = /^[A-Z][A-Z0-9_]{1,40}$/;
 const SAFE_BOUNDARY_TAG = /^[A-Za-z0-9_-]{1,64}$/;
-const SAFE_FUNCTION_NAME = /^[A-Za-z0-9_$.<>[\]]{1,80}$/;
+const SAFE_FUNCTION_NAME = /^[A-Za-z_$][A-Za-z0-9_$]{0,63}$/;
 const SAFE_PUBLIC_KEY = /^[\x21-\x7E]{1,128}$/;
-const SAFE_FILENAME_BASENAME = /^[A-Za-z0-9._-]+\.(?:[cm]?js|jsx|ts|tsx|bundle|hbc)$/i;
-
-const UUID_SEGMENT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const NUMERIC_SEGMENT = /^\d+$/;
-const TOKEN_LIKE_SEGMENT = /^(?:tok|inv|token|key|code|secret)[-_].+$/i;
-const JWT_LIKE_SEGMENT = /^eyJ[A-Za-z0-9_-]{6,}/;
-const HEX_OR_OPAQUE_ID = /^[0-9a-f]{16,}$/i;
 const DIGIT_RUN = /\d{3,}/;
-const UNSAFE_SEGMENT_CHARS = /[^\x21-\x7E]|[@%=+{}"'`:;<>]/;
 
-const TOKEN_ONLY_PARENTS = new Set([
-    'season-house-invitations',
-    'guest-invitations',
-    'crew-invitations',
-    'organizer-invitations',
-    'invitations',
-    'invite',
-    'invites',
-    'guest-season',
-    'guest-access',
-    'tokens',
-    'token',
-    'devices',
-]);
-
-const PARAMETERIZED_PARENTS = new Set([
-    'users',
-    'crews',
-    'events',
-    'reservations',
-    'members',
-    'groups',
-    'parties',
-    'applications',
-    'notifications',
-    'schools',
-    'passes',
-    'stays',
-]);
-
-const STATIC_SUBRESOURCES = new Set([
-    'me',
-    'preview',
-    'new',
-    'edit',
-    'availability',
-    'pass',
-    'passes',
-    'settings',
-    'stats',
-    'list',
-    'search',
-    'redeem',
-    'config',
-    'nonce',
-    'callback',
-    'public',
-    'active',
-    'current',
-    'summary',
-    'count',
-    'unread',
-    'read-all',
-    'export',
-    'delete',
-    'cancel',
-    'approve',
-    'reject',
-    'waitlist',
-    'admission',
-    'phone-sharing',
-    'native-handoff',
-    'days',
-    'reservations',
-    'members',
-    'groups',
-    'parties',
-    'events',
-    'invitations',
-    'devices',
-    'status',
-    'verify',
-    'confirm',
-    'accept',
-    'decline',
+/**
+ * Strictly allowlisted React Native / Metro / Hermes bundle filenames.
+ * All directory segments, origins, queries, hashes, and non-bundle paths are discarded
+ * so arbitrary paths or tokens can never enter serialized stack frames.
+ */
+const RECOGNIZED_BUNDLE_FILENAMES = new Set([
+    'index.bundle',
+    'index.ios.bundle',
+    'index.android.bundle',
+    'index.native.bundle',
+    'main.jsbundle',
+    'index.jsbundle',
+    'main.bundle',
+    'index.hbc',
+    'index.ios.bundle.hbc',
+    'index.android.bundle.hbc',
+    'main.jsbundle.hbc',
 ]);
 
 let state: ObservabilityState | null = null;
@@ -200,59 +134,67 @@ function sanitizeFunctionName(raw: string | undefined): string {
     return trimmed;
 }
 
-function isDynamicSegment(segment: string, previousSegment: string | undefined): boolean {
-    const prevLower = previousSegment?.toLowerCase();
-    if (prevLower && TOKEN_ONLY_PARENTS.has(prevLower)) return true;
-    if (prevLower && PARAMETERIZED_PARENTS.has(prevLower) && !STATIC_SUBRESOURCES.has(segment.toLowerCase())) {
-        return true;
-    }
-    if (NUMERIC_SEGMENT.test(segment)) return true;
-    if (UUID_SEGMENT.test(segment)) return true;
-    if (UNSAFE_SEGMENT_CHARS.test(segment)) return true;
-    if (TOKEN_LIKE_SEGMENT.test(segment)) return true;
-    if (JWT_LIKE_SEGMENT.test(segment)) return true;
-    if (HEX_OR_OPAQUE_ID.test(segment)) return true;
-    if (DIGIT_RUN.test(segment)) return true;
-    if (segment.length >= 24 && /[A-Z]/.test(segment) && /[a-z0-9]/.test(segment)) return true;
-    return false;
-}
-
 function sanitizeStackFilename(raw: string): string | null {
     const withoutQueryOrHash = raw.trim().split(/[?#]/, 1)[0];
     if (!withoutQueryOrHash) return null;
 
     let pathOnly = withoutQueryOrHash;
-    let hadLeadingSlash = pathOnly.startsWith('/');
     if (/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(withoutQueryOrHash)) {
         try {
             const parsed = new URL(withoutQueryOrHash);
             pathOnly = parsed.pathname;
-            hadLeadingSlash = true;
         } catch {
             return null;
         }
     }
 
-    const rawSegments = pathOnly.split('/').filter(Boolean);
-    if (rawSegments.length === 0) return null;
+    const segments = pathOnly.replace(/\\/g, '/').split('/').filter(Boolean);
+    if (segments.length === 0) return null;
 
-    const sanitized: string[] = [];
-    for (let i = 0; i < rawSegments.length; i += 1) {
-        const segment = rawSegments[i];
-        const isLast = i === rawSegments.length - 1;
-        if (isLast && SAFE_FILENAME_BASENAME.test(segment) && !DIGIT_RUN.test(segment)) {
-            sanitized.push(segment);
-            continue;
+    const basename = segments[segments.length - 1].toLowerCase();
+    return RECOGNIZED_BUNDLE_FILENAMES.has(basename) ? basename : null;
+}
+
+function stripErrorMessagePrefix(error: Error, rawStack: string): string {
+    const normalizedStack = rawStack.replace(/\r\n?/g, '\n');
+    const normalizedMessage =
+        typeof error.message === 'string' ? error.message.replace(/\r\n?/g, '\n') : '';
+    const rawName = typeof error.name === 'string' ? error.name.replace(/\r\n?/g, '\n') : '';
+
+    if (normalizedMessage) {
+        const prefixes = [
+            rawName ? `${rawName}: ${normalizedMessage}` : '',
+            `Error: ${normalizedMessage}`,
+            normalizedMessage,
+        ].filter(Boolean);
+
+        for (const prefix of prefixes) {
+            if (normalizedStack === prefix) return '';
+            if (normalizedStack.startsWith(`${prefix}\n`)) {
+                return normalizedStack.slice(prefix.length + 1);
+            }
         }
-        const prev = i > 0 ? rawSegments[i - 1] : undefined;
-        sanitized.push(isDynamicSegment(segment, prev) ? ':param' : segment);
+
+        const firstColon = normalizedStack.indexOf(': ');
+        const firstNewline = normalizedStack.indexOf('\n');
+        if (
+            firstColon !== -1 &&
+            (firstNewline === -1 || firstColon < firstNewline) &&
+            normalizedStack.slice(firstColon + 2).startsWith(normalizedMessage)
+        ) {
+            const afterMessage = firstColon + 2 + normalizedMessage.length;
+            if (afterMessage === normalizedStack.length) return '';
+            if (normalizedStack[afterMessage] === '\n') {
+                return normalizedStack.slice(afterMessage + 1);
+            }
+        }
     }
 
-    if (sanitized.every((seg) => seg === ':param')) return null;
-
-    const joined = sanitized.join('/');
-    const result = hadLeadingSlash ? `/${joined}` : joined;
-    return result.slice(0, 200);
+    const lines = normalizedStack.split('\n');
+    if (lines.length > 0 && /^[A-Za-z_$][A-Za-z0-9_$]*Error(?::|$)/.test(lines[0].trim())) {
+        return lines.slice(1).join('\n');
+    }
+    return normalizedStack;
 }
 
 function resolveRelease(): string {
@@ -263,9 +205,12 @@ function resolveRelease(): string {
     return `boardbuddy-mobile@${version}`;
 }
 
-function parseStackFrames(stack: string | undefined): SentryStackFrame[] {
-    if (!stack) return [];
-    const lines = stack.split('\n');
+function parseStackFrames(error: Error): SentryStackFrame[] {
+    if (typeof error.stack !== 'string' || !error.stack) return [];
+    const stackWithoutMessage = stripErrorMessagePrefix(error, error.stack);
+    if (!stackWithoutMessage) return [];
+
+    const lines = stackWithoutMessage.split('\n');
     const frames: SentryStackFrame[] = [];
 
     for (let index = 0; index < lines.length; index += 1) {
@@ -286,10 +231,7 @@ function parseStackFrames(stack: string | undefined): SentryStackFrame[] {
             continue;
         }
 
-        // Skip line 0 error headers (e.g. "TypeError: ...") so error.message can never enter frames.
-        if (index === 0 && line.includes(': ')) continue;
-
-        // JavaScriptCore / Hermes format: "fn@file:line:col" (strict identifier before @ prevents matching error text)
+        // JavaScriptCore / Hermes format: "fn@file:line:col"
         const jscMatch = /^([A-Za-z0-9_$.<>[\]]*)@(.+?):(\d+):(\d+)$/.exec(line);
         if (jscMatch) {
             const filename = sanitizeStackFilename(jscMatch[2]);
@@ -314,7 +256,7 @@ function normalizeError(
     return {
         type: sanitizeErrorType(error),
         value: sanitizeStaticCode(context?.code) ?? REDACTED_ERROR_VALUE,
-        frames: error instanceof Error ? parseStackFrames(error.stack) : [],
+        frames: error instanceof Error ? parseStackFrames(error) : [],
     };
 }
 
