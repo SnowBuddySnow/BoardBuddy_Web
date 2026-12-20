@@ -153,7 +153,7 @@ const sanitizeStackFilename = (value: string | undefined): string | undefined =>
   if (
     TRUSTED_VITE_ASSET_PATH.test(pathname) ||
     TRUSTED_ROOT_ENTRY_PATH.test(pathname) ||
-    TRUSTED_SRC_DEV_PATH.test(pathname)
+    (import.meta.env.DEV && TRUSTED_SRC_DEV_PATH.test(pathname))
   ) {
     return pathname
   }
@@ -276,22 +276,24 @@ const sanitizeExceptions = (
 
   return {
     values: exception.values.map((item) => {
-      const frames = item.stacktrace?.frames?.map((frame) => {
-        const filename = frame.filename ? sanitizeStackFilename(frame.filename) : undefined
-        const isTrustedFilename = filename !== undefined && filename !== EXTERNAL_STACK_FILENAME
-        const safeFunction =
-          !stripFrameFunctions && isTrustedFilename && frame.function
-            ? sanitizeFunctionName(frame.function)
-            : undefined
+      const frames = stripFrameFunctions
+        ? undefined
+        : item.stacktrace?.frames?.map((frame) => {
+            const filename = frame.filename ? sanitizeStackFilename(frame.filename) : undefined
+            const isTrustedFilename = filename !== undefined && filename !== EXTERNAL_STACK_FILENAME
+            const safeFunction =
+              isTrustedFilename && frame.function
+                ? sanitizeFunctionName(frame.function)
+                : undefined
 
-        return {
-          ...(filename ? { filename } : {}),
-          ...(safeFunction ? { function: safeFunction } : {}),
-          ...(typeof frame.lineno === 'number' ? { lineno: frame.lineno } : {}),
-          ...(typeof frame.colno === 'number' ? { colno: frame.colno } : {}),
-          ...(typeof frame.in_app === 'boolean' ? { in_app: frame.in_app } : {}),
-        }
-      })
+            return {
+              ...(filename ? { filename } : {}),
+              ...(safeFunction ? { function: safeFunction } : {}),
+              ...(typeof frame.lineno === 'number' ? { lineno: frame.lineno } : {}),
+              ...(typeof frame.colno === 'number' ? { colno: frame.colno } : {}),
+              ...(typeof frame.in_app === 'boolean' ? { in_app: frame.in_app } : {}),
+            }
+          })
 
       return {
         type: sanitizeErrorType(item.type),

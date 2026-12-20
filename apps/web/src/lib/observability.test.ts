@@ -501,9 +501,9 @@ describe('initializeObservability', () => {
       { filename: '/assets/index-DXgmINT-.js', function: 'renderBooking', lineno: 20, colno: 6, in_app: true },
     ])
 
-    // 2. Multiline Error message spoofing a same-origin frame function `at AliceKey (...)`
+    // 2. Multiline Error message spoofing a same-origin frame function & hash-shaped filename
     const multilineError = new Error(
-      'fail\n    at AliceKey (https://stg.boardbuddy.kr/assets/index-DXgmINT-.js:10:2)',
+      'fail\n    at AliceKey (https://stg.boardbuddy.kr/assets/index-AliceSmith.js:10:2)\n    at devFn (/src/AliceSmith.tsx:12:3)',
     )
     const spoofedSanitized = beforeSend(
       {
@@ -518,10 +518,17 @@ describe('initializeObservability', () => {
               stacktrace: {
                 frames: [
                   {
-                    filename: 'https://stg.boardbuddy.kr/assets/index-DXgmINT-.js',
+                    filename: 'https://stg.boardbuddy.kr/assets/index-AliceSmith.js',
                     function: 'AliceKey',
                     lineno: 10,
                     colno: 2,
+                    in_app: true,
+                  },
+                  {
+                    filename: '/src/AliceSmith.tsx',
+                    function: 'devFn',
+                    lineno: 12,
+                    colno: 3,
                     in_app: true,
                   },
                 ],
@@ -535,13 +542,7 @@ describe('initializeObservability', () => {
 
     const spoofedSerialized = JSON.stringify(spoofedSanitized)
     expect(spoofedSerialized).not.toContain('AliceKey')
-    expect(spoofedSanitized.exception?.values?.[0].stacktrace?.frames).toEqual([
-      {
-        filename: '/assets/index-DXgmINT-.js',
-        lineno: 10,
-        colno: 2,
-        in_app: true,
-      },
-    ])
+    expect(spoofedSerialized).not.toContain('AliceSmith')
+    expect(spoofedSanitized.exception?.values?.[0].stacktrace).toBeUndefined()
   })
 })
