@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const init = vi.fn()
 const sentryCaptureException = vi.fn()
@@ -19,8 +19,13 @@ describe('initializeObservability', () => {
     sentryCaptureException.mockReset()
     breadcrumbsIntegration.mockClear()
     vi.stubGlobal('__APP_VERSION__', '1.0.0+abcdef0')
+    vi.stubGlobal('window', { location: { origin: 'https://stg.boardbuddy.kr' } })
     vi.stubEnv('VITE_GLITCHTIP_DSN', '')
     vi.stubEnv('VITE_OBSERVABILITY_ENVIRONMENT', '')
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
   })
 
   it('does not initialize without a DSN and keeps captureException as a no-op', async () => {
@@ -264,7 +269,6 @@ describe('initializeObservability', () => {
           },
           {
             filename: '<external>',
-            function: 'anonymous',
             lineno: 1,
             colno: 1,
           },
@@ -418,15 +422,125 @@ describe('initializeObservability', () => {
       },
       {
         filename: '<external>',
-        function: 'inlineLoader',
         lineno: 1,
         colno: 1,
       },
       {
         filename: '<external>',
-        function: 'traversalAttempt',
         lineno: 2,
         colno: 2,
+      },
+    ])
+  })
+
+  it('rejects cross-origin and unhashed asset filenames and strips spoofed frame functions from external or multiline-message errors', async () => {
+    vi.stubEnv('VITE_GLITCHTIP_DSN', 'https://public@example.test/1')
+    vi.stubEnv('VITE_OBSERVABILITY_ENVIRONMENT', 'staging')
+    const { initializeObservability } = await import('./observability')
+
+    expect(initializeObservability()).toBe(true)
+    const { beforeSend } = init.mock.calls[0][0]
+
+    // 1. Cross-origin /assets/AliceSmith.js, cross-origin hashed asset, same-origin unhashed asset, and relative trusted asset
+    const originSanitized = beforeSend(
+      {
+        type: undefined,
+        event_id: 'origin-check',
+        level: 'error',
+        exception: {
+          values: [
+            {
+              type: 'Error',
+              value: 'Single-line error',
+              stacktrace: {
+                frames: [
+                  {
+                    filename: 'https://other.example/assets/AliceSmith.js',
+                    function: 'AliceKey',
+                    lineno: 12,
+                    colno: 3,
+                    in_app: false,
+                  },
+                  {
+                    filename: 'https://other.example/assets/index-DXgmINT-.js',
+                    function: 'AliceKeyCrossOrigin',
+                    lineno: 14,
+                    colno: 4,
+                    in_app: false,
+                  },
+                  {
+                    filename: 'https://stg.boardbuddy.kr/assets/AliceSmith.js',
+                    function: 'AliceKeyUnhashed',
+                    lineno: 15,
+                    colno: 5,
+                    in_app: true,
+                  },
+                  {
+                    filename: '/assets/index-DXgmINT-.js',
+                    function: 'renderBooking',
+                    lineno: 20,
+                    colno: 6,
+                    in_app: true,
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      },
+      { originalException: new Error('Single-line error') },
+    )
+
+    const originSerialized = JSON.stringify(originSanitized)
+    expect(originSerialized).not.toContain('AliceSmith')
+    expect(originSerialized).not.toContain('AliceKey')
+    expect(originSanitized.exception?.values?.[0].stacktrace?.frames).toEqual([
+      { filename: '<external>', lineno: 12, colno: 3, in_app: false },
+      { filename: '<external>', lineno: 14, colno: 4, in_app: false },
+      { filename: '<external>', lineno: 15, colno: 5, in_app: true },
+      { filename: '/assets/index-DXgmINT-.js', function: 'renderBooking', lineno: 20, colno: 6, in_app: true },
+    ])
+
+    // 2. Multiline Error message spoofing a same-origin frame function `at AliceKey (...)`
+    const multilineError = new Error(
+      'fail\n    at AliceKey (https://stg.boardbuddy.kr/assets/index-DXgmINT-.js:10:2)',
+    )
+    const spoofedSanitized = beforeSend(
+      {
+        type: undefined,
+        event_id: 'multiline-spoof-check',
+        level: 'error',
+        exception: {
+          values: [
+            {
+              type: 'Error',
+              value: multilineError.message,
+              stacktrace: {
+                frames: [
+                  {
+                    filename: 'https://stg.boardbuddy.kr/assets/index-DXgmINT-.js',
+                    function: 'AliceKey',
+                    lineno: 10,
+                    colno: 2,
+                    in_app: true,
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      },
+      { originalException: multilineError },
+    )
+
+    const spoofedSerialized = JSON.stringify(spoofedSanitized)
+    expect(spoofedSerialized).not.toContain('AliceKey')
+    expect(spoofedSanitized.exception?.values?.[0].stacktrace?.frames).toEqual([
+      {
+        filename: '/assets/index-DXgmINT-.js',
+        lineno: 10,
+        colno: 2,
+        in_app: true,
       },
     ])
   })

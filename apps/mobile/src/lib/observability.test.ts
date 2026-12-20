@@ -221,7 +221,54 @@ describe('mobile observability (GlitchTip Envelope reporter)', () => {
 
         const payload2 = JSON.parse(envelope2.body.split('\n')[2]);
         expect(payload2.exception.values[0].stacktrace.frames).toEqual([
-            { function: 'realScreen', filename: 'main.jsbundle', lineno: 88, colno: 4 },
+            { filename: 'main.jsbundle', lineno: 88, colno: 4 },
+        ]);
+
+        // 3. Trailing CR (`\r`) inside a multiline Error message creating a `\r\n` boundary in V8 `error.stack`
+        const crBoundaryError = new Error('fail\n    at AliceKey (index.ios.bundle:11:22)\r');
+        const envelope3 = buildErrorEnvelope(crBoundaryError, config, { boundary: 'root' }, 1_700_000_000_000);
+        const serialized3 = JSON.stringify(envelope3);
+        expect(serialized3).not.toContain('AliceKey');
+        expect(serialized3).not.toContain(':11');
+
+        // Also test explicit V8-style stack where `\r` merges with `\n` before a real bundle frame
+        const crWithRealFrame = new Error('fail\n    at AliceKey (index.ios.bundle:11:22)\r');
+        crWithRealFrame.stack = `Error: ${crWithRealFrame.message}\n    at realScreen (index.ios.bundle:42:7)`;
+        const envelope4 = buildErrorEnvelope(crWithRealFrame, config, { boundary: 'root' }, 1_700_000_000_000);
+        const serialized4 = JSON.stringify(envelope4);
+        expect(serialized4).not.toContain('AliceKey');
+        const payload4 = JSON.parse(envelope4.body.split('\n')[2]);
+        expect(payload4.exception.values[0].stacktrace.frames).toEqual([
+            { filename: 'index.ios.bundle', lineno: 42, colno: 7 },
+        ]);
+    });
+
+    it('preserves Android Hermes bytecode frames with recognized bundle basenames while dropping untrusted paths', async () => {
+        const { buildErrorEnvelope, parseGlitchTipDsn } = await import('./observability');
+        const dsn = parseGlitchTipDsn('https://publickey@glitchtip.example.test/12')!;
+        const config = {
+            dsn,
+            environment: 'production' as const,
+            release: 'boardbuddy-mobile@1.2.0',
+        };
+
+        const hermesError = new TypeError('hermes failure');
+        hermesError.stack = [
+            'TypeError: hermes failure',
+            '    at realScreen (address at index.android.bundle:1:1234)',
+            '    at address at /data/app/AliceKey/index.android.bundle:1:5678',
+            '    at untrustedFn (address at /booking/AliceKey/main.js:1:999)',
+        ].join('\n');
+
+        const envelope = buildErrorEnvelope(hermesError, config, { boundary: 'root' }, 1_700_000_000_000);
+        const serialized = JSON.stringify(envelope);
+        expect(serialized).not.toContain('AliceKey');
+        expect(serialized).not.toContain('untrustedFn');
+
+        const payload = JSON.parse(envelope.body.split('\n')[2]);
+        expect(payload.exception.values[0].stacktrace.frames).toEqual([
+            { function: '<anonymous>', filename: 'index.android.bundle', lineno: 1, colno: 5678 },
+            { function: 'realScreen', filename: 'index.android.bundle', lineno: 1, colno: 1234 },
         ]);
     });
 

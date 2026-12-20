@@ -20,7 +20,7 @@ export interface MobileObservabilityContext {
 
 interface SentryStackFrame {
     filename: string;
-    function: string;
+    function?: string;
     lineno?: number;
     colno?: number;
 }
@@ -155,11 +155,15 @@ function sanitizeStackFilename(raw: string): string | null {
     return RECOGNIZED_BUNDLE_FILENAMES.has(basename) ? basename : null;
 }
 
+function normalizeNewlines(value: string): string {
+    return value.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+}
+
 function stripErrorMessagePrefix(error: Error, rawStack: string): string {
-    const normalizedStack = rawStack.replace(/\r\n?/g, '\n');
+    const normalizedStack = normalizeNewlines(rawStack);
     const normalizedMessage =
-        typeof error.message === 'string' ? error.message.replace(/\r\n?/g, '\n') : '';
-    const rawName = typeof error.name === 'string' ? error.name.replace(/\r\n?/g, '\n') : '';
+        typeof error.message === 'string' ? normalizeNewlines(error.message) : '';
+    const rawName = typeof error.name === 'string' ? normalizeNewlines(error.name) : '';
 
     if (normalizedMessage) {
         const prefixes = [
@@ -172,6 +176,9 @@ function stripErrorMessagePrefix(error: Error, rawStack: string): string {
             if (normalizedStack === prefix) return '';
             if (normalizedStack.startsWith(`${prefix}\n`)) {
                 return normalizedStack.slice(prefix.length + 1);
+            }
+            if (prefix.endsWith('\n') && normalizedStack.startsWith(prefix)) {
+                return normalizedStack.slice(prefix.length);
             }
         }
 
@@ -186,6 +193,9 @@ function stripErrorMessagePrefix(error: Error, rawStack: string): string {
             if (afterMessage === normalizedStack.length) return '';
             if (normalizedStack[afterMessage] === '\n') {
                 return normalizedStack.slice(afterMessage + 1);
+            }
+            if (normalizedMessage.endsWith('\n')) {
+                return normalizedStack.slice(afterMessage);
             }
         }
     }
@@ -210,6 +220,8 @@ function parseStackFrames(error: Error): SentryStackFrame[] {
     const stackWithoutMessage = stripErrorMessagePrefix(error, error.stack);
     if (!stackWithoutMessage) return [];
 
+    const stripFrameFunctions =
+        typeof error.message === 'string' && /[\r\n]/.test(error.message);
     const lines = stackWithoutMessage.split('\n');
     const frames: SentryStackFrame[] = [];
 
@@ -217,16 +229,24 @@ function parseStackFrames(error: Error): SentryStackFrame[] {
         const line = lines[index].trim();
         if (!line) continue;
 
-        // V8 / Hermes format: "at fn (file:line:col)" or "at file:line:col"
-        const v8Match = /^at\s+(?:([A-Za-z0-9_$.<>[\]]+)\s+\()?(.+?):(\d+):(\d+)\)?$/.exec(line);
-        if (v8Match) {
-            const filename = sanitizeStackFilename(v8Match[2]);
+        // V8 / Hermes formats:
+        // - "at fn (address at file:line:col)"
+        // - "at address at file:line:col"
+        // - "at fn (file:line:col)"
+        // - "at file:line:col"
+        const v8OrHermesMatch =
+            /^at\s+(?:([A-Za-z0-9_$.<>[\]]+)\s+\((?:address\s+at\s+)?(.+?):(\d+):(\d+)\)|(?:address\s+at\s+)?(.+?):(\d+):(\d+))$/.exec(line);
+        if (v8OrHermesMatch) {
+            const rawFilename = v8OrHermesMatch[2] ?? v8OrHermesMatch[5];
+            const rawLine = v8OrHermesMatch[3] ?? v8OrHermesMatch[6];
+            const rawCol = v8OrHermesMatch[4] ?? v8OrHermesMatch[7];
+            const filename = sanitizeStackFilename(rawFilename);
             if (!filename) continue;
             frames.push({
-                function: sanitizeFunctionName(v8Match[1]),
+                ...(stripFrameFunctions ? {} : { function: sanitizeFunctionName(v8OrHermesMatch[1]) }),
                 filename,
-                lineno: Number(v8Match[3]),
-                colno: Number(v8Match[4]),
+                lineno: Number(rawLine),
+                colno: Number(rawCol),
             });
             continue;
         }
@@ -237,7 +257,7 @@ function parseStackFrames(error: Error): SentryStackFrame[] {
             const filename = sanitizeStackFilename(jscMatch[2]);
             if (!filename) continue;
             frames.push({
-                function: sanitizeFunctionName(jscMatch[1]),
+                ...(stripFrameFunctions ? {} : { function: sanitizeFunctionName(jscMatch[1]) }),
                 filename,
                 lineno: Number(jscMatch[3]),
                 colno: Number(jscMatch[4]),
