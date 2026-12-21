@@ -50,7 +50,7 @@
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
     "@vitejs/plugin-react": "^4.3.4",
-    "@vitest/coverage-v8": "4.1.11",
+    "@vitest/coverage-v8": "4.1.12",
     "autoprefixer": "^10.4.22",
     "baseline-browser-mapping": "^2.11.0",
     "eslint": "^9.21.0",
@@ -59,11 +59,11 @@
     "globals": "^15.15.0",
     "jsdom": "^27.4.0",
     "playwright": "1.65.0",
-    "postcss": "^8.5.6",
+    "postcss": "^8.5.35",
     "tailwindcss": "^4.1.17",
     "typescript": "~5.7.2",
     "typescript-eslint": "^8.24.1",
-    "vite": "^6.4.5",
-    "vitest": "^4.1.11"
+    "vite": "^6.4.6",
+    "vitest": "^4.1.12"
   }
 }
