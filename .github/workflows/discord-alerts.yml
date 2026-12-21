@@ -2,7 +2,7 @@ name: Discord failure alerts
 
 on:
   workflow_run:
-    workflows: ["Web CI", "Web Browser Compatibility"]
+    workflows: ["Web CI", "Web Browser Compatibility", "Mobile CI"]
     types: [completed]
   deployment_status:
   pull_request:

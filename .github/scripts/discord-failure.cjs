@@ -7,7 +7,7 @@ const CONFIG = {
   },
   BoardBuddy_Web: {
     primary: 'Web CI', deploy: 'Deploy and Verify Vercel Staging', service: 'Web',
-    workflows: ['Web CI', 'Web Browser Compatibility'],
+    workflows: ['Web CI', 'Web Browser Compatibility', 'Mobile CI'],
   },
 };
 const failed = (value) => ['failure', 'timed_out', 'action_required', 'startup_failure'].includes(value);
@@ -58,13 +58,21 @@ async function selectAlert(github, context) {
     // Reject fork events; no untrusted checkout, cache, artifact, logs or output is consumed.
     if (run.head_repository?.full_name !== run.repository.full_name) return null;
     if (run.event !== 'pull_request' && !['develop', 'main'].includes(run.head_branch)) return null;
-    const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRunAttempt, {
-      ...context.repo, run_id: run.id, attempt_number: run.run_attempt, per_page: 100,
-    });
-    const failures = jobs.filter((job) => failed(job.conclusion));
+    let jobs;
+    try {
+      jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRunAttempt, {
+        ...context.repo, run_id: run.id, attempt_number: run.run_attempt, per_page: 100,
+      });
+    } catch {
+      // Failure is known, but guessing a deployment job could misroute the alert.
+      if (!failed(run.conclusion)) throw new Error('Unable to inspect workflow jobs');
+      jobs = null;
+    }
+    const failures = (jobs ?? []).filter((job) => failed(job.conclusion));
     const hasFailure = failed(run.conclusion) || failures.length > 0;
     let findings;
     try {
+      if (!jobs) throw new Error('Jobs unavailable');
       findings = await collectFindings(github, context.repo, jobs);
     } catch {
       // A Checks API outage must not suppress an already-known workflow failure.
@@ -80,7 +88,7 @@ async function selectAlert(github, context) {
       && (failures.some((job) => job.name === config.deploy)
         || (!hasFailure && findings.checks.every((check) => check.name === config.deploy)));
     return {
-      category: isDeploy ? 'DEPLOY' : 'CI', service: config.service,
+      category: isDeploy ? 'DEPLOY' : 'CI', service: run.name === 'Mobile CI' ? 'Mobile' : config.service,
       outcome: hasFailure ? 'FAIL' : 'FINDING', findings,
       environment: run.event === 'pull_request' ? 'PR'
         : run.head_branch === 'main' ? 'PROD' : run.head_branch === 'develop' ? 'STG' : 'BRANCH',
@@ -117,7 +125,7 @@ function makePayload(alert, now = new Date()) {
   const outcome = alert.outcome ?? 'FAIL';
   const findings = alert.findings;
   const findingFields = findings?.unavailable
-    ? [{ name: 'Findings', value: 'Checks API unavailable; workflow failure still reported.' }]
+    ? [{ name: 'Findings', value: 'Job or check details unavailable. Workflow failure still reported.' }]
     : findings && findings.warnings + findings.errors > 0
       ? [{ name: 'Findings', value: `${findings.limited ? 'At least ' : ''}${findings.warnings} warning(s), ${findings.errors} error(s). See run for details.` }]
       : [];
