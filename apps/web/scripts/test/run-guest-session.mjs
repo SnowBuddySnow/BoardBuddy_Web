@@ -45,6 +45,7 @@ try {
           if (path === '/feature-flags') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ flags: { 'season-guest-self-booking': true } }) });
           if (path === '/public/guest-invitations/preview') return respond({ targetType: 'SEASON', crewName: '비회원 게스트 크루', perNightFeeKrw: 15000, expiresAt: '2027-03-31T23:59:00' });
           if (path === '/public/season-guests/phone') return respond({ challengeId: 'guest-otp', retryAfterSeconds: 0, expiresInSeconds: 300 });
+          if (path === '/public/season-guests/phone/confirm') assert(body.privacyVersion === 2 && body.privacyConsent && body.thirdPartyConsent, 'Guest consents were not sent separately');
           if (path === '/public/season-guests/phone/confirm') return respond({ bookingToken: 'p'.repeat(43), name: '게스트', expiresAt: '2026-12-12T12:30:00' });
           if (path === '/public/season-guests/availability') return respond(Array.from({ length: 31 }, (_, i) => ({ date: `2026-12-${String(i + 1).padStart(2, '0')}`, bookable: true })));
           if (path === '/public/season-guests/reservations/lookup') return respond(receipts);
@@ -62,7 +63,8 @@ try {
         assert(await guest.evaluate(() => JSON.parse(sessionStorage.getItem('bb.crew-invitation.v1')).receivedAt <= Date.now()), 'Stale crew invitation fixture was not valid');
         await guest.getByRole('textbox', { name: '이름', exact: true }).fill('게스트');
         await guest.getByRole('textbox', { name: '휴대전화번호', exact: true }).fill('01012345678');
-        await guest.getByRole('checkbox').check();
+        await guest.getByRole('checkbox', { name: /개인정보 수집·이용에 동의/ }).check();
+        await guest.getByRole('checkbox', { name: /개인정보를 제공하는 데 동의/ }).check();
         await guest.getByRole('button', { name: '인증번호 받기', exact: true }).click();
         await guest.getByRole('textbox', { name: '인증번호', exact: true }).fill('123456');
         await guest.getByRole('button', { name: '본인 인증하고 날짜 선택', exact: true }).click();
