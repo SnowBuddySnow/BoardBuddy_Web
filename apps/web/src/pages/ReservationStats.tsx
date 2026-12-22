@@ -105,7 +105,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
     const [myAccountId, setMyAccountId] = useState<number | null>(null);
 
     // Store fetched reservation details
-    const [detailsCache, setDetailsCache] = useState<Record<string, ReservationDayResponse | null>>({});
+    const [detailsCache, setDetailsCache] = useState<Partial<Record<string, ReservationDayResponse | null>>>({});
 
     // Store monthly calendar data (occupancy statuses)
     const [calendarData, setCalendarData] = useState<CrewCalendarResponse | null>(null);
@@ -158,15 +158,17 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
             await pending;
             if (!refresh) return;
         }
+        // undefined = loading, null = unavailable. A failed refresh must retire all old actions.
+        setDetailsCache(prev => ({ ...prev, [dateStr]: undefined }));
         const request = (async () => {
             try {
                 const data = await getReservationDetail(crewId, dateStr);
-                setDetailsCache(prev => ({ ...prev, [dateStr]: data }));
+                if ((data?.reservationDate && data.reservationDate !== dateStr) || (data?.crewId && data.crewId !== crewId)) throw new Error('Reservation date mismatch');
+                setDetailsCache(prev => ({ ...prev, [dateStr]: data ?? null }));
                 detailFetchedAt.current.set(dateStr, Date.now());
-                setLoadError('');
-            } catch (error) {
-                setLoadError('날짜별 이용 현황을 불러오지 못했습니다. 다시 확인해 주세요.');
-                console.error(`Failed to fetch detail for ${dateStr}:`, error);
+            } catch {
+                detailFetchedAt.current.delete(dateStr);
+                setDetailsCache(prev => ({ ...prev, [dateStr]: null }));
             }
         })().finally(() => detailRequests.current.delete(dateStr));
         detailRequests.current.set(dateStr, request);
@@ -308,10 +310,18 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
     const [memberFilter, setMemberFilter] = useState<MemberFilter>('all');
     const [checkedIds, setCheckedIds] = useState<number[]>([]);
     const [bulkBusy, setBulkBusy] = useState(false);
-    const [bulkDay, setBulkDay] = useState(selectedDay);
+    const selectedDate = formatDate(selectedDay);
+    const [bulkDay, setBulkDay] = useState(selectedDate);
     // Managers see the roster first; their own booking for the day folds into one line (#9).
     const [myBookingOpen, setMyBookingOpen] = useState(false);
-    if (bulkDay !== selectedDay) { setBulkDay(selectedDay); setCheckedIds([]); setMemberFilter('all'); setMyBookingOpen(false); }
+    if (bulkDay !== selectedDate) {
+        setBulkDay(selectedDate);
+        setCheckedIds([]);
+        setMemberFilter('all');
+        setMyBookingOpen(false);
+        setSelectedMember(null);
+        setCrewFilter('ALL');
+    }
     const memberMatches = (member: ReservationBookingResponse, filter: MemberFilter) =>
         filter === 'unpaid' ? canConfirmUnpaid(member)
         : filter === 'teaching' ? member.teachingRequested === true
@@ -319,7 +329,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
 
     const runBulk = async () => {
         if (!crewId || bulkBusy) return;
-        const members = (shownDetail?.reservations ?? []).filter(member => checkedIds.includes(member.reservationId) && memberMatches(member, 'unpaid'));
+        const members = (currentDetail?.reservations ?? []).filter(member => checkedIds.includes(member.reservationId) && memberMatches(member, 'unpaid'));
         if (!members.length) return;
         setBulkBusy(true);
         const done: { member: ReservationBookingResponse; written?: StayChargeView }[] = [];
@@ -416,13 +426,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
     };
 
     const currentDetail = selectedDay ? detailsCache[formatDate(selectedDay)] : null;
-    // Keep the last loaded day on screen (dimmed) while the next day loads, instead of
-    // swapping the whole panel for a loading line and back, which made it flicker.
-    const [lastDetail, setLastDetail] = useState<ReservationDayResponse | null>(null);
-    if (currentDetail && currentDetail !== lastDetail) setLastDetail(currentDetail);
-    const shownDetail = currentDetail ?? lastDetail;
-    const detailPending = !currentDetail && Boolean(lastDetail) && !loadError;
-    const currentMemberCount = shownDetail?.confirmedCount ?? 0;
+    const currentMemberCount = currentDetail?.confirmedCount ?? 0;
 
     const handleReview = async (member: ReservationBookingResponse, participantName: string, approve: boolean) => {
         if (!crewId || approvingWaitlistId != null) return;
@@ -456,7 +460,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
     const handleApproveWaitlist = async (member: ReservationBookingResponse, participantName: string) => {
         if (!crewId || approvingWaitlistId != null) return;
         if (
-            shownDetail?.shared &&
+            currentDetail?.shared &&
             member.waitlistReason === 'CREW_QUOTA_FULL' &&
             !window.confirm(
                 `${participantName}님의 크루 보장석 초과 대기를 직접 승인할까요?\n승인 시 상대 크루의 미사용 보장석이 1자리 줄어들며, 상대 크루 운영진에게 알림이 전송됩니다.`
@@ -493,10 +497,10 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
         }
     };
 
-    const canManageRoster = !readOnly && shownDetail?.canManageReservations === true;
+    const canManageRoster = !readOnly && currentDetail?.canManageReservations === true;
     const myReservationIds = new Set((calendarData?.my_reservations ?? []).map(r => r.reservation_id));
     // Fix: Ensure we fallback to empty array if reservations is undefined
-    const currentMemberList = [...(shownDetail?.reservations || [])]
+    const currentMemberList = [...(currentDetail?.reservations || [])]
         .filter(member => member.status !== 'CANCELED' && member.status !== 'REJECTED')
         .filter(member => crewFilter === 'ALL' || member.crewId === crewFilter)
         // Members only see their own 대기/승인 대기; managers see every pending booking (Web #136).
@@ -612,8 +616,13 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
 
                     <aside className="reservation-detail-column">
                         {/* Bottom Section: Legend or Expanded View */}
-                        {isExpanded && !shownDetail ? (loadError ? <p role="status" className="p-4 text-sm text-zinc-600">이용 현황을 확인할 수 없습니다.</p> : <SkeletonCard label="날짜별 현황을 확인하는 중" lines={3} className="mb-3" />) : isExpanded ? (
-                            <div aria-busy={detailPending} className={`w-full transition-opacity duration-200 ${detailPending ? 'pointer-events-none opacity-60' : ''}`}>
+                        {isExpanded && !currentDetail ? (currentDetail === null || loadError ? (
+                            <div role="status" className="p-4 text-sm text-zinc-600">
+                                이용 현황을 확인할 수 없습니다.
+                                {crewId && <button type="button" className="ml-2 underline" onClick={() => void fetchDetailForDay(selectedDay, true)}>다시 시도</button>}
+                            </div>
+                        ) : <SkeletonCard label="날짜별 현황을 확인하는 중" lines={3} className="mb-3" />) : isExpanded ? (
+                            <div className="w-full">
                                 {/* Expanded User List Card */}
                                 <div className="reservation-panel w-full mb-3">
                                     {/* Card Header */}
@@ -622,7 +631,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                             <Smile className="w-4 h-4 text-white" strokeWidth={2.5} />
                                         </div>
                                         <span className="font-bold text-zinc-900 dark:text-zinc-100 text-sm">{currentMonthIndex + 1}월 {selectedDay}일</span>
-                                        <span className="text-xs text-zinc-600 dark:text-zinc-500 mt-0.5">확정 {currentMemberCount}{shownDetail?.capacityLimited === false ? ' · 정원 제한 없음' : `/${shownDetail?.capacity ?? crewCapacity ?? '—'}`} · 대기 {shownDetail?.waitingCount ?? 0}</span>
+                                        <span className="text-xs text-zinc-600 dark:text-zinc-500 mt-0.5">확정 {currentMemberCount}{currentDetail?.capacityLimited === false ? ' · 정원 제한 없음' : `/${currentDetail?.capacity ?? crewCapacity ?? '—'}`} · 대기 {currentDetail?.waitingCount ?? 0}</span>
 
                                         <div className="flex-1" /> {/* Spacer */}
 
@@ -630,7 +639,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                             genderAvailable={genderAvailable} showGender={showGender} onShowGenderChange={setShowGender} />
                                     </div>
 
-                                    {shownDetail?.shared && (shownDetail.crewSummaries?.length ?? 0) > 1 && (
+                                    {currentDetail?.shared && (currentDetail.crewSummaries?.length ?? 0) > 1 && (
                                         <div role="group" aria-label="공동 시즌방 크루 필터" className="mb-3 flex flex-wrap items-center gap-1.5">
                                             <button
                                                 type="button"
@@ -638,9 +647,9 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                                 onClick={() => setCrewFilter('ALL')}
                                                 className={`rounded-full border px-2.5 py-1 text-xs font-bold transition-colors ${crewFilter === 'ALL' ? 'border-[#162660] bg-[#162660] text-white' : 'border-zinc-200 bg-white text-zinc-600'}`}
                                             >
-                                                전체 {shownDetail.confirmedCount}
+                                                전체 {currentDetail.confirmedCount}
                                             </button>
-                                            {shownDetail.crewSummaries!.map(summary => {
+                                            {currentDetail.crewSummaries!.map(summary => {
                                                 const style = getBadgeColorStyle(summary.badgeColor);
                                                 const selected = crewFilter === summary.crewId;
                                                 return (
@@ -660,7 +669,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                         </div>
                                     )}
 
-                                    {!readOnly && shownDetail?.canManageReservations && (
+                                    {!readOnly && currentDetail?.canManageReservations && (
                                         <p className="mb-3 text-xs text-slate-600">이름을 누르면 상세 정보를 관리할 수 있어요. 고르면 입금을 한 번에 확인할 수 있어요.</p>
                                     )}
                                     {currentMemberList.length > 0 && rosterFilters.length > 1 && (
@@ -673,15 +682,15 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                         </div>
                                     )}
                                     {/* Users Grid */}
-                                    <div className={`grid gap-y-0.5 gap-x-4 md:gap-y-3 ${shownDetail?.canManageReservations ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                                    <div className={`grid gap-y-0.5 gap-x-4 md:gap-y-3 ${currentDetail?.canManageReservations ? 'grid-cols-1' : 'grid-cols-2'}`}>
                                         {currentMemberList.length > 0 ? (
                                             currentMemberList.filter(member => memberMatches(member, activeFilter)).map((member) => {
                                                 const displayName = member.participantName || (member.guestId ? `게스트 #${member.guestId}` : `회원 #${member.participantAccountId}`);
-                                                const isPartnerCrew = Boolean(shownDetail?.shared && member.crewId != null && crewId != null && member.crewId !== crewId);
+                                                const isPartnerCrew = Boolean(currentDetail?.shared && member.crewId != null && crewId != null && member.crewId !== crewId);
                                                 const crewStyle = getBadgeColorStyle(member.crewColor);
                                                 return (
                                                 <div key={member.reservationId} className="reservation-member-row">
-                                                    {!readOnly && shownDetail?.canManageReservations && !isPartnerCrew && (
+                                                    {!readOnly && currentDetail?.canManageReservations && !isPartnerCrew && (
                                                         <label className="flex h-8 w-6 shrink-0 cursor-pointer items-center justify-center">
                                                             <input type="checkbox" aria-label={`${displayName} 선택`} className="h-[18px] w-[18px] shrink-0 accent-[#28384e]"
                                                                 checked={checkedIds.includes(member.reservationId)}
@@ -693,7 +702,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                                         {(member.participantName || (member.guestId ? '게' : '회')).trim().charAt(0)}
                                                     </span>
                                                     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-                                                        {shownDetail?.shared && member.crewShortName && (
+                                                        {currentDetail?.shared && member.crewShortName && (
                                                             <span
                                                                 title={member.crewName ?? member.crewShortName}
                                                                 className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold ${crewStyle.pill}`}
@@ -720,7 +729,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                                             <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-xs font-bold text-indigo-800">직접 승인</span>
                                                         )}
                                                     </div>
-                                                    {!readOnly && shownDetail?.canManageReservations && member.status === 'WAITING' && (
+                                                    {!readOnly && currentDetail?.canManageReservations && member.status === 'WAITING' && (
                                                         <button
                                                             type="button"
                                                             disabled={approvingWaitlistId != null}
@@ -730,7 +739,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                                             {approvingWaitlistId === member.reservationId ? '승인 중…' : '직접 승인'}
                                                         </button>
                                                     )}
-                                                    {!readOnly && shownDetail?.canManageReservations && member.status === 'PENDING_APPROVAL' && member.crewId === crewId && (
+                                                    {!readOnly && currentDetail?.canManageReservations && member.status === 'PENDING_APPROVAL' && member.crewId === crewId && (
                                                         <span className="flex shrink-0 gap-1">
                                                             <button type="button" disabled={approvingWaitlistId != null} onClick={() => void handleReview(member, displayName, false)}
                                                                 className="min-h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 disabled:opacity-50">반려</button>
@@ -749,7 +758,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                                             </div>
                                         )}
                                     </div>
-                                    {!readOnly && shownDetail?.canManageReservations && checkedIds.length > 0 && (() => {
+                                    {!readOnly && currentDetail?.canManageReservations && checkedIds.length > 0 && (() => {
                                         const checked = currentMemberList.filter(member => checkedIds.includes(member.reservationId));
                                         const payable = checked.filter(member => memberMatches(member, 'unpaid')).length;
                                         return (
@@ -849,7 +858,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
             {/* Stay announcements are on hold, so the panel is not offered here for now. */}
             </div>
 
-            {selectedMember && crewId && (() => {
+            {selectedMember && crewId && currentDetail?.reservations?.some(r => r.reservationId === selectedMember.reservationId) && (() => {
                 const status = effectiveSettlement(selectedMember);
                 const ownCrew = !(currentDetail?.shared && selectedMember.crewId != null && selectedMember.crewId !== crewId);
                 return <StayDetailSheet key={selectedMember.reservationId} crewId={crewId} reservationId={selectedMember.reservationId}
@@ -861,7 +870,7 @@ export default function ReservationStats({ onBack, onMyCalendarClick, onReservat
                     settlement={status ? { paymentStatus: status, amountKrw: selectedMember.settlementAmountKrw, depositorName: selectedMember.settlementDepositorName, note: selectedMember.settlementNote, updatedAt: selectedMember.settlementUpdatedAt } : null}
                     canManage={!readOnly && currentDetail?.canManageReservations === true && ownCrew}
                     cancelMode={currentDetail?.cancellable === false ? 'override' : 'cancel'}
-                    onSaved={updated => { updateReservationDraft(selectedMember.reservationId, updated); setSelectedMember(current => current ? { ...current, ...updated } : null); }}
+                    onSaved={updated => { updateReservationDraft(selectedMember.reservationId, updated); setSelectedMember(current => current?.reservationId === selectedMember.reservationId ? { ...current, ...updated } : current); }}
                     onCancel={async reason => {
                         if (reason !== undefined || currentDetail?.cancellable === false) await managerCancelOverride(crewId, selectedMember.reservationId, reason);
                         else await deleteReservation(crewId, selectedMember.reservationId);

@@ -169,6 +169,9 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
   // Selected member modal state (1.3 pass charge + 1.6 private notes)
   const [selectedMember, setSelectedMember] = useState<MemberMatrixRow | null>(null);
   const [memberNotes, setMemberNotes] = useState<ManagerNoteView[]>([]);
+  // A new dialog (even for the same member) owns a fresh set of reads and mutations.
+  const memberRevision = useRef(0);
+  const [notesFailed, setNotesFailed] = useState(false);
   const [notesLoading, setNotesLoading] = useState(false);
   const [passAmount, setPassAmount] = useState('0');
   const [passPayStatus, setPassPayStatus] = useState<StayChargeStatus>('UNPAID');
@@ -366,7 +369,12 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
   };
 
   const openMemberModal = async (member: MemberMatrixRow) => {
+    const revision = ++memberRevision.current;
     setSelectedMember(member);
+    setMemberBusy(false);
+    setMemberNotes([]);
+    setNotesFailed(false);
+    setNewNoteDate(todayIsoLocal());
     setPassAmount(String(member.pass?.passCharge?.amountKrw ?? 0));
     setPassPayStatus(member.pass?.passCharge?.paymentStatus ?? 'UNPAID');
     setPassDepositor(member.pass?.passCharge?.depositorName ?? '');
@@ -376,11 +384,12 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
     memberDialogRef.current?.showModal();
     setNotesLoading(true);
     try {
-      setMemberNotes(await listMemberManagerNotes(crewId, member.membershipId));
+      const notes = await listMemberManagerNotes(crewId, member.membershipId);
+      if (memberRevision.current === revision) setMemberNotes(notes);
     } catch {
-      setMemberNotes([]);
+      if (memberRevision.current === revision) setNotesFailed(true);
     } finally {
-      setNotesLoading(false);
+      if (memberRevision.current === revision) setNotesLoading(false);
     }
   };
 
@@ -454,6 +463,7 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
 
   const handleSavePassCharge = async () => {
     if (!selectedMember?.pass) return;
+    const revision = memberRevision.current;
     setMemberBusy(true);
     try {
       const saved = await upsertStayCharge(crewId, {
@@ -466,18 +476,20 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
         paymentStatus: passPayStatus,
         depositorName: passDepositor.trim() || null,
       });
+      if (memberRevision.current !== revision) return;
       setSelectedMember(current => current?.pass ? { ...current, pass: { ...current.pass, passCharge: saved } } : current);
       setStatusMessage(`${selectedMember.name}님의 이용권/예약금 입금 상태를 저장했습니다.`);
       await loadMatrix();
     } catch (err) {
-      setError(getApiErrorMessage(err) || '이용권 입금 저장에 실패했습니다.');
+      if (memberRevision.current === revision) setError(getApiErrorMessage(err) || '이용권 입금 저장에 실패했습니다.');
     } finally {
-      setMemberBusy(false);
+      if (memberRevision.current === revision) setMemberBusy(false);
     }
   };
 
   const handleAddPrivateNote = async () => {
     if (!selectedMember || !newNoteContent.trim()) return;
+    const revision = memberRevision.current;
     setMemberBusy(true);
     try {
       const created = await addMemberManagerNote(crewId, selectedMember.membershipId, {
@@ -486,30 +498,33 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
         penaltyDelta: Number(newNotePenalty) || 0,
         content: newNoteContent.trim(),
       });
+      if (memberRevision.current !== revision) return;
       setMemberNotes((prev) => [created, ...prev]);
       setNewNoteContent('');
       setNewNotePenalty('0');
       setStatusMessage('운영진 비공개 메모를 기록했습니다.');
       await loadMatrix();
     } catch (err) {
-      setError(getApiErrorMessage(err) || '비공개 메모를 저장하지 못했습니다.');
+      if (memberRevision.current === revision) setError(getApiErrorMessage(err) || '비공개 메모를 저장하지 못했습니다.');
     } finally {
-      setMemberBusy(false);
+      if (memberRevision.current === revision) setMemberBusy(false);
     }
   };
 
   const handleDeletePrivateNote = async (noteId: number) => {
     if (!selectedMember) return;
+    const revision = memberRevision.current;
     setMemberBusy(true);
     try {
       await deleteMemberManagerNote(crewId, selectedMember.membershipId, noteId);
+      if (memberRevision.current !== revision) return;
       setMemberNotes((prev) => prev.filter((n) => n.id !== noteId));
       setStatusMessage('운영진 비공개 메모를 삭제했습니다.');
       await loadMatrix();
     } catch (err) {
-      setError(getApiErrorMessage(err) || '메모 삭제에 실패했습니다.');
+      if (memberRevision.current === revision) setError(getApiErrorMessage(err) || '메모 삭제에 실패했습니다.');
     } finally {
-      setMemberBusy(false);
+      if (memberRevision.current === revision) setMemberBusy(false);
     }
   };
 
@@ -1194,6 +1209,12 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
       {/* Member Pass Charge & Private Manager Notes Dialog (1.3 + 1.6) */}
       <dialog
         ref={memberDialogRef}
+        onClose={event => {
+          if (event.currentTarget.open) return;
+          memberRevision.current++;
+          setSelectedMember(null);
+          setMemberNotes([]);
+        }}
         {...({ closedby: 'any' } as Record<string, string>)}
         aria-labelledby="sh-member-dialog-title"
         className="sh-dialog"
@@ -1254,7 +1275,7 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
                   className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 tabular-nums"
                 />
                 <input type="number" min={-10} max={10} value={newNotePenalty} onChange={(e) => setNewNotePenalty(e.target.value)} aria-label="벌점 증감" placeholder="벌점 (+/-)" className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5" />
-                <button type="button" disabled={memberBusy || !newNoteContent.trim()} onClick={() => void handleAddPrivateNote()} className="rounded-lg bg-[#162660] font-semibold text-white cursor-pointer disabled:opacity-50">
+                <button type="button" disabled={memberBusy || notesLoading || notesFailed || !newNoteContent.trim()} onClick={() => void handleAddPrivateNote()} className="rounded-lg bg-[#162660] font-semibold text-white cursor-pointer disabled:opacity-50">
                   메모 추가
                 </button>
               </div>
@@ -1269,6 +1290,8 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
               <div className="max-h-40 space-y-1.5 overflow-y-auto pt-1">
                 {notesLoading ? (
                   <p className="text-zinc-500">메모를 불러오는 중...</p>
+                ) : notesFailed ? (
+                  <p role="alert" className="text-rose-700">메모를 불러오지 못했어요. 창을 다시 열어 주세요.</p>
                 ) : memberNotes.length === 0 ? (
                   <p className="text-zinc-500">기록된 비공개 메모가 없습니다.</p>
                 ) : (
@@ -1293,7 +1316,7 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
                         </div>
                         <ManagerNoteEditor crewId={crewId} membershipId={selectedMember.membershipId} note={note} onSaved={saved => { setMemberNotes(current => current.map(item => item.id === saved.id ? saved : item)); setStatusMessage('운영진 비공개 메모를 수정했습니다.'); void loadMatrix(); }} />
                       </div>
-                      <button type="button" onClick={() => void handleDeletePrivateNote(note.id)} className="shrink-0 text-zinc-500 hover:text-rose-600 cursor-pointer" aria-label="메모 삭제">
+                      <button type="button" disabled={memberBusy} onClick={() => void handleDeletePrivateNote(note.id)} className="shrink-0 text-zinc-500 hover:text-rose-600 cursor-pointer" aria-label="메모 삭제">
                         삭제
                       </button>
                     </div>
