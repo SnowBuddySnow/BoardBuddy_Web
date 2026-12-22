@@ -44,7 +44,15 @@ try {
             // Simulate a login URL left in a pre-fix history entry, then reload it.
             await page.evaluate(() => history.replaceState(null, '', '/?view=login'));
             await page.reload(); await page.waitForURL('**/?view=home');
-            await page.evaluate(() => localStorage.clear());
+            assert(await page.evaluate(() => sessionStorage.getItem('accessToken') === 'synthetic-active'
+                && sessionStorage.getItem('refreshToken') === 'synthetic-refresh'
+                && !localStorage.getItem('accessToken') && !localStorage.getItem('refreshToken')), `${name}: login without remember-me was persisted`);
+            const fresh = await context.newPage();
+            await installOnboardingBoundary(fresh, { origin });
+            await fresh.goto(`${origin}/?view=account_info`);
+            await fresh.waitForURL('**/?view=login');
+            await fresh.close();
+            await page.evaluate(() => sessionStorage.clear());
             await page.reload(); await page.waitForURL('**/?view=login');
             assert(state.errors.length === 0 && state.unknown.length === 0, `${name}: browser navigation boundary failed ${JSON.stringify(state.unknown)}`);
             completed.push(`${name}-mobile-login-back-forward-reload-logout`); await context.close();
@@ -52,7 +60,7 @@ try {
     } finally { await safari.close(); }
     for (const width of [320, 768, 1024, 1440]) {
         const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: 'block' });
-        await context.addInitScript(() => { localStorage.setItem('accessToken', 'synthetic-active'); localStorage.setItem('accountId', '99101'); });
+        await context.addInitScript(() => { localStorage.setItem('autoLogin', 'true'); localStorage.setItem('accessToken', 'synthetic-active'); localStorage.setItem('accountId', '99101'); });
         const page = await context.newPage(); const state = await installOnboardingBoundary(page, { origin }); state.newUser = false;
         await page.goto(`${origin}/?view=home`);
         const continuation = page.getByRole('button', { name: '가입·크루 진행 상태 이어보기', exact: true });
@@ -149,7 +157,7 @@ try {
     }
     for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }]) {
         const context = await browser.newContext({ viewport, hasTouch: viewport.width < 1024, isMobile: viewport.width < 1024, serviceWorkers: 'block' });
-        await context.addInitScript(() => { localStorage.setItem('tempAccessToken', 'synthetic-only'); localStorage.setItem('accountId', '99101'); });
+        await context.addInitScript(() => { localStorage.setItem('autoLogin', 'true'); localStorage.setItem('tempAccessToken', 'synthetic-only'); localStorage.setItem('accountId', '99101'); });
         const page = await context.newPage();
         const boundary = await installOnboardingBoundary(page, { origin });
         const { unknown, errors } = boundary;
@@ -281,7 +289,7 @@ try {
     }
     {
         const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
-        await context.addInitScript(() => { localStorage.setItem('accessToken', 'synthetic-active'); localStorage.setItem('accountId', '99101'); });
+        await context.addInitScript(() => { localStorage.setItem('autoLogin', 'true'); localStorage.setItem('accessToken', 'synthetic-active'); localStorage.setItem('accountId', '99101'); });
         const page = await context.newPage(); const state = await installOnboardingBoundary(page, { origin });
         state.requests = [{ id: 17, name: '가상 크루', approvalStatus: 'PENDING', status: 'INACTIVE' }];
         await page.goto(`${origin}/?view=onboarding`);
@@ -305,7 +313,7 @@ try {
     }
     for (const width of [390, 1440]) {
         const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: 'block' });
-        await context.addInitScript(() => { localStorage.setItem('accessToken', 'synthetic-active'); localStorage.setItem('accountId', '99101'); });
+        await context.addInitScript(() => { localStorage.setItem('autoLogin', 'true'); localStorage.setItem('accessToken', 'synthetic-active'); localStorage.setItem('accountId', '99101'); });
         const page = await context.newPage(); const state = await installOnboardingBoundary(page, { origin }); state.newUser = false;
         await page.goto(`${origin}/?view=onboarding`);
         await page.getByRole('button', { name: '새 크루 만들기', exact: true }).click();

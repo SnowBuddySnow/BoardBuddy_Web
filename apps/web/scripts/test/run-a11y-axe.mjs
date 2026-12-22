@@ -64,7 +64,7 @@ try {
                     sessionStorage.setItem('__a11y_init', '1');
                     localStorage.clear();
                     if (signedIn === false) return;
-                    localStorage.setItem('accessToken', 'synthetic-active');
+                    localStorage.setItem('autoLogin', 'true'); localStorage.setItem('accessToken', 'synthetic-active');
                     localStorage.setItem('accountId', '99101');
                     localStorage.setItem('dev_operating_mode', 'BOTH');
                     localStorage.setItem('phone_sharing_consent_preference', 'always');

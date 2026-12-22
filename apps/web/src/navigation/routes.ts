@@ -1,6 +1,6 @@
 import { rememberStayEntry } from '../lib/stayNavigationIntent';
 import { eventsEnabled } from '../constants/operatingSeason';
-import { getAccessToken, getSignupToken, hasDevOverride, isAutoLoginEnabled } from '@boardbuddy/shared/lib/session';
+import { getAccessToken, getSignupToken, hasDevOverride } from '@boardbuddy/shared/lib/session';
 import { isSchoolEmailActivationEntry } from '@boardbuddy/shared/lib/schoolEmailActivation';
 import { captureCrewInvitation } from '../lib/onboardingIntent';
 import { captureSeasonHouseInvitation } from '../lib/seasonHouseInvitationIntent';
@@ -213,7 +213,7 @@ export const getInitialView = (): View => {
   if (hasDevOverride()) {
     return requestedView || 'home';
   }
-  if (getAccessToken() && isAutoLoginEnabled()) {
+  if (getAccessToken()) {
     return 'home';
   }
   return 'login';

@@ -6,6 +6,8 @@
  * in-memory cache hydrated from expo-secure-store before the first render, so reads stay synchronous.
  */
 export interface PlatformStorage {
+    /** Select the credential store before the first write of a new social sign-in. */
+    beginSession?(remember: boolean): void;
     getItem(key: string): string | null;
     setItem(key: string, value: string): void;
     removeItem(key: string): void;

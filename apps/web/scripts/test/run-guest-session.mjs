@@ -71,7 +71,7 @@ try {
         await date.click(); await guest.getByRole('checkbox').check();
 
         // A signed-in tab must retain the normal logout redirect, while the public guest stays mounted.
-        await guest.evaluate(() => { localStorage.setItem('accessToken', 'synthetic-member'); localStorage.setItem('refreshToken', 'synthetic-refresh'); localStorage.setItem('accountId', '99101'); });
+        await guest.evaluate(() => { localStorage.setItem('autoLogin', 'true'); localStorage.setItem('accessToken', 'synthetic-member'); localStorage.setItem('refreshToken', 'synthetic-refresh'); localStorage.setItem('accountId', '99101'); });
         const member = await context.newPage();
         const memberState = await installOnboardingBoundary(member, { origin, installClock: false });
         memberState.approved = true; memberState.newUser = false; memberState.role = 'CREW_MEMBER';
@@ -85,6 +85,13 @@ try {
         const peer = await context.newPage();
         await peer.route('**/__storage_peer', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Storage peer</title>' }));
         await peer.goto(`${origin}/__storage_peer`);
+        const switched = member.waitForRequest(request => request.url().endsWith('/__scenario_api/users/me')
+          && request.headers().authorization === 'Bearer synthetic-other');
+        await peer.evaluate(() => {
+          localStorage.setItem('accountId', '99102');
+          localStorage.setItem('accessToken', 'synthetic-other');
+        });
+        await switched;
         await peer.evaluate(() => { localStorage.removeItem('accessToken'); localStorage.removeItem('refreshToken'); });
         await member.waitForURL(url => url.searchParams.get('view') === 'login');
         await privacy.evaluate(() => window.dispatchEvent(new Event('boardbuddy:session-expired')));

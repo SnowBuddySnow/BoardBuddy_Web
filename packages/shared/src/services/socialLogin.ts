@@ -1,4 +1,5 @@
 import apiClient from '../lib/axios';
+import { platform } from '../platform';
 import { createPublicApiClient } from '../lib/publicApiClient';
 import {
     saveAccountId,
@@ -31,6 +32,7 @@ export type SocialLoginOutcome = 'signed-in' | 'profile-type-needed' | 'signup-n
 /** Stores the credentials a provider login returned and reports the next step. */
 export const applySocialLogin = (payload: SocialLoginPayload, autoLogin: boolean): SocialLoginOutcome => {
     const { status, userType, accountId, accessToken, refreshToken } = payload;
+    platform().storage.beginSession?.(autoLogin);
     if (accountId) saveAccountId(accountId);
     if (status === 'PENDING_PROFILE') {
         saveTempAccessToken(accessToken);

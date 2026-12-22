@@ -1,3 +1,4 @@
+import { cachedPhoneSharing, cachePhoneSharing } from '../lib/phoneSharing';
 import { useApplicationAdmission } from '../hooks/useApplicationAdmission';
 import ApplicationQueueNotice from '../components/ApplicationQueueNotice';
 import { overlayMotion, dialogMotion } from '../lib/motion';
@@ -264,7 +265,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
         }
 
         // Check phone sharing consent preference
-        const consentPref = localStorage.getItem('phone_sharing_consent_preference') || 'each_time';
+        const consentPref = cachedPhoneSharing();
         if (consentPref !== 'always') {
             setShowPhoneConsentModal(true);
             return;
@@ -320,7 +321,7 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
             return;
         }
         if (always) {
-            localStorage.setItem('phone_sharing_consent_preference', 'always');
+            cachePhoneSharing('always');
         }
         await executeJoinAction();
     };
