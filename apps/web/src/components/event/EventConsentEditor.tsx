@@ -20,6 +20,7 @@ import type {
     ConsentItemInput,
     ConsentResponseType,
 } from '@boardbuddy/shared/types/api';
+import { isSensitiveAnswerCategory } from '@boardbuddy/shared/lib/consentResponse';
 import { EventConsentPreview } from './EventConsentPreview';
 
 interface EventConsentEditorProps {
@@ -145,13 +146,14 @@ const sensitiveConsentItem: Omit<ConsentItemInput, 'displayOrder'> = {
     required: false,
 };
 
-const isSensitiveResponseItem = (item: ConsentItemInput) => (
-    item.category === 'MEDICATION_INFORMATION' || item.category === 'DIETARY_ACCESSIBILITY'
-);
+const isSensitiveResponseItem = (item: ConsentItemInput) => isSensitiveAnswerCategory(item.category);
 
 const isSensitiveConsentItem = (item: ConsentItemInput) => (
     item.category === 'SENSITIVE_INFORMATION' && item.responseType === 'CHECKBOX'
 );
+
+/** Nobody may be made to give health information, or to agree to it, in order to join. */
+const mustStayOptional = (item: ConsentItemInput) => isSensitiveResponseItem(item) || item.category === 'SENSITIVE_INFORMATION';
 
 const ensureSensitiveConsent = (items: ConsentItemInput[]) => {
     if (!items.some(isSensitiveResponseItem) || items.some(isSensitiveConsentItem)) return items;
@@ -251,11 +253,12 @@ export function EventConsentEditor({ value, onChange }: EventConsentEditorProps)
     };
 
     const updateItem = (index: number, patch: Partial<ConsentItemInput>) => {
-        const nextPatch = patch.responseType === 'INFORMATION'
-            ? { ...patch, required: false }
-            : patch;
         replaceItems(ensureSensitiveConsent(
-            value.items.map((item, itemIndex) => itemIndex === index ? { ...item, ...nextPatch } : item),
+            value.items.map((item, itemIndex) => {
+                if (itemIndex !== index) return item;
+                const next = { ...item, ...patch };
+                return next.responseType === 'INFORMATION' || mustStayOptional(next) ? { ...next, required: false } : next;
+            }),
         ));
     };
 
@@ -468,10 +471,11 @@ export function EventConsentEditor({ value, onChange }: EventConsentEditorProps)
                                         <input
                                             type="checkbox"
                                             checked={item.required}
+                                            disabled={mustStayOptional(item)}
                                             onChange={(event) => updateItem(index, { required: event.target.checked })}
                                             className="h-4 w-4 accent-[#162660]"
                                         />
-                                        필수 응답
+                                        {mustStayOptional(item) ? '선택 응답 (민감정보)' : '필수 응답'}
                                     </span>
                                 </label>
                             )}

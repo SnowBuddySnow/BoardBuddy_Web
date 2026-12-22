@@ -72,6 +72,8 @@ export interface NonMemberConsentSummary {
     title: string;
     agreed: boolean | null;
     responseText: string | null;
+    /** The event roster hides private answers; managers open them in the response sheet. */
+    masked?: boolean;
 }
 
 export interface NonMemberPaymentInfo {
@@ -184,7 +186,9 @@ export async function submitNonMemberApplication(
         schoolName: string;
         crewName: string;
         privacyAccepted: boolean;
-        privacyVersion?: number;
+        /** 2: collection and provision to the managers were agreed to separately. */
+        privacyVersion: 2;
+        thirdPartyAccepted: boolean;
         consentRevision?: string | null;
         consentResponses: Array<{ consentItemId: number; agreed?: boolean | null; responseText?: string | null; documentVersion?: number; contentHash?: string }>;
     },
@@ -192,7 +196,7 @@ export async function submitNonMemberApplication(
 ): Promise<NonMemberReceipt> {
     const response = await apiClient.post<ApiResponse<NonMemberReceipt>>(
         `/public/events/${encodeURIComponent(eventCode)}/non-member/apply`,
-        { privacyVersion: 1, ...payload },
+        payload,
         { headers: admissionHeaders(admissionTicket) },
     );
     return response.data.data;

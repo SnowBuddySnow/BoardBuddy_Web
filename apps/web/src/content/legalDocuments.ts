@@ -1,4 +1,6 @@
 export const LEGAL_EFFECTIVE_DATE = '2026년 12월 9일';
+/** The same date as sent with a consent, so the server keeps which text was agreed to. */
+export const LEGAL_DOCUMENT_VERSION = '2026-12-09';
 export const LEGAL_CONTACT_EMAIL = 'privacy@boardbuddy.kr';
 
 export const TERMS_OF_SERVICE = {

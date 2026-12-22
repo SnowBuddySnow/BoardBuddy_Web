@@ -17,6 +17,7 @@ import { Button } from "../components/Button";
 import { SchoolPicker } from "../components/SchoolPicker";
 import { TermsModal } from "../components/TermsModal";
 import { SIGNUP_TERMS } from "../content/signupTerms";
+import { LEGAL_DOCUMENT_VERSION } from "../content/legalDocuments";
 import apiClient from "@boardbuddy/shared/lib/axios";
 import {
   clearTempAccessToken,
@@ -498,6 +499,10 @@ export default function UserInfoInput({
               ? schoolEmailProof?.challengeId
               : undefined,
           nonMemberConversionToken: conversionToken || undefined,
+          // All four are required above, so reaching this point means each was ticked.
+          consents: (
+            ["TERMS_OF_SERVICE", "PRIVACY_COLLECTION", "THIRD_PARTY_PROVISION", "AGE_OVER_14"] as const
+          ).map((kind) => ({ kind, version: LEGAL_DOCUMENT_VERSION })),
         },
         { headers: { Authorization: `Bearer ${token}` } },
       );

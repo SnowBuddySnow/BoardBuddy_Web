@@ -1,3 +1,4 @@
+import { getSensitiveConsentError } from '@boardbuddy/shared/lib/consentResponse';
 import GuestIdentityPreparation from '../components/GuestIdentityPreparation';
 import { readGuestIdentityDraft } from '../lib/guestIdentityDraft';
 import { useApplicationAdmission } from '../hooks/useApplicationAdmission';
@@ -97,6 +98,7 @@ export default function PublicEventApply({
     const [name, setName] = useState(identity?.name || '');
     const [consentDrafts, setConsentDrafts] = useState<Record<number, ConsentDraft>>({});
     const [privacyAccepted, setPrivacyAccepted] = useState(false);
+    const [thirdPartyAccepted, setThirdPartyAccepted] = useState(false);
 
     // Receipt & status
     const [receipt, setReceipt] = useState<NonMemberReceipt | null>(null);
@@ -112,7 +114,7 @@ export default function PublicEventApply({
         }
         let active = true;
         setStep('landing'); setProofToken(''); setChallengeId(null);
-        setConsentDrafts({}); setPrivacyAccepted(false); setReceipt(null); setError('');
+        setConsentDrafts({}); setPrivacyAccepted(false); setThirdPartyAccepted(false); setReceipt(null); setError('');
         setLoading(true);
         setLoadError('');
         previewPublicEvent(eventCode)
@@ -157,7 +159,7 @@ export default function PublicEventApply({
                     timer = window.setTimeout(refresh, 5000); return;
                 }
                 if (JSON.stringify(data.consentItems) !== JSON.stringify(preview.consentItems)) {
-                    setConsentDrafts({}); setPrivacyAccepted(false);
+                    setConsentDrafts({}); setPrivacyAccepted(false); setThirdPartyAccepted(false);
                     setError('행사 동의 내용이 변경되었어요. 새 내용을 확인하고 다시 동의해 주세요.');
                 }
                 setPreview(data);
@@ -268,6 +270,15 @@ export default function PublicEventApply({
             setError('행사 운영을 위한 개인정보 수집·이용에 동의해 주세요.');
             return;
         }
+        if (!thirdPartyAccepted) {
+            setError('행사 운영진에게 개인정보를 제공하는 데 동의해 주세요.');
+            return;
+        }
+        const sensitiveError = getSensitiveConsentError(preview.consentItems, consentDrafts);
+        if (sensitiveError) {
+            setError(sensitiveError);
+            return;
+        }
 
         const consentResponses = preview.consentItems
             .filter(item => item.responseType !== 'INFORMATION')
@@ -294,7 +305,8 @@ export default function PublicEventApply({
                 schoolName: resolvedSchoolName,
                 crewName: crewName.trim(),
                 privacyAccepted: true,
-                privacyVersion: 1,
+                privacyVersion: 2,
+                thirdPartyAccepted: true,
                 consentResponses,
                 consentRevision: preview.consentRevision,
             }, ticket));
@@ -309,7 +321,7 @@ export default function PublicEventApply({
             } else if (status === 409 && getRawApiErrorMessage(err)?.includes('consent changed')) {
                 const fresh = await previewPublicEvent(eventCode).catch(() => null);
                 if (fresh) setPreview(fresh);
-                setConsentDrafts({}); setPrivacyAccepted(false);
+                setConsentDrafts({}); setPrivacyAccepted(false); setThirdPartyAccepted(false);
                 setError('행사 동의 내용이 변경되었어요. 새 내용을 확인하고 다시 동의해 주세요.');
             } else if (status === 409) {
                 setError('정원이 찼거나 같은 번호로 기존 회원 신청이 있어요. 로그인 후 확인해 주세요.');
@@ -825,17 +837,35 @@ export default function PublicEventApply({
                                                 className="mt-0.5 h-4 w-4 accent-[#162660]"
                                             />
                                             <span>
-                                                행사 운영 및 본인 확인을 위한 개인정보 수집·이용에 동의합니다. <strong className="text-rose-600">(필수)</strong>
-                                                <span className="mt-1 block font-normal text-zinc-500">
-                                                    미전환 비회원의 개인정보는 마지막 행사 종료 30일 후 비식별화됩니다.
+                                                개인정보 수집·이용에 동의합니다. <strong className="text-rose-600">(필수)</strong>
+                                                <span className="mt-1 block font-normal leading-5 text-zinc-600">
+                                                    목적: 참가 신청 접수, 본인 확인, 행사 안내와 정산 · 항목: 이름, 휴대전화번호, 소속 학교·크루, 위 질문의 답변 · 기간: 마지막 행사 종료 후 30일
                                                 </span>
+                                                <span className="block font-normal leading-5 text-zinc-600">거부할 수 있지만, 동의하지 않으면 신청할 수 없어요.</span>
+                                            </span>
+                                        </label>
+
+                                        <label className="flex items-start gap-2.5 rounded-2xl bg-[#FAF8F3] p-3.5 text-xs font-semibold text-zinc-700">
+                                            <input
+                                                type="checkbox"
+                                                required
+                                                checked={thirdPartyAccepted}
+                                                onChange={e => setThirdPartyAccepted(e.target.checked)}
+                                                className="mt-0.5 h-4 w-4 accent-[#162660]"
+                                            />
+                                            <span>
+                                                행사 운영진에게 개인정보를 제공하는 데 동의합니다. <strong className="text-rose-600">(필수)</strong>
+                                                <span className="mt-1 block font-normal leading-5 text-zinc-600">
+                                                    받는 사람: {[preview.hostCrewName, preview.coHostCrewName].filter(Boolean).join(', ') || '행사 주최'} 운영진 · 목적: 참가자 확인, 참가비 정산, 출석·안전 관리, 행사 안내 · 항목: 이름, 휴대전화번호, 소속 학교·크루, 위 질문의 답변, 참가·입금 상태 · 기간: 마지막 행사 종료 후 30일
+                                                </span>
+                                                <span className="block font-normal leading-5 text-zinc-600">거부할 수 있지만, 운영진이 명단을 확인해야 해서 동의하지 않으면 신청할 수 없어요.</span>
                                             </span>
                                         </label>
 
                                         <Button
                                             type="submit"
                                             className="min-h-12 w-full rounded-2xl bg-[#162660] text-sm font-black text-white"
-                                            disabled={pending || !privacyAccepted || !canSubmit}
+                                            disabled={pending || !privacyAccepted || !thirdPartyAccepted || !canSubmit}
                                         >
                                             {pending ? (waitsForOpening ? '오픈을 기다리는 중...' : '신청하는 중...') : waitsForOpening ? '대기실 입장 · 오픈되면 자동 신청' : preview.registrationState === 'UPCOMING' ? '신청 시작을 기다려 주세요' : '참가 신청 완료하기'}
                                         </Button>
@@ -877,7 +907,7 @@ export default function PublicEventApply({
                                             {receipt.consentAnswers.map(ans => (
                                                 <div key={ans.consentItemId} className="flex justify-between gap-3 border-t border-zinc-200/70 pt-2">
                                                     <dt className="text-zinc-500">{ans.title}</dt>
-                                                    <dd className="font-bold text-zinc-900">{ans.responseText ?? (ans.agreed ? '동의' : '미동의')}</dd>
+                                                    <dd className="font-bold text-zinc-900">{ans.responseText ?? (ans.agreed === null ? '-' : ans.agreed ? '동의' : '미동의')}</dd>
                                                 </div>
                                             ))}
                                         </dl>

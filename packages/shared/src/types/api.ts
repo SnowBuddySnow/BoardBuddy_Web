@@ -520,7 +520,9 @@ export interface ManagerConsentResponseAnswer {
 
 export interface ManagerConsentResponseParticipant {
     participantId: number;
-    accountId: number;
+    /** Unique across members and non-members, whose participantIds can be equal. */
+    participantKey?: string;
+    accountId: number | null;
     displayName: string;
     status: ParticipantStatus;
     consentCompletedAt: string | null;

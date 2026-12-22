@@ -64,7 +64,7 @@ const answerText = (
     answer?: ManagerConsentResponseAnswer,
 ) => {
     if (!answer) return '-';
-    if (item.responseType === 'CHECKBOX') return answer.agreed ? '동의' : '미동의';
+    if (item.responseType === 'CHECKBOX') return answer.agreed === null ? '-' : answer.agreed ? '동의' : '미동의';
     if (answer.masked && answer.responseText === null) return '보호됨';
     return answer.responseText || '-';
 };
@@ -290,7 +290,7 @@ export function ManagerConsentResponseSheet({ eventId }: ManagerConsentResponseS
                         </thead>
                         <tbody>
                             {filteredParticipants.map(participant => (
-                                <tr key={participant.participantId} className="group hover:bg-blue-50/30">
+                                <tr key={participant.participantKey ?? participant.participantId} className="group hover:bg-blue-50/30">
                                     <td className="sticky left-0 z-10 border-b border-r border-zinc-100 bg-white px-4 py-3 group-hover:bg-blue-50">
                                         <button
                                             type="button"

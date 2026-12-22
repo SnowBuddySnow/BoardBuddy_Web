@@ -203,7 +203,9 @@ describe('signup school, phone and consent flow', () => {
             await finish(true);
             expect(mocks.put).toHaveBeenCalledTimes(2);
             expect(mocks.put.mock.calls[0][0]).toBe('/accounts/99101/profile');
-            expect(mocks.put).toHaveBeenNthCalledWith(2, '/users/me/phone-sharing', { always: true });
+            expect(mocks.put.mock.calls[0][1].consents).toEqual(['TERMS_OF_SERVICE', 'PRIVACY_COLLECTION', 'THIRD_PARTY_PROVISION', 'AGE_OVER_14']
+                .map(kind => ({ kind, version: '2026-12-09' })));
+            expect(mocks.put).toHaveBeenNthCalledWith(2, '/users/me/phone-sharing', { always: true, version: '2026-12-09' });
             expect(getAccessToken()).toBe('synthetic-active');
             expect(localStorage.getItem('phone_sharing_consent_preference')).toBe('always');
             expect(success).toHaveBeenCalledOnce();
