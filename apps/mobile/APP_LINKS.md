@@ -7,4 +7,4 @@ Use the existing web host for each profile. Staging uses stg.boardbuddy.kr and p
 3. Open each HTTPS link from a different app on a signed device. Test signed out and signed in. Check the browser fallback without the app. Confirm a cold and warm notification tap opens only the current member's inbox, and maintenance and required-update screens still take precedence.
 4. To disable, turn off APP_LINKS_ENABLED for new builds and remove the web association settings. Installed devices may cache associations.
 
-Run `node --test apps/web/scripts/app-links.test.mjs` from the workspace root. The push sender uses only the route value `notifications`. The app never launches a URL from a push payload.
+Run `pnpm --filter @boardbuddy/web exec vitest run scripts/app-links.test.mjs` from the workspace root. The push sender uses only the route value `notifications`. The app never launches a URL from a push payload.
