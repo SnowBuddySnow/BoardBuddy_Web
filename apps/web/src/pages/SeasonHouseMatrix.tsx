@@ -114,7 +114,7 @@ function parseIsoDate(iso: string): Date {
 const SCOPE_LABELS = { all: '전체', crew: '크루원', guest: '게스트', unpaid: '미입금' } as const;
 
 export default function SeasonHouseMatrix({ crewId, crewResolved = true, ...props }: SeasonHouseMatrixEntryProps) {
-  if (crewId != null && crewId > 0) return <SeasonHouseMatrixScreen crewId={crewId} {...props} />;
+  if (crewId != null && crewId > 0) return <SeasonHouseMatrixScreen key={crewId} crewId={crewId} {...props} />;
   if (!crewResolved) return <PageLoader label="크루 정보를 불러오는 중이에요" />;
   return (
     <div className="mx-auto w-full max-w-xl p-6">
