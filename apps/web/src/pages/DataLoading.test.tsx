@@ -3,7 +3,7 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), bookingPost: vi.fn() }));
+const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), bookingPost: vi.fn() }));
 vi.mock('@boardbuddy/shared/lib/axios', () => ({ default: http }));
 // Exercise page effects without conflating them with the unchanged calendar widget.
 vi.mock('../components/Calendar', () => ({ Calendar: ({ onDayClick, renderDay, headerRight }: { onDayClick?: (day: number) => void; renderDay?: (day: number) => ReactNode; headerRight?: ReactNode }) => (
@@ -447,9 +447,28 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
         const admissions = http.post.mock.calls.filter(([path]) => String(path).endsWith('/admission'));
         expect(admissions.map(([, payload]) => (payload as { action: string }).action)).toEqual(['JOIN', 'LEAVE']);
         expect(http.bookingPost).toHaveBeenCalledExactlyOnceWith('/crews/1/reservations',
-            { dates: ['2026-02-19', '2026-02-20'], guestId: undefined, stayPolicyVersion: 1, phoneSharingConsent: true });
+            { dates: ['2026-02-19', '2026-02-20'], guestId: undefined, stayPolicyVersion: 1 });
         expect(alert).toHaveBeenCalledWith(expect.stringContaining('예약하지 못한 날짜가 있어요'));
         expect(alert).toHaveBeenCalledWith(expect.stringContaining('두 번째 날짜의 접수가 마감되었습니다.'));
     });
 
+
+    it.each([
+        ['동의하지 않고 예약', undefined, false],
+        ['이번만 동의하고 예약', true, false],
+        ['항상 동의하고 예약', undefined, true],
+    ])('%s books the stay and shares the number only as chosen', async (label, consent, always) => {
+        http.put.mockResolvedValue(result({ always: true }));
+        await act(async () => root.render(<Reservation initialDate="2026-02-19" onBack={vi.fn()} />));
+        await agree(); await click('1일 예약 신청');
+        const dialog = container.querySelector('[role="dialog"][aria-label="전화번호 제공 동의"]')!;
+        // Who receives it, what for, what, how long, and that refusing does not stop the booking.
+        for (const text of ['운영진', '비상 연락', '휴대전화번호', '정산이 끝날 때까지', '동의하지 않아도 예약할 수 있어요']) expect(dialog.textContent).toContain(text);
+        expect(http.bookingPost).not.toHaveBeenCalled();
+        await click(label);
+        expect(http.bookingPost).toHaveBeenCalledExactlyOnceWith('/crews/1/reservations', {
+            dates: ['2026-02-19'], guestId: undefined, stayPolicyVersion: 1, ...(consent ? { phoneSharingConsent: true } : {}),
+        });
+        expect(http.put.mock.calls).toEqual(always ? [['/users/me/phone-sharing', { always: true }]] : []);
+    });
 });

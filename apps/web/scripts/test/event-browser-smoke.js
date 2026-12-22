@@ -10,7 +10,6 @@ async (page) => {
     };
     const begin = async () => {
         await page.getByRole('button', { name: '참여 신청하기', exact: true }).click();
-        await page.getByRole('button', { name: '이번만 동의하고 진행', exact: true }).click();
         await page.getByRole('heading', { name: '참가자 응답 시트', exact: true }).waitFor();
     };
     const answer = async () => {
