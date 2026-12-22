@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "dev:preview": "node scripts/dev/onboarding-preview.mjs",
-    "build": "tsc -b && vite build && node scripts/check-bundle-size.mjs",
+    "build": "tsc -b && vite build && node scripts/publish-app-links.mjs && node scripts/check-bundle-size.mjs",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage --reporter=default --reporter=junit --outputFile.junit=output/test-results/unit.xml",
     "typecheck": "tsc -b",

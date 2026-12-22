@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { usePushTaps } from '../lib/usePushTaps';
 import { initializePlatform } from '../lib/platform';
 import { loadReleaseState, type ReleaseState } from '../lib/releasePolicy';
 import { Body, PrimaryButton, Screen, Title } from '../lib/ui';
@@ -26,6 +27,8 @@ export default function RootLayout() {
         return () => { active = false; };
     }, []);
 
+    usePushTaps(Boolean(release && !release.maintenanceMessage && release.update !== 'required'
+        && (release.update !== 'recommended' || recommendedDismissed)));
     if (!release) return null;
 
     const openStore = () => { if (release.storeUrl) void Linking.openURL(release.storeUrl); };

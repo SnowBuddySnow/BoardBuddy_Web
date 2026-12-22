@@ -24,6 +24,8 @@ const WEB_URLS: Record<AppEnv, string> = {
 // Proposed identifiers; confirm before the first store submission, they cannot change afterwards.
 const BASE_ID = process.env.APP_BUNDLE_ID ?? 'kr.boardbuddy.app';
 const suffix = appEnv === 'production' ? '' : `.${appEnv === 'development' ? 'dev' : 'staging'}`;
+const host = new URL(WEB_URLS[appEnv]).hostname;
+const links = process.env.APP_LINKS_ENABLED === 'true' && appEnv !== 'development';
 const label = appEnv === 'production' ? '' : appEnv === 'development' ? ' (Dev)' : ' (Staging)';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
@@ -41,11 +43,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         supportsTablet: false,
         // Required by App Store guideline 4.8 because the app offers Kakao and Naver login.
         usesAppleSignIn: true,
+        ...(links ? { associatedDomains: [`applinks:${host}`] } : {}),
         config: { usesNonExemptEncryption: false },
     },
     android: {
+        ...(links ? { intentFilters: [{
+            action: 'VIEW', autoVerify: true, category: ['BROWSABLE', 'DEFAULT'],
+            data: [{ scheme: 'https', host, pathPrefix: '/app/' }],
+        }] } : {}),
         package: `${BASE_ID}${suffix}`,
-        adaptiveIcon: { foregroundImage: './assets/icon.png', backgroundColor: '#FFFFFF' },
+        adaptiveIcon: { foregroundImage: './assets/adaptive.png', backgroundColor: '#162660' },
         // Firebase config for FCM, which Expo push uses on Android. Supplied as an EAS file
         // environment variable, never committed.
         ...(process.env.GOOGLE_SERVICES_JSON ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON } : {}),

@@ -3,6 +3,13 @@
     "installCommand": "pnpm install --frozen-lockfile --filter '@boardbuddy/web...'",
     "buildCommand": "pnpm --filter @boardbuddy/web run build",
     "outputDirectory": "apps/web/dist",
+    "redirects": [
+        { "source": "/app/stays", "destination": "/?view=my_reservations", "permanent": false },
+        { "source": "/app/notifications", "destination": "/?view=notifications", "permanent": false },
+        { "source": "/app/book", "destination": "/?view=reservation", "permanent": false },
+        { "source": "/app/me", "destination": "/?view=my_page", "permanent": false },
+        { "source": "/app/home", "destination": "/?view=home", "permanent": false }
+    ],
     "rewrites": [
         { "source": "/privacy", "destination": "/index.html" },
         { "source": "/privacy/", "destination": "/index.html" },
@@ -10,9 +17,11 @@
         { "source": "/terms/", "destination": "/index.html" }
     ],
     "headers": [
+        { "source": "/.well-known/apple-app-site-association", "headers": [{ "key": "Content-Type", "value": "application/json" }] },
         {
             "source": "/build-info.json",
-            "headers": [{ "key": "Cache-Control", "value": "no-store" }]
+            "headers": [
+        { "source": "/.well-known/apple-app-site-association", "headers": [{ "key": "Content-Type", "value": "application/json" }] },{ "key": "Cache-Control", "value": "no-store" }]
         }
     ],
     "git": {
