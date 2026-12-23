@@ -110,7 +110,8 @@ try {
         assert(new URL(lookup.url()).searchParams.get('view') === 'non_member_lookup' && typed && await lookupField.inputValue() === typed,
           'Account switch reset the non-member lookup form');
         await peer.evaluate(() => { localStorage.removeItem('accessToken'); localStorage.removeItem('refreshToken'); });
-        await member.waitForURL(url => url.searchParams.get('view') === 'login');
+        // Removing two keys starts the redirect twice, and WebKit reports the first as canceled, which fails waitForURL.
+        await member.waitForFunction(() => new URLSearchParams(location.search).get('view') === 'login');
         await privacy.evaluate(() => window.dispatchEvent(new Event('boardbuddy:session-expired')));
         assert(await policyTitle.isVisible(), 'Account logout interrupted the public privacy policy');
         assert(new URL(guest.url()).searchParams.get('view') === 'guest_reservation', 'Account logout redirected the verified anonymous guest to onboarding');
