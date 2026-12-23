@@ -397,6 +397,8 @@ export interface Event {
     hostCrewName?: string | null;
     coHostCrewId?: number | null;
     coHostCrewName?: string | null;
+    /** Explicit event-detail permission. Older servers and list responses may omit it. */
+    canInviteGuests?: boolean;
     allowNonMemberApplications?: boolean;
     kusbfAssociated?: boolean;
     joinedCount?: number;
