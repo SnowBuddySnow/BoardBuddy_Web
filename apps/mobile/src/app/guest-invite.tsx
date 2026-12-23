@@ -1,3 +1,4 @@
+import { InviteCode } from '../components/InviteCode';
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
@@ -254,6 +255,7 @@ function GuestInvite() {
                         {shareable && !createBlocked ? (
                             <Card>
                                 <Muted>게스트 1명당 1회만 사용할 수 있어요. {guestInvitationExpiry(shareable.expiresAt)}까지 유효해요.</Muted>
+                                <InviteCode url={shareable.url} />
                                 <Text selectable style={styles.link}>{shareable.url}</Text>
                                 <SecondaryButton label="다시 공유하기" disabled={busy} onPress={() => { void reshare(shareable.id, shareable.url); }} />
                             </Card>

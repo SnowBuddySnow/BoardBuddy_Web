@@ -13,8 +13,9 @@ const apiClient = createPublicApiClient({ timeout: 5_000 });
  * secure storage failed twice). This session is signed out either way and the server is still asked
  * to revoke the session, which makes any copy left on disk useless; the caller should say so.
  */
-export async function signOutSession(): Promise<boolean> {
-    const refreshToken = getRefreshToken();
+export async function signOutSession(pendingProfileRefresh?: string): Promise<boolean> {
+    // A profile selection can be cancelled before the refresh token is persisted.
+    const refreshToken = pendingProfileRefresh ?? getRefreshToken();
     clearAuthSession();
     // Mobile secure storage deletes in the background: do not report sign-out until it is on disk,
     // or a restart right after signing out could restore the credentials.

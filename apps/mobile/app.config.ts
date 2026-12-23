@@ -68,6 +68,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     plugins: [
         'expo-router',
         'expo-secure-store',
+        ['expo-camera', { cameraPermission: '크루와 게스트 초대 QR 코드를 읽을 때 카메라를 사용해요.',
+            microphonePermission: false, recordAudioAndroid: false }],
         'expo-apple-authentication',
         ['expo-notifications', { color: '#162660' }],
         ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 120, backgroundColor: '#FFFFFF' }],
@@ -75,6 +77,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     experiments: { typedRoutes: true },
     extra: {
         appEnv,
+        eventsEnabled: process.env.VITE_EVENTS_ENABLED === 'true',
         apiBaseUrl: process.env.API_BASE_URL || API_BASE_URLS[appEnv],
         webUrl: WEB_URLS[appEnv],
         ...(process.env.EAS_PROJECT_ID ? { eas: { projectId: process.env.EAS_PROJECT_ID } } : {}),

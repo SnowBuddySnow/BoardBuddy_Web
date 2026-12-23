@@ -57,6 +57,16 @@ describe('push registration', () => {
         expect(store.get('boardbuddy.installation-secret')).toBe('synthetic-secret');
     });
 
+    it('unlinks an existing installation when permission is withdrawn', async () => {
+        await push.registerForPush();
+        const notifications = await import('expo-notifications');
+        vi.mocked(notifications.getPermissionsAsync).mockResolvedValueOnce({
+            granted: false, canAskAgain: false, status: 'denied', expires: 'never',
+        } as Awaited<ReturnType<typeof notifications.getPermissionsAsync>>);
+        await expect(push.registerForPush()).resolves.toBe('denied');
+        expect(devices.unregister).toHaveBeenCalledWith(store.get('boardbuddy.installation-id'));
+    });
+
     it('keeps working without push when another member holds the token', async () => {
         devices.register.mockRejectedValue({ code: 'PUSH_TOKEN_IN_USE' });
         await expect(push.registerForPush()).resolves.toBe('token-in-use');

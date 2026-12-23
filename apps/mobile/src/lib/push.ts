@@ -125,7 +125,11 @@ async function register(owner: number): Promise<PushRegistration> {
     }
     let permission = await Notifications.getPermissionsAsync();
     if (!permission.granted && permission.canAskAgain) permission = await Notifications.requestPermissionsAsync();
-    if (!permission.granted) return 'denied';
+    if (!permission.granted) {
+        const id = platform().storage.getItem(INSTALLATION_KEY);
+        if (id && owner === generation && !signingOut && getAccessToken()) await unregisterNotificationDevice(id);
+        return 'denied';
+    }
 
     const { data: pushToken } = await Notifications.getExpoPushTokenAsync({ projectId });
     // The user may have signed out while the token was being fetched.

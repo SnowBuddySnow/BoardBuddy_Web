@@ -1,3 +1,4 @@
+import { eventsEnabled } from '../../lib/platform';
 import { router } from 'expo-router';
 import { useCallback } from 'react';
 import { splitStays, stayDateLabel, stayStatusLabel, type ActiveStay } from '@boardbuddy/shared/lib/memberStays';
@@ -7,7 +8,6 @@ import { fetchCrewDetail, fetchCurrentUser, getMyReservations } from '@boardbudd
 import { isFeatureEnabled } from '../../lib/featureFlags';
 import { useFocusedLoad } from '../../lib/useFocusedLoad';
 import { refreshUnreadCount, useUnreadCount } from '../../lib/unread';
-import { openWeb } from '../../lib/web';
 import { Badge, Body, Card, ErrorNotice, Muted, PrimaryButton, SecondaryButton, SectionTitle, TabScreen } from '../../lib/ui';
 
 const badgeTone = (stay: ActiveStay) => stay.state === 'confirmed' ? 'navy' : stay.state === 'pending_approval' ? 'amber' : 'slate';
@@ -39,14 +39,14 @@ export default function Home() {
             {data && !data.user.crew ? (
                 <Card>
                     <Body>아직 소속 크루가 없어요.</Body>
-                    <Muted>크루에 가입하면 시즌방을 예약할 수 있어요. 크루 찾기와 가입은 웹에서 할 수 있어요.</Muted>
-                    <PrimaryButton label="웹에서 크루 찾기" onPress={() => openWeb('search_crew')} />
+                    <Muted>크루에 가입하면 시즌방을 예약할 수 있어요.</Muted>
+                    <PrimaryButton label="크루 찾기" onPress={() => router.push('/crew')} />
                 </Card>
             ) : null}
 
             {data?.user.crew ? (
                 <>
-                    <Muted>{data.user.crew.crewName}</Muted>
+                    <Card onPress={() => router.push('/crew')}><Body>{data.user.crew.crewName} · 크루원 보기</Body></Card>
                     <SectionTitle>다음 시즌방</SectionTitle>
                     {next ? (
                         <Card onPress={() => router.navigate({ pathname: '/stays', params: { date: next.date } })} accessibilityLabel={`${stayDateLabel(next.date)} ${stayStatusLabel(next)}`}>
@@ -69,6 +69,8 @@ export default function Home() {
 
             {data ? (
                 <>
+                    {eventsEnabled ? <SecondaryButton label="모임과 내 신청" onPress={() => router.push('/events')} /> : null}
+                    <SecondaryButton label="초대 QR 스캔"  onPress={() => router.push('/scan')} />
                     <SectionTitle>알림</SectionTitle>
                     <Card onPress={() => router.navigate('/notifications')}>
                         <Body>{unread > 0 ? `읽지 않은 알림 ${unread}개` : '새 알림이 없어요.'}</Body>

@@ -28,8 +28,22 @@ export function initializePlatform(): Promise<void> {
             bundles: { session: [SESSION_KEYS.accessToken, SESSION_KEYS.refreshToken] },
         });
 
+        // Signup proofs are scoped to this running app. Never restore an abandoned signup on restart.
+        storage.removeItem(SESSION_KEYS.tempAccessToken);
+        let pending: string | null = null;
         configurePlatform({
-            storage,
+            storage: {
+                getItem: key => key === SESSION_KEYS.tempAccessToken ? pending : storage.getItem(key),
+                setItem: (key, value) => {
+                    if (key === SESSION_KEYS.tempAccessToken) pending = value;
+                    else storage.setItem(key, value);
+                },
+                removeItem: key => {
+                    if (key === SESSION_KEYS.tempAccessToken) pending = null;
+                    else storage.removeItem(key);
+                },
+                flush: () => storage.flush(),
+            },
             apiBaseUrl: () => extra.apiBaseUrl,
             isDev: () => __DEV__,
             onSessionExpired: () => router.replace('/sign-in'),
@@ -44,3 +58,5 @@ export function initializePlatform(): Promise<void> {
 
 export const appEnv = extra.appEnv ?? 'development';
 export const webUrl = extra.webUrl ?? 'https://www.boardbuddy.kr';
+
+export const eventsEnabled = Constants.expoConfig?.extra?.eventsEnabled === true;
