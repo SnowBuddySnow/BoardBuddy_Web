@@ -157,7 +157,8 @@ it('renders unified member + non-member roster, filters non-members, and approve
             paymentStatus: 'UNPAID',
             managerMemo: null,
             joinedAt: '2026-12-01T11:00:00',
-            consentAnswers: [{ consentItemId: 1, title: '출전 종목', agreed: null, responseText: '프리스타일' }],
+            consentAnswers: [{ consentItemId: 1, title: '출전 종목', agreed: null, responseText: '프리스타일' },
+                { consentItemId: 2, title: '복용 약물', agreed: null, responseText: null, masked: true }],
             canApprove: true,
             canRemove: false,
         },
@@ -178,6 +179,10 @@ it('renders unified member + non-member roster, filters non-members, and approve
         await act(async () => nonMemberFilter.click());
         expect(container.querySelectorAll('tbody tr')).toHaveLength(1);
         expect(container.textContent).toContain('박외부');
+        // A hidden answer is neither shown nor mistaken for a refusal.
+        expect(container.textContent).toContain('복용 약물: 비공개');
+        expect(container.textContent).toContain('응답 시트에서 권한이 있는 운영진만');
+        expect(container.textContent).not.toContain('미동의');
 
         // Approve the non-member
         const approveBtn = container.querySelector<HTMLButtonElement>('button[aria-label="박외부 승인"]')!;

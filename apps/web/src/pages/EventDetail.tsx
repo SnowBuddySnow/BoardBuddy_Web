@@ -46,6 +46,7 @@ import AddToCalendar from '../components/AddToCalendar';
 import { eventEntry } from '../lib/calendarReminder';
 import {
     getConsentResponseError,
+    getSensitiveConsentError,
     isConsentItemComplete,
     usesTextResponse,
     type ConsentDraft,
@@ -303,15 +304,9 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
             alert(responseError);
             return;
         }
-        const hasSensitiveInformation = consentState.items.some(item => (
-            (item.category === 'MEDICATION_INFORMATION' || item.category === 'DIETARY_ACCESSIBILITY')
-            && Boolean(consentAnswers[item.id]?.responseText?.trim())
-        ));
-        const sensitiveConsentItem = consentState.items.find(item => (
-            item.category === 'SENSITIVE_INFORMATION' && item.responseType === 'CHECKBOX'
-        ));
-        if (hasSensitiveInformation && (!sensitiveConsentItem || consentAnswers[sensitiveConsentItem.id]?.agreed !== true)) {
-            alert('건강·식이·접근성 정보를 작성하려면 별도의 민감정보 수집·이용 동의가 필요합니다.');
+        const sensitiveError = getSensitiveConsentError(consentState.items, consentAnswers);
+        if (sensitiveError) {
+            alert(sensitiveError);
             return;
         }
 

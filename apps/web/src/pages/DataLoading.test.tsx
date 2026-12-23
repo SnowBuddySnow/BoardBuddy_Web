@@ -469,6 +469,6 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
         expect(http.bookingPost).toHaveBeenCalledExactlyOnceWith('/crews/1/reservations', {
             dates: ['2026-02-19'], guestId: undefined, stayPolicyVersion: 1, ...(consent ? { phoneSharingConsent: true } : {}),
         });
-        expect(http.put.mock.calls).toEqual(always ? [['/users/me/phone-sharing', { always: true }]] : []);
+        expect(http.put.mock.calls).toEqual(always ? [['/users/me/phone-sharing', { always: true, version: '2026-12-09' }]] : []);
     });
 });
