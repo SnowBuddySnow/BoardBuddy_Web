@@ -4,6 +4,13 @@ import { useEffect } from 'react';
 import { getAccessToken } from '@boardbuddy/shared/lib/session';
 import { pushDestination } from './destinations';
 
+/** Where a tap that launched the app leads. Lets the first redirect agree with the tap instead of racing it. */
+export function launchDestination() {
+    const response = Notifications.getLastNotificationResponse();
+    if (response?.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return null;
+    return pushDestination(response.notification.request.content.data, Boolean(getAccessToken()));
+}
+
 export function usePushTaps(ready: boolean) {
     useEffect(() => {
         if (!ready) return;

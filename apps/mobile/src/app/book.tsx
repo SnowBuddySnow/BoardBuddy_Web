@@ -308,7 +308,8 @@ function Book() {
         <SafeAreaView style={styles.screen}>
             <View style={styles.topBar}>
                 <Text accessibilityRole="header" style={styles.title}>예약하기</Text>
-                <TextButton label="닫기" onPress={() => router.back()} />
+                {/* An app link can open this screen first, with nothing to go back to. */}
+                <TextButton label="닫기" onPress={() => { if (router.canGoBack()) router.back(); else router.replace('/home'); }} />
             </View>
             <ScrollView contentContainerStyle={styles.body}>
                 {loadError ? <ErrorNotice message={loadError} /> : null}
