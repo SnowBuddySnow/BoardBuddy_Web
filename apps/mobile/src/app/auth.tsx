@@ -4,7 +4,7 @@ import { Body, Screen } from '../lib/ui';
 
 /**
  * `boardbuddy://auth?code=…` is where the Web hands a sign-in back. The sign-in browser delivers it to
- * the screen that opened it (sign-in or finish-signup), which redeems the code; on Android the router
+ * the sign-in screen that opened it, which redeems the code; on Android the router
  * also opens this route. It only steps back to that screen instead of showing an unmatched route, and
  * the code here is never used.
  */

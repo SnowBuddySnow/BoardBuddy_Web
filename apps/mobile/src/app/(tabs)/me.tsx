@@ -13,7 +13,7 @@ import { Card, ErrorNotice, Muted, Row, SecondaryButton, SectionTitle, TabScreen
 const providerLabels: Record<string, string> = { KAKAO: '카카오', NAVER: '네이버', APPLE: 'Apple' };
 const providerLabel = (provider: string) => providerLabels[provider.toUpperCase()] ?? provider;
 
-/** Profile summary, web hand-offs for account settings and legal documents, and sign-out. */
+/** Profile summary, account controls and legal documents, and sign-out. */
 export default function Me() {
     const [signingOut, setSigningOut] = useState(false);
     const load = useCallback(() => fetchCurrentUser(), []);
@@ -50,8 +50,7 @@ export default function Me() {
             ) : null}
 
             <SectionTitle>계정</SectionTitle>
-            <Muted>전화번호 제공 설정, 개인정보 내려받기와 회원 탈퇴는 웹의 계정 관리에서 할 수 있어요.</Muted>
-            <SecondaryButton label="웹에서 계정 관리" onPress={() => openWeb('account_info')} />
+            <SecondaryButton label="계정 관리와 학교 인증" onPress={() => router.push('/account')} />
 
             <SectionTitle>약관</SectionTitle>
             <SecondaryButton label="개인정보처리방침" onPress={() => openWeb('privacy_policy')} />

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet } from 'react-native';
 import { getApiErrorMessage } from '@boardbuddy/shared/lib/apiError';
 import { getSignInNotice } from '@boardbuddy/shared/lib/session';
-import { signOutSession } from '@boardbuddy/shared/services/authSession';
+import { beginProfileSelection, Signup } from '../components/Signup';
 import type { ProviderAvailability, SocialLoginOutcome } from '@boardbuddy/shared/services/socialLogin';
 import { appleSignInAvailability, SignInCancelled, signInOnWeb, signInWithApple } from '../lib/signIn';
 import { Body, PrimaryButton, Screen, Title } from '../lib/ui';
@@ -14,6 +14,7 @@ import { Body, PrimaryButton, Screen, Title } from '../lib/ui';
  * with Apple appears on iOS once the server allows it (the `apple-sign-in` flag).
  */
 export default function SignIn() {
+    const [signup, setSignup] = useState<{ refresh: string | null }>();
     const notice = getSignInNotice();
     const [apple, setApple] = useState<ProviderAvailability | 'checking'>('checking');
     const [busy, setBusy] = useState(false);
@@ -38,10 +39,7 @@ export default function SignIn() {
             router.replace('/home');
             return;
         }
-        // The app covers members only. A new account or one without a member type finishes on the
-        // Web; drop the partial session here, at sign-in, so it never lingers in the keychain.
-        await signOutSession();
-        router.replace({ pathname: '/finish-signup', params: { step: outcome } });
+        setSignup({ refresh: outcome === 'profile-type-needed' ? beginProfileSelection() : null });
     };
 
     const run = async (start: () => Promise<SocialLoginOutcome>, fallback: string) => {
@@ -59,6 +57,7 @@ export default function SignIn() {
         }
     };
 
+    if (signup) return <Signup pendingRefresh={signup.refresh} cancel={() => setSignup(undefined)} />;
     return (
         <Screen>
             <Title>BoardBuddy</Title>
@@ -81,6 +80,7 @@ export default function SignIn() {
             {apple === 'unreachable' ? (
                 <PrimaryButton label="로그인 방법 다시 확인" onPress={checkApple} disabled={busy} />
             ) : null}
+            <PrimaryButton label="게스트 초대 QR 확인" disabled={busy} onPress={() => router.push('/scan')} />
             {error ? <Body>{error}</Body> : null}
         </Screen>
     );
