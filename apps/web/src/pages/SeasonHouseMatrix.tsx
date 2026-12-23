@@ -150,6 +150,8 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
+  // Failures of saves whose dialog is already closed. A refresh clears `error`, so these stay until confirmed.
+  const [lateFailures, setLateFailures] = useState<string[]>([]);
 
   // Selected cell modal state (1.2 + 1.3 + 1.5 + shared waitlist approval)
   const [selectedCell, setSelectedCell] = useState<{
@@ -204,8 +206,9 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
       for (const chunk of matrixChunks(from, to)) {
         const key = `${crewId}:${chunk.from}:${chunk.to}`;
         const data = chunks.current.get(key) ?? await getSeasonHouseMatrix(crewId, chunk.from, chunk.to);
-        chunks.current.set(key, data); parts.push(data);
+        // An answer from before a save must not refill the cache the save just cleared.
         if (request !== requestRevision.current) return;
+        chunks.current.set(key, data); parts.push(data);
       }
       if (request === requestRevision.current) setMatrix(mergeSeasonMatrices(parts));
     } catch (err) { if (request === requestRevision.current) setError(getApiErrorMessage(err) || '이용 현황을 불러오지 못했습니다. 기존 표는 유지됩니다.'); }
@@ -403,7 +406,7 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
       await reviewReservation(crewId, selectedCell.cell.reservationId, approve, override);
       setSelectedCell(null);
       setStatusMessage(approve ? `${subject}을 ${override ? '정원 초과로 ' : ''}승인했습니다.` : `${subject}을 반려했습니다.`);
-      await loadMatrix();
+      await refreshMatrix.current();
     };
     setCellBusy(true);
     try {
@@ -442,7 +445,7 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
           ? '대기 예약을 직접 승인했습니다 (상대 크루 미사용 보장석 활용).'
           : '대기 예약을 직접 승인했습니다.'
       );
-      await loadMatrix();
+      await refreshMatrix.current();
     } catch (err) {
       if (getApiErrorStatus(err) === 409 && getSeasonHouseErrorCode(err) === 'CAPACITY_OVERRIDE_REQUIRED') {
         if (window.confirm(CAPACITY_OVERRIDE_CONFIRM)) {
@@ -450,7 +453,7 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
             await approveWaitlistByCrew(crewId, selectedCell.cell.reservationId, true);
             setSelectedCell(null);
             setStatusMessage('대기 예약을 정원 초과로 직접 승인했습니다.');
-            await loadMatrix();
+            await refreshMatrix.current();
           } catch (retryErr) {
             setError(getApiErrorMessage(retryErr) || '대기 예약 승인에 실패했습니다.');
           }
@@ -465,9 +468,10 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
 
 
   // Closing the dialog does not cancel a save, so its failure is still reported, with the member's name.
+  const addLateFailure = (member: MemberMatrixRow, message: string) => setLateFailures(current => [...current, `${member.name}님: ${message}`]);
   const showMemberError = (revision: number, member: MemberMatrixRow, err: unknown, fallback: string) => {
     const message = getApiErrorMessage(err) || fallback;
-    setError(memberRevision.current === revision ? message : `${member.name}님: ${message}`);
+    if (memberRevision.current === revision) setError(message); else addLateFailure(member, message);
   };
 
   const handleSavePassCharge = async () => {
@@ -671,6 +675,12 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
         {error && (
           <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700">
             {error} <button onClick={() => void loadMatrix(false)}>실패 구간 재시도</button>
+          </div>
+        )}
+        {lateFailures.length > 0 && (
+          <div role="alert" className="flex items-start justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700">
+            <ul className="space-y-1">{lateFailures.map((failure, index) => <li key={index}>{failure}</li>)}</ul>
+            <button type="button" onClick={() => setLateFailures([])} className="shrink-0 underline cursor-pointer">확인</button>
           </div>
         )}
         {statusMessage && (
@@ -1185,13 +1195,13 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
           suggestedFeeKrw={selectedCell.kind === 'GUEST' ? matrix?.policy.guestPerNightFeeKrw ?? undefined : undefined}
           canManage={selectedCell.kind !== 'PARTNER'}
           cancelMode={selectedCell.day.pastCutoff ? 'override' : 'cancel'}
-          onSaved={() => { setStatusMessage('관리 정보를 저장했습니다.'); void loadMatrix(); }}
+          onSaved={() => { setStatusMessage('관리 정보를 저장했습니다.'); void refreshMatrix.current(); }}
           onCancel={async reason => {
             if (selectedCell.day.pastCutoff) await managerCancelOverride(crewId, selectedCell.cell.reservationId, reason);
             else await deleteReservation(crewId, selectedCell.cell.reservationId);
             setSelectedCell(null);
             setStatusMessage(selectedCell.day.pastCutoff ? '운영진 예외 취소를 완료했습니다 (감사 로그 기록).' : '예약을 취소했습니다.');
-            await loadMatrix();
+            await refreshMatrix.current();
           }}
           onClose={() => setSelectedCell(null)}
         >
@@ -1324,7 +1334,7 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
                           )}
                           <span className="text-zinc-500">{note.authorName}</span>
                         </div>
-                        <ManagerNoteEditor crewId={crewId} membershipId={selectedMember.membershipId} note={note} onSaved={saved => { setMemberNotes(current => current.map(item => item.id === saved.id ? saved : item)); setStatusMessage('운영진 비공개 메모를 수정했습니다.'); void loadMatrix(); }} />
+                        <ManagerNoteEditor crewId={crewId} membershipId={selectedMember.membershipId} note={note} onFailedAfterClose={message => addLateFailure(selectedMember, message)} onSaved={saved => { setMemberNotes(current => current.map(item => item.id === saved.id ? saved : item)); setStatusMessage('운영진 비공개 메모를 수정했습니다.'); void refreshMatrix.current(); }} />
                       </div>
                       <button type="button" disabled={memberBusy} onClick={() => void handleDeletePrivateNote(note.id)} className="shrink-0 text-zinc-500 hover:text-rose-600 cursor-pointer" aria-label="메모 삭제">
                         삭제

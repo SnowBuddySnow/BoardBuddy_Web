@@ -112,12 +112,12 @@ export const viewAfterSessionExpiry = (view: View): View => publicEntryViews.has
 /**
  * What an open screen does when another tab signs in, switches account or signs out.
  * - keep: guest forms, receipts and documents do not use the account, so nothing typed is lost.
+ *   An event opened from a guest invitation is not one of them: it shows the member's chat and consents.
  * - reload: an invitation stays open and continues with the account now in the browser.
  * - restart: member screens and sign-in start again from the beginning.
  */
-export const onAccountChange = (view: View, guestEventApplication: boolean): 'keep' | 'reload' | 'restart' => {
+export const onAccountChange = (view: View): 'keep' | 'reload' | 'restart' => {
   if (view === 'crew_invite' || view === 'season_house_invite') return 'reload';
-  if (view === 'event_detail') return guestEventApplication ? 'keep' : 'restart';
   return view !== 'login' && publicEntryViews.has(view) ? 'keep' : 'restart';
 };
 const signupViews = new Set<View>(['user_info', 'profile_type_confirmation', 'student_verification']);

@@ -1,23 +1,28 @@
 import MemoHistory from './MemoHistory';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CONCURRENT_EDIT_MESSAGE, getApiErrorMessage, getApiErrorStatus } from '@boardbuddy/shared/lib/apiError';
 import { updateMemberManagerNote, type ManagerNoteView } from '@boardbuddy/shared/services/seasonHouseMatrix';
 
-export default function ManagerNoteEditor({ crewId, membershipId, note, onSaved }: { crewId: number; membershipId: number; note: ManagerNoteView; onSaved: (note: ManagerNoteView) => void }) {
+export default function ManagerNoteEditor({ crewId, membershipId, note, onSaved, onFailedAfterClose }: { crewId: number; membershipId: number; note: ManagerNoteView; onSaved: (note: ManagerNoteView) => void; onFailedAfterClose?: (message: string) => void }) {
   const [editing, setEditing] = useState(false);
   const [content, setContent] = useState(note.content);
   const [expectedContent, setExpectedContent] = useState(note.content);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const lock = useRef(false);
+  const mounted = useRef(false);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const save = async () => {
     if (lock.current || !content.trim() || content.trim().length > 1000) return;
     lock.current = true; setBusy(true); setError('');
     try {
       const result = await updateMemberManagerNote(crewId, membershipId, note.id, { content: content.trim(), expectedContent });
       onSaved(result); setEditing(false);
-    } catch (failure) { setError(getApiErrorMessage(failure)
-      || (getApiErrorStatus(failure) === 409 ? CONCURRENT_EDIT_MESSAGE : '메모를 수정하지 못했어요. 잠시 후 다시 시도해 주세요.')); }
+    } catch (failure) {
+      const message = getApiErrorMessage(failure)
+        || (getApiErrorStatus(failure) === 409 ? CONCURRENT_EDIT_MESSAGE : '메모를 수정하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      if (mounted.current) setError(message); else onFailedAfterClose?.(message);
+    }
     finally { lock.current = false; setBusy(false); }
   };
   return <div className="min-w-0 space-y-2">

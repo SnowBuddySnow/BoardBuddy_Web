@@ -22,19 +22,18 @@ describe('another tab changes the account', () => {
     it('keeps guest forms, receipts and documents open', () => {
         for (const view of ['guest_access', 'guest_reservation', 'public_events', 'public_event', 'non_member_lookup',
             'privacy_policy', 'terms_of_service'] as const) {
-            expect(onAccountChange(view, false), view).toBe('keep');
+            expect(onAccountChange(view), view).toBe('keep');
         }
-        expect(onAccountChange('event_detail', true)).toBe('keep');
     });
     it('continues an invitation with the new account', () => {
-        expect(onAccountChange('crew_invite', false)).toBe('reload');
-        expect(onAccountChange('season_house_invite', false)).toBe('reload');
+        expect(onAccountChange('crew_invite')).toBe('reload');
+        expect(onAccountChange('season_house_invite')).toBe('reload');
     });
-    it('restarts member screens and sign-in, even after an earlier guest application', () => {
+    it('restarts member screens and sign-in, and an event even when opened as a guest', () => {
         for (const view of ['login', 'home', 'reservation', 'user_info', 'organizer_invite'] as const) {
-            expect(onAccountChange(view, true), view).toBe('restart');
+            expect(onAccountChange(view), view).toBe('restart');
         }
-        expect(onAccountChange('event_detail', false)).toBe('restart');
+        expect(onAccountChange('event_detail')).toBe('restart');
     });
 });
 

@@ -134,7 +134,6 @@ function SessionApp({ entry, restart }: { entry: SessionEntry; restart: (entry: 
   const openStay = (view: View, date?: string) => { if (date) setSelectedStayDate(date); setCurrentView(view); };
 
   const [currentView, setCurrentView] = useState<View>(() => entry.view ?? getInitialView());
-  const [isGuestEventApplication, setIsGuestEventApplication] = useState(false);
   useEffect(() => {
     // Guest OTP proofs and drafts are independent of account sessions in other tabs.
     const expired = () => {
@@ -142,7 +141,7 @@ function SessionApp({ entry, restart }: { entry: SessionEntry; restart: (entry: 
     };
     const checkOwner = () => {
       if (!accountChangedElsewhere()) return;
-      const action = onAccountChange(currentView, isGuestEventApplication);
+      const action = onAccountChange(currentView);
       if (action === 'keep') return;
       // The current document cannot use the replacement account's credentials. Discard
       // its route and pending callbacks before reading a new account from browser storage.
@@ -161,7 +160,7 @@ function SessionApp({ entry, restart }: { entry: SessionEntry; restart: (entry: 
       window.removeEventListener('pageshow', checkOwner);
       document.removeEventListener('visibilitychange', checkOwner);
     };
-  }, [currentView, isGuestEventApplication, restart]);
+  }, [currentView, restart]);
   useDocumentTitle(currentView);
   const [crewInviteRevision, setCrewInviteRevision] = useState(0);
   const [seasonHouseInviteRevision, setSeasonHouseInviteRevision] = useState(0);
@@ -188,6 +187,7 @@ function SessionApp({ entry, restart }: { entry: SessionEntry; restart: (entry: 
   });
   const [guestInviteToken, setGuestInviteToken] = useState<string | null>(null);
   const [pendingGuestCode, setPendingGuestCode] = useState<string | null>(() => readGuestInvitationEntryFromUrl());
+  const [isGuestEventApplication, setIsGuestEventApplication] = useState(false);
   const [selectedGroupId, setSelectedGroupId] = useState<number | null>(() => readNavigation().groupId);
   const [organizerInviteToken, setOrganizerInviteToken] = useState(
     () => entry.organizerInviteToken || new URLSearchParams(window.location.search).get('organizerInvite') || '',
