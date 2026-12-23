@@ -46,7 +46,8 @@ export function Signup({ pendingRefresh, cancel }: { pendingRefresh: string | nu
     const action = useAction();
     const key = school?.id + ':' + email.trim().toLowerCase();
     const identity = phone.replace(/\D/g, '').replace(/^82/, '0').replace(/^(\d{3})(\d{4})(\d{4})$/, '$1-$2-$3');
-    const phoneOk = /^010-\d{4}-\d{4}$/.test(identity) || (policy.data?.phone070Enabled && /^070-\d{4}-\d{4}$/.test(identity));
+    // The server permits linking an existing 070 member even while new 070 signup is paused.
+    const phoneOk = /^0[17]0-\d{4}-\d{4}$/.test(identity);
     const allowed = !!refresh || (!policy.error && (student ? policy.data?.studentEnabled : policy.data?.regularEnabled));
     const needsSchoolProof = !refresh && student && !!school?.emailDomains.length && !!email.trim();
     const canFinish = allowed && (!student || (school && number.trim() && name.trim()))
@@ -91,6 +92,8 @@ export function Signup({ pendingRefresh, cancel }: { pendingRefresh: string | nu
             <Field label="휴대전화 번호" keyboardType="phone-pad" value={phone} editable={!action.busy}
                 onChangeText={value => { setPhone(value); setCode(''); setChallenge(''); }} />
             <Muted>본인 번호를 사용해 주세요. 이미 가입한 번호를 인증하면 기존 계정에 연결돼요.</Muted>
+            {identity.startsWith('070') && policy.data?.phone070Enabled === false ?
+                <Muted>지금은 070 번호로 기존 계정에만 연결할 수 있어요.</Muted> : null}
             <SecondaryButton label={challenge ? '인증번호 다시 받기' : '문자 인증번호 받기'}
                 disabled={action.busy || !phoneOk} onPress={() => void action.run(async () => {
                     setCode('');

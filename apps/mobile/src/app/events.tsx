@@ -99,8 +99,9 @@ function Questions({ event, state, reload, action }: { event: Event; state: Part
     reload: () => Promise<void>; action: ReturnType<typeof useAction> }) {
     const [answers, setAnswers] = useState(() => restoreAnswers(state));
     const copy = getConsentPendingCopy(event.joinPolicy);
-    const { error, responses } = prepareAnswers(state, answers);
+    const { error, responses, draftBlocked } = prepareAnswers(state, answers);
     function save(draft: boolean) {
+        if (draftBlocked || (!draft && error)) return;
         void action.run(async () => {
             await sendAnswers(event.id, responses, draft);
             if (draft) Alert.alert('임시 저장했어요.');
@@ -121,7 +122,7 @@ function Questions({ event, state, reload, action }: { event: Event; state: Part
                 onChangeText={responseText => setAnswers({ ...answers, [item.id]: { responseText } })} /> : null}
         </Card>)}
         {error ? <Muted>{error}</Muted> : null}
-        <SecondaryButton label="임시 저장" disabled={action.busy} onPress={() => save(true)} />
+        <SecondaryButton label="임시 저장" disabled={action.busy || draftBlocked} onPress={() => save(true)} />
         <PrimaryButton label={copy.submitLabel} disabled={action.busy || !!error} onPress={() => save(false)} />
     </>;
 }

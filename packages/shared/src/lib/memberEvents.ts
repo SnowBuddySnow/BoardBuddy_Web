@@ -1,5 +1,5 @@
 import type { ConsentResponseInput, Event, ParticipantConsentState } from '../types/api';
-import { getConsentResponseError, usesTextResponse, type ConsentDraft } from './consentResponse';
+import { getConsentResponseError, getSensitiveConsentError, usesTextResponse, type ConsentDraft } from './consentResponse';
 import { getEventRegistrationLabel, getEventRegistrationState } from './eventDateTime';
 
 export function attending(event: Event) {
@@ -26,6 +26,9 @@ export function restoreAnswers(state: ParticipantConsentState): Answers {
 }
 
 export function prepareAnswers(state: ParticipantConsentState, answers: Answers) {
+    // A draft may omit required fields, but must never transmit a sensitive answer without consent.
+    const privacyError = getSensitiveConsentError(state.items, answers);
+    if (privacyError) return { responses: [], error: privacyError, draftBlocked: true };
     const responses: ConsentResponseInput[] = [];
     let error: string | null = null;
     for (const item of state.items) {
@@ -35,5 +38,5 @@ export function prepareAnswers(state: ParticipantConsentState, answers: Answers)
             agreed: item.responseType === 'CHECKBOX' ? answer?.agreed ?? false : null,
             responseText: usesTextResponse(item.responseType) ? answer?.responseText?.trim() || null : null });
     }
-    return { responses, error };
+    return { responses, error, draftBlocked: false };
 }

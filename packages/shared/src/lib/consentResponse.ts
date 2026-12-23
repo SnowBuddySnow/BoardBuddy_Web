@@ -1,4 +1,4 @@
-import type { ConsentItemInput, ConsentResponseType } from '../types/api';
+import type { ConsentCategory, ConsentItemInput, ConsentResponseType } from '../types/api';
 
 export interface ConsentDraft {
     agreed?: boolean;
@@ -83,4 +83,19 @@ export const getConsentResponseError = (item: ConsentFieldItem, draft?: ConsentD
         default:
             return null;
     }
+};
+
+/** Health and dietary answers: kept only with the separate sensitive-information consent, never mandatory. */
+export const isSensitiveAnswerCategory = (category: ConsentCategory) =>
+    category === 'MEDICATION_INFORMATION' || category === 'DIETARY_ACCESSIBILITY';
+
+/** The server refuses these answers without the consent, so the form says why before sending them. */
+export const getSensitiveConsentError = (
+    items: Array<{ id: number; category: ConsentCategory; responseType: ConsentResponseType }>,
+    drafts: Record<number, ConsentDraft | undefined>,
+): string | null => {
+    const answered = items.some(item => isSensitiveAnswerCategory(item.category) && Boolean(drafts[item.id]?.responseText?.trim()));
+    const agreed = items.some(item => item.category === 'SENSITIVE_INFORMATION' && item.responseType === 'CHECKBOX'
+        && drafts[item.id]?.agreed === true);
+    return answered && !agreed ? '건강·식이·접근성 정보를 작성하려면 별도의 민감정보 수집·이용 동의가 필요합니다.' : null;
 };

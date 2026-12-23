@@ -26,6 +26,20 @@ describe('member events', () => {
             { consentItemId: 2, documentVersion: 2, contentHash: 'current', agreed: null, responseText: 'mail@example.org' },
         ]);
     });
+    it.each(['MEDICATION_INFORMATION', 'DIETARY_ACCESSIBILITY'] as const)(
+        'keeps %s out of requests and drafts without separate current consent', category => {
+            const form: ParticipantConsentState = { ...state, items: [
+                { ...item, id: 1, category: 'SENSITIVE_INFORMATION', required: false },
+                { ...item, id: 2, category, responseType: 'TEXT', required: false },
+            ] };
+            const answers = { 2: { responseText: 'example' } };
+            expect(prepareAnswers(form, answers)).toMatchObject({ responses: [], draftBlocked: true });
+            expect(prepareAnswers(form, { ...answers, 1: { agreed: false } }).error).toContain('민감정보');
+            const ok = prepareAnswers(form, { ...answers, 1: { agreed: true } });
+            expect(ok.draftBlocked).toBe(false);
+            expect(ok.responses[1].responseText).toBe('example');
+            expect(prepareAnswers(form, {}).draftBlocked).toBe(false);
+        });
     it('distinguishes invitations, pending approval and cancellations', () => {
         const event = { currentUserStatus: 'PENDING', status: 'OPEN' } as Event;
         expect(attending(event)).toBe(true);
