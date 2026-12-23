@@ -27,6 +27,7 @@ export default function SeasonGuestReservation({ token, onBack }: { token: strin
     const [phone, setPhone] = useState('');
     const [code, setCode] = useState('');
     const [privacy, setPrivacy] = useState(false);
+    const [provision, setProvision] = useState(false);
     const [challenge, setChallenge] = useState<{ challengeId: string; phone: string; retryAt: number } | null>(null);
     const [verified, setVerified] = useState<GuestVerification | null>(null);
     const [resendIn, setResendIn] = useState(0);
@@ -89,8 +90,8 @@ export default function SeasonGuestReservation({ token, onBack }: { token: strin
         setCode(''); setNotice('인증번호를 보냈어요. 문자로 받은 번호를 입력해 주세요.');
     });
     const confirm = () => perform(async () => {
-        if (!token || !challenge || challenge.phone !== phone || !privacy) return;
-        const proof = await confirmSeasonGuestPhone(token, challenge.challengeId, code, name.trim(), privacy);
+        if (!token || !challenge || challenge.phone !== phone || !privacy || !provision) return;
+        const proof = await confirmSeasonGuestPhone(token, challenge.challengeId, code, name.trim(), privacy, provision);
         setVerified(proof); setExpired(false); setSelected([]); setConsentKey('');
         setReceipts(await getSeasonGuestReservations(proof.bookingToken));
     });
@@ -132,8 +133,10 @@ export default function SeasonGuestReservation({ token, onBack }: { token: strin
                 <label className="block text-sm font-bold">휴대전화번호<input className={inputClass} type="tel" autoComplete="tel-national" value={phone} maxLength={20} required disabled={busy} onChange={e => { setPhone(e.target.value); setChallenge(null); setCode(''); }} /></label>
                 <button type="button" className="reservation-secondary min-h-12 w-full" disabled={busy || !privacy || resendIn > 0 || !/^(?:0|\+82)[0-9 ()-]{9,18}$/.test(phone)} onClick={() => void send()}>{resendIn > 0 ? `${resendIn}초 후 다시 받기` : challenge ? '인증번호 다시 받기' : '인증번호 받기'}</button>
                 {challenge && <label className="block text-sm font-bold">인증번호<input className={inputClass} inputMode="numeric" autoComplete="one-time-code" value={code} maxLength={6} required disabled={busy} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} /></label>}
-                <label className="flex min-h-12 items-start gap-3 text-sm leading-6"><input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={privacy} disabled={busy} onChange={e => setPrivacy(e.target.checked)} /><span>게스트 예약을 위해 이름·휴대전화번호를 수집하고 시즌방 운영진에게 제공하는 데 동의합니다. 마지막 숙박일(숙박이 없으면 등록일)부터 2년 후 파기합니다. (필수) <a href="/?view=privacy_policy" target="_blank" rel="noreferrer" className="underline">개인정보 처리방침</a></span></label>
-                <button className="reservation-primary min-h-12 w-full" disabled={busy || !name.trim() || !challenge || code.length !== 6 || !privacy} type="submit">{busy ? '인증 중…' : '본인 인증하고 날짜 선택'}</button>
+                <label className="flex min-h-12 items-start gap-3 text-sm leading-6"><input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={privacy} disabled={busy} onChange={e => setPrivacy(e.target.checked)} /><span>개인정보 수집·이용에 동의합니다. (필수)<span className="block text-xs leading-5 text-slate-600">목적: 게스트 본인 확인, 시즌방 예약·정산 · 항목: 이름, 휴대전화번호 · 기간: 마지막 숙박일(숙박이 없으면 등록일)부터 2년</span></span></label>
+                <label className="flex min-h-12 items-start gap-3 text-sm leading-6"><input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={provision} disabled={busy} onChange={e => setProvision(e.target.checked)} /><span>시즌방 이용 크루에 개인정보를 제공하는 데 동의합니다. (필수)<span className="block text-xs leading-5 text-slate-600">{preview.crewName ?? '초대한 크루'} 운영진: 이름, 휴대전화번호, 예약·입금 기록 · 같은 시즌방 달력을 보는 크루원({[preview.crewName ?? '초대한 크루', ...(preview.partnerCrewNames ?? [])].join(', ')}): 이름, 숙박일 · 목적: 숙박 명단 확인, 이용 안내, 정산 · 기간: 마지막 숙박일(숙박이 없으면 등록일)부터 2년</span></span></label>
+                <p className="text-xs leading-5 text-slate-600">동의를 거부할 수 있지만, 두 항목에 동의하지 않으면 게스트 예약을 할 수 없어요. <a href="/?view=privacy_policy" target="_blank" rel="noreferrer" className="underline">개인정보 처리방침</a></p>
+                <button className="reservation-primary min-h-12 w-full" disabled={busy || !name.trim() || !challenge || code.length !== 6 || !privacy || !provision} type="submit">{busy ? '인증 중…' : '본인 인증하고 날짜 선택'}</button>
             </form>}
             {verified && !expired && <>
                 <section className="reservation-panel space-y-3">

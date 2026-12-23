@@ -280,3 +280,34 @@ test('missing webhook is a separate visible notification failure', async () => {
   await run({ ...f, env: {}, core: { setFailed: (v) => failures.push(v) } });
   assert.match(failures[0], /DISCORD_CI_WEBHOOK_URL/);
 });
+
+test('Mobile CI routes trusted runs to the CI forum with Mobile titles', async () => {
+  const { readFileSync } = require('node:fs');
+  const { join } = require('node:path');
+  const workflow = name => readFileSync(join(__dirname, '../workflows', name), 'utf8');
+  const mobile = workflow('mobile.yml').match(/^name: (.*)$/m)[1];
+  assert.ok(workflow('discord-alerts.yml').match(/^    workflows: .*$/m)[0].includes(JSON.stringify(mobile)));
+  for (const event of ['push', 'pull_request']) {
+    const f = fixture('BoardBuddy_Web', 'failure', [{ name: 'Mobile Verify & Bundle', conclusion: 'failure' }]);
+    Object.assign(f.context.payload.workflow_run, { name: mobile, event });
+    const alert = await selectAlert(f.github, f.context);
+    assert.equal(alert.category, 'CI');
+    assert.match(makePayload(alert).thread_name, /^\[CI FAIL\] Mobile · /);
+    f.context.payload.workflow_run.head_repository = { full_name: 'other/fork' };
+    assert.equal(await selectAlert(f.github, f.context), null);
+  }
+  const clean = fixture('BoardBuddy_Web', 'success');
+  clean.context.payload.workflow_run.name = mobile;
+  assert.equal(await selectAlert(clean.github, clean.context), null);
+});
+
+test('an Actions outage still reports known failures without disclosing error text', async () => {
+  const f = fixture('BoardBuddy_Web');
+  f.github.paginate = async () => { throw new Error('private API error'); };
+  const alert = await selectAlert(f.github, f.context);
+  assert.equal(alert.category, 'CI');
+  assert.equal(alert.findings.unavailable, true);
+  assert.doesNotMatch(JSON.stringify(makePayload(alert)), /private/);
+  f.context.payload.workflow_run.conclusion = 'success';
+  await assert.rejects(selectAlert(f.github, f.context), /inspect workflow jobs/);
+});

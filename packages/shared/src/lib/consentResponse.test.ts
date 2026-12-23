@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getConsentResponseError, isConsentItemComplete, usesTextResponse } from './consentResponse';
+import { getConsentResponseError, isConsentItemComplete, usesTextResponse, getSensitiveConsentError } from './consentResponse';
 import type { ConsentResponseType } from '../types/api';
 
 const item = (responseType: ConsentResponseType, required = true) => ({
@@ -51,5 +51,19 @@ describe('event consent scenario validation', () => {
     it('rejects text over the server limit before submitting the entire consent sheet', () => {
         expect(getConsentResponseError(item('TEXTAREA'), { responseText: 'x'.repeat(5000) })).toBeNull();
         expect(getConsentResponseError(item('TEXTAREA'), { responseText: 'x'.repeat(5001) })).not.toBeNull();
+    });
+});
+
+describe('getSensitiveConsentError', () => {
+    const items = [
+        { id: 1, category: 'MEDICATION_INFORMATION' as const, responseType: 'TEXTAREA' as const },
+        { id: 2, category: 'SENSITIVE_INFORMATION' as const, responseType: 'CHECKBOX' as const },
+        { id: 3, category: 'OTHER' as const, responseType: 'TEXT' as const },
+    ];
+    it('asks for the separate consent only when a health answer is given', () => {
+        expect(getSensitiveConsentError(items, { 1: { responseText: ' ' }, 3: { responseText: '답변' } })).toBeNull();
+        expect(getSensitiveConsentError(items, { 1: { responseText: '천식 약' } })).toContain('민감정보');
+        expect(getSensitiveConsentError(items, { 1: { responseText: '천식 약' }, 2: { agreed: true } })).toBeNull();
+        expect(getSensitiveConsentError(items.slice(0, 1), { 1: { responseText: '천식 약' } })).toContain('민감정보');
     });
 });

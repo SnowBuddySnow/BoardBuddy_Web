@@ -1,8 +1,5 @@
-import { cachedPhoneSharing, cachePhoneSharing } from '../lib/phoneSharing';
 import { useApplicationAdmission } from '../hooks/useApplicationAdmission';
 import ApplicationQueueNotice from '../components/ApplicationQueueNotice';
-import { overlayMotion, dialogMotion } from '../lib/motion';
-import { m, AnimatePresence } from 'motion/react';
 import { EventFamilyLinks } from '../components/event/EventFamilyLinks';
 import { GuestInviteShareCard } from '../components/guest/GuestInviteShareCard';
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -49,51 +46,25 @@ import AddToCalendar from '../components/AddToCalendar';
 import { eventEntry } from '../lib/calendarReminder';
 import {
     getConsentResponseError,
+    getSensitiveConsentError,
     isConsentItemComplete,
     usesTextResponse,
     type ConsentDraft,
 } from '@boardbuddy/shared/lib/consentResponse';
 
 interface EventDetailProps {
+    onFindCrew?: () => void;
     onOpenEvent?: (id: number) => void;
     eventId: number;
     onBack: () => void;
     isGuestApplication?: boolean;
 }
 
-export default function EventDetail({ eventId, onBack, isGuestApplication = false, onOpenEvent }: EventDetailProps) {
+export default function EventDetail({ eventId, onBack, isGuestApplication = false, onOpenEvent, onFindCrew }: EventDetailProps) {
     const [event, setEvent] = useState<Event | null>(null);
     const [loading, setLoading] = useState(true);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [actionLoading, setActionLoading] = useState(false);
-    const [showPhoneConsentModal, setShowPhoneConsentModal] = useState(false);
-    const phoneConsentDialogRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        if (!showPhoneConsentModal) return;
-        const previousFocus = document.activeElement as HTMLElement | null;
-        const dialog = phoneConsentDialogRef.current;
-        dialog?.focus();
-        const handleKeyDown = (keyEvent: KeyboardEvent) => {
-            if (keyEvent.key === 'Escape') {
-                keyEvent.preventDefault(); setShowPhoneConsentModal(false); return;
-            }
-            if (keyEvent.key !== 'Tab') return;
-            const controls = Array.from(dialog?.querySelectorAll<HTMLElement>('button:not(:disabled)') || []);
-            const first = controls[0]; const last = controls[controls.length - 1];
-            const outside = !dialog?.contains(document.activeElement) || document.activeElement === dialog;
-            if (keyEvent.shiftKey && (outside || document.activeElement === first)) {
-                keyEvent.preventDefault(); last?.focus();
-            } else if (!keyEvent.shiftKey && (outside || document.activeElement === last)) {
-                keyEvent.preventDefault(); first?.focus();
-            }
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => {
-            window.removeEventListener('keydown', handleKeyDown);
-            if (previousFocus?.isConnected) previousFocus.focus();
-        };
-    }, [showPhoneConsentModal]);
     const [chatAccess, setChatAccess] = useState<EventChatAccess | null>(null);
     const [consentState, setConsentState] = useState<ParticipantConsentState | null>(null);
     const [consentAnswers, setConsentAnswers] = useState<Record<number, ConsentDraft>>({});
@@ -257,28 +228,11 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
     const canApplyOrWait = (target: NonNullable<typeof event>) =>
         isEventRegistrationAvailable(target) || canWaitForEventOpening(target);
 
-    const handleJoinAction = async () => {
-        if (!event || joinInFlightRef.current) return;
-        if (!canApplyOrWait(event)) {
-            setCurrentTime(Date.now());
-            return;
-        }
-
-        // Check phone sharing consent preference
-        const consentPref = cachedPhoneSharing();
-        if (consentPref !== 'always') {
-            setShowPhoneConsentModal(true);
-            return;
-        }
-
-        await executeJoinAction();
-    };
-
     const admission = useApplicationAdmission();
 
-    const executeJoinAction = async () => {
+    const handleJoinAction = async () => {
         if (!event || joinInFlightRef.current) return;
-        // A dialog may have stayed open beyond an admission boundary. Never trust its old render.
+        // The screen may have stayed open beyond an admission boundary. Never trust its old render.
         if (!canApplyOrWait(event)) {
             setCurrentTime(Date.now());
             return;
@@ -312,18 +266,6 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
             joinInFlightRef.current = false;
             setActionLoading(false);
         }
-    };
-
-    const handleConfirmConsent = async (always: boolean) => {
-        setShowPhoneConsentModal(false);
-        if (!event || !canApplyOrWait(event)) {
-            setCurrentTime(Date.now());
-            return;
-        }
-        if (always) {
-            cachePhoneSharing('always');
-        }
-        await executeJoinAction();
     };
 
     const handleCancelAction = async () => {
@@ -362,15 +304,9 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
             alert(responseError);
             return;
         }
-        const hasSensitiveInformation = consentState.items.some(item => (
-            (item.category === 'MEDICATION_INFORMATION' || item.category === 'DIETARY_ACCESSIBILITY')
-            && Boolean(consentAnswers[item.id]?.responseText?.trim())
-        ));
-        const sensitiveConsentItem = consentState.items.find(item => (
-            item.category === 'SENSITIVE_INFORMATION' && item.responseType === 'CHECKBOX'
-        ));
-        if (hasSensitiveInformation && (!sensitiveConsentItem || consentAnswers[sensitiveConsentItem.id]?.agreed !== true)) {
-            alert('건강·식이·접근성 정보를 작성하려면 별도의 민감정보 수집·이용 동의가 필요합니다.');
+        const sensitiveError = getSensitiveConsentError(consentState.items, consentAnswers);
+        if (sensitiveError) {
+            alert(sensitiveError);
             return;
         }
 
@@ -915,6 +851,11 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                             신청 취소하기
                         </Button>
                     </div>
+                ) : event.kusbfAssociated && onFindCrew && !isGuestApplication &&
+                    (registrationState === 'AVAILABLE' || registrationState === 'NOT_OPEN') ? (
+                    <Button onClick={onFindCrew} className="w-full h-12 rounded-full bg-[#162660] font-bold text-white">
+                        소속 크루 찾고 신청하기
+                    </Button>
                 ) : registrationState === 'NOT_OPEN' && canWaitForEventOpening(event, currentTime) ? (
                     <Button
                         variant="primary"
@@ -941,48 +882,6 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                     </Button>
                 )}
             </div>
-
-            {/* Phone Sharing Consent Modal */}
-            <AnimatePresence>{showPhoneConsentModal && (
-                <m.div {...overlayMotion} className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                    <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowPhoneConsentModal(false)} />
-                    <m.div {...dialogMotion} ref={phoneConsentDialogRef} role="dialog" aria-modal="true" aria-labelledby="phone-sharing-consent-title" aria-describedby="phone-sharing-consent-description" tabIndex={-1} className="bg-white dark:bg-zinc-900 rounded-2xl w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto p-6 shadow-xl relative z-10" onClick={e => e.stopPropagation()}>
-                        <h3 id="phone-sharing-consent-title" className="text-lg font-bold text-zinc-900 dark:text-zinc-100 mb-3 text-center">
-                            전화번호 제공 동의
-                        </h3>
-                        <p id="phone-sharing-consent-description" className="text-sm text-zinc-600 dark:text-zinc-400 mb-6 text-center leading-relaxed">
-                            예약 확인, 안내 및 안전 연락 등 원활한 이벤트 운영을 위해 호스트에게 본인의 전화번호를 제공하시겠습니까?
-                            <br />
-                            <span className="text-xs text-zinc-500 dark:text-zinc-500 block mt-2.5 leading-normal">
-                                * '항상 동의' 선택 시 마이페이지 계정 관리에서 설정을 변경하기 전까지 더 이상 동의 여부를 묻지 않습니다.
-                            </span>
-                        </p>
-                        <div className="flex flex-col gap-2">
-                            <Button
-                                onClick={() => handleConfirmConsent(true)}
-                                disabled={actionLoading || registrationState !== 'AVAILABLE'}
-                                className="w-full h-11 text-sm font-bold bg-[#162660] text-white rounded-xl"
-                            >
-                                항상 동의하고 진행
-                            </Button>
-                            <Button
-                                variant="outline"
-                                onClick={() => handleConfirmConsent(false)}
-                                disabled={actionLoading || registrationState !== 'AVAILABLE'}
-                                className="w-full h-11 text-sm font-bold rounded-xl"
-                            >
-                                이번만 동의하고 진행
-                            </Button>
-                            <button
-                                onClick={() => setShowPhoneConsentModal(false)}
-                                className="w-full h-10 text-xs text-zinc-500 hover:text-zinc-600 font-semibold"
-                            >
-                                취소
-                            </button>
-                        </div>
-                    </m.div>
-                </m.div>
-            )}</AnimatePresence>
         </div>
     );
 }

@@ -1,6 +1,7 @@
 import apiClient from '@boardbuddy/shared/lib/axios';
 import { ApiResponse, UserDetail } from '@boardbuddy/shared/types/api';
 import { fetchCurrentUser } from '@boardbuddy/shared/services/member';
+import { LEGAL_DOCUMENT_VERSION } from '../content/legalDocuments';
 import { updatePhoneSharing as saveSharedPhoneSharing } from '@boardbuddy/shared/services/stayBooking';
 import { getDevUser, isDevMode } from './devMocks';
 
@@ -31,7 +32,7 @@ export const confirmProfileType = async (request: {
 /** 항상 동의 (true) or ask each time I book (false). Returns what the server kept. */
 export const updatePhoneSharing = async (always: boolean): Promise<boolean> => {
     if (isDevMode()) return always;
-    return saveSharedPhoneSharing(always);
+    return saveSharedPhoneSharing(always, LEGAL_DOCUMENT_VERSION);
 };
 
 export const deleteAccount = async (): Promise<void> => {

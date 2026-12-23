@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     LEGAL_CONTACT_EMAIL,
+    LEGAL_DOCUMENT_VERSION,
     LEGAL_EFFECTIVE_DATE,
     PRIVACY_CONSENT,
     PRIVACY_POLICY,
@@ -18,6 +19,8 @@ describe('finalized legal documents', () => {
 
     it('contains zero unresolved placeholders across all legal documents', () => {
         expect(LEGAL_EFFECTIVE_DATE).toBe('2026년 12월 9일');
+        const [year, month, day] = LEGAL_DOCUMENT_VERSION.split('-').map(Number);
+        expect(`${year}년 ${month}월 ${day}일`).toBe(LEGAL_EFFECTIVE_DATE);
         expect(LEGAL_CONTACT_EMAIL).toBe('privacy@boardbuddy.kr');
         for (const doc of allDocs) {
             expect(doc.content).not.toContain('확인 필요');

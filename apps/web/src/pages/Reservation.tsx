@@ -4,6 +4,7 @@ import { PRE_OPEN_WAIT_MS } from '@boardbuddy/shared/lib/eventDateTime';
 import { kstToDate } from '../lib/calendarReminder';
 import ApplicationQueueNotice from '../components/ApplicationQueueNotice';
 import { parseStayDate, validStayKey, stayKey } from '@boardbuddy/shared/lib/stayDate';
+import { phoneSharingNotice, type PhoneSharingChoice } from '@boardbuddy/shared/lib/phoneSharingNotice';
 import { cachedPhoneSharing, savePhoneSharing, syncPhoneSharing } from '../lib/phoneSharing';
 import '../components/reservation/crew-calendar.css';
 import { overlayMotion, dialogMotion } from '../lib/motion';
@@ -352,7 +353,8 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
             }
         }
 
-        await executeSubmitReservation(!isGuest);
+        // 항상 동의 already covers this stay on the server; 이번만 동의 is sent only when it was chosen.
+        await executeSubmitReservation(false);
     };
 
     const executeSubmitReservation = async (sharePhone: boolean) => {
@@ -410,18 +412,21 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
     // Mirrors the ref so the dialog cannot be closed or answered twice while the choice is saved.
     const [consentBusy, setConsentBusy] = useState(false);
     const closeConsent = () => { if (!savingConsent.current) setShowPhoneConsentModal(false); };
-    const handleConfirmConsent = async (always: boolean) => {
+    const consentNotice = phoneSharingNotice(crew?.name);
+    const handleConfirmConsent = async (choice: PhoneSharingChoice) => {
         if (savingConsent.current || stayLock.current) return;
         savingConsent.current = true;
         setConsentBusy(true);
         try {
-            if (always) {
+            let shareOnce = choice === 'once';
+            if (choice === 'always') {
                 const saved = await savePhoneSharing('always').then(value => value === 'always', () => false);
                 // Not booked silently on a choice that was not saved: the member decides how to go on.
                 if (!saved && !window.confirm('항상 동의를 저장하지 못했어요. 이번 예약에만 동의하고 진행할까요?')) return;
+                shareOnce = !saved;
             }
             setShowPhoneConsentModal(false);
-            await executeSubmitReservation(true);
+            await executeSubmitReservation(shareOnce);
         } finally {
             savingConsent.current = false;
             setConsentBusy(false);
@@ -659,31 +664,29 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
                     <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={closeConsent} />
                     <m.div {...dialogMotion} role="dialog" aria-modal="true" aria-label="전화번호 제공 동의" className="reservation-modal w-full max-w-sm relative z-10">
                         <h3 className="text-lg font-bold text-zinc-900 dark:text-zinc-100 mb-3 text-center">
-                            전화번호 제공 동의
+                            {consentNotice.title}
                         </h3>
-                        <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-6 text-center leading-relaxed">
-                            예약 확인, 안내 및 안전 연락 등 원활한 모임 운영을 위해 시즌방 운영진에게 본인의 전화번호를 제공하시겠습니까?
-                            <br />
-                            <span className="text-xs text-zinc-500 dark:text-zinc-500 block mt-2.5 leading-normal">
-                                * '항상 동의' 선택 시 마이페이지 계정 관리에서 설정을 변경하기 전까지 더 이상 동의 여부를 묻지 않습니다.
-                            </span>
-                        </p>
+                        <dl className="mb-3 space-y-2 text-sm leading-6">
+                            {consentNotice.rows.map(row => (
+                                <div key={row.label} className="flex gap-3">
+                                    <dt className="w-16 shrink-0 text-zinc-500">{row.label}</dt>
+                                    <dd className="whitespace-pre-line text-zinc-800 dark:text-zinc-200">{row.value}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                        <p className="mb-5 text-xs leading-5 text-zinc-600 dark:text-zinc-400">{consentNotice.refusal}</p>
                         <div className="flex flex-col gap-2">
-                            <Button
-                                onClick={() => handleConfirmConsent(true)}
-                                disabled={consentBusy}
-                                className="reservation-primary w-full text-sm"
-                            >
-                                항상 동의하고 진행
-                            </Button>
-                            <Button
-                                variant="outline"
-                                onClick={() => handleConfirmConsent(false)}
-                                disabled={consentBusy}
-                                className="reservation-secondary w-full h-11 text-sm"
-                            >
-                                이번만 동의하고 진행
-                            </Button>
+                            {(['once', 'always', 'none'] as const).map(choice => (
+                                <Button
+                                    key={choice}
+                                    variant="outline"
+                                    onClick={() => handleConfirmConsent(choice)}
+                                    disabled={consentBusy}
+                                    className="reservation-secondary w-full h-11 text-sm"
+                                >
+                                    {consentNotice.labels[choice]}
+                                </Button>
+                            ))}
                             <button
                                 onClick={closeConsent}
                                 disabled={consentBusy}

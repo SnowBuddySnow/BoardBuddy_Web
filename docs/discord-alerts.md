@@ -37,7 +37,11 @@ PR without Discord credentials. Do not bypass promotion to activate alerts.
   Failed jobs also alert when the overall workflow succeeds (for example a
   non-blocking quality check); these remain FAIL posts, not routine successes.
   Backend monitoring validation, Terraform validation/plan, SSH checks and incident
-  investigation failures are included. Web browser compatibility is included.
+  investigation failures are included. Web browser compatibility and Mobile CI
+  are included. Mobile alerts use the CI forum and identify Mobile in the title.
+  If GitHub cannot list jobs for a known workflow failure, the CI forum receives
+  a failure post with an unavailable-details warning. A failed job lookup on a
+  successful run still fails the notifier visibly.
 - A failed/timed-out `Build & Deploy` job is Backend DEPLOY; a failed/timed-out
   `Deploy and Verify Vercel Staging` job is Web STG DEPLOY. A CI failure that skips
   deployment produces only CI. The job names form an interface: update the script

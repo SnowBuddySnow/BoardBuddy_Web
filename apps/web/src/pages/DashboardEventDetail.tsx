@@ -504,9 +504,12 @@ export default function DashboardEventDetail({ eventId, onBack, onEditClick, onO
                                                                     {part.consentAnswers.map(answer => (
                                                                         <li key={answer.consentItemId}>
                                                                             <span className="font-bold text-zinc-700">{answer.title}:</span>{' '}
-                                                                            {answer.responseText || (answer.agreed ? '동의함' : '미동의')}
+                                                                            {answer.responseText || (answer.masked ? '비공개' : answer.agreed === null ? '-' : answer.agreed ? '동의함' : '미동의')}
                                                                         </li>
                                                                     ))}
+                                                                    {part.consentAnswers.some(answer => answer.masked) && (
+                                                                        <li className="text-zinc-500">연락처와 건강 정보는 응답 시트에서 권한이 있는 운영진만 볼 수 있어요.</li>
+                                                                    )}
                                                                 </ul>
                                                             </details>
                                                         )}

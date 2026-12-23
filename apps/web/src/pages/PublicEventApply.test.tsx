@@ -148,6 +148,16 @@ function setInputValue(input: HTMLInputElement, value: string) {
     input.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
+it('offers signup for a members-only event and passes the event ID to login', async () => {
+    api.previewPublicEvent.mockResolvedValue({ ...samplePreview, allowNonMemberApplications: false });
+    const login = vi.fn();
+    await act(async () => root.render(<PublicEventApply eventCode={samplePreview.eventCode} onLoginClick={login}
+        onLookupClick={vi.fn()} onConvertToStudent={vi.fn()} />));
+    const button = Array.from(container.querySelectorAll('button')).find(b => b.textContent?.includes('회원가입 후 신청'))!;
+    await act(async () => button.click());
+    expect(login).toHaveBeenCalledWith(samplePreview.id);
+});
+
 it.each([['010', false], ['070', true], ['070', false]] as const)('applies with %s only when allowed (070 enabled: %s)', async (prefix, enabled) => {
     api.getSignupPolicy.mockResolvedValue({ phone070Enabled: enabled });
     api.previewPublicEvent.mockResolvedValue(samplePreview);
@@ -227,6 +237,8 @@ it.each([['010', false], ['070', true], ['070', false]] as const)('applies with 
         schoolName: '고려대학교',
         crewName: '고려대 스노우폭스',
         privacyAccepted: true,
+        privacyVersion: 2,
+        thirdPartyAccepted: true,
     }), undefined);
 
     // Step 3: Receipt & conversion CTA
@@ -268,7 +280,7 @@ async function preparePrefilledApplication(clearPrepared = false) {
     await click('인증번호 받기');
     await act(async () => setInputValue(container.querySelector('input[inputmode="numeric"]')!, '123456'));
     await click('인증번호 확인');
-    await act(async () => container.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+    for (const box of container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')) await act(async () => box.click());
     return () => click('참가 신청 완료하기');
 }
 
@@ -283,7 +295,7 @@ it('keeps a server-renewed proof when retrying after a long queue and changed co
     });
     await submit();
     expect(container.textContent).toContain('행사 동의 내용이 변경되었어요');
-    await act(async () => container.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+    for (const box of container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')) await act(async () => box.click());
     await submit();
     expect(api.submitNonMemberApplication).toHaveBeenCalledTimes(2);
     expect(api.submitNonMemberApplication).toHaveBeenLastCalledWith(samplePreview.eventCode, expect.objectContaining({ proofToken: 'prepared-proof' }), undefined);

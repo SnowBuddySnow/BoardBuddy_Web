@@ -104,7 +104,7 @@ describe('event entry points, required next steps and recovery (synthetic HTTP)'
         expect(open).toHaveBeenCalledWith(1); expect(http.post).not.toHaveBeenCalled(); expect(window.alert).not.toHaveBeenCalled();
     });
 
-    it.each(['INSTANT', 'APPROVAL_REQUIRED', 'INVITE_ONLY'])('%s catalogue-to-detail journey confirms phone then exposes required responses', async policy => {
+    it.each(['INSTANT', 'APPROVAL_REQUIRED', 'INVITE_ONLY'])('%s catalogue-to-detail journey joins once then exposes required responses', async policy => {
         event.joinPolicy = policy; if (policy === 'INVITE_ONLY') event.currentUserStatus = 'PENDING';
         function Journey() {
             const [id, setId] = useState<number | null>(null);
@@ -113,9 +113,10 @@ describe('event entry points, required next steps and recovery (synthetic HTTP)'
         http.post.mockImplementation(async () => { event.currentUserStatus = 'CONSENT_PENDING'; return result({ id: 9, status: 'CONSENT_PENDING' }); });
         await act(async () => root.render(<Journey />));
         await click(policy === 'INVITE_ONLY' ? '초대 수락' : '신청'); expect(http.post).not.toHaveBeenCalled();
-        await click(policy === 'INVITE_ONLY' ? '초대 수락하기' : '참여 신청하기'); expect(http.post).not.toHaveBeenCalled();
-        expect(container.querySelector('[role="dialog"]')?.contains(document.activeElement)).toBe(true);
-        await click('이번만 동의하고 진행'); expect(http.post).toHaveBeenCalledExactlyOnceWith('/events/1/join', undefined, { headers: undefined });
+        // Members' numbers never reach the host, so joining asks nothing about them.
+        await click(policy === 'INVITE_ONLY' ? '초대 수락하기' : '참여 신청하기');
+        expect(container.querySelector('[role="dialog"]')).toBeNull(); expect(localStorage.getItem('phone_sharing_consent_preference')).toBeNull();
+        expect(http.post).toHaveBeenCalledExactlyOnceWith('/events/1/join', undefined, { headers: undefined });
         expect(window.alert).toHaveBeenCalledWith(expect.stringContaining('동의서'));
         expect(container.textContent).toContain('참가자 응답 시트'); expect(container.textContent).toContain('TEST ONLY response');
         expect(container.textContent).toContain(policy === 'APPROVAL_REQUIRED' ? '전체 응답 제출하고 승인 요청' : '전체 응답 제출하고 참가 확정');
@@ -157,19 +158,5 @@ describe('event entry points, required next steps and recovery (synthetic HTTP)'
         expect(container.textContent).not.toContain('참여 예정인 모임이 없습니다');
         await click('다시 시도'); expect(container.querySelector('[role="alert"]')).toBeNull();
         expect(container.textContent).toContain('참여 예정인 모임이 없습니다'); expect(http.post).not.toHaveBeenCalled();
-    });
-
-    it('phone dialog contains keyboard focus, closes with Escape and restores its opener without joining', async () => {
-        await act(async () => root.render(<EventDetail eventId={1} onBack={vi.fn()} />));
-        const opener = button('참여 신청하기'); opener.focus(); await click('참여 신청하기');
-        const dialog = container.querySelector<HTMLElement>('[role="dialog"][aria-modal="true"]')!;
-        expect(dialog).not.toBeNull(); expect(dialog.contains(document.activeElement)).toBe(true);
-        await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, cancelable: true })));
-        expect(document.activeElement).toBe(button('취소'));
-        await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', cancelable: true })));
-        expect(document.activeElement).toBe(button('항상 동의하고 진행'));
-        await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })));
-        expect(container.querySelector('[role="dialog"]')).toBeNull(); expect(document.activeElement).toBe(opener);
-        expect(http.post).not.toHaveBeenCalled(); expect(localStorage.getItem('phone_sharing_consent_preference')).toBeNull();
     });
 });

@@ -128,6 +128,28 @@ API calls and display logic live in `@boardbuddy/shared` (`services/member.ts`,
 base ID. `kr.boardbuddy.app` is proposed and must be confirmed before the first store submission.
 `EAS_PROJECT_ID` links the EAS project once one is created (`eas init`).
 
+## Error tracking (GlitchTip)
+
+`src/lib/observability.ts` reports uncaught JS exceptions and root Expo Router `ErrorBoundary`
+crashes (`src/app/_layout.tsx`) to GlitchTip using a zero-extra-native-dependency Sentry Envelope
+client over HTTPS `fetch`. Avoiding `@sentry/react-native` keeps native Expo prebuild/CI lean and
+avoids adding native pod/Gradle plugins.
+
+Configure in EAS environment variables (see `.env.example`; leave empty locally to disable):
+
+- `EXPO_PUBLIC_GLITCHTIP_DSN`: HTTPS GlitchTip project DSN. Non-HTTPS DSNs are rejected at config
+  and runtime.
+- `EXPO_PUBLIC_OBSERVABILITY_ENVIRONMENT`: `staging` or `production` (required when the DSN is set).
+
+Privacy & safety invariants:
+
+- Release tag: `boardbuddy-mobile@<version>` (from native version or `app.config.ts`).
+- Zero PII: never sends `user`, `request`, headers, cookies, or request/response bodies; scrubs
+  tokens, emails, phone numbers, and URL query/fragment strings from error messages and stack
+  frames.
+- Bounded & non-blocking: deduplicates identical error fingerprints for 30s, caps volume at 20
+  events per 60s, and sends asynchronously without throwing on network errors.
+
 ## Commands
 
 Run from the repository root:

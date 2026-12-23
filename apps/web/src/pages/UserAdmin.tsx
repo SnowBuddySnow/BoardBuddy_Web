@@ -201,7 +201,9 @@ export default function UserAdmin({ onBack }: UserAdminProps) {
         setNotice('');
         setPendingConfirmation({
             title: '크루장 지정',
-            message: `${user.name || user.userCode} 사용자를 ${membership.crewName} 크루장으로 지정합니다. 기존 크루장이 있으면 크루장 지정만 이전됩니다.`,
+            message: membership.unmanaged
+                ? `도입 문의와 크루장 신원을 확인했나요? ${user.name || user.userCode} 님을 ${membership.crewName} 크루장으로 지정하면 정식 운영을 시작합니다. 기존 멤버는 유지되고 새 가입은 승인제로 바뀝니다.`
+                : `${user.name || user.userCode} 사용자를 ${membership.crewName} 크루장으로 지정합니다. 기존 크루장이 있으면 크루장 지정만 이전됩니다.`,
             confirmLabel: '크루장으로 지정',
             onConfirm: () => void handleCrewRoleChange(
                 user,
@@ -361,7 +363,7 @@ export default function UserAdmin({ onBack }: UserAdminProps) {
                                                                     const busy = changingKey !== null;
                                                                     return (
                                                                         <div key={membership.crewId} className="space-y-2 rounded-xl border border-zinc-100 bg-zinc-50 p-2.5">
-                                                                            <span className="block truncate text-xs font-black text-zinc-700">{membership.crewName}</span>
+                                                                            <span className="block truncate text-xs font-black text-zinc-700">{membership.crewName}{membership.unmanaged && ' · 운영 전'}</span>
                                                                             <div className="grid grid-cols-2 gap-1.5">
                                                                                 <button
                                                                                     type="button"
@@ -375,7 +377,7 @@ export default function UserAdmin({ onBack }: UserAdminProps) {
                                                                                 <button
                                                                                     type="button"
                                                                                     aria-pressed={membership.crewManager}
-                                                                                    disabled={busy || isCaptain}
+                                                                                    disabled={busy || isCaptain || membership.unmanaged}
                                                                                     onClick={() => handleCrewManagerClick(user, membership)}
                                                                                     className={`rounded-lg border px-2 py-2 text-xs font-black transition disabled:opacity-50 ${membership.crewManager ? 'border-zinc-800 bg-zinc-800 text-white' : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100'}`}
                                                                                 >
@@ -434,7 +436,7 @@ export default function UserAdmin({ onBack }: UserAdminProps) {
                                                     const busy = changingKey !== null;
                                                     return (
                                                         <div key={membership.crewId} className="space-y-2">
-                                                            <span className="block truncate text-xs font-black text-zinc-700">{membership.crewName}</span>
+                                                            <span className="block truncate text-xs font-black text-zinc-700">{membership.crewName}{membership.unmanaged && ' · 운영 전'}</span>
                                                             <div className="grid grid-cols-2 gap-1.5">
                                                                 <button
                                                                     type="button"
@@ -448,7 +450,7 @@ export default function UserAdmin({ onBack }: UserAdminProps) {
                                                                 <button
                                                                     type="button"
                                                                     aria-pressed={membership.crewManager}
-                                                                    disabled={busy || isCaptain}
+                                                                    disabled={busy || isCaptain || membership.unmanaged}
                                                                     onClick={() => handleCrewManagerClick(user, membership)}
                                                                     className={`rounded-lg border px-2 py-2 text-xs font-black disabled:opacity-50 ${membership.crewManager ? 'border-zinc-800 bg-zinc-800 text-white' : 'border-zinc-200 bg-white text-zinc-600'}`}
                                                                 >

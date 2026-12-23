@@ -1,3 +1,4 @@
+import CrewDirectoryForm from '../components/crew/CrewDirectoryForm';
 import { overlayMotion, dialogMotion } from '../lib/motion';
 import { m, AnimatePresence } from 'motion/react';
 import { getApiErrorMessage, getRawApiErrorMessage, userFacingMessage } from '@boardbuddy/shared/lib/apiError';
@@ -32,7 +33,7 @@ interface CrewAdminProps {
     onCreated?: () => void;
 }
 
-type ReviewFilter = 'PENDING' | 'APPROVED' | 'REJECTED' | 'ALL';
+type ReviewFilter = 'UNMANAGED' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'ALL';
 type ReviewDecision = 'APPROVE' | 'REJECT';
 
 const approvalCopy: Record<AdminCrew['approvalStatus'], { label: string; className: string }> = {
@@ -194,7 +195,7 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onCreated
     const filteredCrews = useMemo(() => {
         const normalizedQuery = query.trim().toLocaleLowerCase('ko-KR');
         return (data?.crews || []).filter(crew => (
-            (filter === 'ALL' || crew.approvalStatus === filter)
+            (filter === 'ALL' || (filter === 'UNMANAGED' ? crew.unmanaged : crew.approvalStatus === filter))
             && (!normalizedQuery || `${crew.name} ${crew.schoolName || ''} ${crew.requestedByName || ''}`
                 .toLocaleLowerCase('ko-KR')
                 .includes(normalizedQuery))
@@ -241,6 +242,11 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onCreated
                     <div className="mx-auto max-w-7xl space-y-5 p-4 lg:p-8">
                         {error && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</div>}
 
+                        <CrewDirectoryForm schools={data.schools} onRegistered={() => {
+                            setFilter('UNMANAGED');
+                            setQuery('');
+                            void load();
+                        }} />
                         <section className="grid gap-3 sm:grid-cols-3">
                             {[
                                 { label: '승인 대기', value: pendingCount, icon: Clock3, tone: 'text-amber-700 bg-amber-50' },
@@ -259,6 +265,7 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onCreated
                             <div className="flex flex-col gap-3 border-b border-zinc-200 p-4 lg:flex-row lg:items-center lg:justify-between">
                                 <div className="flex flex-wrap gap-1.5">
                                     {([
+                                        ['UNMANAGED', '운영 전'],
                                         ['PENDING', '승인 대기'],
                                         ['APPROVED', '승인 완료'],
                                         ['REJECTED', '반려'],
@@ -303,11 +310,11 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onCreated
                                         {filteredCrews.map(crew => (
                                             <tr key={crew.id} className="align-top hover:bg-zinc-50/70">
                                                 <td className="px-5 py-4">
-                                                    <p className="font-black">{crew.name}</p>
+                                                    <p className="font-black">{crew.name}{crew.unmanaged && ' · 운영 전'}</p>
                                                     <p className="mt-1 text-xs text-zinc-500">#{crew.id} · {formatDate(crew.createdAt)}</p>
                                                 </td>
                                                 <td className="px-5 py-4 font-semibold text-zinc-600">
-                                                    {crew.requestedByName || '이름 정보 없음'}
+                                                    {crew.unmanaged ? '사전 등록' : crew.requestedByName || '이름 정보 없음'}
                                                 </td>
                                                 <td className="px-5 py-4"><ApprovalBadge status={crew.approvalStatus} /></td>
                                                 <td className="px-5 py-4">
@@ -364,8 +371,8 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onCreated
                                     <article key={crew.id} className="space-y-4 p-4">
                                         <div className="flex items-start justify-between gap-3">
                                             <div>
-                                                <h2 className="font-black">{crew.name}</h2>
-                                                <p className="mt-1 text-xs text-zinc-500">요청자 {crew.requestedByName || '이름 정보 없음'} · {formatDate(crew.createdAt)}</p>
+                                                <h2 className="font-black">{crew.name}{crew.unmanaged && ' · 운영 전'}</h2>
+                                                <p className="mt-1 text-xs text-zinc-500">요청자 {crew.unmanaged ? '사전 등록' : crew.requestedByName || '이름 정보 없음'} · {formatDate(crew.createdAt)}</p>
                                             </div>
                                             <ApprovalBadge status={crew.approvalStatus} />
                                         </div>
@@ -473,7 +480,7 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onCreated
                 <div className="mx-auto w-full max-w-5xl space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
                     <section className="rounded-2xl bg-[#FAF8F3] p-5 text-sm leading-7 text-[#162660]">
                         <h2 className="font-black">이미 등록된 크루가 있나요?</h2>
-                        <p className="mt-2 text-zinc-600">같은 크루를 다시 만들지 않고 기존 크루에 가입할 수 있어요. 새 크루를 만들면 바로 회장으로 연결되어 운영을 시작할 수 있어요.</p>
+                        <p className="mt-2 text-zinc-600">운영 전인 크루도 바로 가입할 수 있어요. 크루장이라면 가입 후 나의 크루에서 도입 문의를 보내 주세요. 새 크루를 만들면 바로 회장으로 연결되어 운영을 시작할 수 있어요.</p>
                         {onSearch && <button type="button" onClick={onSearch} className="mt-2 min-h-11 font-bold underline">기존 크루 먼저 찾기</button>}
                     </section>
                     {error && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 lg:col-span-2">{error}</div>}
@@ -508,7 +515,7 @@ export default function CrewAdmin({ onBack, mode = 'create', onSearch, onCreated
                                 {data?.crews.map(crew => (
                                     <div key={crew.id} className="flex items-center justify-between gap-3 py-3">
                                         <div className="min-w-0">
-                                            <p className="truncate text-sm font-bold">{crew.name}</p>
+                                            <p className="truncate text-sm font-bold">{crew.name}{crew.unmanaged && ' · 운영 전'}</p>
                                             <p className="mt-1 text-xs text-zinc-500">{formatDate(crew.createdAt)}</p>
                                         </div>
                                         <ApprovalBadge status={crew.approvalStatus} />

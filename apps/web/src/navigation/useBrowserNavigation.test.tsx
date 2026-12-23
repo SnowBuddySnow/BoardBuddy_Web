@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { navigationUrl, readNavigation, useBrowserNavigation, type NavigationState } from './useBrowserNavigation';
 
+import { consumeEvent } from '../lib/eventSignup';
 import { onAccountChange, viewAfterSessionExpiry } from './routes';
 
 describe('account session expiry', () => {
@@ -105,6 +106,13 @@ describe('URL navigation with existing authentication gates', () => {
         expect(route.eventId).toBeNull(); expect(route.groupId).toBeNull();
         expect(navigationUrl({ ...route, view: 'home' })).not.toContain('token');
         expect(navigationUrl({ ...route, view: 'student_verification' })).toContain('token=proof');
+    });
+
+    it('remembers a shared event during login without opening a protected screen', () => {
+        localStorage.clear();
+        window.history.replaceState(null, '', '/?view=event_detail&eventId=18');
+        expect(readNavigation().view).toBe('login');
+        expect(consumeEvent()).toBe(18);
     });
 
     it('does not bypass authentication through a protected deep link', () => {

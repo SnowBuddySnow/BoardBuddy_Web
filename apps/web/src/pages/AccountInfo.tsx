@@ -208,8 +208,8 @@ export default function AccountInfo({ onBack, onStudentVerificationClick }: Acco
                                 </div>
                                 <p className="mt-1.5 text-xs leading-5 text-zinc-500">
                                     {phoneSharingConsent === 'always'
-                                        ? '가입한 크루와 시즌방 운영진이 내 전화번호를 볼 수 있어요.'
-                                        : '예약할 때마다 동의한 숙박에 한해 시즌방 운영진이 내 전화번호를 볼 수 있어요.'}
+                                        ? '내 크루 운영진이 시즌방 안내와 비상 연락을 위해 내 전화번호를 볼 수 있어요. 바꾸거나 크루를 나가면 더 이상 보이지 않아요.'
+                                        : '예약할 때 동의한 숙박만 내 크루 운영진이 전화번호를 볼 수 있어요. 동의하지 않고 예약할 수도 있어요.'}
                                 </p>
                                 {phoneSharingError && <p role="alert" className="mt-1 text-xs text-red-700">{phoneSharingError}</p>}
                             </div>
