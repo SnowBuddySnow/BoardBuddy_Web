@@ -44,3 +44,5 @@ export function initializePlatform(): Promise<void> {
 
 export const appEnv = extra.appEnv ?? 'development';
 export const webUrl = extra.webUrl ?? 'https://www.boardbuddy.kr';
+
+export const eventsEnabled = Constants.expoConfig?.extra?.eventsEnabled === true;
