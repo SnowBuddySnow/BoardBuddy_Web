@@ -1,15 +1,38 @@
-import { Stack } from 'expo-router';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { captureException, initializeObservability } from '../lib/observability';
 import { usePushTaps } from '../lib/usePushTaps';
 import { initializePlatform } from '../lib/platform';
 import { loadReleaseState, type ReleaseState } from '../lib/releasePolicy';
 import { Body, PrimaryButton, Screen, Title } from '../lib/ui';
 
 void SplashScreen.preventAutoHideAsync();
+initializeObservability();
+
+/** Catches uncaught render crashes, reports them without PII, and offers a safe retry UI. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+    useEffect(() => {
+        captureException(error, { boundary: 'root' });
+    }, [error]);
+
+    return (
+        <SafeAreaProvider>
+            <StatusBar style="dark" />
+            <Screen>
+                <Title>화면을 불러오지 못했어요</Title>
+                <Body>
+                    일시적인 오류가 발생했어요. 잠시 후 다시 시도해 주세요. 예약이나 저장 여부가
+                    불확실하면 목록에서 먼저 확인해 주세요.
+                </Body>
+                <PrimaryButton label="다시 시도" onPress={() => { void retry(); }} />
+            </Screen>
+        </SafeAreaProvider>
+    );
+}
 
 /** Loads credentials and the release policy before any route renders. */
 export default function RootLayout() {

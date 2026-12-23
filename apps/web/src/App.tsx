@@ -26,6 +26,7 @@ import { claimCaptainOnboarding, completeCaptainOnboarding, dismissCaptainOnboar
 import { getOperationsContext, type OperationPermission } from './services/operations';
 import { getUserInfo } from './services/user';
 import { getCrewInfo, getMyApplications } from './services/crew';
+import { rememberEvent, consumeEvent } from './lib/eventSignup';
 import { getCrewAdminData } from '@boardbuddy/shared/services/crewAdmin';
 import { useDesktopViewport } from './hooks/useDesktopViewport';
 import { eventsEnabled, getOperatingFeatures, getOperatingMode } from './constants/operatingSeason';
@@ -536,6 +537,19 @@ function App() {
     setCurrentView(destination);
   };
 
+  const finishAuthentication = (destination: View) => {
+    if (destination === 'student_verification' || destination === 'profile_type_confirmation') {
+      setCurrentView(destination);
+      return;
+    }
+    const eventId = consumeEvent();
+    if (eventId && operatingFeatures.offSeason && (destination === 'home' || destination === 'onboarding')) {
+      openEventDetail(eventId);
+    } else {
+      setCurrentView(destination);
+    }
+  };
+
   const openGuestEventApplication = (id: number) => {
     setIsGuestEventApplication(true);
     setSelectedEventId(id);
@@ -620,7 +634,7 @@ function App() {
                   clearNonMemberConversionIntent();
                 }
               }
-              setCurrentView(
+              finishAuthentication(
                 getSeasonHouseInvitationIntent()
                   ? 'season_house_invite'
                   : getCrewInvitationIntent()
@@ -647,7 +661,14 @@ function App() {
             key={publicEventCode}
             eventCode={publicEventCode}
             onBrowseEvents={eventsEnabled() ? () => setCurrentView('public_events') : undefined}
-            onLoginClick={() => setCurrentView('login')}
+            onLoginClick={eventId => {
+              if (eventId && operatingFeatures.offSeason && getAccessToken()) {
+                openEventDetail(eventId);
+                return;
+              }
+              if (eventId && operatingFeatures.offSeason) rememberEvent(eventId);
+              setCurrentView('login');
+            }}
             onLookupClick={(receipt) => {
               setLookupReceiptCode(receipt || '');
               setCurrentView('non_member_lookup');
@@ -758,17 +779,23 @@ function App() {
       case 'crew_member':
         return <CrewMember onBack={() => setCurrentView('crew_detail')} />;
       case 'search_crew':
-        return <SearchCrew onBack={() => setCurrentView(crewSearchReturnView)} onSkip={() => setCurrentView('home')} onApplied={() => setCurrentView('onboarding')} onJoined={() => {
-          setHasCrew(true);
-          setHasPendingCrewApplication(false);
-          setCrewAccessRevision(revision => revision + 1);
-          setCurrentView('crew_detail');
-        }} />;
+        return <SearchCrew
+          forSchoolEvent={crewSearchReturnView === 'event_detail'}
+          onBack={() => setCurrentView(crewSearchReturnView)}
+          onSkip={crewSearchReturnView === 'event_detail' ? undefined : () => setCurrentView('home')}
+          onApplied={() => setCurrentView('onboarding')}
+          onJoined={() => {
+            setHasCrew(true);
+            setHasPendingCrewApplication(false);
+            setCrewAccessRevision(revision => revision + 1);
+            setCurrentView(crewSearchReturnView === 'event_detail' && selectedEventId ? 'event_detail' : 'crew_detail');
+          }}
+        />;
       case 'user_info':
         return (
           <UserInfoInput
             onBack={() => setCurrentView('login')}
-            onLinkedExistingAccount={(userType) => setCurrentView(
+            onLinkedExistingAccount={(userType) => finishAuthentication(
               userType === 'GENERAL'
                 ? 'profile_type_confirmation'
                 : getSeasonHouseInvitationIntent()
@@ -785,30 +812,30 @@ function App() {
                 return;
               }
               if (getSeasonHouseInvitationIntent()) {
-                setCurrentView('season_house_invite');
+                finishAuthentication('season_house_invite');
                 return;
               }
               if (getCrewInvitationIntent()) {
-                setCurrentView('crew_invite');
+                finishAuthentication('crew_invite');
                 return;
               }
               if (organizerInviteToken) {
-                setCurrentView('organizer_invite');
+                finishAuthentication('organizer_invite');
                 return;
               }
               if (hasPendingNonMemberPostSignup()) {
                 setCrewSearchReturnView('my_parties');
-                setCurrentView('search_crew');
+                finishAuthentication('search_crew');
                 return;
               }
-              setCurrentView('onboarding');
+              finishAuthentication('onboarding');
             }}
           />
         );
       case 'profile_type_confirmation':
         return (
           <ProfileTypeConfirmation
-            onSuccess={(requiresStudentVerification) => setCurrentView(
+            onSuccess={(requiresStudentVerification) => finishAuthentication(
               requiresStudentVerification ? 'student_verification' : getSeasonHouseInvitationIntent() ? 'season_house_invite' : getCrewInvitationIntent() ? 'crew_invite' : organizerInviteToken ? 'organizer_invite' : 'home'
             )}
           />
@@ -818,7 +845,7 @@ function App() {
           <StudentVerification
             onDone={() => {
               window.history.replaceState({}, '', window.location.pathname);
-              setCurrentView(getAccessToken() ? (getSeasonHouseInvitationIntent() ? 'season_house_invite' : getCrewInvitationIntent() ? 'crew_invite' : organizerInviteToken ? 'organizer_invite' : 'home') : 'login');
+              finishAuthentication(getAccessToken() ? (getSeasonHouseInvitationIntent() ? 'season_house_invite' : getCrewInvitationIntent() ? 'crew_invite' : organizerInviteToken ? 'organizer_invite' : 'home') : 'login');
             }}
           />
         );
@@ -904,7 +931,13 @@ function App() {
           />
         );
       case 'event_detail':
-        return <EventDetail key={selectedEventId} eventId={selectedEventId || 0} onBack={() => setCurrentView(isGuestEventApplication ? 'guest_access' : 'parties')} isGuestApplication={isGuestEventApplication} onOpenEvent={(id) => openEventDetail(id)} />;
+        return <EventDetail key={selectedEventId}
+          eventId={selectedEventId || 0}
+          onFindCrew={crewAccessResolved && !hasCrew && onboardingUserId != null ? () => openCrewSearch('event_detail') : undefined}
+          onBack={() => setCurrentView(isGuestEventApplication ? 'guest_access' : 'parties')}
+          isGuestApplication={isGuestEventApplication}
+          onOpenEvent={(id) => openEventDetail(id)}
+        />;
       case 'my_parties':
         return <MyParties onBack={() => setCurrentView('home')} onEventClick={(id) => openEventDetail(id)} />;
       case 'operations_center':
@@ -1068,9 +1101,9 @@ function App() {
               setCurrentView('notifications');
             }}
           >
-            <PageBoundary key={currentView} onBack={() => setCurrentView('home')}>{currentContent}</PageBoundary>
+            <PageBoundary key={currentView} view={currentView} onBack={() => setCurrentView('home')}>{currentContent}</PageBoundary>
           </DesktopShell>
-        ) : <main id="main-content" tabIndex={-1} className="min-h-0 flex-1 flex flex-col focus:outline-none"><PageBoundary key={currentView} onBack={() => setCurrentView('home')}>{currentContent}</PageBoundary></main>}
+        ) : <main id="main-content" tabIndex={-1} className="min-h-0 flex-1 flex flex-col focus:outline-none"><PageBoundary key={currentView} view={currentView} onBack={() => setCurrentView('home')}>{currentContent}</PageBoundary></main>}
 
         {showBottomNav && !isDesktop && !viewsWithoutLowerMenu.includes(currentView) && (
           <LowerMenuBar

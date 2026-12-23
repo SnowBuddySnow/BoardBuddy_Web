@@ -8,6 +8,7 @@ export type UserType = 'GENERAL' | 'REGULAR' | 'KUSBF';
 export type UniversityVerificationStatus = 'NOT_VERIFIED' | 'PENDING' | 'VERIFIED' | 'REJECTED';
 
 export interface CrewDetail {
+    unmanaged?: boolean;
     crewId?: number;
     crewName?: string;
     crew_id: number;
@@ -520,7 +521,9 @@ export interface ManagerConsentResponseAnswer {
 
 export interface ManagerConsentResponseParticipant {
     participantId: number;
-    accountId: number;
+    /** Unique across members and non-members, whose participantIds can be equal. */
+    participantKey?: string;
+    accountId: number | null;
     displayName: string;
     status: ParticipantStatus;
     consentCompletedAt: string | null;

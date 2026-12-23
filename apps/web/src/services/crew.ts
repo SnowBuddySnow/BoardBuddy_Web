@@ -16,6 +16,7 @@ import { getDevCrewOverride, hasDevOverride } from '@boardbuddy/shared/lib/sessi
 import { fetchCrewDetail } from '@boardbuddy/shared/services/member';
 
 export interface DiscoverableCrew {
+    unmanaged?: boolean;
     crewId: number;
     crewCode: string;
     crewName: string;

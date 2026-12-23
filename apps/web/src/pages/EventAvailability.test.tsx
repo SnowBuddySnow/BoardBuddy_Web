@@ -115,24 +115,20 @@ describe('real catalogue and detail admission controls with synthetic HTTP', () 
         if (!detail) expect(container.textContent?.replace(/\s/g, '')).toContain('참가가능1개');
     });
 
-    it('rechecks admission when phone confirmation is delayed beyond the event start', async () => {
+    it('rechecks admission when the screen stayed open beyond the event start', async () => {
         await render(true);
-        await act(async () => buttons().find(button => button.textContent === '참여 신청하기')!.click());
-        const confirm = buttons().find(button => button.textContent === '항상 동의하고 진행')!;
-        expect(confirm).toBeDefined();
+        const join = buttons().find(button => button.textContent === '참여 신청하기')!;
         // No timer tick/rerender: exercise the request-time guard on the still-enabled old control.
         vi.setSystemTime(new Date('2035-08-18T01:00:00Z'));
-        await act(async () => confirm.click());
+        await act(async () => join.click());
         expect(http.post).not.toHaveBeenCalled();
-        expect(localStorage.getItem('phone_sharing_consent_preference')).toBeNull();
         expect(container.textContent).toContain('신청 마감');
     });
 
     it('submits an eligible confirmed join once, proving the guard is not a blanket block', async () => {
         await render(true);
-        await act(async () => buttons().find(button => button.textContent === '참여 신청하기')!.click());
         expectedPosts = 1;
-        await act(async () => buttons().find(button => button.textContent === '이번만 동의하고 진행')!.click());
+        await act(async () => buttons().find(button => button.textContent === '참여 신청하기')!.click());
         expect(http.post).toHaveBeenCalledWith('/events/1/join', undefined, { headers: undefined });
     });
 

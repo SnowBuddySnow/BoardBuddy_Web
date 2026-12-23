@@ -82,8 +82,12 @@ jobs:
             apps/web/output/test-results/
             packages/shared/output/test-results/
 
-  browser-smoke:
-    name: Synthetic Browser Journeys
+  browser-scenarios:
+    name: Browser scenarios (${{ matrix.group }})
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [management, stays]
     runs-on: ubuntu-latest
     # Test runner only; hosted web deployment remains Vercel.
     container:
@@ -102,23 +106,42 @@ jobs:
           corepack prepare pnpm@11.9.0 --activate
           pnpm install --frozen-lockfile
       - name: Exercise event registration on desktop and mobile
+        if: matrix.group == 'management'
         run: pnpm run test:browser
       - name: Exercise responsive signup and crew onboarding
+        if: matrix.group == 'management'
         run: pnpm run test:onboarding
       - name: Exercise mobile management and season reservation lifecycle
+        if: matrix.group == 'management'
         run: pnpm run test:management
       - name: Exercise season pass, stay consent and announcements
+        if: matrix.group == 'stays'
         run: pnpm run test:season-stays
       - name: Exercise notifications, organizer groups and crew discovery
+        if: matrix.group == 'stays'
         run: pnpm run test:notifications-groups
       - name: Exercise approved operations and continuous stay matrix
+        if: matrix.group == 'stays'
         run: pnpm run test:approved-operations
       - name: Save synthetic scenario evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: synthetic-browser-evidence
+          name: synthetic-browser-evidence-${{ matrix.group }}
           path: apps/web/output/playwright/
+
+  # Preserve the required check name and staging dependency across both groups.
+  browser-smoke:
+    name: Synthetic Browser Journeys
+    needs: browser-scenarios
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require both browser groups to pass
+        env:
+          RESULT: ${{ needs.browser-scenarios.result }}
+        run: test "$RESULT" = success
 
   a11y:
     name: Accessibility (WCAG 2.2 AA, axe)

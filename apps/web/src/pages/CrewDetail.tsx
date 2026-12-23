@@ -1,3 +1,4 @@
+import { LEGAL_CONTACT_EMAIL } from '../content/legalDocuments';
 import { Button } from '../components/Button';
 import { CalendarDays, ChevronLeftIcon, ChevronRightIcon, Crown, GraduationCap, LayoutDashboard, UsersRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -127,17 +128,29 @@ export default function CrewDetail({ onBack, onCalendarClick, onMemberClick, onO
                             <button
                                 type="button"
                                 onClick={onMemberClick}
-                                aria-label={`멤버 ${crewInfo.member_count}명 보기`}
+                                disabled={crewInfo.unmanaged}
+                                aria-label={crewInfo.unmanaged ? undefined : `멤버 ${crewInfo.member_count}명 보기`}
                                 className="min-w-0 px-5 py-5 text-left transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#162660] dark:hover:bg-zinc-800 sm:px-8"
                             >
                                 <span className="flex items-center gap-1.5 text-xs font-semibold text-zinc-500 dark:text-zinc-400"><UsersRound className="h-4 w-4" />멤버</span>
                                 <span className="mt-2 flex items-center justify-between gap-2 text-zinc-900 dark:text-zinc-100">
                                     <span className="text-xl font-black leading-6 tabular-nums">{crewInfo.member_count}<span className="ml-1 text-sm font-semibold">명</span></span>
-                                    <ChevronRightIcon className="h-4 w-4 shrink-0 text-zinc-400" />
+                                    {!crewInfo.unmanaged && <ChevronRightIcon className="h-4 w-4 shrink-0 text-zinc-400" />}
                                 </span>
                             </button>
                         </div>
                     </section>
+
+                    {crewInfo.unmanaged && (
+                        <section className="mt-4 rounded-2xl border border-blue-100 bg-blue-50 p-5 text-[#162660]">
+                            <h2 className="font-black">아직 크루 운영 전이에요</h2>
+                            <p className="mt-2 text-sm leading-6">지금도 멤버로 이벤트에 신청할 수 있어요. 크루장이라면 도입 문의를 보내 주세요. 운영자가 소속과 역할을 확인하면 기존 멤버와 함께 운영을 시작할 수 있어요.</p>
+                            <a className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#162660] px-4 text-sm font-bold text-white"
+                                href={`mailto:${LEGAL_CONTACT_EMAIL}?subject=${encodeURIComponent(crewInfo.name + ' 크루 도입 문의')}`}>
+                                크루 도입 문의
+                            </a>
+                        </section>
+                    )}
 
                     {isManager && onOpenOperations && (
                         <button type="button" onClick={onOpenOperations} className={`${crewNavPanel} border-[#162660]/20`}>
@@ -150,7 +163,7 @@ export default function CrewDetail({ onBack, onCalendarClick, onMemberClick, onO
                     )}
 
                     {/* Calendar remains readable while new reservations are held. */}
-                    {(
+                    {!crewInfo.unmanaged && (
                         <>
                             <button type="button" onClick={onCalendarClick} className={`${crewNavPanel} mb-4 border-zinc-200 dark:border-zinc-800`}>
                                 <span className="flex min-w-0 items-center gap-3">

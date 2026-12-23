@@ -1,11 +1,12 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, AppState, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getApiErrorMessage, getApiErrorStatus } from '@boardbuddy/shared/lib/apiError';
 import { admissionQueueHint, admissionQueueMessage, isAdmissionCancelled } from '@boardbuddy/shared/lib/applicationAdmission';
 import { kstToDate } from '@boardbuddy/shared/lib/kstTime';
 import { reservationState } from '@boardbuddy/shared/lib/personalCalendar';
+import { phoneSharingNotice, type PhoneSharingChoice } from '@boardbuddy/shared/lib/phoneSharingNotice';
 import { getReservationSeason } from '@boardbuddy/shared/lib/reservationSeason';
 import {
     availabilityMessage, bookingOutcome, canSelectDay, countdownParts, dayBookingState, lateBookingMode, monthGrid,
@@ -58,6 +59,7 @@ function Book() {
     const [selected, setSelected] = useState<string[]>(() => (validStayKey(initialDate) ? [initialDate] : []));
     const [agreedFor, setAgreedFor] = useState('');
     const [submitting, setSubmitting] = useState(false);
+    const [askingPhone, setAskingPhone] = useState(false);
     const [passRevision, setPassRevision] = useState(0);
     const admission = useAdmission();
     const lock = useRef(false);
@@ -193,14 +195,14 @@ function Book() {
      * booking, the nights are asked again: if one closed or its booking mode changed since the member
      * agreed, nothing is booked and the member reviews the new terms.
      */
-    const startBooking = (saveAlways: boolean) => {
+    const startBooking = (choice: PhoneSharingChoice) => {
         if (!crewId || !days || lock.current || !agreed || !selectionReady) return;
         lock.current = true;
         setSubmitting(true);
         const dates = selection;
         const agreedMode = late;
         void (async () => {
-            if (saveAlways) {
+            if (choice === 'always') {
                 let always = false;
                 try {
                     always = await updatePhoneSharing(true);
@@ -210,8 +212,8 @@ function Book() {
                     release();
                     Alert.alert('항상 동의를 저장하지 못했어요', '연결 상태를 확인해 주세요. 이번 예약에만 동의하고 진행할 수도 있어요.', [
                         { text: '취소', style: 'cancel' },
-                        { text: '이번만 동의하고 진행', onPress: () => startBooking(false) },
-                        { text: '다시 시도', onPress: () => startBooking(true) },
+                        { text: '이번만 동의하고 진행', onPress: () => startBooking('once') },
+                        { text: '다시 시도', onPress: () => startBooking('always') },
                     ]);
                     return;
                 }
@@ -238,15 +240,16 @@ function Book() {
                 Alert.alert('예약 조건이 바뀌었어요', '선택한 날짜의 예약 가능 여부나 조건이 바뀌었어요. 안내를 다시 확인한 뒤 동의해 주세요.');
                 return;
             }
-            await book(dates, fresh);
+            // 항상 동의 is kept on the server, so only an explicit 이번만 동의 is sent with the booking.
+            await book(dates, fresh, choice === 'once');
         })();
     };
 
-    const book = async (dates: string[], fresh: Record<string, ReservationDayAvailability>) => {
+    const book = async (dates: string[], fresh: Record<string, ReservationDayAvailability>, shareOnce: boolean) => {
         try {
             const result = await admission.run(
                 { path: reservationAdmissionPath(crewId!), payload: { date: waitDateFor(dates, fresh), guestId: undefined } },
-                ticket => createReservation(crewId!, dates, undefined, 1, ticket, true),
+                ticket => createReservation(crewId!, dates, undefined, 1, ticket, shareOnce),
             );
             const outcome = bookingOutcome(result, dates);
             // Nights whose outcome the answer left open are checked against the member's reservations.
@@ -285,19 +288,16 @@ function Book() {
     const submit = () => {
         if (!agreed || !selectionReady || submitting || lock.current) return;
         if (user?.phoneSharingAlways) {
-            startBooking(false);
+            startBooking('none');
             return;
         }
-        Alert.alert(
-            '전화번호 제공 동의',
-            "예약 확인, 안내 및 안전 연락 등 원활한 모임 운영을 위해 시즌방 운영진에게 본인의 전화번호를 제공하시겠습니까?\n\n'항상 동의'를 고르면 계정 관리에서 바꾸기 전까지 다시 묻지 않아요.",
-            [
-                { text: '취소', style: 'cancel' },
-                { text: '이번만 동의하고 진행', onPress: () => startBooking(false) },
-                // The standing choice is saved first; if that fails nothing is booked until the member decides.
-                { text: '항상 동의하고 진행', onPress: () => startBooking(true) },
-            ],
-        );
+        setAskingPhone(true);
+    };
+
+    const phoneNotice = phoneSharingNotice(user?.crew?.crewName);
+    const answerPhone = (choice: PhoneSharingChoice) => {
+        setAskingPhone(false);
+        startBooking(choice);
     };
 
     const submitLabel = selection.length
@@ -424,6 +424,29 @@ function Book() {
                 />
             </ScrollView>
 
+            {/* Four answers: more than an Android alert can show. */}
+            <Modal visible={askingPhone} transparent animationType="fade" onRequestClose={() => setAskingPhone(false)}>
+                <View style={styles.sheetBackdrop}>
+                    <View style={styles.sheet} accessibilityViewIsModal>
+                        <ScrollView contentContainerStyle={styles.sheetBody}>
+                            <Text accessibilityRole="header" style={styles.sheetTitle}>{phoneNotice.title}</Text>
+                            {phoneNotice.rows.map(row => (
+                                <View key={row.label} style={styles.sheetRow}>
+                                    <Text style={styles.sheetLabel}>{row.label}</Text>
+                                    <Text style={styles.sheetValue}>{row.value}</Text>
+                                </View>
+                            ))}
+                            <Muted>{phoneNotice.refusal}</Muted>
+                            <SecondaryButton label={phoneNotice.labels.once} onPress={() => answerPhone('once')} />
+                            {/* The standing choice is saved first; if that fails nothing is booked until the member decides. */}
+                            <SecondaryButton label={phoneNotice.labels.always} onPress={() => answerPhone('always')} />
+                            <SecondaryButton label={phoneNotice.labels.none} onPress={() => answerPhone('none')} />
+                            <TextButton label="취소" onPress={() => setAskingPhone(false)} />
+                        </ScrollView>
+                    </View>
+                </View>
+            </Modal>
+
             {admission.view ? (
                 <View style={styles.queue} accessibilityRole="alert">
                     <Text style={styles.queueTitle} accessibilityLiveRegion="polite">{admissionQueueMessage(admission.view)}</Text>
@@ -483,5 +506,12 @@ const styles = StyleSheet.create({
         shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 8,
     },
     queueTitle: { fontSize: 16, fontWeight: '800', color: colors.navy },
+    sheetBackdrop: { flex: 1, justifyContent: 'center', padding: 20, backgroundColor: 'rgba(0,0,0,0.4)' },
+    sheet: { maxHeight: '90%', borderRadius: 18, backgroundColor: colors.white },
+    sheetBody: { padding: 20, gap: 12 },
+    sheetTitle: { fontSize: 18, fontWeight: '800', color: colors.navy },
+    sheetRow: { flexDirection: 'row', gap: 12 },
+    sheetLabel: { width: 64, fontSize: 14, lineHeight: 21, color: colors.muted },
+    sheetValue: { flex: 1, fontSize: 14, lineHeight: 21, color: colors.text },
     queueHint: { fontSize: 13, lineHeight: 19, color: colors.navy },
 });

@@ -24,8 +24,8 @@ export const createReservation = async (crewId: number, dates: string[], guestId
     return response.data.data;
 };
 
-/** 항상 동의 (true) or ask each time I book (false). Returns what the server kept. */
-export const updatePhoneSharing = async (always: boolean): Promise<boolean> => {
-    const response = await apiClient.put<ApiResponse<{ always: boolean }>>('/users/me/phone-sharing', { always });
+/** 항상 동의 (true) or ask each time I book (false). `version` is the policy shown. Returns what the server kept. */
+export const updatePhoneSharing = async (always: boolean, version?: string): Promise<boolean> => {
+    const response = await apiClient.put<ApiResponse<{ always: boolean }>>('/users/me/phone-sharing', { always, version });
     return response.data.data.always;
 };

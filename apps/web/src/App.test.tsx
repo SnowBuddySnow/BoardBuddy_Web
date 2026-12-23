@@ -48,6 +48,8 @@ describe('real App management navigation with synthetic HTTP', () => {
             else if (path === '/admin/crews') data = { developerAccess: false, crews: [], schools: [] };
             else if (path === '/users/me/reservations') data = [];
             else if (path === '/events') data = events;
+            else if (path === '/events/11') data = events[0];
+            else if (path.startsWith('/events/11/')) data = { available: false };
             else if (path === '/crews/my-applications' || path === '/dashboard/events') data = [];
             else if (path === '/notifications') data = { items: [], unreadCount: 0 };
             else if (path === '/dashboard/organizer-groups') data = permissions.length ? [{ id: 2, name: 'Synthetic hosts' }] : [];
@@ -92,6 +94,32 @@ describe('real App management navigation with synthetic HTTP', () => {
         expect(toolbar.querySelector('[aria-label="알림"]')).toBeTruthy();
         await act(async () => (toolbar.querySelector('[aria-label="내 정보"]') as HTMLButtonElement).click());
         await settle(); expect(container.textContent).toContain('내 정보');
+    });
+
+    it('returns an instant member to the original event without submitting their event application', async () => {
+        permissions = [];
+        events = [{ id: 11, title: 'School event', planningMode: 'MANAGER_PLANNED', activityType: 'OTHER', startsAt: '2099-01-30T10:00:00', capacity: 12,
+            status: 'OPEN', visibilityType: 'PUBLIC', kusbfAssociated: true, joinPolicy: 'INSTANT' }];
+        window.history.replaceState(null, '', '/?view=event_detail&eventId=11');
+        await render();
+        const previous = http.get.getMockImplementation()!;
+        http.get.mockImplementation((path: string) => path === '/crews/discover' ? Promise.resolve({ data: { data: [
+            { crewId: 1, crewName: 'Example', crewCode: 'CR-1', schoolId: 3, unmanaged: true },
+            { crewId: 2, crewName: 'Unlinked', crewCode: 'CR-2', schoolId: null, unmanaged: true },
+        ] } }) : previous(path));
+        await click('소속 크루 찾고 신청하기');
+        expect(container.textContent).toContain('운영 전 · 바로 가입');
+        expect(container.textContent).not.toContain('Unlinked');
+        await click('가입');
+        http.post.mockImplementationOnce(async () => {
+            hasCrew = true;
+            return { data: { data: { crewId: 1, status: 'JOINED' } } };
+        });
+        await click('바로 가입하기');
+        expect(http.post).toHaveBeenCalledExactlyOnceWith('/crews/1/applications', {});
+        http.post.mockClear();
+        expect(window.location.search).toBe('?view=event_detail&eventId=11');
+        expect(container.textContent).toContain('참여 신청하기');
     });
 
     it('lets a new member skip crew search and resume it from Home without applying', async () => {

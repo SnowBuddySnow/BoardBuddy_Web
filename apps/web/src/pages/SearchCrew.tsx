@@ -13,9 +13,10 @@ interface SearchCrewProps {
     onJoined?: () => void;
     onApplied?: () => void;
     onSkip?: () => void;
+    forSchoolEvent?: boolean;
 }
 
-export default function SearchCrew({ onBack, onJoined, onApplied, onSkip }: SearchCrewProps) {
+export default function SearchCrew({ onBack, onJoined, onApplied, onSkip, forSchoolEvent }: SearchCrewProps) {
     const [conversionBanner] = useState(() => consumeNonMemberPostSignupBanner());
     const [crews, setCrews] = useState<DiscoverableCrew[]>([]);
     const [query, setQuery] = useState(() => conversionBanner?.crewHint ?? '');
@@ -45,13 +46,14 @@ export default function SearchCrew({ onBack, onJoined, onApplied, onSkip }: Sear
 
     const filteredCrews = useMemo(() => {
         const normalized = query.trim().toLocaleLowerCase('ko-KR');
-        if (!normalized) return crews;
-        return crews.filter((crew) => [
+        const eligible = forSchoolEvent ? crews.filter(crew => crew.schoolId != null) : crews;
+        if (!normalized) return eligible;
+        return eligible.filter((crew) => [
             crew.crewName,
             crew.crewCode,
             crew.schoolName || '',
         ].some((value) => value.toLocaleLowerCase('ko-KR').includes(normalized)));
-    }, [crews, query]);
+    }, [crews, query, forSchoolEvent]);
 
     const openApplication = (crew: DiscoverableCrew) => {
         setSelectedCrew(crew);
@@ -109,7 +111,9 @@ export default function SearchCrew({ onBack, onJoined, onApplied, onSkip }: Sear
                         <p className="text-xs font-bold text-zinc-500">크루 연결 · 1 / 3</p>
                         <h2 className="mt-2 text-2xl font-black text-[#162660]">내 동아리를 찾아볼까요?</h2>
                         <ol aria-label="크루 가입 단계" className="mt-4 flex flex-wrap gap-3 text-sm text-[#162660]"><li className="font-bold">1. 크루 찾기</li><li>2. 가입 신청</li><li>3. 가입 상태 확인</li></ol>
-                        <p className="mt-4 text-sm leading-6 text-zinc-600">초대 링크 없이도 가입할 수 있어요. 크루를 선택해 가입 신청하면 돼요. 크루 정책에 따라 운영진 승인이나 학교 인증이 필요할 수 있어요.</p>
+                        <p className="mt-4 text-sm leading-6 text-zinc-600">{forSchoolEvent
+                            ? '이 이벤트는 학교와 연결된 크루의 멤버가 신청할 수 있어요. 소속 크루에 가입하면 이벤트로 돌아가요.'
+                            : '초대 링크 없이도 가입할 수 있어요. 크루 정책에 따라 운영진 승인이나 학교 인증이 필요할 수 있어요.'}</p>
                     </section>
                     <SearchField
                             aria-label="크루 검색"
@@ -163,7 +167,11 @@ export default function SearchCrew({ onBack, onJoined, onApplied, onSkip }: Sear
                                         <h2 className="truncate text-base font-black text-zinc-900">{crew.crewName}</h2>
                                         <p className="mt-1 truncate text-xs text-zinc-500">{crew.schoolName || '학교 미지정'}</p>
                                         <p className="mt-1 text-xs font-semibold text-zinc-500">{crew.crewCode} · 멤버 {crew.memberCount}명</p>
-                                        {crew.verifiedSchoolAutoJoinEnabled ? (
+                                        {crew.unmanaged ? (
+                                            <span className="mt-2 inline-block rounded-full bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-800">
+                                                운영 전 · 바로 가입
+                                            </span>
+                                        ) : crew.verifiedSchoolAutoJoinEnabled ? (
                                             <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-800">
                                                 <BadgeCheck className="h-3 w-3" /> 소속 학교 인증 시 바로 가입
                                             </span>
@@ -225,14 +233,16 @@ export default function SearchCrew({ onBack, onJoined, onApplied, onSkip }: Sear
                             </p>
                         ) : (
                             <>
-                                <p className="mt-6 text-sm leading-6 text-zinc-600">신청하면 크루 운영진이 확인한 뒤 가입돼요. 크루 설정에 따라 바로 가입될 수도 있어요.</p>
+                                <p className="mt-6 text-sm leading-6 text-zinc-600">{selectedCrew.unmanaged
+                                    ? '아직 크루장이 등록되지 않았어요. 승인 없이 일반 멤버로 가입해 이벤트를 신청할 수 있어요. 내 소속 크루가 맞는지 확인해 주세요.'
+                                    : '신청하면 크루 운영진이 확인한 뒤 가입돼요. 크루 설정에 따라 바로 가입될 수도 있어요.'}</p>
                                 <Button
                                     type="submit"
                                     autoFocus
                                     disabled={submitting}
                                     className="mt-4 h-14 w-full rounded-2xl border-[#162660] bg-[#162660] text-sm font-black hover:bg-[#0f1b48]"
                                 >
-                                    {submitting ? '신청 중' : '가입 신청'}
+                                    {submitting ? '신청 중' : selectedCrew.unmanaged ? '바로 가입하기' : '가입 신청'}
                                 </Button>
                             </>
                         )}

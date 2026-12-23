@@ -5,6 +5,7 @@ export type AccountStatus = 'PENDING_PROFILE' | 'ACTIVE' | 'SUSPENDED' | 'DELETE
 export type CrewRole = 'CREW_MEMBER' | 'CREW_MANAGER' | 'CREW_CAPTAIN';
 
 export interface AdminCrewMembership {
+    unmanaged?: boolean;
     crewId: number;
     crewCode: string;
     crewName: string;

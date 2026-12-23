@@ -17,7 +17,7 @@ describe('season guest self booking', () => {
     const fill = async (name: string, value: string) => { await act(async () => { const input = field(name); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value); input.dispatchEvent(new Event('input', { bubbles: true })); }); };
     beforeEach(async () => {
         vi.resetAllMocks(); vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-        api.previewGuestInvitation.mockResolvedValue({ targetType: 'SEASON', crewName: '초대한 크루', perNightFeeKrw: 15000 });
+        api.previewGuestInvitation.mockResolvedValue({ targetType: 'SEASON', crewName: '초대한 크루', perNightFeeKrw: 15000, partnerCrewNames: ['함께 쓰는 크루'] });
         api.startSeasonGuestPhone.mockResolvedValue({ challengeId: 'otp-1', retryAfterSeconds: 0 });
         api.confirmSeasonGuestPhone.mockResolvedValue({ bookingToken: proof, name: '게스트', expiresAt: '2026-12-12T11:00:00' });
         api.getSeasonGuestAvailability.mockResolvedValue([{ date: '2026-12-14', bookable: true }, { date: '2026-12-15', bookable: true }]);
@@ -32,13 +32,17 @@ describe('season guest self booking', () => {
         await fill('이름', '게스트'); await fill('휴대전화번호', '01012345678');
         await act(async () => container.querySelector<HTMLInputElement>('input[type=checkbox]')!.click());
         await act(async () => button('인증번호 받기').click()); await fill('인증번호', '123456');
+        // Collection alone is not enough: provision to the crews is its own agreement.
+        expect(button('본인 인증하고 날짜 선택').disabled).toBe(true);
+        await act(async () => container.querySelectorAll<HTMLInputElement>('input[type=checkbox]')[1].click());
         await act(async () => button('본인 인증하고 날짜 선택').click());
     }
     const day = (n: number) => container.querySelector<HTMLButtonElement>(`button[aria-label="2026년 12월 ${n}일"]`)!;
     it('requires phone verification and privacy consent before exposing dates, and binds booking to its proof', async () => {
         expect(day(14)).toBeNull(); expect(button('본인 인증하고 날짜 선택').disabled).toBe(true);
+        expect(container.textContent).toContain('초대한 크루 운영진'); expect(container.textContent).toContain('함께 쓰는 크루');
         await verify();
-        expect(api.confirmSeasonGuestPhone).toHaveBeenCalledExactlyOnceWith(token, 'otp-1', '123456', '게스트', true);
+        expect(api.confirmSeasonGuestPhone).toHaveBeenCalledExactlyOnceWith(token, 'otp-1', '123456', '게스트', true, true);
         expect(day(13).disabled).toBe(true);
         await act(async () => day(14).click()); expect(button('1박 예약 신청').disabled).toBe(true);
         await act(async () => container.querySelector<HTMLInputElement>('input[type=checkbox]')!.click());
