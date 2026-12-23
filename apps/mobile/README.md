@@ -25,7 +25,7 @@ through `expo-symbols` on Android). The tab layout sends signed-out visitors to 
 screen reloads when it gains focus and supports pull to refresh.
 
 - **홈** (`/home`): the crew name, the next three stays and the unread notification count. A member
-  without a crew gets a link to find one on the web.
+  without a crew can search for one in the app.
 - **나의 시즌방** (`/stays`): every active stay from `GET /api/users/me/reservations`, across crews,
   split into upcoming and past. Upcoming stays, waitlist places and late applications can be
   cancelled (`DELETE /api/crews/{crewId}/reservations/{reservationId}`) after a confirmation.
@@ -33,13 +33,14 @@ screen reloads when it gains focus and supports pull to refresh.
 - **알림** (`/notifications`): the feed grouped by day, an unread filter, and read marks. Links to
   the member's calendar open `/stays`; operator links (settings, operations) stay on the web. The
   tab badge shows the unread count.
-- **내 정보** (`/me`): profile summary, sign-out, app version, and web links for account
-  management (phone sharing, personal data export, account deletion) and the legal documents.
+- **내 정보** (`/me`): profile summary, sign-out, app version, and account controls at `/account`
+  (school email verification, phone sharing, data export, leaving a crew and account deletion). Legal documents open in the browser.
 
 - **예약하기** (`/book`, opened from 홈 and 나의 시즌방): see below.
 
-Crew search and account settings open the web (`src/lib/web.ts`). The browser keeps its own
-session, so the member may sign in there once.
+- **크루** (`/crew`): search, join, withdraw pending requests or see the current crew and its members. Use `/scan` to preview and accept an invitation. A pasted link works without camera permission.
+- **모임** (`/events`): list, my events, details, admission queue, consent drafts and submission, payment instructions and cancellation. Like the web, this requires `VITE_EVENTS_ENABLED=true` at build time. Keep off until the event release and server access checks are approved.
+
 API calls and display logic live in `@boardbuddy/shared` (`services/member.ts`,
 `lib/memberStays.ts`, `lib/notificationFeed.ts`) and are shared with the web.
 
@@ -73,7 +74,7 @@ API calls and display logic live in `@boardbuddy/shared` (`services/member.ts`,
   shares it through the system share sheet, and can revoke links (`DELETE
   /api/guest-invitations/{id}`). The guest opens the link on the web
   (`<web>/?view=guest_access#guestInvite=<token>`), verifies their own phone number and books
-  there. There is no QR code in the app; the share sheet covers messaging apps and copying.
+  there. While a new link is available the app displays a QR code. The scanner accepts BoardBuddy invitations for this environment and asks before opening the guest page.
 
 ## Sign-in
 
@@ -93,10 +94,13 @@ API calls and display logic live in `@boardbuddy/shared` (`services/member.ts`,
   identity token, nonce and authorization code to `POST /api/auth/social/apple/token`. The server
   keeps the Apple refresh token so account deletion can revoke it. If the availability check
   fails, the app shows a retry button and checks again when it returns to the foreground.
-- Signup is not in the app (member-only v1). A new account, or one without a member type, has its
-  partial session dropped at sign-in and lands on `/finish-signup`. That screen continues on the
-  Web through the same handoff and comes back signed in. Opening the route from a link never signs
-  anyone out.
+- Kakao and Naver keep their existing web signup and browser handoff. When a provider returns
+  a pending profile directly, the native form supports SMS verification, linking to an existing
+  account, member type, school, school email and separate required consents. Temporary access
+  credentials stay in memory. A cancelled signup requires a fresh login.
+- Device QA should cover cancelled sign-in, account linking, expired codes, camera refusal,
+  revoked invitations, interrupted admission, stale consent versions and returning from the file
+  share sheet. Never use real member data for these checks.
 
 ## Push notifications
 
@@ -111,7 +115,7 @@ API calls and display logic live in `@boardbuddy/shared` (`services/member.ts`,
   because Expo push tokens are scoped to the project.
 - Android delivery goes through FCM. Set `GOOGLE_SERVICES_JSON` as an EAS file environment variable
   and upload the FCM service-account key to the EAS project; never commit either file.
-- Sending pushes is server work for Phase 4; the app only registers devices today. A session that
+- Delivery is separately enabled by the backend. Registration checks remove an existing installation when permission has been withdrawn. A session that
   expires without sign-out stays registered until the next sign-in reassigns the installation.
 
 ## Environments
