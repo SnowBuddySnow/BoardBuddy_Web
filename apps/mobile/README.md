@@ -176,4 +176,4 @@ Cloud builds: `eas build --profile development|staging|production` from `apps/mo
   otherwise fail every PR after each Expo release. Bump the flagged packages after that day; do not
   add `minimumReleaseAgeExclude` entries to skip the wait.
 - Put API calls and platform-neutral logic in `packages/shared`, not here.
-- Icons and splash images are Expo placeholders until brand assets are ready.
+- Icons and splash images use the BoardBuddy mark from the web favicon. See [app links and push taps](APP_LINKS.md) for activation and device QA.
