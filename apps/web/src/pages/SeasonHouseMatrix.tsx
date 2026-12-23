@@ -211,6 +211,9 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
     } catch (err) { if (request === requestRevision.current) setError(getApiErrorMessage(err) || '이용 현황을 불러오지 못했습니다. 기존 표는 유지됩니다.'); }
     finally { if (request === requestRevision.current) setLoading(false); }
   }, [crewId, from, to]);
+  // A save can finish after its dialog closed and the dates moved on; refresh what is on screen then.
+  const refreshMatrix = useRef(loadMatrix);
+  useEffect(() => { refreshMatrix.current = loadMatrix; }, [loadMatrix]);
   useEffect(() => { const revisions = requestRevision; void loadMatrix(false); return () => { revisions.current++; }; }, [loadMatrix]);
   useEffect(() => {
     const scroller = scrollerRef.current;
@@ -461,6 +464,12 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
   };
 
 
+  // Closing the dialog does not cancel a save, so its failure is still reported, with the member's name.
+  const showMemberError = (revision: number, member: MemberMatrixRow, err: unknown, fallback: string) => {
+    const message = getApiErrorMessage(err) || fallback;
+    setError(memberRevision.current === revision ? message : `${member.name}님: ${message}`);
+  };
+
   const handleSavePassCharge = async () => {
     if (!selectedMember?.pass) return;
     const revision = memberRevision.current;
@@ -476,12 +485,13 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
         paymentStatus: passPayStatus,
         depositorName: passDepositor.trim() || null,
       });
-      if (memberRevision.current !== revision) return;
-      setSelectedMember(current => current?.pass ? { ...current, pass: { ...current.pass, passCharge: saved } } : current);
+      if (memberRevision.current === revision) {
+        setSelectedMember(current => current?.pass ? { ...current, pass: { ...current.pass, passCharge: saved } } : current);
+      }
       setStatusMessage(`${selectedMember.name}님의 이용권/예약금 입금 상태를 저장했습니다.`);
-      await loadMatrix();
+      await refreshMatrix.current();
     } catch (err) {
-      if (memberRevision.current === revision) setError(getApiErrorMessage(err) || '이용권 입금 저장에 실패했습니다.');
+      showMemberError(revision, selectedMember, err, '이용권 입금 저장에 실패했습니다.');
     } finally {
       if (memberRevision.current === revision) setMemberBusy(false);
     }
@@ -498,14 +508,15 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
         penaltyDelta: Number(newNotePenalty) || 0,
         content: newNoteContent.trim(),
       });
-      if (memberRevision.current !== revision) return;
-      setMemberNotes((prev) => [created, ...prev]);
-      setNewNoteContent('');
-      setNewNotePenalty('0');
+      if (memberRevision.current === revision) {
+        setMemberNotes((prev) => [created, ...prev]);
+        setNewNoteContent('');
+        setNewNotePenalty('0');
+      }
       setStatusMessage('운영진 비공개 메모를 기록했습니다.');
-      await loadMatrix();
+      await refreshMatrix.current();
     } catch (err) {
-      if (memberRevision.current === revision) setError(getApiErrorMessage(err) || '비공개 메모를 저장하지 못했습니다.');
+      showMemberError(revision, selectedMember, err, '비공개 메모를 저장하지 못했습니다.');
     } finally {
       if (memberRevision.current === revision) setMemberBusy(false);
     }
@@ -517,12 +528,11 @@ function SeasonHouseMatrixScreen({ crewId, onBack, onOpenSettings, onOpenCalenda
     setMemberBusy(true);
     try {
       await deleteMemberManagerNote(crewId, selectedMember.membershipId, noteId);
-      if (memberRevision.current !== revision) return;
-      setMemberNotes((prev) => prev.filter((n) => n.id !== noteId));
+      if (memberRevision.current === revision) setMemberNotes((prev) => prev.filter((n) => n.id !== noteId));
       setStatusMessage('운영진 비공개 메모를 삭제했습니다.');
-      await loadMatrix();
+      await refreshMatrix.current();
     } catch (err) {
-      if (memberRevision.current === revision) setError(getApiErrorMessage(err) || '메모 삭제에 실패했습니다.');
+      showMemberError(revision, selectedMember, err, '메모 삭제에 실패했습니다.');
     } finally {
       if (memberRevision.current === revision) setMemberBusy(false);
     }

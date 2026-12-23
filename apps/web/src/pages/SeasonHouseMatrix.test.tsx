@@ -473,6 +473,35 @@ describe('SeasonHouseMatrix', () => {
     expect(container.textContent).not.toContain('첫 회원의 메모');
   });
 
+  it('refreshes the table when a pass payment finishes saving after its dialog closed', async () => {
+    let finish!: (charge: matrixApi.StayChargeView) => void;
+    vi.mocked(matrixApi.listMemberManagerNotes).mockResolvedValue([]);
+    vi.mocked(matrixApi.upsertStayCharge).mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    await act(async () => root.render(<SeasonHouseMatrix crewId={10} onBack={() => {}} />));
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="한지우 이용권과 메모 관리"]')!.click());
+    await act(async () => Array.from(container.querySelectorAll<HTMLButtonElement>('dialog[open] button')).find(b => b.textContent?.includes('저장'))!.click());
+    await act(async () => container.querySelector<HTMLDialogElement>('dialog[open]')!.close());
+    const loads = vi.mocked(matrixApi.getSeasonHouseMatrix).mock.calls.length;
+    await act(async () => finish(sampleMatrix.members[0].pass!.passCharge!));
+    expect(vi.mocked(matrixApi.getSeasonHouseMatrix).mock.calls.length).toBeGreaterThan(loads);
+    expect(container.textContent).toContain('한지우님의 이용권/예약금 입금 상태를 저장했습니다.');
+    expect(container.querySelector('dialog[open]')).toBeNull();
+  });
+
+  it('names the member when a save fails after another dialog opened', async () => {
+    let fail!: (error: Error) => void;
+    vi.mocked(matrixApi.listMemberManagerNotes).mockResolvedValue([]);
+    vi.mocked(matrixApi.upsertStayCharge).mockImplementationOnce(() => new Promise((_, reject) => { fail = reject; }));
+    await act(async () => root.render(<SeasonHouseMatrix crewId={10} onBack={() => {}} />));
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="한지우 이용권과 메모 관리"]')!.click());
+    await act(async () => Array.from(container.querySelectorAll<HTMLButtonElement>('dialog[open] button')).find(b => b.textContent?.includes('저장'))!.click());
+    await act(async () => container.querySelector<HTMLDialogElement>('dialog[open]')!.close());
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="강민준 이용권과 메모 관리"]')!.click());
+    await act(async () => fail(new Error('synthetic')));
+    expect(container.textContent).toContain('한지우님: ');
+    expect(container.querySelector('dialog[open]')!.textContent).toContain('강민준');
+  });
+
   it('replaces the "recorded" banner after a private note is deleted', async () => {
     const note: matrixApi.ManagerNoteView = { id: 7, membershipId: 2, category: 'GENERAL', occurredOn: null, penaltyDelta: 0, content: '테스트 메모', authorName: '운영진', createdAt: '2026-12-10T11:10:00' };
     vi.mocked(matrixApi.listMemberManagerNotes).mockResolvedValue([]);

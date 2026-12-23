@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { navigationUrl, readNavigation, useBrowserNavigation, type NavigationState } from './useBrowserNavigation';
 
-import { viewAfterSessionExpiry } from './routes';
+import { onAccountChange, viewAfterSessionExpiry } from './routes';
 
 describe('account session expiry', () => {
     it('keeps every public entry open', () => {
@@ -15,6 +15,26 @@ describe('account session expiry', () => {
     });
     it('redirects protected screens to login', () => {
         expect(viewAfterSessionExpiry('home')).toBe('login');
+    });
+});
+
+describe('another tab changes the account', () => {
+    it('keeps guest forms, receipts and documents open', () => {
+        for (const view of ['guest_access', 'guest_reservation', 'public_events', 'public_event', 'non_member_lookup',
+            'privacy_policy', 'terms_of_service'] as const) {
+            expect(onAccountChange(view, false), view).toBe('keep');
+        }
+        expect(onAccountChange('event_detail', true)).toBe('keep');
+    });
+    it('continues an invitation with the new account', () => {
+        expect(onAccountChange('crew_invite', false)).toBe('reload');
+        expect(onAccountChange('season_house_invite', false)).toBe('reload');
+    });
+    it('restarts member screens and sign-in, even after an earlier guest application', () => {
+        for (const view of ['login', 'home', 'reservation', 'user_info', 'organizer_invite'] as const) {
+            expect(onAccountChange(view, true), view).toBe('restart');
+        }
+        expect(onAccountChange('event_detail', false)).toBe('restart');
     });
 });
 

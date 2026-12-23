@@ -82,6 +82,18 @@ try {
         await privacy.goto(`${origin}/privacy`);
         const policyTitle = privacy.getByText('보드버디 개인정보처리방침', { exact: true }).first();
         await policyTitle.waitFor();
+        // Screens a visitor uses without the account keep what was typed; an invitation follows the new account.
+        const lookup = await context.newPage();
+        await installOnboardingBoundary(lookup, { origin, installClock: false });
+        await lookup.goto(`${origin}/?view=non_member_lookup`);
+        const lookupField = lookup.getByRole('textbox').first();
+        await lookupField.fill('EA-TYPED');
+        const typed = await lookupField.inputValue();
+        const invite = await context.newPage();
+        await installOnboardingBoundary(invite, { origin, installClock: false });
+        await invite.goto(`${origin}/?view=crew_invite#crewInvite=${'d'.repeat(43)}`);
+        await invite.getByText('BoardBuddy · 크루 초대', { exact: true }).waitFor();
+        const inviteReloaded = invite.waitForEvent('load');
         const peer = await context.newPage();
         await peer.route('**/__storage_peer', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Storage peer</title>' }));
         await peer.goto(`${origin}/__storage_peer`);
@@ -92,6 +104,11 @@ try {
           localStorage.setItem('accessToken', 'synthetic-other');
         });
         await switched;
+        await inviteReloaded;
+        await invite.getByText('BoardBuddy · 크루 초대', { exact: true }).waitFor();
+        assert(new URL(invite.url()).searchParams.get('view') === 'crew_invite', 'Account switch closed the crew invitation');
+        assert(new URL(lookup.url()).searchParams.get('view') === 'non_member_lookup' && typed && await lookupField.inputValue() === typed,
+          'Account switch reset the non-member lookup form');
         await peer.evaluate(() => { localStorage.removeItem('accessToken'); localStorage.removeItem('refreshToken'); });
         await member.waitForURL(url => url.searchParams.get('view') === 'login');
         await privacy.evaluate(() => window.dispatchEvent(new Event('boardbuddy:session-expired')));

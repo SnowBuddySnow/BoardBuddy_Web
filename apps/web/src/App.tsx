@@ -21,7 +21,7 @@ import CaptainOnboarding, { CaptainOnboardingReturnButton, type CaptainOnboardin
 import { AUTH_SESSION_EXPIRED, getAccessToken } from '@boardbuddy/shared/lib/session';
 import { accountChangedElsewhere } from './lib/browserSession';
 import { useDocumentTitle } from './navigation/viewTitles';
-import { getInitialView, viewAfterSessionExpiry, viewTabs, tabViews, viewsWithoutBottomNav, viewsWithoutLowerMenu, seasonMemberViews, offSeasonViews, eventGuideEntryViews, type View } from './navigation/routes';
+import { getInitialView, onAccountChange, viewAfterSessionExpiry, viewTabs, tabViews, viewsWithoutBottomNav, viewsWithoutLowerMenu, seasonMemberViews, offSeasonViews, eventGuideEntryViews, type View } from './navigation/routes';
 import { readNavigation, useBrowserNavigation } from './navigation/useBrowserNavigation';
 import { claimCaptainOnboarding, completeCaptainOnboarding, dismissCaptainOnboarding } from './lib/captainOnboarding';
 import { getOperationsContext, type OperationPermission } from './services/operations';
@@ -134,6 +134,7 @@ function SessionApp({ entry, restart }: { entry: SessionEntry; restart: (entry: 
   const openStay = (view: View, date?: string) => { if (date) setSelectedStayDate(date); setCurrentView(view); };
 
   const [currentView, setCurrentView] = useState<View>(() => entry.view ?? getInitialView());
+  const [isGuestEventApplication, setIsGuestEventApplication] = useState(false);
   useEffect(() => {
     // Guest OTP proofs and drafts are independent of account sessions in other tabs.
     const expired = () => {
@@ -141,11 +142,13 @@ function SessionApp({ entry, restart }: { entry: SessionEntry; restart: (entry: 
     };
     const checkOwner = () => {
       if (!accountChangedElsewhere()) return;
-      if (['guest_access', 'guest_reservation', 'privacy_policy', 'terms_of_service'].includes(currentView)) return;
+      const action = onAccountChange(currentView, isGuestEventApplication);
+      if (action === 'keep') return;
       // The current document cannot use the replacement account's credentials. Discard
       // its route and pending callbacks before reading a new account from browser storage.
       cancelNativeHandoff();
-      window.location.replace('/');
+      if (action === 'reload' && (getCrewInvitationIntent() || getSeasonHouseInvitationIntent())) window.location.reload();
+      else window.location.replace('/');
     };
     window.addEventListener(AUTH_SESSION_EXPIRED, expired);
     window.addEventListener('storage', checkOwner);
@@ -158,7 +161,7 @@ function SessionApp({ entry, restart }: { entry: SessionEntry; restart: (entry: 
       window.removeEventListener('pageshow', checkOwner);
       document.removeEventListener('visibilitychange', checkOwner);
     };
-  }, [currentView, restart]);
+  }, [currentView, isGuestEventApplication, restart]);
   useDocumentTitle(currentView);
   const [crewInviteRevision, setCrewInviteRevision] = useState(0);
   const [seasonHouseInviteRevision, setSeasonHouseInviteRevision] = useState(0);
@@ -185,7 +188,6 @@ function SessionApp({ entry, restart }: { entry: SessionEntry; restart: (entry: 
   });
   const [guestInviteToken, setGuestInviteToken] = useState<string | null>(null);
   const [pendingGuestCode, setPendingGuestCode] = useState<string | null>(() => readGuestInvitationEntryFromUrl());
-  const [isGuestEventApplication, setIsGuestEventApplication] = useState(false);
   const [selectedGroupId, setSelectedGroupId] = useState<number | null>(() => readNavigation().groupId);
   const [organizerInviteToken, setOrganizerInviteToken] = useState(
     () => entry.organizerInviteToken || new URLSearchParams(window.location.search).get('organizerInvite') || '',

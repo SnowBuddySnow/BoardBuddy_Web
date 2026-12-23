@@ -108,6 +108,18 @@ const knownViews = new Set<View>([
 const publicEntryViews = new Set<View>(['login', 'guest_access', 'guest_reservation', 'crew_invite', 'season_house_invite', 'public_events', 'public_event', 'non_member_lookup', 'privacy_policy', 'terms_of_service']);
 
 export const viewAfterSessionExpiry = (view: View): View => publicEntryViews.has(view) ? view : 'login';
+
+/**
+ * What an open screen does when another tab signs in, switches account or signs out.
+ * - keep: guest forms, receipts and documents do not use the account, so nothing typed is lost.
+ * - reload: an invitation stays open and continues with the account now in the browser.
+ * - restart: member screens and sign-in start again from the beginning.
+ */
+export const onAccountChange = (view: View, guestEventApplication: boolean): 'keep' | 'reload' | 'restart' => {
+  if (view === 'crew_invite' || view === 'season_house_invite') return 'reload';
+  if (view === 'event_detail') return guestEventApplication ? 'keep' : 'restart';
+  return view !== 'login' && publicEntryViews.has(view) ? 'keep' : 'restart';
+};
 const signupViews = new Set<View>(['user_info', 'profile_type_confirmation', 'student_verification']);
 export const eventGuideEntryViews = new Set<View>(['home', 'my_page', 'operations_center', 'dashboard_groups', 'dashboard_parties']);
 
