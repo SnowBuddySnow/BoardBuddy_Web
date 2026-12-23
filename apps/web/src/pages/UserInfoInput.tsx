@@ -1254,7 +1254,7 @@ export default function UserInfoInput({
                     전화번호 제공 방식 (선택)
                   </legend>
                   <p className="mt-2 text-xs leading-6 text-zinc-600">
-                    가입한 크루 및 시즌방 운영진에게 휴대전화번호를 제공하는 방식을 정해요. 내 정보 &gt; 계정 관리에서 언제든지 바꿀 수 있어요.
+                    시즌방 이용 안내와 비상 연락을 위해 가입한 크루의 운영진에게 휴대전화번호를 제공할지 정해요. 항상 동의하면 철회하거나 크루를 나갈 때까지 볼 수 있어요. 동의하지 않아도 가입하고 예약할 수 있으며, 내 정보 &gt; 계정 관리에서 언제든지 바꿀 수 있어요.
                   </p>
                   {(["each_time", "always"] as const).map((value) => (
                     <label
