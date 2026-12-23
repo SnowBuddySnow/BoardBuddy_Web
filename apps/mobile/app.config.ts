@@ -14,6 +14,14 @@ const API_BASE_URLS: Record<AppEnv, string> = {
     production: 'https://api.boardbuddy.kr/api',
 };
 if (!(appEnv in API_BASE_URLS)) throw new Error(`Unknown APP_ENV: ${appEnv}`);
+const glitchTipDsn = process.env.EXPO_PUBLIC_GLITCHTIP_DSN?.trim();
+const observabilityEnvironment = process.env.EXPO_PUBLIC_OBSERVABILITY_ENVIRONMENT?.trim();
+if (glitchTipDsn && !glitchTipDsn.startsWith('https://')) {
+    throw new Error('EXPO_PUBLIC_GLITCHTIP_DSN must use HTTPS');
+}
+if (glitchTipDsn && !['staging', 'production'].includes(observabilityEnvironment ?? '')) {
+    throw new Error('EXPO_PUBLIC_OBSERVABILITY_ENVIRONMENT must be staging or production when GlitchTip is enabled');
+}
 // The web app, for journeys the mobile app does not cover yet (signup, admin tools).
 const WEB_URLS: Record<AppEnv, string> = {
     development: 'https://stg.boardbuddy.kr',

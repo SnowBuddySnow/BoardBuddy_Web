@@ -2,10 +2,13 @@ import { Component, Suspense, type ReactNode } from 'react';
 import { m } from 'motion/react';
 import PageLoader from './PageLoader';
 import { pageEnter } from '../lib/motion';
+import { captureException } from '../lib/observability';
 
 interface Props {
     children: ReactNode;
     onBack: () => void;
+    view?: string;
+    name?: string;
 }
 
 /** A failed screen/chunk must not leave the app blank or expose raw exception text. */
@@ -14,6 +17,14 @@ export default class PageBoundary extends Component<Props, { failed: boolean }> 
 
     static getDerivedStateFromError() {
         return { failed: true };
+    }
+
+    componentDidCatch(error: Error) {
+        const view = this.props.view ?? this.props.name;
+        captureException(error, {
+            boundary: 'page',
+            ...(view ? { view } : {}),
+        });
     }
 
     render() {
