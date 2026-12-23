@@ -8,6 +8,7 @@ export type UserType = 'GENERAL' | 'REGULAR' | 'KUSBF';
 export type UniversityVerificationStatus = 'NOT_VERIFIED' | 'PENDING' | 'VERIFIED' | 'REJECTED';
 
 export interface CrewDetail {
+    unmanaged?: boolean;
     crewId?: number;
     crewName?: string;
     crew_id: number;

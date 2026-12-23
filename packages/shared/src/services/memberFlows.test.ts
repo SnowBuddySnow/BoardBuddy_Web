@@ -4,7 +4,7 @@ import api from '../lib/axios';
 import { clearAuthSession, getAccessToken, getAuthSessionLineage, getSignupToken, saveAccountId, saveTempAccessToken } from '../lib/session';
 import { completeSignup, consentKinds, verifiedSession } from './memberAccount';
 import { eventDetails, registerForEvent } from './memberEvents';
-import { requestMembership, searchCrews, withdrawApplication } from './memberCrew';
+import { joinedCrew, requestMembership, searchCrews, withdrawApplication } from './memberCrew';
 import type { PhoneVerificationResult } from './phoneVerification';
 
 const verified: PhoneVerificationResult = { accessToken: 'temporary', refreshToken: 'example', userType: 'GENERAL',
@@ -64,6 +64,16 @@ describe('member HTTP boundaries', () => {
         await registerForEvent(17, 'ticket');
         expect(admission).toBe('ticket');
         expect(seen).toEqual(['post /events/17/join']);
+    });
+    it('does not request the private roster of a crew that has no operators yet', async () => {
+        result = { crew_id: 12, member_count: 3, unmanaged: true };
+        expect(await joinedCrew(12)).toEqual({ detail: result, members: null });
+        expect(seen).toEqual(['get /crews/12']);
+    });
+    it('loads the roster of an operating crew, also from a server without the unmanaged field', async () => {
+        result = { crew_id: 12, member_count: 3 };
+        await joinedCrew(12);
+        expect(seen).toEqual(['get /crews/12', 'get /crews/12/members']);
     });
     it('keeps crew ids separate from application ids', async () => {
         await searchCrews('학교');
