@@ -16,7 +16,7 @@ try {
     try{for(const width of widths){
       await fetch(`${origin}/__preview/season-manager`,{method:'POST'});
       const context=await browser.newContext({viewport:{width,height:1000},serviceWorkers:'block'});
-      await context.addInitScript(()=>{localStorage.setItem('accessToken','synthetic-active');localStorage.setItem('accountId','99101');localStorage.setItem('boardbuddy_captain_onboarding_v1:99101','completed');});
+      await context.addInitScript(()=>{localStorage.setItem('autoLogin', 'true'); localStorage.setItem('accessToken','synthetic-active');localStorage.setItem('accountId','99101');localStorage.setItem('boardbuddy_captain_onboarding_v1:99101','completed');});
       const page=await context.newPage();page.setDefaultTimeout(15000);const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
       await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
       const fits=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${name}/${width} page overflow`);

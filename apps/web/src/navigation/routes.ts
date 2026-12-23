@@ -1,7 +1,7 @@
 import { rememberEvent } from '../lib/eventSignup';
 import { rememberStayEntry } from '../lib/stayNavigationIntent';
 import { eventsEnabled } from '../constants/operatingSeason';
-import { getAccessToken, getSignupToken, hasDevOverride, isAutoLoginEnabled } from '@boardbuddy/shared/lib/session';
+import { getAccessToken, getSignupToken, hasDevOverride } from '@boardbuddy/shared/lib/session';
 import { isSchoolEmailActivationEntry } from '@boardbuddy/shared/lib/schoolEmailActivation';
 import { captureCrewInvitation } from '../lib/onboardingIntent';
 import { captureSeasonHouseInvitation } from '../lib/seasonHouseInvitationIntent';
@@ -109,6 +109,18 @@ const knownViews = new Set<View>([
 const publicEntryViews = new Set<View>(['login', 'guest_access', 'guest_reservation', 'crew_invite', 'season_house_invite', 'public_events', 'public_event', 'non_member_lookup', 'privacy_policy', 'terms_of_service']);
 
 export const viewAfterSessionExpiry = (view: View): View => publicEntryViews.has(view) ? view : 'login';
+
+/**
+ * What an open screen does when another tab signs in, switches account or signs out.
+ * - keep: guest forms, receipts and documents do not use the account, so nothing typed is lost.
+ *   An event opened from a guest invitation is not one of them: it shows the member's chat and consents.
+ * - reload: an invitation stays open and continues with the account now in the browser.
+ * - restart: member screens and sign-in start again from the beginning.
+ */
+export const onAccountChange = (view: View): 'keep' | 'reload' | 'restart' => {
+  if (view === 'crew_invite' || view === 'season_house_invite') return 'reload';
+  return view !== 'login' && publicEntryViews.has(view) ? 'keep' : 'restart';
+};
 const signupViews = new Set<View>(['user_info', 'profile_type_confirmation', 'student_verification']);
 export const eventGuideEntryViews = new Set<View>(['home', 'my_page', 'operations_center', 'dashboard_groups', 'dashboard_parties']);
 
@@ -220,7 +232,7 @@ export const getInitialView = (): View => {
   if (hasDevOverride()) {
     return requestedView || 'home';
   }
-  if (getAccessToken() && isAutoLoginEnabled()) {
+  if (getAccessToken()) {
     return 'home';
   }
   return 'login';

@@ -1,4 +1,5 @@
 import './platform'
+import { initializeBrowserSession } from './lib/browserSession'
 import { StrictMode } from 'react'
 import { LazyMotion, MotionConfig } from 'motion/react'
 import { createRoot } from 'react-dom/client'
@@ -11,6 +12,7 @@ import { initializePhoneConsentPreference } from '@boardbuddy/shared/lib/session
 
 const loadMotionFeatures = () => import('./lib/motionFeatures').then(module => module.default)
 
+initializeBrowserSession()
 captureCrewInvitation()
 initializePhoneConsentPreference()
 const observabilityEnabled = initializeObservability()

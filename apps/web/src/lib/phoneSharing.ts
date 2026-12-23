@@ -1,3 +1,4 @@
+import { browserStorage } from './browserSession';
 import { updatePhoneSharing } from '../services/user';
 
 export type PhoneSharingPreference = 'each_time' | 'always';
@@ -7,7 +8,7 @@ const CACHE_KEY = 'phone_sharing_consent_preference';
 /** Last known choice in this browser, so booking can skip the question without a round trip. */
 export function cachedPhoneSharing(): PhoneSharingPreference {
     try {
-        return localStorage.getItem(CACHE_KEY) === 'always' ? 'always' : 'each_time';
+        return browserStorage.getItem(CACHE_KEY) === 'always' ? 'always' : 'each_time';
     } catch {
         return 'each_time';
     }
@@ -16,7 +17,7 @@ export function cachedPhoneSharing(): PhoneSharingPreference {
 /** Remember the choice in this browser; the server copy (if any) is saved separately. */
 export function cachePhoneSharing(preference: PhoneSharingPreference) {
     try {
-        localStorage.setItem(CACHE_KEY, preference);
+        browserStorage.setItem(CACHE_KEY, preference);
     } catch {
         // Private browsing can refuse storage; the server keeps the choice anyway.
     }

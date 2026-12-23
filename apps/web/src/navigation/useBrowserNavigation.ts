@@ -26,7 +26,7 @@ export const readNavigation = (): NavigationState => {
     return {
         stayDate: validStayKey(params.get('date')) ? params.get('date') : null,
         managementSection: params.get('section') ?? 'permissions',
-        view: requested === 'login' && getAccessToken() ? 'home' : requested,
+        view: requested,
         eventId: positiveId(params.get('eventId')),
         groupId: positiveId(params.get('groupId')),
         organizerInviteToken: params.get('organizerInvite') || '',

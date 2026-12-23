@@ -1,15 +1,12 @@
 import { configurePlatform } from '@boardbuddy/shared/platform';
+import { browserStorage } from './lib/browserSession';
 import { AUTH_SESSION_EXPIRED } from '@boardbuddy/shared/lib/session';
 
 // Browser bindings for @boardbuddy/shared. Imported first by main.tsx and by the Vitest setup,
 // so it runs before any shared service. Storage and env are read lazily on every call so tests
 // can replace localStorage and use vi.stubEnv.
 configurePlatform({
-    storage: {
-        getItem: key => localStorage.getItem(key),
-        setItem: (key, value) => localStorage.setItem(key, value),
-        removeItem: key => localStorage.removeItem(key),
-    },
+    storage: browserStorage,
     apiBaseUrl: () => import.meta.env.VITE_API_BASE_URL,
     isDev: () => Boolean(import.meta.env.DEV),
     onSessionExpired: () => {

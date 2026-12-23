@@ -549,8 +549,10 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                         )}
                     </div>
 
-                    {event.id > 0 && (
+                    {!isGuestApplication && event.id === eventId && event.id > 0
+                        && event.status === 'OPEN' && event.canInviteGuests === true && (
                         <GuestInviteShareCard
+                            key={event.id}
                             compact
                             destination={{ type: 'EVENT', id: event.id }}
                             title="이벤트 게스트 초대 링크"

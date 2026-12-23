@@ -16,7 +16,7 @@ try {
         const browser = await engine.launch({ headless: true, ...(!process.env.CI && name === 'chromium' ? { channel: 'chrome' } : {}) });
         try { for (const width of widths) {
             const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: width < 1024, hasTouch: width < 1024, serviceWorkers: 'block' });
-            await context.addInitScript(() => { localStorage.setItem('accountId', '99101'); localStorage.setItem('accessToken', 'synthetic-active'); localStorage.setItem('boardbuddy_captain_onboarding_v1:99101', 'completed'); });
+            await context.addInitScript(() => { localStorage.setItem('accountId', '99101'); localStorage.setItem('autoLogin', 'true'); localStorage.setItem('accessToken', 'synthetic-active'); localStorage.setItem('boardbuddy_captain_onboarding_v1:99101', 'completed'); });
             const page = await context.newPage(); page.setDefaultTimeout(30000); page.setDefaultNavigationTimeout(60000); page.on('dialog', dialog => dialog.accept());
             const state = await installOnboardingBoundary(page, { origin }); state.approved = true; state.role = 'CREW_CAPTAIN'; state.groups = [{ id: 1, name: '로컬 호스트' }];
             const fits = async () => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}/${width} horizontal overflow`);

@@ -53,6 +53,22 @@ describe('event entry points, required next steps and recovery (synthetic HTTP)'
         input.dispatchEvent(new Event('input', { bubbles: true }));
     });
 
+    it.each([
+        { status: 'OPEN', permission: true, id: 1, guest: false, visible: true },
+        { status: 'OPEN', permission: undefined, id: 1, guest: false, visible: false },
+        { status: 'OPEN', permission: false, id: 1, guest: false, visible: false },
+        { status: 'OPEN', permission: 'true', id: 1, guest: false, visible: false },
+        { status: 'CLOSED', permission: true, id: 1, guest: false, visible: false },
+        { status: 'OPEN', permission: true, id: 2, guest: false, visible: false },
+        { status: 'OPEN', permission: true, id: 1, guest: true, visible: false },
+    ])('gates guest invitations for $status event $id with permission $permission in guest mode $guest',
+        async ({ status, permission, id, guest, visible }) => {
+            Object.assign(event, { id, status, canInviteGuests: permission });
+            await act(async () => root.render(<EventDetail eventId={1} isGuestApplication={guest} onBack={vi.fn()} />));
+            expect(Boolean(button('1회용 초대 링크 만들기'))).toBe(visible);
+            expect(http.post).not.toHaveBeenCalled();
+        });
+
     it.each(['2035-08-18T15:00:00Z', '2035-08-19T00:00:00+09:00', '2035-08-19T00:00:00'])(
         'keeps catalogue, My Events and detail in Korean time for %s', async startsAt => {
             event.startsAt = startsAt;

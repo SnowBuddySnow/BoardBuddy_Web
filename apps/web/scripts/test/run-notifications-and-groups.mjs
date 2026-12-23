@@ -73,7 +73,7 @@ try {
         });
         await context.addInitScript(() => {
           localStorage.setItem("accountId", "99101");
-          localStorage.setItem("accessToken", "synthetic-active");
+          localStorage.setItem('autoLogin', 'true'); localStorage.setItem("accessToken", "synthetic-active");
           localStorage.setItem(
             "boardbuddy_captain_onboarding_v1:99101",
             "completed",

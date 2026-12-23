@@ -18,9 +18,10 @@ import { viewFeatureFlags } from './navigation/featureFlags';
 import PageBoundary from './components/PageBoundary';
 import DevPanel from './components/DevPanel';
 import CaptainOnboarding, { CaptainOnboardingReturnButton, type CaptainOnboardingDestination } from './components/CaptainOnboarding';
-import { getAccessToken } from '@boardbuddy/shared/lib/session';
+import { AUTH_SESSION_EXPIRED, getAccessToken } from '@boardbuddy/shared/lib/session';
+import { accountChangedElsewhere } from './lib/browserSession';
 import { useDocumentTitle } from './navigation/viewTitles';
-import { getInitialView, viewAfterSessionExpiry, viewTabs, tabViews, viewsWithoutBottomNav, viewsWithoutLowerMenu, seasonMemberViews, offSeasonViews, eventGuideEntryViews, type View } from './navigation/routes';
+import { getInitialView, onAccountChange, viewAfterSessionExpiry, viewTabs, tabViews, viewsWithoutBottomNav, viewsWithoutLowerMenu, seasonMemberViews, offSeasonViews, eventGuideEntryViews, type View } from './navigation/routes';
 import { readNavigation, useBrowserNavigation } from './navigation/useBrowserNavigation';
 import { claimCaptainOnboarding, completeCaptainOnboarding, dismissCaptainOnboarding } from './lib/captainOnboarding';
 import { getOperationsContext, type OperationPermission } from './services/operations';
@@ -113,21 +114,55 @@ function FeatureUnavailable({ title, description, onBack }: { title: string; des
   );
 }
 
+interface SessionEntry {
+  view?: View;
+  eventId?: number;
+  organizerInviteToken?: string;
+}
+
 function App() {
+  // All member state (including loaded permissions, nested dialogs and stale async callbacks)
+  // belongs to one sign-in. A new sign-in or expiration must start with a clean tree.
+  const [session, setSession] = useState<SessionEntry & { id: number }>({ id: 0 });
+  return <SessionApp key={session.id} entry={session} restart={entry => {
+    setSession(current => current.id === session.id ? { ...entry, id: current.id + 1 } : current);
+  }} />;
+}
+
+function SessionApp({ entry, restart }: { entry: SessionEntry; restart: (entry: SessionEntry) => void }) {
   const [selectedStayDate, setSelectedStayDate] = useState<string | null>(() => readNavigation().stayDate ?? null);
   const [invalidStayEntry, setInvalidStayEntry] = useState(() => { const p = new URLSearchParams(window.location.search); return ['my_reservations', 'season_calendar', 'stats', 'reservation'].includes(p.get('view') ?? '') && p.has('date') && !validStayKey(p.get('date')); });
   const [seasonGuideOpen, setSeasonGuideOpen] = useState(false);
   const openStay = (view: View, date?: string) => { if (date) setSelectedStayDate(date); setCurrentView(view); };
 
-  const [currentView, setCurrentView] = useState<View>(() => getInitialView());
+  const [currentView, setCurrentView] = useState<View>(() => entry.view ?? getInitialView());
   useEffect(() => {
     // Guest OTP proofs and drafts are independent of account sessions in other tabs.
-    const expired = () => setCurrentView(viewAfterSessionExpiry);
-    const storage = (event: StorageEvent) => { if (event.storageArea === localStorage && event.key === 'accessToken' && event.newValue === null) expired(); };
-    window.addEventListener('boardbuddy:session-expired', expired);
-    window.addEventListener('storage', storage);
-    return () => { window.removeEventListener('boardbuddy:session-expired', expired); window.removeEventListener('storage', storage); };
-  }, []);
+    const expired = () => {
+      if (viewAfterSessionExpiry(currentView) !== currentView) restart({ view: 'login' });
+    };
+    const checkOwner = () => {
+      if (!accountChangedElsewhere()) return;
+      const action = onAccountChange(currentView);
+      if (action === 'keep') return;
+      // The current document cannot use the replacement account's credentials. Discard
+      // its route and pending callbacks before reading a new account from browser storage.
+      cancelNativeHandoff();
+      if (action === 'reload' && (getCrewInvitationIntent() || getSeasonHouseInvitationIntent())) window.location.reload();
+      else window.location.replace('/');
+    };
+    window.addEventListener(AUTH_SESSION_EXPIRED, expired);
+    window.addEventListener('storage', checkOwner);
+    window.addEventListener('pageshow', checkOwner);
+    document.addEventListener('visibilitychange', checkOwner);
+    checkOwner();
+    return () => {
+      window.removeEventListener(AUTH_SESSION_EXPIRED, expired);
+      window.removeEventListener('storage', checkOwner);
+      window.removeEventListener('pageshow', checkOwner);
+      document.removeEventListener('visibilitychange', checkOwner);
+    };
+  }, [currentView, restart]);
   useDocumentTitle(currentView);
   const [crewInviteRevision, setCrewInviteRevision] = useState(0);
   const [seasonHouseInviteRevision, setSeasonHouseInviteRevision] = useState(0);
@@ -150,14 +185,14 @@ function App() {
   const [hasCrew, setHasCrew] = useState(false);
   const [hasPendingCrewApplication, setHasPendingCrewApplication] = useState(false);
   const [selectedEventId, setSelectedEventId] = useState<number | null>(() => {
-    return readNavigation().eventId;
+    return entry.eventId ?? readNavigation().eventId;
   });
   const [guestInviteToken, setGuestInviteToken] = useState<string | null>(null);
   const [pendingGuestCode, setPendingGuestCode] = useState<string | null>(() => readGuestInvitationEntryFromUrl());
   const [isGuestEventApplication, setIsGuestEventApplication] = useState(false);
   const [selectedGroupId, setSelectedGroupId] = useState<number | null>(() => readNavigation().groupId);
   const [organizerInviteToken, setOrganizerInviteToken] = useState(
-    () => new URLSearchParams(window.location.search).get('organizerInvite') || '',
+    () => entry.organizerInviteToken || new URLSearchParams(window.location.search).get('organizerInvite') || '',
   );
   const [publicEventCode, setPublicEventCode] = useState(() => readNavigation().publicEventCode || '');
   const [lookupReceiptCode, setLookupReceiptCode] = useState(() => readNavigation().receiptCode || '');
@@ -266,11 +301,6 @@ function App() {
     && onboardingUserId !== null
     && operatingFeatures.offSeason
     && hasEventManagementAccess(operationPermissions);
-
-  // Check for auto-login on app start
-  useEffect(() => {
-    setCurrentView(getInitialView());
-  }, []);
 
   useEffect(() => {
     if (!shouldLoadPermissions) {
@@ -537,17 +567,17 @@ function App() {
     setCurrentView(destination);
   };
 
-  const finishAuthentication = (destination: View) => {
-    if (destination === 'student_verification' || destination === 'profile_type_confirmation') {
-      setCurrentView(destination);
-      return;
-    }
+  /** Where sign-in or signup leads. An event opened before it continues, unless an invitation comes first. */
+  const afterAuthentication = (destination: View): { view: View; eventId?: number } => {
+    if (destination === 'student_verification' || destination === 'profile_type_confirmation') return { view: destination };
     const eventId = consumeEvent();
-    if (eventId && operatingFeatures.offSeason && (destination === 'home' || destination === 'onboarding')) {
-      openEventDetail(eventId);
-    } else {
-      setCurrentView(destination);
-    }
+    return eventId && operatingFeatures.offSeason && (destination === 'home' || destination === 'onboarding')
+      ? { view: 'event_detail', eventId } : { view: destination };
+  };
+
+  const finishAuthentication = (destination: View) => {
+    const { view, eventId } = afterAuthentication(destination);
+    if (eventId) openEventDetail(eventId); else setCurrentView(view);
   };
 
   const openGuestEventApplication = (id: number) => {
@@ -619,9 +649,6 @@ function App() {
             organizerInviteToken={organizerInviteToken}
             onLogin={async (restoredOrganizerInviteToken) => {
               const effectiveOrganizerInvite = restoredOrganizerInviteToken || organizerInviteToken;
-              if (restoredOrganizerInviteToken && !organizerInviteToken) {
-                setOrganizerInviteToken(restoredOrganizerInviteToken);
-              }
               const pendingConversionToken = getNonMemberConversionToken();
               let linkedFromNonMember = false;
               if (pendingConversionToken) {
@@ -634,8 +661,9 @@ function App() {
                   clearNonMemberConversionIntent();
                 }
               }
-              finishAuthentication(
-                getSeasonHouseInvitationIntent()
+              restart({
+                organizerInviteToken: effectiveOrganizerInvite,
+                ...afterAuthentication(getSeasonHouseInvitationIntent()
                   ? 'season_house_invite'
                   : getCrewInvitationIntent()
                     ? 'crew_invite'
@@ -643,11 +671,11 @@ function App() {
                       ? 'organizer_invite'
                       : linkedFromNonMember
                         ? 'my_parties'
-                        : 'home'
-              );
+                        : 'home'),
+              });
             }}
-            onSignupNeeded={() => setCurrentView('user_info')}
-            onProfileTypeNeeded={() => setCurrentView('profile_type_confirmation')}
+            onSignupNeeded={() => restart({ view: 'user_info', organizerInviteToken })}
+            onProfileTypeNeeded={() => restart({ view: 'profile_type_confirmation', organizerInviteToken })}
             onDebugUserInfo={() => setCurrentView('user_info')}
           />
         );

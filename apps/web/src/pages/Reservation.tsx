@@ -32,7 +32,7 @@ const NO_AVAILABILITY: Record<string, ReservationDayAvailability> = {};
 interface ReservationProps {
     onBack: () => void;
     initialDate?: string | null;
-    onDateChange?: (date: string) => void;
+    onDateChange?: (date: string | null) => void;
     isGuest?: boolean;
     guestCrewId?: number;
 }
@@ -271,12 +271,11 @@ export default function Reservation({ onBack, isGuest = false, guestCrewId, init
         // Selection logic for NEW reservation
         if (!canSelectDay(day)) return;
 
-        onDateChange?.(stayKey(new Date(currentYear, currentMonthIndex, day)));
-        setSelectedDays(prev =>
-            prev.includes(day)
-                ? prev.filter(d => d !== day)
-                : [...prev, day]
-        );
+        const next = selectedDays.includes(day) ? selectedDays.filter(d => d !== day) : [...selectedDays, day];
+        setSelectedDays(next);
+        // The parent echoes this date through initialDate. A removed night must never be reselected.
+        const anchor = next[next.length - 1];
+        onDateChange?.(anchor ? stayKey(new Date(currentYear, currentMonthIndex, anchor)) : null);
     };
 
     const confirmWithdraw = async () => {

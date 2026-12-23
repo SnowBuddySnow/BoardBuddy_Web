@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, type ReactNode } from 'react';
+import { act, useState, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -192,6 +192,44 @@ describe('page fetch dependencies and reservation cache refresh (synthetic HTTP 
         expect(countGets('/calendar/my?')).toBe(1);
         await act(async () => root.render(<MyReservations onBack={vi.fn()} />));
         expect(countGets('/calendar/my?')).toBe(1);
+    });
+
+    it('never exposes the previous roster while another date loads, fails and retries', async () => {
+        dayData = { date: '2026-02-19', canManageReservations: true, reservations: [
+            { reservationId: 33, status: 'CONFIRMED', participantName: '첫날회원', crewId: 1 },
+        ] };
+        await act(async () => root.render(<ReservationStats onBack={vi.fn()} />));
+        expect(container.textContent).toContain('첫날회원');
+        let fail!: (error: Error) => void;
+        http.get.mockImplementationOnce(() => new Promise((_, reject) => { fail = reject; }));
+        await click('Synthetic day 20');
+        expect(container.textContent).not.toContain('첫날회원');
+        await act(async () => fail(new Error('unavailable')));
+        expect(container.textContent).not.toContain('첫날회원');
+        expect(container.querySelector('.reservation-member-row')).toBeNull();
+        dayData = { date: '2026-02-20', reservations: [
+            { reservationId: 34, status: 'CONFIRMED', participantName: '둘째날회원', crewId: 1 },
+        ] };
+        await click('다시 시도');
+        expect(container.textContent).toContain('둘째날회원');
+        expect(http.post).not.toHaveBeenCalled();
+    });
+
+    it('echoes only a remaining selection or no date to navigation on deselect', async () => {
+        function Parent() {
+            const [anchor, setAnchor] = useState<string | null>('2026-02-19');
+            return <><output>{anchor ?? 'none'}</output><Reservation initialDate={anchor} onDateChange={setAnchor} onBack={vi.fn()} /></>;
+        }
+        const toggle = (day: number) => act(async () => container.querySelector<HTMLButtonElement>(`[data-synthetic-day="${day}"] button`)!.click());
+        await act(async () => root.render(<Parent />));
+        await toggle(20);
+        expect(container.textContent).toContain('2일 선택');
+        await toggle(19);
+        expect(container.querySelector('output')!.textContent).toBe('2026-02-20');
+        expect(container.textContent).toContain('1일 선택');
+        await toggle(20);
+        expect(container.querySelector('output')!.textContent).toBe('none');
+        expect(container.textContent).not.toContain('1일 선택');
     });
 
     it('caches an empty day without starting a fetch loop on state updates', async () => {
