@@ -1,3 +1,4 @@
+import { rememberEvent } from '../lib/eventSignup';
 import { rememberStayEntry } from '../lib/stayNavigationIntent';
 import { eventsEnabled } from '../constants/operatingSeason';
 import { getAccessToken, getSignupToken, hasDevOverride, isAutoLoginEnabled } from '@boardbuddy/shared/lib/session';
@@ -207,6 +208,12 @@ export const getInitialView = (): View => {
   if (isSchoolEmailActivationEntry(requestedView, params.get('token'))) return 'student_verification';
   if (readGuestInvitationEntryFromUrl(window.location.href)) return 'guest_access';
   if (getAccessToken() && (requestedView === 'login' || requestedView === 'user_info')) return 'home';
+  if (requestedView === 'event_detail' && !getAccessToken() && eventsEnabled()) {
+    const eventId = params.get('eventId');
+    if (eventId && /^\d+$/.test(eventId) && Number.isSafeInteger(Number(eventId)) && Number(eventId) > 0) {
+      rememberEvent(Number(eventId));
+    }
+  }
   if (requestedView && publicEntryViews.has(requestedView)) return requestedView;
   if (requestedView && getAccessToken()) return requestedView;
   if (requestedView && signupViews.has(requestedView) && getSignupToken()) return requestedView;

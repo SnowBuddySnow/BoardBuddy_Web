@@ -3,7 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const api = vi.hoisted(() => ({ createCrew: vi.fn(), getCrewAdminData: vi.fn(), reviewCrew: vi.fn(), affiliateCrewSchool: vi.fn() }));
+const api = vi.hoisted(() => ({ registerUnmanagedCrews: vi.fn(), createCrew: vi.fn(), getCrewAdminData: vi.fn(), reviewCrew: vi.fn(), affiliateCrewSchool: vi.fn() }));
 vi.mock('@boardbuddy/shared/services/crewAdmin', () => api);
 import CrewAdmin from './CrewAdmin';
 
@@ -27,6 +27,26 @@ describe('immediate crew creation', () => {
         });
         await act(async () => container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
     };
+    it('validates pasted schools and registers the directory without creating a captain', async () => {
+        api.getCrewAdminData.mockResolvedValue({ crews: [], schools: [{ id: 3, name: '테스트대학교' }], developerAccess: true });
+        api.registerUnmanagedCrews.mockResolvedValue([{ id: 1 }]);
+        await act(async () => root.render(<CrewAdmin mode="review" onBack={vi.fn()} />));
+        const field = container.querySelector('textarea')!;
+        const send = async (value: string) => {
+            await act(async () => {
+                Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(field, value);
+                field.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+            await act(async () => field.form!.requestSubmit());
+        };
+        await send('가, 없는학교');
+        expect(container.textContent).toContain('학교를 찾지 못했어요');
+        expect(api.registerUnmanagedCrews).not.toHaveBeenCalled();
+        await send('가, 테스트대학교\n나');
+        expect(api.registerUnmanagedCrews).toHaveBeenCalledWith([{ name: '가', schoolId: 3 }, { name: '나', schoolId: null }]);
+        expect(container.textContent).toContain('새로 등록한 크루 1개 · 중복으로 건너뛴 크루 1개');
+        expect(api.createCrew).not.toHaveBeenCalled();
+    });
     it('continues immediately after creation without a developer review', async () => {
         api.createCrew.mockResolvedValue({ id: 17, name: 'New Crew', status: 'ACTIVE', approvalStatus: 'APPROVED' });
         await render();

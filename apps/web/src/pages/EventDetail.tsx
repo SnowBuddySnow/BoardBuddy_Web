@@ -52,13 +52,14 @@ import {
 } from '@boardbuddy/shared/lib/consentResponse';
 
 interface EventDetailProps {
+    onFindCrew?: () => void;
     onOpenEvent?: (id: number) => void;
     eventId: number;
     onBack: () => void;
     isGuestApplication?: boolean;
 }
 
-export default function EventDetail({ eventId, onBack, isGuestApplication = false, onOpenEvent }: EventDetailProps) {
+export default function EventDetail({ eventId, onBack, isGuestApplication = false, onOpenEvent, onFindCrew }: EventDetailProps) {
     const [event, setEvent] = useState<Event | null>(null);
     const [loading, setLoading] = useState(true);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -853,6 +854,11 @@ export default function EventDetail({ eventId, onBack, isGuestApplication = fals
                             신청 취소하기
                         </Button>
                     </div>
+                ) : event.kusbfAssociated && onFindCrew && !isGuestApplication &&
+                    (registrationState === 'AVAILABLE' || registrationState === 'NOT_OPEN') ? (
+                    <Button onClick={onFindCrew} className="w-full h-12 rounded-full bg-[#162660] font-bold text-white">
+                        소속 크루 찾고 신청하기
+                    </Button>
                 ) : registrationState === 'NOT_OPEN' && canWaitForEventOpening(event, currentTime) ? (
                     <Button
                         variant="primary"

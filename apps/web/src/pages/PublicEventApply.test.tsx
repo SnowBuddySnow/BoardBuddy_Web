@@ -148,6 +148,16 @@ function setInputValue(input: HTMLInputElement, value: string) {
     input.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
+it('offers signup for a members-only event and passes the event ID to login', async () => {
+    api.previewPublicEvent.mockResolvedValue({ ...samplePreview, allowNonMemberApplications: false });
+    const login = vi.fn();
+    await act(async () => root.render(<PublicEventApply eventCode={samplePreview.eventCode} onLoginClick={login}
+        onLookupClick={vi.fn()} onConvertToStudent={vi.fn()} />));
+    const button = Array.from(container.querySelectorAll('button')).find(b => b.textContent?.includes('회원가입 후 신청'))!;
+    await act(async () => button.click());
+    expect(login).toHaveBeenCalledWith(samplePreview.id);
+});
+
 it.each([['010', false], ['070', true], ['070', false]] as const)('applies with %s only when allowed (070 enabled: %s)', async (prefix, enabled) => {
     api.getSignupPolicy.mockResolvedValue({ phone070Enabled: enabled });
     api.previewPublicEvent.mockResolvedValue(samplePreview);

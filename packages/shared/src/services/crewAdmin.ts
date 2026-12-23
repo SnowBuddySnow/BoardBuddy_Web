@@ -7,6 +7,7 @@ export interface AdminSchool {
 }
 
 export interface AdminCrew {
+    unmanaged?: boolean;
     id: number;
     name: string;
     schoolId: number | null;
@@ -140,5 +141,15 @@ export const affiliateCrewSchool = async (crewId: number, schoolId: number): Pro
         `/admin/crews/${crewId}/school-affiliation`,
         { schoolId },
     );
+    return response.data.data;
+};
+
+export interface CrewDirectoryEntry {
+    name: string;
+    schoolId: number | null;
+}
+
+export const registerUnmanagedCrews = async (crews: CrewDirectoryEntry[]): Promise<AdminCrew[]> => {
+    const response = await apiClient.post<ApiResponse<AdminCrew[]>>('/admin/crews/unmanaged', { crews });
     return response.data.data;
 };

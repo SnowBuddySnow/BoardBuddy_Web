@@ -43,7 +43,7 @@ import { getSchools, type SchoolOption } from '../services/schools';
 
 interface PublicEventApplyProps {
     eventCode: string;
-    onLoginClick: () => void;
+    onLoginClick: (eventId?: number) => void;
     onLookupClick: (receiptCode?: string) => void;
     onConvertToStudent: (conversionToken: string, crewName: string) => void;
     onBrowseEvents?: () => void;
@@ -440,7 +440,7 @@ export default function PublicEventApply({
                     <p role="alert" className="text-base font-bold text-zinc-900">{loadError || '이벤트를 찾을 수 없어요.'}</p>
                     <div className="mt-5 flex flex-col gap-2">
                         <Button type="button" onClick={() => onLookupClick()}>비회원 신청 조회</Button>
-                        <Button type="button" variant="outline" onClick={onLoginClick}>BoardBuddy 로그인</Button>
+                        <Button type="button" variant="outline" onClick={() => onLoginClick()}>BoardBuddy 로그인</Button>
                     </div>
                 </div>
             </div>
@@ -558,10 +558,10 @@ export default function PublicEventApply({
                                 )}
                                 <button
                                     type="button"
-                                    onClick={onLoginClick}
+                                    onClick={() => onLoginClick(preview.id)}
                                     className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#FEE500] px-4 text-sm font-bold text-zinc-900 cursor-pointer"
                                 >
-                                    이미 회원이라면? 로그인하고 신청
+                                    로그인 또는 회원가입 후 신청
                                 </button>
                                 <button
                                     type="button"
@@ -735,7 +735,7 @@ export default function PublicEventApply({
                                             <p className="mt-1 leading-relaxed">
                                                 로그인하면 입력 없이 1초 만에 신청하고 &lsquo;내 이벤트&rsquo;에서 바로 관리할 수 있어요.
                                             </p>
-                                            <Button type="button" size="small" variant="outline" className="mt-2" onClick={onLoginClick}>
+                                            <Button type="button" size="small" variant="outline" className="mt-2" onClick={() => onLoginClick(preview.id)}>
                                                 로그인하고 신청하기
                                             </Button>
                                         </div>
