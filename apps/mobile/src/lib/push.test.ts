@@ -26,6 +26,8 @@ vi.mock('@boardbuddy/shared/platform', () => ({
         removeItem: (key: string) => { store.delete(key); },
     } }),
 }));
+const appConfig = vi.hoisted(() => ({ get: vi.fn() }));
+vi.mock('@boardbuddy/shared/services/appConfig', () => ({ getAppConfig: appConfig.get }));
 const devices = vi.hoisted(() => ({
     register: vi.fn(),
     unregister: vi.fn(),
@@ -46,6 +48,7 @@ describe('push registration', () => {
         store.clear();
         tokenListeners.length = 0;
         session.token = 'synthetic-access';
+        appConfig.get.mockReset().mockResolvedValue({ pushEnabled: true });
         devices.register.mockReset().mockResolvedValue({ installationSecret: 'synthetic-secret' });
         devices.unregister.mockReset().mockResolvedValue(undefined);
         push = await import('./push');
@@ -55,6 +58,34 @@ describe('push registration', () => {
         await expect(push.registerForPush()).resolves.toBe('registered');
         expect(devices.register).toHaveBeenCalledOnce();
         expect(store.get('boardbuddy.installation-secret')).toBe('synthetic-secret');
+    });
+
+    it.each([
+        ['is off', () => appConfig.get.mockResolvedValue({ pushEnabled: false })],
+        ['predates the setting', () => appConfig.get.mockResolvedValue({})],
+        ['cannot be reached', () => appConfig.get.mockRejectedValue(new Error('offline'))],
+    ])('asks for nothing and gets no Expo token when server push %s', async (_, arrange) => {
+        arrange();
+        const notifications = await import('expo-notifications');
+        vi.mocked(notifications.getPermissionsAsync).mockClear();
+        vi.mocked(notifications.getExpoPushTokenAsync).mockClear();
+        await expect(push.registerForPush()).resolves.toBe('disabled');
+        expect(notifications.getPermissionsAsync).not.toHaveBeenCalled();
+        expect(notifications.getExpoPushTokenAsync).not.toHaveBeenCalled();
+        expect(devices.register).not.toHaveBeenCalled();
+    });
+
+    it('asks for no permission when the member signs out while the setting loads', async () => {
+        let answer!: (config: { pushEnabled: boolean }) => void;
+        appConfig.get.mockImplementation(() => new Promise(resolve => { answer = resolve; }));
+        const notifications = await import('expo-notifications');
+        vi.mocked(notifications.getPermissionsAsync).mockClear();
+        const registering = push.registerForPush();
+        await vi.waitFor(() => expect(appConfig.get).toHaveBeenCalledOnce());
+        push.stopPushRegistration();
+        answer({ pushEnabled: true });
+        await expect(registering).resolves.toBe('signed-out');
+        expect(notifications.getPermissionsAsync).not.toHaveBeenCalled();
     });
 
     it('unlinks an existing installation when permission is withdrawn', async () => {

@@ -162,6 +162,8 @@ function Book() {
     const waitsForOpening = selectionStates.includes('opens-soon');
     const agreed = agreedFor === selectionKey && selection.length > 0;
     const opening = days ? nextOpening(Object.keys(days), days, now) : null;
+    // A closed season house closes every night alike, so the calendar alone would not say why.
+    const crewClosed = days ? Object.values(days).some(day => day.unavailableReason === 'CREW_CLOSED') : false;
     const policy = stayPolicyCopy(selection);
 
     const toggle = (date: string) => {
@@ -317,6 +319,8 @@ function Book() {
                 {user?.crew ? <Muted>{user.crew.crewName} · 예약 가능한 날짜를 여러 개 선택할 수 있어요.</Muted> : null}
                 {crewId ? <SeasonPassCard crewId={crewId} refreshKey={passRevision} compact /> : null}
                 {availabilityError ? <ErrorNotice message="예약 가능한 날짜를 불러오지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요." onRetry={() => setAvailabilityRevision(value => value + 1)} /> : null}
+
+                {crewClosed ? <Card><Body>현재 시즌방이 오픈되지 않았습니다.</Body><Muted>{availabilityMessage({ bookable: false, unavailableReason: 'CREW_CLOSED' })}</Muted></Card> : null}
 
                 {opening ? (
                     <Card>

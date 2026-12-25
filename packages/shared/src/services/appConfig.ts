@@ -12,6 +12,8 @@ export interface AppConfig {
     ios: PlatformReleasePolicy;
     android: PlatformReleasePolicy;
     maintenance: { active: boolean; message: string | null };
+    /** Whether this server sends mobile push. Absent on servers that predate the field: treat as off. */
+    pushEnabled?: boolean;
 }
 
 // Public endpoint: a stale account token must never be attached or refreshed here.

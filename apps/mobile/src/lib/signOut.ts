@@ -1,5 +1,5 @@
 import { signOutSession } from '@boardbuddy/shared/services/authSession';
-import { finishPushSignOut, unregisterPush } from './push';
+import { finishPushSignOut, stopPushRegistration, unregisterPush } from './push';
 import { resetUnreadCount } from './unread';
 
 /**
@@ -7,8 +7,20 @@ import { resetUnreadCount } from './unread';
  * false when the device could not confirm the credentials were removed from secure storage.
  */
 export async function signOut(): Promise<boolean> {
+    return endSession(unregisterPush);
+}
+
+/**
+ * After the account was deleted. The server already removed its push registrations and sessions, so
+ * asking again would only be refused and reported to the member as an expired sign-in.
+ */
+export async function signOutDeletedAccount(): Promise<boolean> {
+    return endSession(stopPushRegistration);
+}
+
+async function endSession(stopPush: () => void | Promise<void>): Promise<boolean> {
     try {
-        await unregisterPush();
+        await stopPush();
         return await signOutSession();
     } finally {
         finishPushSignOut();

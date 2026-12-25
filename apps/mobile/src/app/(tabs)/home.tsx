@@ -24,7 +24,9 @@ export default function Home() {
             isFeatureEnabled('season-guest-self-booking'),
         ]);
         const guestsAllowed = guestRelease && inReservationSeason() && crew != null && crew.seasonHouseActive !== false && crew.seasonHouseGuestEnabled !== false;
-        return { user, guestsAllowed, upcoming: splitStays(stays, kstDateKey()).upcoming };
+        // Unknown (the crew could not be read) keeps booking available; the server decides either way.
+        const seasonHouseClosed = crew?.seasonHouseActive === false;
+        return { user, guestsAllowed, seasonHouseClosed, upcoming: splitStays(stays, kstDateKey()).upcoming };
     }, []);
     const { data, error, loading, refreshing, refresh } = useFocusedLoad(load, '정보를 불러오지 못했어요.');
 
@@ -62,7 +64,12 @@ export default function Home() {
                             <Badge label={stayStatusLabel(stay)} tone={badgeTone(stay)} />
                         </Card>
                     ))}
-                    <PrimaryButton label="예약하기" onPress={() => router.push('/book')} />
+                    {data.seasonHouseClosed ? (
+                        <Card>
+                            <Body>현재 시즌방이 오픈되지 않았습니다.</Body>
+                            <Muted>오픈되면 홈에서 바로 예약할 수 있어요.</Muted>
+                        </Card>
+                    ) : <PrimaryButton label="예약하기" onPress={() => router.push('/book')} />}
                     {data.guestsAllowed ? <SecondaryButton label="게스트 초대 보내기" onPress={() => router.push('/guest-invite')} /> : null}
                 </>
             ) : null}

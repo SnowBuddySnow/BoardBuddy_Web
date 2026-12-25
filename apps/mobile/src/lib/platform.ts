@@ -1,9 +1,9 @@
 import Constants from 'expo-constants';
-import { router } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import { configurePlatform } from '@boardbuddy/shared/platform';
 import { hydrateStorage } from '@boardbuddy/shared/lib/hydratedStorage';
 import { SESSION_KEYS } from '@boardbuddy/shared/lib/session';
+import { returnToSignIn } from './returnToSignIn';
 
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiBaseUrl?: string; appEnv?: string; webUrl?: string };
 
@@ -46,8 +46,8 @@ export function initializePlatform(): Promise<void> {
             },
             apiBaseUrl: () => extra.apiBaseUrl,
             isDev: () => __DEV__,
-            onSessionExpired: () => router.replace('/sign-in'),
-            onSessionInvalidated: () => router.replace('/sign-in'),
+            onSessionExpired: returnToSignIn,
+            onSessionInvalidated: returnToSignIn,
             // Marks sessions as native so the server issues the 30-day rolling app session.
             requestHeaders: () => ({ 'X-BoardBuddy-Client': 'native' }),
             // A single JavaScript context: the shared client's in-process single flight is enough.

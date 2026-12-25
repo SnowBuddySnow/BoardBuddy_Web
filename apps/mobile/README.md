@@ -104,7 +104,8 @@ API calls and display logic live in `@boardbuddy/shared` (`services/member.ts`,
 
 ## Push notifications
 
-- After sign-in, the tab layout asks for notification permission once (the OS remembers a refusal) and
+- Only when `GET /api/app-config` reports `pushEnabled: true` (Backend `EXPO_PUSH_ENABLED` plus its access token):
+  after sign-in, the tab layout asks for notification permission once (the OS remembers a refusal) and
   registers the installation's Expo push token with
   `PUT /api/notifications/devices/{installationId}`. It re-registers on every start and when the
   OS rotates the token.
@@ -115,7 +116,8 @@ API calls and display logic live in `@boardbuddy/shared` (`services/member.ts`,
   because Expo push tokens are scoped to the project.
 - Android delivery goes through FCM. Set `GOOGLE_SERVICES_JSON` as an EAS file environment variable
   and upload the FCM service-account key to the EAS project; never commit either file.
-- Delivery is separately enabled by the backend. Registration checks remove an existing installation when permission has been withdrawn. A session that
+- While push is off, or the server does not answer, the app asks for no permission and obtains no
+  Expo token. Registration checks remove an existing installation when permission has been withdrawn. A session that
   expires without sign-out stays registered until the next sign-in reassigns the installation.
 
 ## Environments
