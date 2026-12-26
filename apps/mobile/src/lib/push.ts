@@ -8,6 +8,7 @@ import { Platform } from 'react-native';
 import { platform } from '@boardbuddy/shared/platform';
 import { getApiErrorStatus } from '@boardbuddy/shared/lib/apiError';
 import { getAccessToken } from '@boardbuddy/shared/lib/session';
+import { getAppConfig } from '@boardbuddy/shared/services/appConfig';
 import {
     INSTALLATION_ID,
     isInstallationSecretMismatch,
@@ -95,11 +96,14 @@ async function putRegistration(registration: NotificationDeviceRegistration, own
     }
 }
 
-/** `token-in-use`: another member's installation holds this device's push token; push stays off. */
-export type PushRegistration = 'registered' | 'denied' | 'unsupported' | 'not-configured' | 'signed-out' | 'token-in-use';
+/**
+ * `disabled`: this server does not send mobile push, or did not answer. Nothing is asked or registered.
+ * `token-in-use`: another member's installation holds this device's push token; push stays off.
+ */
+export type PushRegistration = 'registered' | 'disabled' | 'denied' | 'unsupported' | 'not-configured' | 'signed-out' | 'token-in-use';
 
 /**
- * Asks for notification permission (once; the OS remembers a refusal) and links this installation's
+ * When the server sends mobile push, asks for notification permission (once; the OS remembers a refusal) and links this installation's
  * Expo push token to the signed-in account. Safe to call on every start and on token rotation.
  */
 export function registerForPush(): Promise<PushRegistration> {
@@ -115,6 +119,10 @@ async function register(owner: number): Promise<PushRegistration> {
     const projectId = (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId;
     // Expo push tokens are scoped to an EAS project; none exists until `eas init`.
     if (!projectId) return 'not-configured';
+    // Before asking for permission or getting a token from Expo. An older server does not report it.
+    const { pushEnabled } = await getAppConfig().catch(() => ({ pushEnabled: false }));
+    if (pushEnabled !== true) return 'disabled';
+    if (signingOut || owner !== generation || !getAccessToken()) return 'signed-out';
 
     if (Platform.OS === 'android') {
         // Android 13+ only shows the permission prompt once a channel exists.
@@ -149,14 +157,19 @@ export function watchPushToken(): () => void {
     return () => subscription.remove();
 }
 
+/** Cancels queued registrations and refuses new ones until {@link finishPushSignOut}. */
+export function stopPushRegistration(): void {
+    signingOut = true;
+    generation += 1;
+}
+
 /**
  * Stops pushes to this installation. Runs before sign-out because the request needs the session.
  * It first cancels queued registrations and waits (bounded) for one already sent, so that one cannot
  * land after the DELETE. A failure (offline) never blocks signing out.
  */
 export async function unregisterPush(): Promise<void> {
-    signingOut = true;
-    generation += 1;
+    stopPushRegistration();
     let timer: ReturnType<typeof setTimeout> | undefined;
     await Promise.race([
         queue,

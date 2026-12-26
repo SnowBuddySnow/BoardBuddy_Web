@@ -64,8 +64,8 @@ const answerText = (
     answer?: ManagerConsentResponseAnswer,
 ) => {
     if (!answer) return '-';
-    if (item.responseType === 'CHECKBOX') return answer.agreed === null ? '-' : answer.agreed ? '동의' : '미동의';
     if (answer.masked && answer.responseText === null) return '보호됨';
+    if (item.responseType === 'CHECKBOX') return answer.agreed === null ? '-' : answer.agreed ? '동의' : '미동의';
     return answer.responseText || '-';
 };
 
