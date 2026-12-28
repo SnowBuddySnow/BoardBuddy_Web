@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAccessToken, getAccountId, getRefreshToken, getSignupToken, saveAuthTokens, clearAuthSession } from '@boardbuddy/shared/lib/session';
 import { applySocialLogin } from '@boardbuddy/shared/services/socialLogin';
 import { getInitialView } from '../navigation/routes';
 import { readBookingDraft, saveBookingDraft } from './bookingDraft';
-import { accountChangedElsewhere, initializeBrowserSession } from './browserSession';
+import { accountChangedElsewhere, initializeBrowserSession, leaveCopiedTabSession } from './browserSession';
 import { cachePhoneSharing, cachedPhoneSharing } from './phoneSharing';
 
 const login = {
@@ -86,5 +86,75 @@ describe('web sign-in lifetime and account isolation', () => {
         clearAuthSession();
         applySocialLogin({ ...login, accountId: 2 }, false);
         expect(readBookingDraft()).toBeNull();
+    });
+});
+
+describe('duplicated tabs', () => {
+    /** Web Locks as other open tabs see them: a request waits until the holder's promise settles. */
+    const holders = new Map<string, Promise<unknown>>();
+    const request = vi.fn((name: string, { signal }: { signal: AbortSignal }, run: () => Promise<void>) => (
+        new Promise((resolve, reject) => {
+            signal.addEventListener('abort', () => reject(signal.reason));
+            void Promise.resolve(holders.get(name)).then(() => {
+                if (signal.aborted) return;
+                const holding = run();
+                holders.set(name, holding);
+                resolve(holding);
+            });
+        })
+    ));
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+        localStorage.clear();
+        sessionStorage.clear();
+        holders.clear();
+        vi.stubGlobal('navigator', { locks: { request } });
+        initializeBrowserSession();
+    });
+    afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+    const lockName = () => `boardbuddy.tab-session:${sessionStorage.getItem('boardbuddy.tab-session')}`;
+    const load = async () => {
+        const checked = leaveCopiedTabSession();
+        await vi.advanceTimersByTimeAsync(2_000);
+        await checked;
+        initializeBrowserSession();
+    };
+
+    it('forgets a sign-in that another open tab holds, without touching a remembered one', async () => {
+        applySocialLogin(login, false);
+        holders.set(lockName(), new Promise(() => {})); // The original tab; this one has a copy of its sessionStorage.
+        await load();
+        expect(getRefreshToken()).toBeNull();
+        expect(getInitialView()).toBe('login');
+        expect(sessionStorage.length).toBe(0);
+    });
+
+    it('keeps the sign-in after a reload, even if the previous page lets go a moment late', async () => {
+        applySocialLogin(login, false);
+        const name = lockName();
+        holders.set(name, new Promise(resolve => { setTimeout(resolve, 300); }));
+        await load();
+        expect(getRefreshToken()).toBe(login.refreshToken);
+        expect(lockName()).toBe(name);
+    });
+
+    it('gives a sign-in marked by an earlier version its own name', async () => {
+        sessionStorage.setItem('boardbuddy.tab-session', '1');
+        sessionStorage.setItem('refreshToken', 'kept');
+        await load();
+        expect(sessionStorage.getItem('boardbuddy.tab-session')).not.toBe('1');
+        expect(sessionStorage.getItem('refreshToken')).toBe('kept');
+    });
+
+    it('keeps the sign-in when the browser has no locks or refuses them', async () => {
+        applySocialLogin(login, false);
+        request.mockImplementationOnce(() => Promise.reject(new DOMException('denied', 'SecurityError')));
+        await load();
+        expect(getRefreshToken()).toBe(login.refreshToken);
+        vi.stubGlobal('navigator', {});
+        await load();
+        expect(getRefreshToken()).toBe(login.refreshToken);
     });
 });

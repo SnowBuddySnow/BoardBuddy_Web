@@ -134,6 +134,39 @@ try {
         results.push({ engine, width, anonymousBooking: true, guestStatePreserved: true, memberLoggedOut: true, noMembershipWrite: true, overflow: false });
         await context.close();
       }
+      // A tab-only sign-in survives reloads and history, but a duplicated tab must not spend its tokens too.
+      const tabs = await browser.newContext({ timezoneId: 'Asia/Seoul' });
+      await tabs.route(url => url.origin !== origin || url.pathname.startsWith('/__scenario_api'), route => route.abort('blockedbyclient'));
+      const original = await tabs.newPage();
+      const originalState = await installOnboardingBoundary(original, { origin, installClock: false });
+      originalState.approved = true; originalState.newUser = false; originalState.role = 'CREW_MEMBER';
+      await original.goto(`${origin}/privacy`);
+      await original.evaluate(() => {
+        for (const [key, value] of Object.entries({ 'boardbuddy.tab-session': '1', accessToken: 'synthetic-tab', refreshToken: 'synthetic-tab-refresh', accountId: '99101' })) sessionStorage.setItem(key, value);
+      });
+      // The address alone proves nothing until the app has started, so wait for what each screen shows.
+      const signedInRequest = () => original.waitForResponse(response => response.url().endsWith('/__scenario_api/users/me')
+        && response.request().headers().authorization === 'Bearer synthetic-tab');
+      const refreshToken = page => page.evaluate(() => sessionStorage.getItem('refreshToken'));
+      const signedIn = async (step, act) => {
+        await Promise.all([signedInRequest(), act()]);
+        assert(new URL(original.url()).searchParams.get('view') === 'home', `${engine}: tab-only sign-in was lost after ${step}`);
+        assert(await refreshToken(original) === 'synthetic-tab-refresh', `${engine}: tab-only token was lost after ${step}`);
+      };
+      await signedIn('navigation', () => original.goto(`${origin}/?view=home`));
+      for (let reload = 0; reload < 5; reload++) await signedIn('a reload', () => original.reload());
+      await original.goto(`${origin}/privacy`);
+      await signedIn('going back', () => original.goBack());
+      // Like the browser's duplicate command, a window opened by the page starts with a copy of sessionStorage.
+      const duplicated = tabs.waitForEvent('page');
+      await original.evaluate(url => { window.open(url); }, `${origin}/?view=home`);
+      const copy = await duplicated;
+      await copy.waitForFunction(() => new URLSearchParams(location.search).get('view') === 'login', null, { timeout: 10_000 })
+        .catch(() => { throw new Error(`${engine}: a duplicated tab reused the sign-in`); });
+      assert(await refreshToken(copy) === null, `${engine}: a duplicated tab kept the refresh token`);
+      await signedIn('a reload beside the copy', () => original.reload());
+      results.push({ engine, duplicatedTabSignedOut: true, originalTabKept: true });
+      await tabs.close();
     } finally { await browser.close(); }
   }
   writeFileSync(`${root}/output/playwright/guest-session-results.json`, JSON.stringify(results, null, 2));
