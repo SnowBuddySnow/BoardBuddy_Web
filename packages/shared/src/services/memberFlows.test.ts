@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
+import type { AxiosAdapter } from 'axios';
 import api from '../lib/axios';
 import { clearAuthSession, getAccessToken, getAuthSessionLineage, getSignupToken, saveAccountId, saveTempAccessToken } from '../lib/session';
 import { completeSignup, consentKinds, verifiedSession } from './memberAccount';
@@ -59,6 +60,14 @@ describe('member HTTP boundaries', () => {
         result = { paymentRequired: true, currentUserStatus: 'JOINED' };
         await eventDetails(2);
         expect(seen).toContain('get /events/2/payment-info');
+    });
+    it('keeps the event usable when only the bank details fail', async () => {
+        result = { paymentRequired: true, currentUserStatus: 'JOINED' };
+        const respond = api.defaults.adapter as AxiosAdapter;
+        api.defaults.adapter = config => config.url?.endsWith('/payment-info') ? Promise.reject(new Error('offline')) : respond(config);
+        expect(await eventDetails(2)).toMatchObject({ event: result, payment: undefined, paymentFailed: true });
+        api.defaults.adapter = respond;
+        expect(await eventDetails(2)).toMatchObject({ payment: result, paymentFailed: false });
     });
     it('uses the waiting-room ticket on the event join request', async () => {
         await registerForEvent(17, 'ticket');

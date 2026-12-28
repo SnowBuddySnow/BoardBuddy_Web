@@ -6,6 +6,22 @@ import { platform } from '../platform';
 const apiClient = createPublicApiClient({ timeout: 5_000 });
 
 /**
+ * Clears local credentials without telling the server, for a session it has already ended (a deleted
+ * account). Resolves false when the device could not confirm the credentials were deleted from storage.
+ */
+export async function forgetSession(): Promise<boolean> {
+    clearAuthSession();
+    // Mobile secure storage deletes in the background: do not report sign-out until it is on disk,
+    // or a restart right after signing out could restore the credentials.
+    try {
+        await platform().storage.flush?.();
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+/**
  * Clears local credentials immediately, then asks the server to revoke the refresh-token family.
  * An offline device still signs out locally; the server token then keeps its normal expiry.
  *
@@ -16,15 +32,7 @@ const apiClient = createPublicApiClient({ timeout: 5_000 });
 export async function signOutSession(pendingProfileRefresh?: string): Promise<boolean> {
     // A profile selection can be cancelled before the refresh token is persisted.
     const refreshToken = pendingProfileRefresh ?? getRefreshToken();
-    clearAuthSession();
-    // Mobile secure storage deletes in the background: do not report sign-out until it is on disk,
-    // or a restart right after signing out could restore the credentials.
-    let durable = true;
-    try {
-        await platform().storage.flush?.();
-    } catch {
-        durable = false;
-    }
+    const durable = await forgetSession();
     if (!refreshToken) return durable;
     try {
         await apiClient.post('/auth/logout', {}, { headers: { Authorization: `Bearer ${refreshToken}` } });

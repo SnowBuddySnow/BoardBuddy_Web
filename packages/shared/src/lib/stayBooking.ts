@@ -60,6 +60,11 @@ export function lateBookingMode(selected: (ReservationDayAvailability | undefine
     return modes.includes('LATE_REVIEW') ? 'LATE_REVIEW' : modes.includes('LATE_AUTO') ? 'LATE_AUTO' : null;
 }
 
+/** Each night with the mode it would be booked under. It changes when any one night passes its deadline. */
+export function bookingModeKey(dates: string[], availability: Record<string, ReservationDayAvailability> | undefined): string {
+    return dates.map(date => `${date}:${availability?.[date]?.bookingMode ?? 'REGULAR'}`).join(',');
+}
+
 /** The night that opens last decides whether the member waits before opening. */
 export function waitDateFor(dates: string[], availability: Record<string, ReservationDayAvailability>): string {
     return [...dates].sort((a, b) => (opensAtMs(availability[b]) ?? 0) - (opensAtMs(availability[a]) ?? 0))[0] ?? dates[0];

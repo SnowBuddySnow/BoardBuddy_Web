@@ -8,14 +8,15 @@ export async function memberEvents() {
 }
 export async function eventDetails(eventId: number) {
     const event = (await apiClient.get<ApiResponse<Event>>(`/events/${eventId}`)).data.data;
+    const needsPayment = event.currentUserStatus === 'JOINED' && Boolean(event.paymentRequired);
     const [payment, consent, refund] = await Promise.all([
-        event.currentUserStatus === 'JOINED' && event.paymentRequired
-            ? apiClient.get<ApiResponse<EventPaymentPolicy>>(`/events/${eventId}/payment-info`) : null,
+        // The event and its cancel button stay usable while the bank details cannot be read.
+        needsPayment ? apiClient.get<ApiResponse<EventPaymentPolicy>>(`/events/${eventId}/payment-info`).catch(() => null) : null,
         event.currentUserStatus === 'CONSENT_PENDING'
             ? apiClient.get<ApiResponse<ParticipantConsentState>>(`/events/${eventId}/consents`) : null,
         apiClient.get<ApiResponse<EventRefundPolicy>>(`/events/${eventId}/refund-policy`).catch(() => null),
     ]);
-    return { event, payment: payment?.data.data, consent: consent?.data.data, refund: refund?.data.data.refundPolicy };
+    return { event, payment: payment?.data.data, paymentFailed: needsPayment && !payment, consent: consent?.data.data, refund: refund?.data.data.refundPolicy };
 }
 export async function registerForEvent(eventId: number, ticket: string | null) {
     return (await apiClient.post<ApiResponse<EventParticipant>>(`/events/${eventId}/join`, undefined,

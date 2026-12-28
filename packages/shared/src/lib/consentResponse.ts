@@ -94,7 +94,8 @@ export const getSensitiveConsentError = (
     items: Array<{ id: number; category: ConsentCategory; responseType: ConsentResponseType }>,
     drafts: Record<number, ConsentDraft | undefined>,
 ): string | null => {
-    const answered = items.some(item => isSensitiveAnswerCategory(item.category) && Boolean(drafts[item.id]?.responseText?.trim()));
+    const answered = items.some(item => isSensitiveAnswerCategory(item.category)
+        && (item.responseType === 'CHECKBOX' ? drafts[item.id]?.agreed === true : Boolean(drafts[item.id]?.responseText?.trim())));
     const agreed = items.some(item => item.category === 'SENSITIVE_INFORMATION' && item.responseType === 'CHECKBOX'
         && drafts[item.id]?.agreed === true);
     return answered && !agreed ? '건강·식이·접근성 정보를 작성하려면 별도의 민감정보 수집·이용 동의가 필요합니다.' : null;

@@ -65,5 +65,9 @@ describe('getSensitiveConsentError', () => {
         expect(getSensitiveConsentError(items, { 1: { responseText: '천식 약' } })).toContain('민감정보');
         expect(getSensitiveConsentError(items, { 1: { responseText: '천식 약' }, 2: { agreed: true } })).toBeNull();
         expect(getSensitiveConsentError(items.slice(0, 1), { 1: { responseText: '천식 약' } })).toContain('민감정보');
+        const ticked = [{ ...items[0], responseType: 'CHECKBOX' as const }, items[1]];
+        expect(getSensitiveConsentError(ticked, { 1: { agreed: true } })).toContain('민감정보');
+        expect(getSensitiveConsentError(ticked, { 1: { agreed: true }, 2: { agreed: true } })).toBeNull();
+        expect(getSensitiveConsentError(ticked, { 1: { agreed: false } })).toBeNull();
     });
 });

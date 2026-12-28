@@ -1,4 +1,4 @@
-import { signOutSession } from '@boardbuddy/shared/services/authSession';
+import { forgetSession, signOutSession } from '@boardbuddy/shared/services/authSession';
 import { finishPushSignOut, stopPushRegistration, unregisterPush } from './push';
 import { resetUnreadCount } from './unread';
 
@@ -7,7 +7,7 @@ import { resetUnreadCount } from './unread';
  * false when the device could not confirm the credentials were removed from secure storage.
  */
 export async function signOut(): Promise<boolean> {
-    return endSession(unregisterPush);
+    return endSession(unregisterPush, () => signOutSession());
 }
 
 /**
@@ -15,13 +15,13 @@ export async function signOut(): Promise<boolean> {
  * asking again would only be refused and reported to the member as an expired sign-in.
  */
 export async function signOutDeletedAccount(): Promise<boolean> {
-    return endSession(stopPushRegistration);
+    return endSession(stopPushRegistration, forgetSession);
 }
 
-async function endSession(stopPush: () => void | Promise<void>): Promise<boolean> {
+async function endSession(stopPush: () => void | Promise<void>, end: () => Promise<boolean>): Promise<boolean> {
     try {
         await stopPush();
-        return await signOutSession();
+        return await end();
     } finally {
         finishPushSignOut();
         resetUnreadCount();

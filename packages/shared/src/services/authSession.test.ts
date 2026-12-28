@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { configurePlatform } from '../platform';
 import { hydrateStorage, type AsyncKeyValueBackend } from '../lib/hydratedStorage';
 import { saveAuthTokens } from '../lib/session';
-import { signOutSession } from './authSession';
+import { forgetSession, signOutSession } from './authSession';
 
 /** A keychain whose writes land a little later, like expo-secure-store. */
 class SlowBackend implements AsyncKeyValueBackend {
@@ -63,5 +63,11 @@ describe('signOutSession', () => {
         await expect(signOutSession()).resolves.toBe(false);
         expect(storage.getItem('accessToken')).toBeNull();
         expect(request).toHaveBeenCalledWith(expect.objectContaining({ url: '/auth/logout' }));
+        // A deleted account's session is already over on the server.
+        request.mockClear();
+        saveAuthTokens('synthetic-access', 'synthetic-refresh');
+        await expect(forgetSession()).resolves.toBe(false);
+        expect(storage.getItem('refreshToken')).toBeNull();
+        expect(request).not.toHaveBeenCalled();
     });
 });

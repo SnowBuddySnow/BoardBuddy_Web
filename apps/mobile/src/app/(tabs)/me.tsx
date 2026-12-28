@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
 import { fetchCurrentUser } from '@boardbuddy/shared/services/member';
+import { returnToSignIn } from '../../lib/returnToSignIn';
 import { signOut } from '../../lib/signOut';
 import { resetUnreadCount } from '../../lib/unread';
 import { useFocusedLoad } from '../../lib/useFocusedLoad';
@@ -31,7 +32,7 @@ export default function Me() {
             }
         } finally {
             resetUnreadCount();
-            router.replace('/sign-in');
+            returnToSignIn();
         }
     };
 
