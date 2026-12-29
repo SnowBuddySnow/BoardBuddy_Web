@@ -9,7 +9,10 @@ vi.mock('./push', () => ({
     finishPushSignOut: record('finish'),
 }));
 vi.mock('./unread', () => ({ resetUnreadCount: record('reset') }));
-vi.mock('@boardbuddy/shared/services/authSession', () => ({ signOutSession: record('session', Promise.resolve(true)) }));
+vi.mock('@boardbuddy/shared/services/authSession', () => ({
+    signOutSession: record('session', Promise.resolve(true)),
+    forgetSession: record('forget', Promise.resolve(true)),
+}));
 
 beforeEach(() => { calls.length = 0; });
 
@@ -20,5 +23,5 @@ it('unlinks push while the session is still valid', async () => {
 
 it('sends no request with the token of a deleted account', async () => {
     await expect(signOutDeletedAccount()).resolves.toBe(true);
-    expect(calls).toEqual(['stop', 'session', 'finish', 'reset']);
+    expect(calls).toEqual(['stop', 'forget', 'finish', 'reset']);
 });

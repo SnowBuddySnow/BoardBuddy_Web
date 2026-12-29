@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ReservationDayAvailability } from '../types/api';
-import { availabilityMessage, bookingOutcome, retryDates, canSelectDay, countdownParts, dayBookingState, lateBookingMode, monthGrid, nextOpening, stayPolicyCopy, waitDateFor } from './stayBooking';
+import { availabilityMessage, bookingModeKey, bookingOutcome, retryDates, canSelectDay, countdownParts, dayBookingState, lateBookingMode, monthGrid, nextOpening, stayPolicyCopy, waitDateFor } from './stayBooking';
 
 const day = (date: string, extra: Partial<ReservationDayAvailability> = {}): ReservationDayAvailability =>
     ({ date, bookable: false, opensAt: null, unavailableReason: null, ...extra });
@@ -33,6 +33,10 @@ describe('stayBooking', () => {
     it('prefers review over automatic late booking', () => {
         expect(lateBookingMode([day('a', { bookingMode: 'LATE_AUTO' }), day('b', { bookingMode: 'LATE_REVIEW' })])).toBe('LATE_REVIEW');
         expect(lateBookingMode([day('a', { bookingMode: 'REGULAR' }), undefined])).toBeNull();
+        // A second night turning late changes the key even though the selection was already late.
+        const agreed = { a: day('a', { bookingMode: 'LATE_REVIEW' }), b: day('b', { bookingMode: 'REGULAR' }) };
+        expect(bookingModeKey(['a', 'b'], { ...agreed, b: day('b', { bookingMode: 'LATE_REVIEW' }) })).not.toBe(bookingModeKey(['a', 'b'], agreed));
+        expect(bookingModeKey(['a', 'b'], { ...agreed, b: day('b', { bookingMode: null }) })).toBe(bookingModeKey(['a', 'b'], agreed));
     });
 
     it('words availability like the web notice', () => {

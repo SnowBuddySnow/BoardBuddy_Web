@@ -50,7 +50,7 @@ function Details({ id, back }: { id: number; back: () => void }) {
     if (error || !data) return <Page title="모임 정보" back={back}>
         {error ? <ErrorNotice message={error} onRetry={refresh} /> : <Muted>불러오는 중이에요.</Muted>}
     </Page>;
-    const { event, payment, consent, refund } = data;
+    const { event, payment, paymentFailed, consent, refund } = data;
     const canJoin = isEventRegistrationAvailable(event, now) || canWaitForEventOpening(event, now);
     const policy = refund || payment?.refundPolicy;
     function confirm(cancel: boolean) {
@@ -81,6 +81,7 @@ function Details({ id, back }: { id: number; back: () => void }) {
             {payment.paymentDeadlineAt ? <Muted>입금 기한 {formatEventDateTime(payment.paymentDeadlineAt)}</Muted> : null}
             {payment.paymentInstructions ? <Body>{payment.paymentInstructions}</Body> : null}
         </Card> : null}
+        {paymentFailed ? <ErrorNotice message="입금 안내를 불러오지 못했어요." onRetry={refresh} /> : null}
         {queue.view ? <Card>
             <Body>{queue.view.submitting ? '신청 중이에요.' : queue.view.position ? `현재 대기 순번 ${queue.view.position}번` : '신청 순서를 기다리고 있어요.'}</Body>
             <SecondaryButton label="대기 중단" disabled={queue.view.submitting} onPress={queue.cancel} />

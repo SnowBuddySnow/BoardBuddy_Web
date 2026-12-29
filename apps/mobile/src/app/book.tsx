@@ -9,13 +9,14 @@ import { reservationState } from '@boardbuddy/shared/lib/personalCalendar';
 import { phoneSharingNotice, type PhoneSharingChoice } from '@boardbuddy/shared/lib/phoneSharingNotice';
 import { getReservationSeason } from '@boardbuddy/shared/lib/reservationSeason';
 import {
-    availabilityMessage, bookingOutcome, canSelectDay, countdownParts, dayBookingState, lateBookingMode, monthGrid,
+    availabilityMessage, bookingModeKey, bookingOutcome, canSelectDay, countdownParts, dayBookingState, lateBookingMode, monthGrid,
     nextOpening, retryDates, stayPolicyCopy, waitDateFor, type DayBookingState,
 } from '@boardbuddy/shared/lib/stayBooking';
 import { kstDateKey, parseStayDate, validStayKey } from '@boardbuddy/shared/lib/stayDate';
 import { getAccessToken } from '@boardbuddy/shared/lib/session';
 import { fetchCurrentUser, getMyReservations } from '@boardbuddy/shared/services/member';
-import { createReservation, getDayAvailability, reservationAdmissionPath, updatePhoneSharing } from '@boardbuddy/shared/services/stayBooking';
+import { setPhoneConsent } from '@boardbuddy/shared/services/memberAccount';
+import { createReservation, getDayAvailability, reservationAdmissionPath } from '@boardbuddy/shared/services/stayBooking';
 import type { MyReservation, ReservationDayAvailability, UserDetail } from '@boardbuddy/shared/types/api';
 import { SeasonPassCard } from '../components/SeasonPassCard';
 import { colors } from '../lib/theme';
@@ -153,9 +154,9 @@ function Book() {
         return canSelectDay(state) || state === 'awaiting';
     }).sort();
     const late = lateBookingMode(selection.map(date => days?.[date]));
-    // The agreement covers these nights under this booking mode: a night that crosses its deadline and
+    // The agreement covers each night under its booking mode: any night that crosses its deadline and
     // turns into a late (non-cancellable) booking asks again.
-    const selectionKey = `${selection.join(',')}|${late ?? 'REGULAR'}`;
+    const selectionKey = bookingModeKey(selection, days);
     const selectionStates = selection.map(date => dayBookingState(days?.[date], now));
     // After a failed refresh the nights on screen may be out of date, so nothing can be submitted.
     const selectionReady = selection.length > 0 && !availabilityError && selectionStates.every(canSelectDay);
@@ -202,12 +203,12 @@ function Book() {
         lock.current = true;
         setSubmitting(true);
         const dates = selection;
-        const agreedMode = late;
+        const agreedKey = selectionKey;
         void (async () => {
             if (choice === 'always') {
                 let always = false;
                 try {
-                    always = await updatePhoneSharing(true);
+                    always = await setPhoneConsent(true);
                 } catch { /* handled below */ }
                 if (!mounted.current) { release(); return; }
                 if (!always) {
@@ -232,7 +233,7 @@ function Book() {
             }
             // Left the screen while checking: book nothing the member can no longer see.
             if (!mounted.current) { release(); return; }
-            const changed = lateBookingMode(dates.map(date => fresh[date])) !== agreedMode
+            const changed = bookingModeKey(dates, fresh) !== agreedKey
                 || dates.some(date => !canSelectDay(dayBookingState(fresh[date], Date.now())));
             if (changed) {
                 release();
